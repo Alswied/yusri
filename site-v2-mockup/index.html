@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yusri — mockup of the new page (three ways to use it)</title>
+<style>
+:root{
+  --ink:#10263f; --muted:#51647a; --bg:#f4f8fc; --card:#fff; --line:#d9e3ee;
+  --brand:#1d5f9e; --brand-d:#154a7e; --soft:#e5f0fb; --warm:#b4531f; --warm-soft:#fdeee3; --ok:#1f7a4d; --ok-soft:#e3f4ea;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+img{max-width:100%;display:block}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:64px 0}
+h1,h2,h3{line-height:1.15;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,6vw,3.4rem)}
+h2{font-size:clamp(1.6rem,4vw,2.2rem)}
+h3{font-size:1.15rem}
+.lead{font-size:1.15rem;color:var(--muted);max-width:46ch}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:10px}
+
+/* mockup notes */
+.note{background:#fff8d6;border-bottom:1px solid #e6d98a;font-size:.85rem;padding:8px 0;color:#5a4c00}
+.note b{font-weight:700}
+
+/* top bar */
+header{position:sticky;top:0;z-index:5;background:rgba(244,248,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;height:60px}
+.logo{font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--brand);display:inline-block}
+nav{margin-left:auto;display:flex;gap:18px;align-items:center}
+nav a{color:var(--ink);text-decoration:none;font-size:.95rem}
+.lang{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;background:#fff}
+@media(max-width:720px){nav a.hide-s{display:none}}
+
+/* buttons */
+.btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:650;text-decoration:none;border:2px solid var(--brand);background:var(--brand);color:#fff}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.off{border-color:var(--line);background:#fff;color:var(--muted);cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+
+/* hero */
+.hero{padding-top:48px;background:linear-gradient(180deg,#e9f2fb 0%,var(--bg) 100%)}
+.hero-grid{display:grid;gap:36px;grid-template-columns:1.05fr 1fr;align-items:center}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.pill{font-size:.82rem;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.shots{position:relative;min-height:340px}
+.shots .wide{width:100%;border-radius:14px;box-shadow:0 18px 50px rgba(16,38,63,.22);border:1px solid var(--line)}
+.shots .ph{position:absolute;width:30%;right:-4px;bottom:-34px;border-radius:22px;border:6px solid #10263f;box-shadow:0 14px 36px rgba(16,38,63,.35)}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}.shots{margin-bottom:34px}}
+
+/* three ways */
+.ways{display:grid;gap:18px;grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.ways{grid-template-columns:1fr}}
+.way{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:10px;position:relative}
+.way.main{border:2px solid var(--brand);box-shadow:0 10px 30px rgba(29,95,158,.12)}
+.badge{align-self:flex-start;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:.03em}
+.badge.free{background:var(--ok-soft);color:var(--ok)}
+.badge.soon{background:var(--warm-soft);color:var(--warm)}
+.way ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.95rem}
+.way .price{font-weight:700;margin-top:auto;padding-top:10px}
+.way .icon{font-size:1.8rem}
+
+/* features */
+.feat{display:grid;gap:28px;grid-template-columns:repeat(2,1fr);margin-top:34px}
+@media(max-width:860px){.feat{grid-template-columns:1fr}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.f .txt{padding:22px 22px 8px}
+.f .pic{margin-top:auto;padding:12px 22px 0;background:linear-gradient(180deg,#fff,var(--soft));display:flex;justify-content:center}
+.f .pic img{width:200px;border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0}
+.f .pic.w img{width:100%;border-radius:12px 12px 0 0}
+.f p{margin:.2em 0 0;color:var(--muted)}
+.f .e{font-size:1.5rem}
+.missing{display:flex;align-items:center;justify-content:center;height:170px;margin:12px 22px 0;border:2px dashed #c4a000;background:#fff8d6;border-radius:12px 12px 0 0;color:#5a4c00;font-size:.85rem;text-align:center;padding:10px}
+
+/* home strip */
+.dark{background:#10263f;color:#fff}
+.dark .lead,.dark p{color:#b9c8d9}
+.trio{display:grid;gap:24px;grid-template-columns:repeat(3,1fr);margin-top:28px}
+@media(max-width:860px){.trio{grid-template-columns:1fr}}
+.trio div{border-top:2px solid #3a6ea5;padding-top:14px}
+.trio h3{color:#fff}
+
+/* compare table */
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:24px;font-size:.95rem}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft)}
+tr:last-child td{border-bottom:0}
+.yes{color:var(--ok);font-weight:700}.later{color:var(--warm);font-weight:600}
+.scroll{overflow-x:auto}
+
+/* who */
+.who{display:grid;gap:30px;grid-template-columns:1.2fr 1fr;align-items:center}
+@media(max-width:860px){.who{grid-template-columns:1fr}}
+.quote{background:var(--soft);border-radius:var(--r);padding:26px;font-size:1.25rem;font-weight:650;line-height:1.35}
+footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<div class="note"><div class="wrap"><b>Mockup, not the real site.</b> Pictures are the made-up household. Yellow boxes mark what is still missing. The price is not decided, so it says "to be announced". Phone apps show "Coming soon" with no date and no sign-up form.</div></div>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top"><i></i>Yusri</a>
+    <nav>
+      <a class="hide-s" href="#ways">Get Yusri</a>
+      <a class="hide-s" href="#features">What it does</a>
+      <a class="hide-s" href="#home">Privacy</a>
+      <a class="hide-s" href="#who">About</a>
+      <span class="lang">EN · DE</span>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Family household helper</div>
+      <h1>Your family's household helper. It lives at home.</h1>
+      <p class="lead">Receipts, shopping list, stock, calendar, children's check-ups and a helper you can ask in plain words. All on your own computer. No account, no cloud.</p>
+      <div class="row">
+        <a class="btn" href="#ways">Get Yusri free</a>
+        <a class="btn ghost" href="#ways">iPhone and Android: coming soon</a>
+      </div>
+      <div class="pills"><span class="pill">🔒 Data stays at home</span><span class="pill">🔌 Works unplugged</span><span class="pill">🇬🇧 English · 🇩🇪 Deutsch</span></div>
+    </div>
+    <div class="shots">
+      <img class="wide" src="img/home.jpg" alt="Yusri Home on a wide screen: next appointment, today's agenda, tasks and the shopping list">
+      <img class="ph" src="img/home-phone.jpg" alt="The same Home on a phone">
+    </div>
+  </div>
+</section>
+
+<!-- THREE WAYS -->
+<section id="ways">
+  <div class="wrap">
+    <div class="eyebrow">Three ways to use it</div>
+    <h2>One Yusri at home. Use it in the browser, or with an app on your phone.</h2>
+    <p class="lead">The Yusri server is free and open. The phone apps are made for the phone and are paid.</p>
+    <div class="ways" style="margin-top:30px">
+      <div class="way main">
+        <span class="badge free">FREE · AVAILABLE</span>
+        <div class="icon">🖥️</div>
+        <h3>Yusri at home (server and web app)</h3>
+        <p style="margin:0">Runs on one computer at home. Every phone in the house opens it in the browser over your Wi-Fi.</p>
+        <ul><li>Everything in Yusri, no limits</li><li>Free software (AGPL), source open</li><li>No account, no subscription</li></ul>
+        <div class="price">Free</div>
+        <a class="btn" href="#">Get the server</a>
+      </div>
+      <div class="way">
+        <span class="badge soon">COMING SOON</span>
+        <div class="icon">📱</div>
+        <h3>Yusri for iPhone</h3>
+        <p style="margin:0">A real iPhone app that talks to your Yusri at home.</p>
+        <ul><li>Opens straight from the Home Screen</li><li>Built for the phone, not a web page</li><li>Same look as Yusri at home</li></ul>
+        <div class="price">Price: to be announced</div>
+        <span class="btn off">Coming soon</span>
+      </div>
+      <div class="way">
+        <span class="badge soon">COMING SOON</span>
+        <div class="icon">🤖</div>
+        <h3>Yusri for Android</h3>
+        <p style="margin:0">The same app for Android phones.</p>
+        <ul><li>Opens straight from the Home Screen</li><li>Built for the phone, not a web page</li><li>Same look as Yusri at home</li></ul>
+        <div class="price">Price: to be announced</div>
+        <span class="btn off">Coming soon</span>
+      </div>
+    </div>
+    <p style="font-size:.9rem;color:var(--muted);margin-top:18px">The phone apps need a Yusri server at home. <span style="background:#fff8d6;padding:1px 6px;border-radius:6px">Decide: what exactly does the paid app add over the browser? This is the sentence that sells it.</span></p>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow">What it does</div>
+    <h2>The scattered things of family life, in one place.</h2>
+    <p class="lead">The receipt in the jacket pocket. The list in the chat. The check-up date in a booklet in a drawer.</p>
+    <div class="feat">
+      <div class="f">
+        <div class="txt"><div class="e">🧾</div><h3>Photograph the receipt</h3><p>Products, prices and counts come out. Stock and spending update themselves. The bottle deposit stays out.</p></div>
+        <div class="missing">Picture missing: a receipt being read, with the rows to check before saving</div>
+      </div>
+      <div class="f">
+        <div class="txt"><div class="e">🛒</div><h3>A shopping list that writes itself</h3><p>From what you use and when you shop. One list for everyone.</p></div>
+        <div class="pic"><img src="img/shopping.jpg" alt="The shopping list on a phone"></div>
+      </div>
+      <div class="f">
+        <div class="txt"><div class="e">📦</div><h3>Know what is running out</h3><p>What is almost gone and what expires soon, so nothing is bought twice.</p></div>
+        <div class="pic"><img src="img/stock.jpg" alt="Stock on a phone"></div>
+      </div>
+      <div class="f">
+        <div class="txt"><div class="e">🩺</div><h3>Children's check-ups</h3><p>Counted from the birth date, with a reminder to book each one. A photo of the booklet fills them in.</p></div>
+        <div class="pic"><img src="img/children.jpg" alt="A child's check-ups on a phone"></div>
+      </div>
+      <div class="f">
+        <div class="txt"><div class="e">📅</div><h3>Calendar and tasks</h3><p>The family's dates. Each person's phone can subscribe to their own.</p></div>
+        <div class="pic w"><img src="img/calendar-week.jpg" alt="The week calendar on a wide screen"></div>
+      </div>
+      <div class="f">
+        <div class="txt"><div class="e">💬</div><h3>Ask Yusri</h3><p>Ask about your household in plain words, in English or German. The answer comes from your own data.</p></div>
+        <div class="pic w"><img src="img/purchases.jpg" alt="Purchases: every receipt line with date, shop and price"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STAYS AT HOME -->
+<section id="home" class="dark">
+  <div class="wrap">
+    <div class="eyebrow" style="color:#8fc0f0">Why it is different</div>
+    <h2>Your family's data stays in your family's house.</h2>
+    <p class="lead">For receipts, children's dates and medicines, an account on somebody else's computer is a steep price for tidiness.</p>
+    <div class="trio">
+      <div><h3>Everything stays at home</h3><p>One file on your own computer. Nothing is sent anywhere. No account, no cloud.</p></div>
+      <div><h3>Works unplugged</h3><p>Pull the internet cable and Yusri carries on. The few features that need the internet are listed in one place and stay off until you switch them on.</p></div>
+      <div><h3>The AI suggests, you confirm</h3><p>A small AI on your computer reads photos. Code computes every number. Nothing is saved until you tap.</p></div>
+    </div>
+    <div class="missing" style="margin:30px 0 0;border-radius:12px;height:auto;padding:14px">Picture missing: the "Connected features" page, every feature that needs the internet, each switched off</div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Which one is for you</div>
+    <h2>Same Yusri, different doors.</h2>
+    <div class="scroll"><table>
+      <tr><th></th><th>Browser (free)</th><th>iPhone app</th><th>Android app</th></tr>
+      <tr><td>Everything Yusri does</td><td class="yes">✓</td><td class="later">Coming soon</td><td class="later">Coming soon</td></tr>
+      <tr><td>Needs a Yusri server at home</td><td>It is the server</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Opens from the Home Screen</td><td>As a web shortcut</td><td class="later">As an app</td><td class="later">As an app</td></tr>
+      <tr><td><span style="background:#fff8d6;padding:1px 6px;border-radius:6px">Rows for what the paid app adds</span></td><td>—</td><td>to fill in</td><td>to fill in</td></tr>
+      <tr><td>Price</td><td class="yes">Free</td><td>To be announced</td><td>To be announced</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- WHO -->
+<section id="who" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap who">
+    <div>
+      <div class="eyebrow">Who made it</div>
+      <h2>Made for one family first.</h2>
+      <p>Yusri was built by Abdulhadi Alswied with Claude Code. He is not a professional developer. He built it for his own family, wrote down what it had to do, and had every change tested and measured.</p>
+      <p>The server is free software under the AGPL-3.0-or-later licence: use it, change it, share it.</p>
+      <div class="row"><a class="btn ghost" href="#">See the source</a></div>
+    </div>
+    <div class="quote">“Your family's household helper, running on your own computer.”</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© Yusri · All pictures show a made-up household</span>
+    <span><a href="#">Source</a> · <a href="#">Privacy</a> · <a href="#">Contact</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
