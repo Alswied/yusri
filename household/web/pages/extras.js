@@ -40,13 +40,21 @@ function haYaml(token, url) {
 }
 // A Markdown card for the dashboard that shows every part of the summary, in the reader's language. The sensor's own
 // value is only the bins tonight; the rest are attributes, which a plain entity card doesn't show.
+const HA_WORDS = {
+  en: { bins: "Bins out tonight", bins2: "Tomorrow evening", none: "none", food: "Expires within 3 days", nothing: "nothing", tasks: "Tasks today",
+    late: "overdue", all: "Everyone", check: "Next check-up", open: "none open", plans: "Tomorrow from plans", list: "On the shopping list" },
+  de: { bins: "Tonnen heute Abend", bins2: "Morgen Abend", none: "keine", food: "Läuft in 3 Tagen ab", nothing: "nichts", tasks: "Aufgaben heute",
+    late: "überfällig", all: "Alle", check: "Nächste Vorsorge", open: "keine offen", plans: "Morgen aus Plänen", list: "Auf der Einkaufsliste" },
+  fr: { bins: "Poubelles à sortir ce soir", bins2: "Demain soir", none: "aucune", food: "Périme dans les 3 jours", nothing: "rien", tasks: "Tâches du jour",
+    late: "en retard", all: "Tout le monde", check: "Prochain examen", open: "aucun en attente", plans: "Demain, d’après les plannings", list: "Sur la liste de courses" },
+  es: { bins: "Basura para sacar esta noche", bins2: "Mañana por la noche", none: "ninguna", food: "Caduca en 3 días", nothing: "nada", tasks: "Tareas de hoy",
+    late: "atrasadas", all: "Todos", check: "Próxima revisión", open: "ninguna pendiente", plans: "Mañana, según los planes", list: "En la lista de la compra" },
+  ar: { bins: "حاويات تُخرج الليلة", bins2: "مساء الغد", none: "لا شيء", food: "تنتهي صلاحيته خلال 3 أيام", nothing: "لا شيء", tasks: "مهام اليوم",
+    late: "متأخرة", all: "الجميع", check: "الفحص القادم", open: "لا يوجد", plans: "غداً من الخطط", list: "في قائمة التسوق" },
+};
 function haCardYaml() {
-  const de = lang === "de";
-  const w = de ? { bins: "Tonnen heute Abend", bins2: "Morgen Abend", none: "keine", food: "Läuft in 3 Tagen ab", nothing: "nichts", tasks: "Aufgaben heute",
-    late: "überfällig", all: "Alle", check: "Nächste Vorsorge", open: "keine offen", plans: "Morgen aus Plänen", list: "Auf der Einkaufsliste" }
-    : { bins: "Bins out tonight", bins2: "Tomorrow evening", none: "none", food: "Expires within 3 days", nothing: "nothing", tasks: "Tasks today",
-      late: "overdue", all: "Everyone", check: "Next check-up", open: "none open", plans: "Tomorrow from plans", list: "On the shopping list" };
-  const l = de ? "de" : "en";
+  const w = HA_WORDS[lang] || HA_WORDS.en;
+  const l = lang === "en" ? "en" : "de"; // which of the two stored name slots the reader reads
   return ["type: markdown", "title: Yusri", "content: |",
     "  {% set s = 'sensor.yusri_bins_tonight' %}",
     "  {% set bins = state_attr(s, 'bins_tonight') %}{% set bins2 = state_attr(s, 'bins_tomorrow') %}",

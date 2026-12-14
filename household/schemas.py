@@ -736,7 +736,7 @@ class MarketOptions(BaseModel):
     skip_no_price: bool = False  # leave out a row whose price can't be used, instead of keeping its product
     sheet: str | None = Field(default=None, max_length=200)  # an Excel file's sheet; the first when none is picked
     name_language: str | None = Field(default=None, pattern="^(de|en)$")  # the names' language, as a person set it; else told by the file or guessed
-    app_language: str | None = Field(default=None, pattern="^(de|en)$")  # the page's language: the guess when the words don't tell
+    app_language: str | None = Field(default=None, pattern="^(en|de|fr|es|ar)$")  # the page's language: the guess when the words don't tell
 
     _date = field_validator("data_date")(real_date)
 

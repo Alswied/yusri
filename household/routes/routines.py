@@ -155,7 +155,7 @@ def register(app, ctx):
         name = body.name.strip()
         if c.execute("SELECT 1 FROM family_routines WHERE removed_at IS NULL AND id != ? AND lower(name) = lower(?)", (fid, name)).fetchone():
             raise HTTPException(409, "family_routine_exists")
-        if old["has_image"] and routine_icons.is_everyday(name):
+        if old["has_image"] and name != old["name"] and routine_icons.is_everyday(name):
             raise HTTPException(409, "routine_icon_locked")
         with db.tx(c):
             c.execute("UPDATE family_routines SET name = ?, stars = ? WHERE id = ?", (name, body.stars, fid))
@@ -249,7 +249,7 @@ def register(app, ctx):
                 # Completed awards stay frozen; undone ticks adopt the new rate without changing their original owner/name.
                 c.execute("UPDATE routine_ticks SET earned_stars=CASE WHEN earned_person_id IS NOT NULL THEN ? ELSE 0 END "
                           "WHERE routine_id=? AND done=0", (body.stars, rid))
-            if old["has_custom_icon"] and routine_icons.is_everyday(body.name):
+            if old["has_custom_icon"] and body.name != old["name"] and routine_icons.is_everyday(body.name):
                 c.execute("DELETE FROM routine_custom_icons WHERE routine_id=?", (rid,))
         keep_routines_file(c)
         return {"ok": True}

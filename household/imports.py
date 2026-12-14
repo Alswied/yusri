@@ -42,6 +42,9 @@ KIND_WORDS = [
 REMINDER_TITLE = {
     "en": {"closed": "Arrange care: {t}", "bring": "Bring: {t}", "default": "Reminder: {t}"},
     "de": {"closed": "Betreuung organisieren: {t}", "bring": "Mitbringen: {t}", "default": "Erinnerung: {t}"},
+    "fr": {"closed": "Organiser la garde : {t}", "bring": "Apporter : {t}", "default": "Rappel : {t}"},
+    "es": {"closed": "Organizar el cuidado: {t}", "bring": "Llevar: {t}", "default": "Recordatorio: {t}"},
+    "ar": {"closed": "رتّب رعاية الطفل: {t}", "bring": "أحضر: {t}", "default": "تذكير: {t}"},
 }
 
 

@@ -29,6 +29,21 @@ PRESET_LABELS = {
     "clean the bathroom": "bad putzen",
 }
 _PRESET_LABELS = {label.casefold() for pair in PRESET_LABELS.items() for label in pair}
+# The French, Spanish and Arabic preset names, as in routine_preset_* (tests/test_routines.py keeps them in step).
+MORE_LABELS = (
+    "Préparer le sac", "Se brosser les dents", "Nettoyage", "Prendre une douche", "Heure du coucher", "Ranger les jouets", "Lire",
+    "Faire le lit", "Devoirs", "Préparer les vêtements", "Ranger la chambre", "Ranger la maison", "Faire la lessive",
+    "Faire la vaisselle", "Nettoyer la salle de bain", "Se laver le visage", "S'habiller", "Petit-déjeuner", "Remplir la gourde",
+    "Aller à l'école", "Accrocher le manteau", "Collation", "Jouer dehors", "Nourrir l'animal", "Pyjama",
+    "Preparar la mochila", "Lavar los dientes", "Limpieza", "Bañarse", "Hora de dormir", "Ordenar juguetes", "Leer", "Hacer la cama",
+    "Deberes", "Preparar la ropa", "Ordenar habitación", "Ordenar la casa", "Hacer la colada", "Lavar los platos", "Limpiar el baño",
+    "Lavarse la cara", "Vestirse", "Desayuno", "Llenar la botella", "Ir al colegio", "Colgar el abrigo", "Merienda", "Jugar fuera",
+    "Dar de comer a la mascota", "Pijama",
+    "تجهيز الحقيبة", "تنظيف الأسنان", "التنظيف", "استحمام", "وقت النوم", "ترتيب الألعاب", "قراءة", "ترتيب السرير", "القراءة",
+    "الواجب المدرسي", "ارتداء الملابس", "ترتيب الغرفة", "ترتيب البيت", "غسل الملابس", "غسل الصحون", "تنظيف الحمام", "غسل الوجه",
+    "الفطور", "تعبئة الزجاجة", "الذهاب إلى المدرسة", "تعليق المعطف", "وجبة خفيفة", "اللعب في الخارج", "إطعام الحيوان الأليف",
+    "ارتداء البيجاما",
+)  # not "Wake up": the English name has never been locked here, and the other languages follow it
 _EVERYDAY_PATTERNS = tuple(re.compile(pattern) for pattern in (
     r"tidy home|home tid|wohnung.*aufram|zuhause.*aufr",
     r"laundry|wasch.*wasche|wasche.*wasch",
@@ -57,11 +72,18 @@ _EVERYDAY_PATTERNS = tuple(re.compile(pattern) for pattern in (
 
 def _fold(value: str) -> str:
     plain = "".join(char for char in unicodedata.normalize("NFD", value.casefold()) if unicodedata.category(char) != "Mn")
+    plain = plain.replace("ـ", "").replace("’", "'")  # tatweel, and either apostrophe
     return re.sub(r"\s+", " ", plain.strip())
 
 
 def is_everyday(name: str) -> bool:
     """Whether this routine uses one of the packaged, non-editable everyday icons."""
+    return blocks_own_picture(name) or _fold(name) in {_fold(label) for label in MORE_LABELS}
+
+
+def blocks_own_picture(name: str) -> bool:
+    """The English and German names, which never could have a picture of their own. A French, Spanish or Arabic
+    preset name could until 14 December 2026, so a picture saved under one is kept and restored."""
     normalized = _fold(name)
     if normalized.startswith("routine_preset_"):
         return True

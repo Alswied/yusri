@@ -20,6 +20,9 @@ from ..server import agenda
 WORDS = {
     "en": {"today": "Today: {l}", "more": "and {n} more", "at": "{h} {t}", "test": "Notifications from Yusri work on this phone."},
     "de": {"today": "Heute: {l}", "more": "und {n} weitere", "at": "{h} {t}", "test": "Mitteilungen von Yusri funktionieren auf diesem Handy."},
+    "fr": {"today": "Aujourd'hui : {l}", "more": "et {n} de plus", "at": "{h} {t}", "test": "Les notifications de Yusri fonctionnent sur ce téléphone."},
+    "es": {"today": "Hoy: {l}", "more": "y {n} más", "at": "{h} {t}", "test": "Las notificaciones de Yusri funcionan en este teléfono."},
+    "ar": {"today": "اليوم: {l}", "more": "و{n} غيرها", "at": "{h} {t}", "test": "إشعارات يُسري تعمل على هذا الهاتف."},
 }
 MORNING, EVENING = 7, 21  # the day's summary goes out between 7:00 and 21:00, once
 KINDS = ("day", "tasks", "events", "bins")  # what may send a push; each phone keeps at least one
@@ -213,7 +216,7 @@ def register(app, ctx):
                 for day, names in days.items():
                     at = ring_at(day, None, ws.get("alert"), 360)
                     if names and rings(at):
-                        out.append((f"bins-{day}-{at:%H%M}", feeds.WORDS[lang]["bins"].format(b=", ".join(names))))
+                        out.append((f"bins-{day}-{at:%H%M}", feeds.WORDS.get(person["language"], feeds.WORDS["en"])["bins"].format(b=", ".join(names))))
         return out
 
     def tick(now: datetime | None = None) -> int:
