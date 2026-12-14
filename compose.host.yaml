@@ -1,0 +1,23 @@
+# Linux: Yusri in Docker shares this computer's network, so it reaches the host's Ollama on 127.0.0.1.
+# Ollama on Linux listens only there by default, which a normal container can't reach. With this file it stays private:
+#   docker compose -f compose.yaml -f compose.host.yaml up -d
+#   HOUSEHOLD_PORT=8091 docker compose -p yusri-staging -f compose.staging.yaml -f compose.host.yaml up -d   (a test copy)
+# Yusri then listens on HOUSEHOLD_PORT (8080) directly, through the computer's firewall (ufw allow 8080/tcp).
+# Caddy (--profile https) shares the computer's network too and reaches Yusri on 127.0.0.1, so a firewall that lets in
+# only the home network doesn't stand between them; its port 8443 goes through the firewall like Yusri's.
+# Not needed on a Mac or Windows (Docker Desktop reaches the host's Ollama by itself).
+services:
+  yusri:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://127.0.0.1:11434}
+      HOUSEHOLD_PORT: ${HOUSEHOLD_PORT:-8080}
+
+  caddy:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      HOUSEHOLD_UPSTREAM: 127.0.0.1:${HOUSEHOLD_PORT:-8080}

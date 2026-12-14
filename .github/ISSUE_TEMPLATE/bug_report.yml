@@ -1,0 +1,62 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove personal data first: no real receipts, names, addresses or household data, in text or screenshots. Security problems go to private reporting, never here."
+  - type: input
+    id: version
+    attributes:
+      label: Yusri version
+      description: Shown under More → About Yusri.
+      placeholder: 0.1.50
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Computer running Yusri
+      options: [Mac, Linux, Windows]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it runs
+      options: [Start script (start.sh or start.bat), Docker, Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or browser
+      placeholder: iPhone with Safari
+  - type: input
+    id: model
+    attributes:
+      label: AI model
+      description: Shown on the AI model page.
+      placeholder: qwen3.5:4b
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: |
+        1. Open Shopping
+        2. Tap …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Error messages help. Remove personal data from them first.
+    validations:
+      required: true

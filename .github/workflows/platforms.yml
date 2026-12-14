@@ -1,0 +1,64 @@
+# Proves a real first start on the systems nobody here has at hand. Only runs when something that differs by system changes.
+name: Linux and Windows
+# Manual only (workflow_dispatch): tests run on the Mac before every push, and GitHub Actions minutes are kept for
+# the runs that matter, such as before a release. Start one under Actions → this workflow → Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Tests
+        run: |
+          uv venv --python 3.12 .tests
+          VIRTUAL_ENV=.tests uv pip install -q -e ".[dev]"
+          if [ "$RUNNER_OS" = Windows ]; then .tests/Scripts/python -m pytest -q; else .tests/bin/python -m pytest -q; fi
+
+      - name: Without Ollama, the start script says what to do
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then cmd //c start.bat > out.txt 2>&1 && code=0 || code=$?
+          else ./start.sh > out.txt 2>&1 && code=0 || code=$?; fi
+          cat out.txt
+          [ "$code" != 0 ] && grep -q "needs Ollama" out.txt && grep -q "ollama.com" out.txt
+
+      - name: Install Ollama
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL -o ollama.zip https://ollama.com/download/ollama-windows-amd64.zip
+            7z x -y -o"$RUNNER_TEMP/ollama" ollama.zip > /dev/null
+            rm ollama.zip
+            echo "$RUNNER_TEMP/ollama" >> "$GITHUB_PATH"
+          else
+            curl -fsSL https://ollama.com/install.sh | sh
+          fi
+
+      - name: First start, then a real question to the real model
+        env:
+          HOUSEHOLD_PORT: "8080"
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then cmd //c start.bat > run.log 2>&1 &
+          else ./start.sh > run.log 2>&1 &
+          fi
+          for _ in $(seq 1 240); do curl -s -m 2 -o /dev/null http://127.0.0.1:8080/ && break; sleep 5; done
+          cat run.log
+          curl -fsS -m 10 -o /dev/null http://127.0.0.1:8080/
+          curl -fsS -m 10 -D - -o /dev/null http://127.0.0.1:8080/core.js | grep -i "content-type: text/javascript"
+          curl -fsS -m 20 http://127.0.0.1:8080/api/models | grep -q memory_gb
+          curl -fsS -m 600 -H "content-type: application/json" -H "origin: http://127.0.0.1:8080" \
+            -d '{"text":"how much did we spend this month?","language":"en"}' http://127.0.0.1:8080/api/ask | tee answer.json
+          grep -q '"kind"' answer.json

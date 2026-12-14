@@ -1,0 +1,1882 @@
+{
+ "files": [
+  "i18n/en.js",
+  "i18n/de.js",
+  "i18n/fr.js",
+  "i18n/es.js",
+  "i18n/ar.js",
+  "core.js",
+  "time-picker.js",
+  "date-picker.js",
+  "celebration.js",
+  "appearance.js",
+  "chrome.js",
+  "pages/names.js",
+  "pages/home.js",
+  "pages/scan.js",
+  "pages/stock.js",
+  "pages/shop.js",
+  "pages/calendar.js",
+  "schedule-ui.js",
+  "pages/charts.js",
+  "pages/routines.js",
+  "pages/stats.js",
+  "pages/purchases.js",
+  "pages/models.js",
+  "pages/settings.js",
+  "pages/market.js",
+  "pages/data.js",
+  "pages/training.js",
+  "pages/kids.js",
+  "pages/waste.js",
+  "pages/contracts.js",
+  "pages/imports.js",
+  "pages/online.js",
+  "pages/extras.js",
+  "pages/photos.js",
+  "screensaver.js",
+  "start.js"
+ ],
+ "needs": {
+  "i18n/en.js": {
+   "core.js": [
+    "home",
+    "store"
+   ],
+   "pages/scan.js": [
+    "discard",
+    "save",
+    "scan"
+   ]
+  },
+  "i18n/de.js": {
+   "core.js": [
+    "home",
+    "store"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/scan.js": [
+    "discard",
+    "save",
+    "scan"
+   ]
+  },
+  "i18n/fr.js": {
+   "core.js": [
+    "home",
+    "store"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/scan.js": [
+    "discard",
+    "save",
+    "scan"
+   ]
+  },
+  "i18n/es.js": {
+   "core.js": [
+    "home",
+    "store"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/scan.js": [
+    "discard",
+    "save",
+    "scan"
+   ]
+  },
+  "i18n/ar.js": {
+   "core.js": [
+    "home",
+    "store"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/scan.js": [
+    "discard",
+    "save",
+    "scan"
+   ]
+  },
+  "core.js": {
+   "appearance.js": [
+    "applyAppearance"
+   ],
+   "celebration.js": [
+    "stopRoutineCelebration"
+   ],
+   "chrome.js": [
+    "PAGE_TITLES",
+    "choosePerson",
+    "drawChrome",
+    "fitRail",
+    "go",
+    "live",
+    "nextLive",
+    "nextPage",
+    "ownChange",
+    "setLive",
+    "setNextLive",
+    "setNextPage",
+    "setOwnChange",
+    "topBar"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/calendar.js": [
+    "colour",
+    "people"
+   ],
+   "pages/home.js": [
+    "homeHidden",
+    "homeOrder"
+   ],
+   "pages/models.js": [
+    "isAdmin",
+    "viewMore"
+   ],
+   "pages/purchases.js": [
+    "clock"
+   ],
+   "pages/routines.js": [
+    "stats"
+   ],
+   "pages/scan.js": [
+    "field",
+    "savedCache",
+    "scan",
+    "setSavedCache"
+   ],
+   "screensaver.js": [
+    "photoSaverStop"
+   ]
+  },
+  "time-picker.js": {
+   "core.js": [
+    "$",
+    "el",
+    "icon",
+    "modal",
+    "t"
+   ]
+  },
+  "date-picker.js": {
+   "core.js": [
+    "$",
+    "el",
+    "icon",
+    "lang",
+    "localeTag",
+    "modal",
+    "niceDate",
+    "t"
+   ]
+  },
+  "celebration.js": {
+   "appearance.js": [
+    "uiMotionQuery"
+   ],
+   "core.js": [
+    "$",
+    "el"
+   ]
+  },
+  "appearance.js": {
+   "celebration.js": [
+    "stopRoutineCelebration"
+   ],
+   "chrome.js": [
+    "drawChrome"
+   ],
+   "core.js": [
+    "$",
+    "applyLook",
+    "el",
+    "infoTip",
+    "logoSvg",
+    "person",
+    "store",
+    "t",
+    "toast"
+   ]
+  },
+  "chrome.js": {
+   "core.js": [
+    "$",
+    "LANG_NAMES",
+    "LEGENDS",
+    "RTL_LANGS",
+    "api",
+    "backSpot",
+    "el",
+    "home",
+    "icon",
+    "infoTip",
+    "lang",
+    "loadCurrency",
+    "modal",
+    "navSeq",
+    "offlineSince",
+    "person",
+    "personColour",
+    "personMark",
+    "post",
+    "problem",
+    "putJson",
+    "review",
+    "setBackSpot",
+    "setNavSeq",
+    "setReview",
+    "setTab",
+    "shopTimer",
+    "show",
+    "shownKey",
+    "store",
+    "t",
+    "tab",
+    "titleRow",
+    "toast"
+   ],
+   "pages/calendar.js": [
+    "calFindOpen",
+    "calMode",
+    "calSearch",
+    "calendarFullView",
+    "setCalFindOpen",
+    "setCalMode",
+    "setCalSearch",
+    "setCalendarFullView",
+    "viewCalendar"
+   ],
+   "pages/contracts.js": [
+    "viewContracts"
+   ],
+   "pages/data.js": [
+    "storagePlaces"
+   ],
+   "pages/home.js": [
+    "askAndShow",
+    "askDockOpen",
+    "askDraft",
+    "homeGlintOnEntry",
+    "pick",
+    "setAskDockOpen",
+    "setHomeGlintOnEntry",
+    "signOut",
+    "viewScan"
+   ],
+   "pages/kids.js": [
+    "viewKids"
+   ],
+   "pages/market.js": [
+    "viewMarketPick"
+   ],
+   "pages/models.js": [
+    "PLACES",
+    "backTo",
+    "moreY",
+    "pageAllowed",
+    "placeOf",
+    "setBackTo",
+    "setMoreY",
+    "viewHousehold",
+    "viewMore"
+   ],
+   "pages/photos.js": [
+    "viewPhotos"
+   ],
+   "pages/purchases.js": [
+    "viewPurchases"
+   ],
+   "pages/routines.js": [
+    "routineBackY",
+    "routineDay",
+    "routineMonth",
+    "setRoutineBackY",
+    "setRoutineDay",
+    "setRoutineMonth",
+    "stats",
+    "viewRoutines"
+   ],
+   "pages/scan.js": [
+    "savedCache",
+    "scan",
+    "setSavedCache"
+   ],
+   "pages/shop.js": [
+    "viewShop"
+   ],
+   "pages/stats.js": [
+    "viewStats"
+   ],
+   "pages/stock.js": [
+    "productsSearch",
+    "setProductsSearch",
+    "setStockPicked",
+    "setStockSearch",
+    "stay",
+    "stockPicked",
+    "stockSearch",
+    "viewProducts",
+    "viewStock"
+   ],
+   "pages/waste.js": [
+    "viewWaste"
+   ],
+   "schedule-ui.js": [
+    "familyTone"
+   ],
+   "start.js": [
+    "restoreBackup"
+   ]
+  },
+  "pages/names.js": {
+   "chrome.js": [
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "CATEGORIES",
+    "api",
+    "catWords",
+    "el",
+    "filterBar",
+    "icon",
+    "infoTip",
+    "loadCategories",
+    "loadNames",
+    "post",
+    "problem",
+    "putJson",
+    "show",
+    "sure",
+    "t",
+    "toast"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/models.js": [
+    "placeBack",
+    "placeTabs",
+    "placeTitle"
+   ],
+   "pages/stock.js": [
+    "stay"
+   ]
+  },
+  "pages/home.js": {
+   "appearance.js": [
+    "activateUserAppearance"
+   ],
+   "chrome.js": [
+    "areaChip",
+    "barTabs",
+    "cardTitle",
+    "choosePerson",
+    "drawChrome",
+    "go",
+    "lives",
+    "nextPage",
+    "page",
+    "setNextPage"
+   ],
+   "core.js": [
+    "$",
+    "aiOff",
+    "amount",
+    "api",
+    "applyLook",
+    "askPersonPin",
+    "categoryPicker",
+    "checkAi",
+    "el",
+    "home",
+    "icon",
+    "lang",
+    "loadCategories",
+    "loadPersonPrefs",
+    "localeTag",
+    "modal",
+    "nameKey",
+    "navSeq",
+    "niceDate",
+    "person",
+    "post",
+    "prefsTimer",
+    "prefsWaiting",
+    "problem",
+    "sendPersonPrefs",
+    "setAiOff",
+    "setLang",
+    "setPerson",
+    "setPrefsWaiting",
+    "shown",
+    "shownKey",
+    "soon",
+    "store",
+    "t",
+    "unreachable"
+   ],
+   "pages/calendar.js": [
+    "fromIso",
+    "locale",
+    "people",
+    "personSelectOne",
+    "setPeople"
+   ],
+   "pages/contracts.js": [
+    "contractPage",
+    "viewContracts"
+   ],
+   "pages/data.js": [
+    "viewData"
+   ],
+   "pages/extras.js": [
+    "digestCard",
+    "stickersCard",
+    "useFirstCard"
+   ],
+   "pages/kids.js": [
+    "viewKids"
+   ],
+   "pages/market.js": [
+    "pcFromMore",
+    "setPcFromMore",
+    "viewMarketPick"
+   ],
+   "pages/models.js": [
+    "childMay",
+    "isChild",
+    "pageAllowed"
+   ],
+   "pages/photos.js": [
+    "viewPhotos"
+   ],
+   "pages/purchases.js": [
+    "viewPurchases"
+   ],
+   "pages/routines.js": [
+    "routineColumnsCard",
+    "routineDay",
+    "routineMonth",
+    "setRoutineDay",
+    "setRoutineMonth",
+    "viewRoutines"
+   ],
+   "pages/scan.js": [
+    "field",
+    "fileButton",
+    "openReview",
+    "pendingScan",
+    "productField",
+    "scan",
+    "scanWait"
+   ],
+   "pages/stats.js": [
+    "buys",
+    "viewStats"
+   ],
+   "pages/training.js": [
+    "checkRow"
+   ],
+   "pages/waste.js": [
+    "viewWaste"
+   ],
+   "schedule-ui.js": [
+    "familyLittleWins",
+    "familyStarMembers",
+    "familyToday",
+    "scheduleHome"
+   ]
+  },
+  "pages/scan.js": {
+   "chrome.js": [
+    "go"
+   ],
+   "core.js": [
+    "$",
+    "aiJob",
+    "api",
+    "categoryPicker",
+    "el",
+    "euros",
+    "home",
+    "icon",
+    "inLanguage",
+    "infoTip",
+    "lang",
+    "loadCategories",
+    "money",
+    "oneSeparator",
+    "person",
+    "photoUrl",
+    "post",
+    "pricePair",
+    "problem",
+    "review",
+    "setPhotoUrl",
+    "setReview",
+    "show",
+    "shown",
+    "soldAs",
+    "sure",
+    "t",
+    "toCents",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateField"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/purchases.js": [
+    "openReceipt"
+   ],
+   "schedule-ui.js": [
+    "familySectionTitle"
+   ],
+   "time-picker.js": [
+    "timeField"
+   ]
+  },
+  "pages/stock.js": {
+   "chrome.js": [
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "CATEGORIES",
+    "amount",
+    "api",
+    "askAmount",
+    "catName",
+    "categoryPicker",
+    "countText",
+    "decimalMark",
+    "el",
+    "fillNames",
+    "filterBar",
+    "home",
+    "icon",
+    "lang",
+    "loadCategories",
+    "loadNames",
+    "money",
+    "niceDate",
+    "otherLang",
+    "ownCategories",
+    "packMissing",
+    "packText",
+    "person",
+    "post",
+    "pricePair",
+    "problem",
+    "quietShow",
+    "setQuietShow",
+    "show",
+    "shown",
+    "soldAs",
+    "soldMode",
+    "store",
+    "sure",
+    "t",
+    "toast",
+    "writtenOther"
+   ],
+   "pages/models.js": [
+    "childMay",
+    "isChild",
+    "placeBack",
+    "placeTabs",
+    "placeTitle"
+   ],
+   "pages/scan.js": [
+    "allFilled",
+    "barcodeButton",
+    "barcodeField",
+    "expiryRule",
+    "field",
+    "nameField"
+   ]
+  },
+  "pages/shop.js": {
+   "chrome.js": [
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "LANG_NAMES",
+    "api",
+    "decimalMark",
+    "el",
+    "fillNames",
+    "filterBar",
+    "icon",
+    "lang",
+    "modal",
+    "money",
+    "niceDate",
+    "niceWhen",
+    "offlineSince",
+    "oneSeparator",
+    "otherLang",
+    "person",
+    "post",
+    "problem",
+    "sendTick",
+    "sendWaiting",
+    "setShopEditing",
+    "setShopTimer",
+    "shopEditing",
+    "shopTimer",
+    "show",
+    "shown",
+    "store",
+    "t",
+    "tab",
+    "toast",
+    "unitPicker",
+    "waitingTicks",
+    "writtenOther"
+   ],
+   "pages/models.js": [
+    "childMay",
+    "isChild"
+   ],
+   "pages/scan.js": [
+    "field",
+    "productField",
+    "suggestions"
+   ],
+   "pages/stock.js": [
+    "editStock"
+   ]
+  },
+  "pages/calendar.js": {
+   "chrome.js": [
+    "go",
+    "lives",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "filterBar",
+    "home",
+    "icon",
+    "infoTip",
+    "lang",
+    "localeTag",
+    "modal",
+    "navSeq",
+    "niceDate",
+    "person",
+    "post",
+    "problem",
+    "rememberSpot",
+    "show",
+    "store",
+    "sure",
+    "t",
+    "tab",
+    "titleRow",
+    "toast"
+   ],
+   "pages/home.js": [
+    "WIDE"
+   ],
+   "pages/imports.js": [
+    "viewImports"
+   ],
+   "pages/models.js": [
+    "backTo",
+    "childMay",
+    "isChild",
+    "setBackTo"
+   ],
+   "pages/purchases.js": [
+    "clock"
+   ],
+   "pages/scan.js": [
+    "allFilled",
+    "field"
+   ],
+   "pages/settings.js": [
+    "viewFeeds"
+   ],
+   "schedule-ui.js": [
+    "calendarAccountFilters",
+    "calendarOverview",
+    "eventDetails",
+    "eventMore",
+    "familyAvatar",
+    "familyAvatars",
+    "familyEntryTone",
+    "familyOverdue",
+    "familyOwners",
+    "familySelectedDay",
+    "familyTone",
+    "fitBoardLayout",
+    "nextUpCard",
+    "scheduleAdd",
+    "weekOwnerIcons"
+   ],
+   "time-picker.js": [
+    "timeField"
+   ]
+  },
+  "schedule-ui.js": {
+   "chrome.js": [
+    "brandLogo",
+    "changesSeen",
+    "go",
+    "ownChange",
+    "setChangesSeen",
+    "setOwnChange"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "modal",
+    "navSeq",
+    "person",
+    "problem",
+    "putJson",
+    "setStopBoardLayout",
+    "show",
+    "shownKey",
+    "stopBoardLayout",
+    "sure",
+    "t",
+    "tab",
+    "toast"
+   ],
+   "pages/calendar.js": [
+    "calDay",
+    "calMode",
+    "calPerson",
+    "calendarFullView",
+    "dayName",
+    "doneRows",
+    "entryIds",
+    "entryRows",
+    "eventForm",
+    "eventRow",
+    "fromIso",
+    "isoDay",
+    "locale",
+    "people",
+    "setCalDay",
+    "setCalMode",
+    "setCalPerson",
+    "setPeople",
+    "taskDetailsView",
+    "taskForm",
+    "taskRow",
+    "viewCalendar",
+    "whoOf"
+   ],
+   "pages/home.js": [
+    "WIDE",
+    "askBox",
+    "askDraft",
+    "asked",
+    "greeting",
+    "greetingPart",
+    "homeCardOn",
+    "homeItem",
+    "openPage",
+    "orderedHomeItems",
+    "viewScan"
+   ],
+   "pages/models.js": [
+    "childMay",
+    "isAdmin",
+    "isChild",
+    "viewProfile"
+   ],
+   "pages/routines.js": [
+    "viewRoutines",
+    "viewStars"
+   ],
+   "pages/stock.js": [
+    "stay"
+   ]
+  },
+  "pages/charts.js": {
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "money",
+    "niceDate",
+    "problem",
+    "t"
+   ],
+   "pages/calendar.js": [
+    "locale"
+   ]
+  },
+  "pages/routines.js": {
+   "appearance.js": [
+    "themedArt",
+    "uiTheme"
+   ],
+   "celebration.js": [
+    "REWARD_EFFECTS",
+    "celebrateRoutine"
+   ],
+   "chrome.js": [
+    "backToMore",
+    "lives",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "modal",
+    "niceDate",
+    "person",
+    "personMark",
+    "post",
+    "putJson",
+    "show",
+    "store",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/calendar.js": [
+    "dayName",
+    "fromIso",
+    "isoDay",
+    "locale",
+    "nameOf",
+    "people",
+    "personSelectOne",
+    "plusDays",
+    "setPeople"
+   ],
+   "pages/home.js": [
+    "openPage"
+   ],
+   "pages/models.js": [
+    "childMay",
+    "isAdmin",
+    "isChild"
+   ],
+   "pages/scan.js": [
+    "allFilled",
+    "field"
+   ],
+   "schedule-ui.js": [
+    "familyAvatar",
+    "familyTone"
+   ],
+   "time-picker.js": [
+    "timeField"
+   ]
+  },
+  "pages/stats.js": {
+   "chrome.js": [
+    "areaChip",
+    "backToMore",
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "catName",
+    "dec",
+    "el",
+    "filterBar",
+    "icon",
+    "inLanguage",
+    "lang",
+    "loadCategories",
+    "money",
+    "niceDate",
+    "person",
+    "photoUrl",
+    "pinLink",
+    "post",
+    "problem",
+    "review",
+    "setPhotoUrl",
+    "setReview",
+    "show",
+    "shown",
+    "store",
+    "t",
+    "writtenIn"
+   ],
+   "pages/calendar.js": [
+    "fromIso",
+    "isoDay",
+    "locale",
+    "plusDays"
+   ],
+   "pages/charts.js": [
+    "barRows",
+    "chartTable",
+    "drawPrice",
+    "monthName",
+    "setStatProduct",
+    "statProduct"
+   ],
+   "pages/contracts.js": [
+    "viewContracts"
+   ],
+   "pages/extras.js": [
+    "cheapestCard"
+   ],
+   "pages/models.js": [
+    "backTo",
+    "setBackTo"
+   ],
+   "pages/purchases.js": [
+    "viewPurchases"
+   ],
+   "pages/routines.js": [
+    "progressBar",
+    "progressText",
+    "routineKind",
+    "stats"
+   ],
+   "pages/scan.js": [
+    "drawReview",
+    "field",
+    "fillOtherNames",
+    "receiptLanguage"
+   ]
+  },
+  "pages/purchases.js": {
+   "chrome.js": [
+    "cardTitle",
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "amount",
+    "api",
+    "catName",
+    "categoryPicker",
+    "decimalMark",
+    "el",
+    "fillNames",
+    "filterBar",
+    "icon",
+    "lang",
+    "loadCategories",
+    "localeTag",
+    "modal",
+    "money",
+    "niceDate",
+    "niceWhen",
+    "person",
+    "post",
+    "pricePair",
+    "problem",
+    "putJson",
+    "show",
+    "shown",
+    "soldMode",
+    "soon",
+    "store",
+    "sure",
+    "t",
+    "toast",
+    "typedNumber"
+   ],
+   "pages/contracts.js": [
+    "contractForm"
+   ],
+   "pages/models.js": [
+    "backLink",
+    "backTo",
+    "isAdmin",
+    "pageAllowed",
+    "placeBack",
+    "placeTabs",
+    "placeTitle",
+    "viewAdvanced",
+    "viewModels"
+   ],
+   "pages/scan.js": [
+    "field",
+    "productField"
+   ],
+   "pages/shop.js": [
+    "copyText"
+   ],
+   "pages/stats.js": [
+    "buys",
+    "correctReceipt"
+   ]
+  },
+  "pages/models.js": {
+   "appearance.js": [
+    "appearanceCard"
+   ],
+   "chrome.js": [
+    "MOST_TABS",
+    "TAB_AREAS",
+    "TAB_ICONS",
+    "TAB_LABELS",
+    "barTabs",
+    "countryCard",
+    "countryName",
+    "drawChrome",
+    "go",
+    "page",
+    "tabPlan"
+   ],
+   "core.js": [
+    "$",
+    "LANG_NAMES",
+    "api",
+    "dec",
+    "el",
+    "home",
+    "homeLanguages",
+    "icon",
+    "iconCard",
+    "infoTip",
+    "lang",
+    "loadCurrency",
+    "lookCard",
+    "navSeq",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "setLang",
+    "setTab",
+    "show",
+    "store",
+    "sure",
+    "t",
+    "tab",
+    "titleRow",
+    "toast"
+   ],
+   "pages/calendar.js": [
+    "firstDay",
+    "locale"
+   ],
+   "pages/contracts.js": [
+    "viewContracts"
+   ],
+   "pages/data.js": [
+    "viewData",
+    "viewPhone"
+   ],
+   "pages/extras.js": [
+    "viewExtras"
+   ],
+   "pages/home.js": [
+    "signOut"
+   ],
+   "pages/kids.js": [
+    "viewKids"
+   ],
+   "pages/market.js": [
+    "pcFromMore",
+    "setPcFromMore",
+    "viewMarketPick"
+   ],
+   "pages/names.js": [
+    "viewNames"
+   ],
+   "pages/online.js": [
+    "viewOnline"
+   ],
+   "pages/photos.js": [
+    "viewPhotos"
+   ],
+   "pages/purchases.js": [
+    "modelsAt",
+    "placeCard",
+    "setModelsAt",
+    "viewPurchases"
+   ],
+   "pages/routines.js": [
+    "routineDay",
+    "routineMonth",
+    "setRoutineDay",
+    "setRoutineMonth",
+    "viewRoutines"
+   ],
+   "pages/scan.js": [
+    "scan"
+   ],
+   "pages/settings.js": [
+    "pinCard",
+    "viewAbout",
+    "viewDepositSettings",
+    "viewPeople",
+    "viewReminderSettings",
+    "viewShoppingSettings"
+   ],
+   "pages/stats.js": [
+    "viewStats"
+   ],
+   "pages/stock.js": [
+    "viewProducts"
+   ],
+   "pages/waste.js": [
+    "viewWaste"
+   ]
+  },
+  "pages/settings.js": {
+   "chrome.js": [
+    "askHelp",
+    "drawChrome",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "APP_VERSION",
+    "LANG_NAMES",
+    "api",
+    "catName",
+    "decimalMark",
+    "el",
+    "homeLanguages",
+    "icon",
+    "infoTip",
+    "lang",
+    "modal",
+    "niceWhen",
+    "person",
+    "personColour",
+    "personMark",
+    "pinBox",
+    "post",
+    "problem",
+    "putJson",
+    "setLang",
+    "setPerson",
+    "show",
+    "store",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/calendar.js": [
+    "colour",
+    "people"
+   ],
+   "pages/market.js": [
+    "num"
+   ],
+   "pages/models.js": [
+    "GROWN_UP_PAGES",
+    "MAY_ADULT_DEFAULT",
+    "MAY_LEVELS",
+    "isAdmin",
+    "subPage",
+    "viewProfile"
+   ],
+   "pages/routines.js": [
+    "shortDay"
+   ],
+   "pages/scan.js": [
+    "field"
+   ],
+   "pages/shop.js": [
+    "copyText"
+   ]
+  },
+  "pages/market.js": {
+   "chrome.js": [
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "amount",
+    "api",
+    "decimalMark",
+    "el",
+    "filterBar",
+    "home",
+    "icon",
+    "lang",
+    "localeTag",
+    "modal",
+    "money",
+    "niceDate",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "quietShow",
+    "setQuietShow",
+    "shortUnit",
+    "show",
+    "shown",
+    "shownNumber",
+    "sure",
+    "t",
+    "tab",
+    "toast",
+    "typedNumber"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "pages/calendar.js": [
+    "colour"
+   ],
+   "pages/charts.js": [
+    "chartTable"
+   ],
+   "pages/models.js": [
+    "backLink",
+    "isAdmin",
+    "placeBack",
+    "placeTabs",
+    "placeTitle"
+   ],
+   "pages/scan.js": [
+    "field",
+    "fileButton"
+   ]
+  },
+  "pages/data.js": {
+   "chrome.js": [
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "modal",
+    "niceWhen",
+    "person",
+    "pinLink",
+    "post",
+    "problem",
+    "putJson",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "pages/calendar.js": [
+    "locale"
+   ],
+   "pages/imports.js": [
+    "viewImports"
+   ],
+   "pages/market.js": [
+    "viewMarket"
+   ],
+   "pages/models.js": [
+    "backTo",
+    "isAdmin",
+    "menuRow",
+    "setBackTo",
+    "subPage",
+    "via"
+   ],
+   "pages/online.js": [
+    "viewOnline"
+   ],
+   "pages/training.js": [
+    "viewTraining"
+   ]
+  },
+  "pages/training.js": {
+   "chrome.js": [
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "niceWhen",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "pages/data.js": [
+    "sizeText"
+   ],
+   "pages/home.js": [
+    "paintAsk"
+   ],
+   "pages/models.js": [
+    "isAdmin",
+    "subPage"
+   ]
+  },
+  "pages/kids.js": {
+   "chrome.js": [
+    "drawChrome",
+    "lives"
+   ],
+   "core.js": [
+    "$",
+    "aiJob",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "lang",
+    "localeTag",
+    "modal",
+    "nameKey",
+    "niceDate",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "setTab",
+    "show",
+    "slotOf",
+    "store",
+    "sure",
+    "t",
+    "tab",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/calendar.js": [
+    "people"
+   ],
+   "pages/imports.js": [
+    "viewImports"
+   ],
+   "pages/models.js": [
+    "isAdmin",
+    "viewMore"
+   ],
+   "pages/scan.js": [
+    "allFilled",
+    "field",
+    "shrink"
+   ],
+   "pages/stock.js": [
+    "stay"
+   ]
+  },
+  "pages/waste.js": {
+   "chrome.js": [
+    "drawChrome",
+    "lives",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "aiJob",
+    "api",
+    "el",
+    "icon",
+    "keepPlace",
+    "lang",
+    "post",
+    "problem",
+    "putJson",
+    "setTab",
+    "show",
+    "slotOf",
+    "sure",
+    "t",
+    "tab",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "pages/calendar.js": [
+    "alertSelect",
+    "people",
+    "personSelect",
+    "setPeople"
+   ],
+   "pages/kids.js": [
+    "binDot",
+    "binName",
+    "byMonth",
+    "setWastePast",
+    "wastePast",
+    "weekdayDate"
+   ],
+   "pages/models.js": [
+    "viewMore"
+   ],
+   "pages/scan.js": [
+    "field",
+    "fileButton",
+    "shrink"
+   ],
+   "pages/stock.js": [
+    "stay"
+   ]
+  },
+  "pages/contracts.js": {
+   "chrome.js": [
+    "backToMore",
+    "lives",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "euros",
+    "filterBar",
+    "icon",
+    "modal",
+    "money",
+    "niceDate",
+    "oneSeparator",
+    "person",
+    "pinLink",
+    "post",
+    "problem",
+    "putJson",
+    "show",
+    "soon",
+    "sure",
+    "t",
+    "toCents",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "pages/calendar.js": [
+    "dayName",
+    "fromIso",
+    "isoDay",
+    "locale",
+    "nameOf",
+    "people",
+    "personSelectOne",
+    "plusDays",
+    "setPeople"
+   ],
+   "pages/models.js": [
+    "backLink",
+    "backTo",
+    "isAdmin"
+   ],
+   "pages/purchases.js": [
+    "openReceipt"
+   ],
+   "pages/scan.js": [
+    "allFilled",
+    "field",
+    "fileButton",
+    "shrink"
+   ]
+  },
+  "pages/imports.js": {
+   "chrome.js": [
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "aiJob",
+    "api",
+    "el",
+    "icon",
+    "lang",
+    "niceDate",
+    "person",
+    "post",
+    "problem",
+    "show",
+    "t",
+    "toast"
+   ],
+   "date-picker.js": [
+    "dateControl"
+   ],
+   "i18n/en.js": [
+    "TEXT"
+   ],
+   "pages/calendar.js": [
+    "calSource",
+    "personSelect",
+    "setCalSource"
+   ],
+   "pages/scan.js": [
+    "fileButton",
+    "shrink"
+   ],
+   "time-picker.js": [
+    "timeField"
+   ]
+  },
+  "pages/online.js": {
+   "chrome.js": [
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "niceWhen",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "pages/data.js": [
+    "needsNet"
+   ],
+   "pages/models.js": [
+    "isAdmin",
+    "subPage"
+   ]
+  },
+  "pages/extras.js": {
+   "chrome.js": [
+    "cardTitle",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "icon",
+    "infoTip",
+    "lang",
+    "money",
+    "nameKey",
+    "niceDate",
+    "niceWhen",
+    "person",
+    "post",
+    "problem",
+    "putJson",
+    "sure",
+    "t",
+    "titleRow",
+    "toast"
+   ],
+   "pages/calendar.js": [
+    "isoDay"
+   ],
+   "pages/charts.js": [
+    "chartTable"
+   ],
+   "pages/home.js": [
+    "reminderText"
+   ],
+   "pages/models.js": [
+    "isAdmin",
+    "subPage"
+   ],
+   "pages/routines.js": [
+    "routineDayRow"
+   ],
+   "pages/shop.js": [
+    "copyText"
+   ]
+  },
+  "pages/photos.js": {
+   "chrome.js": [
+    "go",
+    "page"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "filterBar",
+    "icon",
+    "lang",
+    "modal",
+    "person",
+    "store",
+    "sure",
+    "t",
+    "toast"
+   ],
+   "pages/data.js": [
+    "sizeText"
+   ],
+   "pages/models.js": [
+    "backTo",
+    "isAdmin",
+    "isChild",
+    "setBackTo",
+    "subPage"
+   ],
+   "pages/scan.js": [
+    "save"
+   ],
+   "screensaver.js": [
+    "photoSaverConfig",
+    "photoSaverStart"
+   ]
+  },
+  "screensaver.js": {
+   "chrome.js": [
+    "nextPage"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "el",
+    "person",
+    "shownKey",
+    "store",
+    "t",
+    "tab",
+    "toast"
+   ],
+   "pages/models.js": [
+    "isChild"
+   ]
+  },
+  "start.js": {
+   "appearance.js": [
+    "activateUserAppearance"
+   ],
+   "chrome.js": [
+    "cantReach",
+    "choosePerson",
+    "drawChrome",
+    "go"
+   ],
+   "core.js": [
+    "$",
+    "api",
+    "applyLook",
+    "checkAi",
+    "el",
+    "fillNames",
+    "icon",
+    "lang",
+    "loadCurrency",
+    "loadNames",
+    "loadPersonPrefs",
+    "modal",
+    "navSeq",
+    "niceDate",
+    "niceWhen",
+    "offlineSince",
+    "person",
+    "post",
+    "problem",
+    "sendWaiting",
+    "setLang",
+    "setPerson",
+    "store",
+    "sure",
+    "t",
+    "toast",
+    "waitingTicks"
+   ],
+   "pages/contracts.js": [
+    "contractPage"
+   ],
+   "pages/imports.js": [
+    "viewImports"
+   ],
+   "pages/models.js": [
+    "pageAllowed"
+   ],
+   "pages/scan.js": [
+    "scan"
+   ]
+  }
+ },
+ "used_before_it_loads": {
+  "i18n/en.js": [
+   "core.js",
+   "pages/scan.js"
+  ],
+  "i18n/de.js": [
+   "core.js",
+   "pages/scan.js"
+  ],
+  "i18n/fr.js": [
+   "core.js",
+   "pages/scan.js"
+  ],
+  "i18n/es.js": [
+   "core.js",
+   "pages/scan.js"
+  ],
+  "i18n/ar.js": [
+   "core.js",
+   "pages/scan.js"
+  ],
+  "core.js": [
+   "appearance.js",
+   "celebration.js",
+   "chrome.js",
+   "pages/calendar.js",
+   "pages/home.js",
+   "pages/models.js",
+   "pages/purchases.js",
+   "pages/routines.js",
+   "pages/scan.js",
+   "screensaver.js"
+  ],
+  "celebration.js": [
+   "appearance.js"
+  ],
+  "appearance.js": [
+   "chrome.js"
+  ],
+  "chrome.js": [
+   "pages/calendar.js",
+   "pages/contracts.js",
+   "pages/data.js",
+   "pages/home.js",
+   "pages/kids.js",
+   "pages/market.js",
+   "pages/models.js",
+   "pages/photos.js",
+   "pages/purchases.js",
+   "pages/routines.js",
+   "pages/scan.js",
+   "pages/shop.js",
+   "pages/stats.js",
+   "pages/stock.js",
+   "pages/waste.js",
+   "schedule-ui.js",
+   "start.js"
+  ],
+  "pages/names.js": [
+   "pages/models.js",
+   "pages/stock.js"
+  ],
+  "pages/home.js": [
+   "pages/calendar.js",
+   "pages/contracts.js",
+   "pages/data.js",
+   "pages/extras.js",
+   "pages/kids.js",
+   "pages/market.js",
+   "pages/models.js",
+   "pages/photos.js",
+   "pages/purchases.js",
+   "pages/routines.js",
+   "pages/scan.js",
+   "pages/stats.js",
+   "pages/training.js",
+   "pages/waste.js",
+   "schedule-ui.js"
+  ],
+  "pages/scan.js": [
+   "pages/purchases.js",
+   "schedule-ui.js"
+  ],
+  "pages/stock.js": [
+   "pages/models.js"
+  ],
+  "pages/shop.js": [
+   "pages/models.js"
+  ],
+  "pages/calendar.js": [
+   "pages/imports.js",
+   "pages/models.js",
+   "pages/purchases.js",
+   "pages/settings.js",
+   "schedule-ui.js"
+  ],
+  "schedule-ui.js": [
+   "pages/models.js",
+   "pages/routines.js"
+  ],
+  "pages/routines.js": [
+   "pages/models.js"
+  ],
+  "pages/stats.js": [
+   "pages/contracts.js",
+   "pages/extras.js",
+   "pages/models.js",
+   "pages/purchases.js"
+  ],
+  "pages/purchases.js": [
+   "pages/contracts.js",
+   "pages/models.js"
+  ],
+  "pages/models.js": [
+   "pages/contracts.js",
+   "pages/data.js",
+   "pages/extras.js",
+   "pages/kids.js",
+   "pages/market.js",
+   "pages/online.js",
+   "pages/photos.js",
+   "pages/settings.js",
+   "pages/waste.js"
+  ],
+  "pages/settings.js": [
+   "pages/market.js"
+  ],
+  "pages/data.js": [
+   "pages/imports.js",
+   "pages/online.js",
+   "pages/training.js"
+  ],
+  "pages/kids.js": [
+   "pages/imports.js"
+  ],
+  "pages/photos.js": [
+   "screensaver.js"
+  ]
+ },
+ "declared_twice": {}
+}

@@ -1,0 +1,61 @@
+# Yusri on its own, with nothing else required:   docker compose up -d
+# With Ollama in a second container as well:      OLLAMA_URL=http://ollama:11434 docker compose --profile ai up -d
+# Its AI can also be the host's Ollama (the default below) or an AI server on the network (OLLAMA_URL).
+# Linux, when the host's Ollama listens only on 127.0.0.1 (its default): add -f compose.host.yaml (see that file).
+# Set HOUSEHOLD_ADDRESS to this computer's address on the home network, so Yusri shows phones the right one.
+# HTTPS with Caddy's own certificate (no internet):  docker compose --profile https up -d   (then https://<address>:8443)
+services:
+  yusri:
+    image: ghcr.io/alswied/yusri:${YUSRI_TAG:-latest}
+    build:
+      context: .
+      target: app   # the test stage only runs in CI (docker build --target test)
+    ports:
+      - "${HOUSEHOLD_PORT:-8080}:8080"
+    volumes:
+      - ${HOUSEHOLD_DATA:-./data}:/data
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      HOUSEHOLD_ADDRESS: ${HOUSEHOLD_ADDRESS:-}
+      HOUSEHOLD_HOSTS: ${HOUSEHOLD_HOSTS:-}
+      HOUSEHOLD_TAILSCALE_NAME: ${HOUSEHOLD_TAILSCALE_NAME:-}  # with Tailscale Serve on this computer: its name, machine.tailnet.ts.net
+      HOUSEHOLD_DATA_HOST: ${HOUSEHOLD_DATA:-}  # the data folder as this computer names it, for Data and backup's ⓘ (only a full path is used)
+      TZ: ${TZ:-Europe/Berlin}  # the family's time zone: today, bin nights and calendar files from other zones
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Limits, so Yusri can never starve other containers on the same machine (it needs about 300 MB).
+    mem_limit: ${YUSRI_MEMORY:-1g}
+    cpus: ${YUSRI_CPUS:-2}
+    restart: unless-stopped
+
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama:${OLLAMA_TAG:-latest}
+    volumes:
+      - ollama:/root/.ollama
+    # A model needs 3 to 5 GB while it reads; keep room for everything else on the machine.
+    mem_limit: ${OLLAMA_MEMORY:-6g}
+    cpus: ${OLLAMA_CPUS:-4}
+    restart: unless-stopped
+
+  # HTTPS, the local way (P2): Caddy with its own certificate authority, no accounts, no internet. Plain HTTP stays.
+  # Its certificates live in the data folder (caddy/), so Yusri can offer phones the root certificate to trust.
+  caddy:
+    profiles: ["https"]
+    image: caddy:${CADDY_TAG:-2}
+    ports:
+      - "${HOUSEHOLD_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${HOUSEHOLD_DATA:-./data}/caddy:/data/caddy  # only its own certificates, never the family's data (security review)
+    environment:
+      HOUSEHOLD_SITES: https://${HOUSEHOLD_ADDRESS:-127.0.0.1}:8443, https://localhost:8443
+      HOUSEHOLD_UPSTREAM: ${HOUSEHOLD_UPSTREAM:-yusri:8080}  # with compose.host.yaml: 127.0.0.1:8080 (Caddy on the computer's network)
+      HOUSEHOLD_CADDY_DATA: /data/caddy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: ${CADDY_MEMORY:-128m}
+    restart: unless-stopped
+
+volumes:
+  ollama:

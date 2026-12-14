@@ -1,0 +1,29 @@
+# Yusri's HTTPS, the local way (P2): Caddy in front of Yusri with its own certificate authority (tls internal).
+# No accounts and no internet: it works on a computer that is never online. Each phone trusts the root certificate
+# once (More → Open on your phone shows how). Plain HTTP on Yusri's own port keeps working beside it.
+# Started by start.sh and start.bat when HTTPS is chosen, and by `docker compose --profile https up -d`.
+# The start scripts fill in the variables from `python -m household https`; Compose from compose.yaml.
+{
+	admin off
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	# HTTP/1.1 and HTTP/2 only. HTTP/3 goes over UDP, which a firewall that lets in TCP 8443 blocks: Safari then tries
+	# it and keeps loading, while Chrome falls back. One way that always works is better for a home.
+	servers {
+		protocols h1 h2
+	}
+	storage file_system {
+		root {$HOUSEHOLD_CADDY_DATA:/data/caddy}
+	}
+	pki {
+		ca local {
+			name "Yusri at home"
+		}
+	}
+}
+
+{$HOUSEHOLD_SITES:https://localhost:8443} {
+	tls internal
+	reverse_proxy {$HOUSEHOLD_UPSTREAM:yusri:8080}
+}

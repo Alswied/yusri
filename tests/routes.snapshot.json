@@ -1,0 +1,2162 @@
+[
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/about",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/additions",
+  "body": "AdditionIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/additions/{aid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/additions/{aid}",
+  "body": "AdditionIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/agenda",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/agenda/search",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/ai-place",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/ai-place",
+  "body": "PlaceIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/ai-place/check",
+  "body": "body",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/ai-server/find",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/ai-server/script.ps1",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/ai-server/script.sh",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/ai-server/steps",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/analytics",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/analytics.csv",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/ask",
+  "body": "AskIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/ask/check",
+  "body": "AskCheckIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/ask/confirm",
+  "body": "AskConfirmIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/backup",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/backup",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/backup/clean",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/backup/copy-folder",
+  "body": "CopyFolderIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/backup/info",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/barcode/read",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/calendar.ics",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/calendar/import",
+  "body": "file,person_id",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/categories",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/categories",
+  "body": "CategoryNameIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/categories/fill",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/categories/suggest",
+  "body": "CategorySuggestIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/changes",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/cheapest",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/contracts",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/contracts",
+  "body": "ContractIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/contracts/coming",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/contracts/costs",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/contracts/read",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/contracts/year/{year}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/contracts/{cid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/contracts/{cid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/contracts/{cid}",
+  "body": "ContractIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/contracts/{cid}/cancelled",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/contracts/{cid}/cancelled",
+  "body": "ContractCancelIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/contracts/{cid}/ended",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/contracts/{cid}/prices",
+  "body": "ContractPriceIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/data/counts",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/device/trust",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/device/trust",
+  "body": "TrustIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/digest",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/drafts",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/drafts/{did}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/drafts/{did}/confirm",
+  "body": "ConfirmIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/events",
+  "body": "EventIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/events/{eid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/events/{eid}",
+  "body": "EventIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/export/contracts.csv",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/export/purchases.csv",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/export/routines.csv",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/export/routines.json",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/extras",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/extras/ha/token",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/extras/{key}",
+  "body": "ExtraIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/feeds",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/feeds",
+  "body": "FeedIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/feeds/{fid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/feeds/{fid}/qr.svg",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/ha/summary",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/home",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/home-start",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/https",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/https",
+  "body": "HttpsIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/https/root.crt",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/import/routines",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/imports/page",
+  "body": "ai,file,page",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/imports/pages",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/imports/read",
+  "body": "file,past,source",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/imports/review",
+  "body": "ImportReviewIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/imports/save",
+  "body": "ImportSaveIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/imports/sources",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/insights",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/insights/dismiss",
+  "body": "DismissIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/insights/shelf-life",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/kids",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids",
+  "body": "ChildIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/kids-view",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/kids/items/{iid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/kids/items/{iid}",
+  "body": "ChildCheckIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/items/{iid}/done",
+  "body": "ChildDoneIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/items/{iid}/erase",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/items/{iid}/restore",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/items/{iid}/skip",
+  "body": "SkipIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/items/{iid}/window",
+  "body": "WindowIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/read",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/kids/read/result",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/kids/{pid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/kids/{pid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/kids/{pid}",
+  "body": "ChildIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/kids/{pid}/erase",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/{pid}/erase",
+  "body": "EraseIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/{pid}/items",
+  "body": "ChildCheckIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/{pid}/match",
+  "body": "PageIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/kids/{pid}/restore",
+  "body": "RestoreIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/learn",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/learn",
+  "body": "LearnIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/lookup",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market/check",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market/compare",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market/entries",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market/entry",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/market/entry",
+  "body": "MarketEntryEdit",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/market/import",
+  "body": "MarketImportIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/market/imports/{import_id}/undo",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/market/matches",
+  "body": "MarketMatchIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/market/pack/{product_id}",
+  "body": "PackSizeIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/market/preview",
+  "body": "file,modified,name,options,source",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/models",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/models/free",
+  "body": "ModelIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/models/install",
+  "body": "ModelIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/models/settings",
+  "body": "ModelSettingsIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/models/test",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/models/test",
+  "body": "ModelIn",
+  "status": 202
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/models/use",
+  "body": "ModelIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/models/{model_id:path}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/move/out",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/move/stay",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/names",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/names/fill",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/names/links",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/names/printed",
+  "body": "TextFixIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/names/{nid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/names/{nid}",
+  "body": "NameIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/names/{nid}/suggest",
+  "body": "SuggestIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/next-up",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/online",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/online/check",
+  "body": "CheckIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/online/{key}",
+  "body": "OnlineIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/people",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/people",
+  "body": "PersonIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/people/{pid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/api/people/{pid}",
+  "body": "PersonIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}",
+  "body": "PersonEdit",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}/look",
+  "body": "LookIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}/may",
+  "body": "MayIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}/may-see",
+  "body": "MaySeeIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}/pin",
+  "body": "PinSetIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/people/{pid}/prefs",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/people/{pid}/prefs",
+  "body": "PrefsIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/people/{pid}/sign-out",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/photo-albums",
+  "body": "AlbumIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/photo-albums/{aid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/photo-albums/{aid}",
+  "body": "AlbumIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/photos",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/photos",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/photos/order",
+  "body": "PhotoOrderIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/photos/selection",
+  "body": "PhotoOrderIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/photos/selection",
+  "body": "PhotoSelectionIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/photos/slideshow",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/photos/{pid}/image",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/products",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/products/similar",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/products/{pid}/buying",
+  "body": "BuyingIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/purchases",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/push",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/push/kinds",
+  "body": "Kinds",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/push/mode",
+  "body": "PushMode",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/push/subscribe",
+  "body": "Subscribe",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/push/test",
+  "body": "Phone",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/push/unsubscribe",
+  "body": "Phone",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/quality",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/reading",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/reading",
+  "body": "ReadingIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/receipts",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/receipts/{rid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/receipts/{rid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/receipts/{rid}",
+  "body": "ConfirmIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/reminders",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/reminders",
+  "body": "ReminderIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/restore",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/rewards/{wid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/api/rewards/{wid}",
+  "body": "RewardEditIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/rewards/{wid}/redeem",
+  "body": null,
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/routines",
+  "body": "RoutineIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines/family",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/routines/family",
+  "body": "FamilyRoutineIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/routines/family/{fid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/api/routines/family/{fid}",
+  "body": "FamilyRoutineEditIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines/family/{fid}/icon",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/routines/family/{fid}/icon",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines/on/{day}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/routines/order",
+  "body": "RoutineOrderIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines/today",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/routines/{rid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/routines/{rid}",
+  "body": "RoutineIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/routines/{rid}/days/{day}",
+  "body": "RoutineDay",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/routines/{rid}/icon",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/routines/{rid}/icon",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/routines/{rid}/icon",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/scan",
+  "body": "file,language,person_id",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/scan/result",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/scan/status",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/scan/translate",
+  "body": "LineTranslateIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/session",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/session",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/session",
+  "body": "SessionIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/session/elsewhere",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/backup-keep",
+  "body": "KeepIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/board-color",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/board-color",
+  "body": "BoardColorIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/country",
+  "body": "CountryIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/currency",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/currency",
+  "body": "CurrencyIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/deposit",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/deposit",
+  "body": "DepositIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/kids",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/kids",
+  "body": "body",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/shopping",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/shopping",
+  "body": "ShoppingDay",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/settings/warning-days",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/warning-days",
+  "body": "body",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/waste",
+  "body": "WasteSettingsIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/settings/week-start",
+  "body": "WeekStartIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/shopping",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/shopping",
+  "body": "ShoppingIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/shopping/generate",
+  "body": "body",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/shopping/to-stock",
+  "body": "ToStock",
+  "status": 200
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/shopping/{sid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/api/shopping/{sid}",
+  "body": "ShoppingChange",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/shopping/{sid}/never",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stars",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stars/{pid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/stars/{pid}/rewards",
+  "body": "RewardIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stats",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stats/price/{product_id}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/status",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stock",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/api/stock/{pid}",
+  "body": "StockEdit",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/stock/{pid}",
+  "body": "ChangeIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/storage",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/stores",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/sync",
+  "body": "SyncIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/sync/tables",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/tasks",
+  "body": "TaskIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/tasks/{tid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/tasks/{tid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/tasks/{tid}",
+  "body": "TaskIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/tasks/{tid}/booked",
+  "body": "BookedIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/tasks/{tid}/done",
+  "body": "DoneIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/tasks/{tid}/undo",
+  "body": "DoneIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/today",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/training",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/training",
+  "body": "TrainingIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/training/delete",
+  "body": "ByIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/use-first",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/use-first/ideas",
+  "body": "IdeasIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/version",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/waste",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/waste/check",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/waste/pickups",
+  "body": "PickupsIn",
+  "status": 201
+ },
+ {
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/api/waste/pickups/{pid}",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "PUT"
+  ],
+  "path": "/api/waste/pickups/{pid}",
+  "body": "PickupIn",
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/waste/read",
+  "body": "file",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/cal/{token}.ics",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/icons/{size}.png",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/icons/{theme}/{size}.png",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/index.html",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/manifest/{theme}.webmanifest",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/share",
+  "body": null,
+  "status": 200
+ }
+]

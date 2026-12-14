@@ -1,0 +1,1868 @@
+/* SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * Specification 1.0 foundations; legacy devices keep style.css until explicitly switching. */
+html[data-ui-style] { color-scheme:light; }
+html[data-ui-style][data-mode=dark] { color-scheme:dark; }
+html[data-ui-style] body { background:var(--bg); font-size:calc((16px) * var(--ui-text-scale, 1)); isolation:isolate; }
+html[data-ui-style] body { font-family:var(--ui-body-font,system-ui,sans-serif); font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.45; color:var(--ink); }
+html[data-ui-style] body::before { background:var(--bg); transition:none; }
+html[data-ui-style][data-ui-decoration=atmosphere] body::before {
+  background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--brand) 12%,var(--bg)),transparent 65%),var(--bg);
+}
+html[data-ui-style] :is(header,nav) { background:var(--card); border-color:var(--line); }
+html[data-ui-style] :is(.card,.legend-box,.today-card) { border:1px solid var(--line); border-radius:var(--ui-radius); background:var(--card); box-shadow:0 4px 16px #30252a0a; backdrop-filter:none; -webkit-backdrop-filter:none; }
+html[data-ui-style] a { color:var(--brand); }
+html[data-ui-style] a:hover { text-decoration:underline; }
+html[data-ui-style] :is(.primary,.secondary,.danger,label.primary,label.secondary) { min-height:48px; border-radius:12px; font-size:calc((16px) * var(--ui-text-scale, 1)); box-shadow:none; }
+/* A finished task's Undo and bin sit inside a row, not on a page of their own. At the full 48px they filled the row
+   edge to edge and all but touched the lines above and below it. Hadi asked for room on 9 December 2026 and chose
+   36px, which a finger still finds easily. The bin also had to be named here: .danger's min-height was beating
+   .mini's own height, so a mini bin was never mini. */
+html[data-ui-style] .plan :is(.secondary, .danger) { min-height:36px; padding:6px 12px; font-size:calc((14px) * var(--ui-text-scale, 1)); border-radius:9px; }
+html[data-ui-style] .plan .mini.danger { width:34px; height:36px; padding:0; }
+html[data-ui-style] .plan .mini.danger .ico { width:19px; height:19px; }
+html[data-ui-style] .primary { background:var(--brand); color:var(--brand-ink); }
+html[data-ui-style] .secondary { background:var(--card); border:1px solid var(--line); color:var(--ink); backdrop-filter:none; -webkit-backdrop-filter:none; }
+html[data-ui-style] .danger { border:1px solid var(--bad); color:var(--bad); }
+html[data-ui-style] :is(input,select,textarea) { background:var(--card); color:var(--ink); border-color:var(--line); border-radius:12px; min-height:44px; }
+html[data-ui-style] :is(input[type=checkbox],input[type=radio]) { min-height:22px; accent-color:var(--brand); }
+html[data-ui-style] input[type=checkbox] { border-radius:50%; }
+html[data-ui-style] input[type=checkbox]:checked { background:var(--brand); border-color:var(--brand); }
+html[data-ui-style] :is(button,summary,input,select,textarea,a,.ui-calendar-columns,.ui-calendar-column-entries):focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+html[data-ui-style] :is(button,label.primary,label.secondary) { transition:background-color 150ms,border-color 150ms,filter 150ms,scale 150ms; }
+html[data-ui-style] button:disabled, html[data-ui-style] select:disabled { opacity:.55; cursor:not-allowed; }
+html[data-ui-style] button:not(:disabled):hover { filter:brightness(.96); }
+html[data-ui-style] :is(.small,.tag) { font-size:calc((14px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] :is(h1,h2,h3,.day-heading) { font-family:var(--ui-heading-font); }
+html[data-ui-style] body,html[data-ui-style] :is(button,input,textarea,select) { font-family:var(--ui-body-font,system-ui,sans-serif); }
+html[data-ui-style] :is(#view,dialog,[role=dialog],.popover,.menu,.card,.item,.line,.row,.tag,.small,.hint,.field-label,label,summary,table,th,td,output) { font-family:var(--ui-body-font,system-ui,sans-serif); }
+html[data-ui-style] :is(#view p,#view li,#view .item,#view .line,#view .small,dialog p,dialog li,dialog label,[role=dialog] p,[role=dialog] label) { font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.45; font-weight:400; }
+html[data-ui-style] :is(#view .bold,#view strong,dialog .bold,dialog strong,[role=dialog] .bold) { font-weight:550; }
+html[data-ui-style] :is(h1,h2,h3,h4,.day-heading) { font-family:var(--ui-heading-font); font-weight:500; }
+html[data-ui-style] :is(pre,code,kbd,samp,.imp-source,.mono,.place-path) { font-family:var(--ui-body-font,system-ui,sans-serif); }
+html[data-ui-style] :is(#view.enter > *,#view.enter .today-card,#view.enter .bar-fill,.legend-box[open],.toast,nav button.on .tab-icon,.primary.wide::after) { animation:none; }
+html[data-ui-style] .primary.wide::after { display:none; }
+html[data-ui-style=family][data-ui-canvas=default] :is(input:not([type=checkbox]):not([type=radio]),select:not(.ui-calendar-mode-select),textarea) {
+  background:color-mix(in srgb,var(--family-edge) 9%,var(--family-panel));
+  border-color:color-mix(in srgb,var(--family-edge) 70%,var(--family-panel));
+  box-shadow:inset 0 1px 2px color-mix(in srgb,var(--family-edge) 12%,transparent);
+}
+@supports (backdrop-filter:blur(12px)) {
+  html[data-ui-style] :is(header,nav) { background:color-mix(in srgb,var(--family-panel,var(--card)) 94%,transparent); backdrop-filter:blur(12px); }
+}
+html[data-ui-motion=reduced] *, html[data-ui-motion=reduced] *::before, html[data-ui-motion=reduced] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+html[data-ui-motion=reduced] button:active { scale:1; }
+@media (prefers-reduced-motion:reduce) {
+  html[data-ui-style] *,html[data-ui-style] *::before,html[data-ui-style] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  html[data-ui-style] button:active { scale:1; }
+}
+.appearance-palette-section { margin:18px 0; }
+.appearance-palette-section h4 { margin:0 0 10px; }
+.appearance-card-heading,.appearance-setting-title { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.appearance-card-heading h3,.appearance-setting-title h4 { min-width:0; margin:0; }
+.appearance-setting-title .info-tip { flex:none; }
+.appearance-settings-section { margin-block:18px; }
+.appearance-palette-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:10px; }
+.appearance-palette { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; min-height:84px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); text-align:start; font-weight:600; cursor:pointer; }
+.appearance-palette[aria-pressed=true] { border:2px solid var(--brand); padding:9px 11px; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 18%,transparent); }
+.appearance-palette-previews { display:flex; gap:6px; width:100%; }
+.appearance-palette-mode { display:flex; flex:1; height:18px; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:999px; }
+.appearance-palette-mode > span { flex:1; }
+.appearance-palette:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+.appearance-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; align-items:stretch; margin:18px 0; }
+.appearance-setting { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); align-items:center; gap:6px; min-width:0; min-height:62px; padding:9px 10px; border:1px solid color-mix(in srgb,var(--line) 54%,transparent); border-radius:14px; background:color-mix(in srgb,var(--card) 75%,var(--bg)); }
+.appearance-setting-name { min-width:0; font-size:calc((clamp(12px,1vw,14px)) * var(--ui-text-scale, 1)); line-height:1.2; }
+.appearance-setting-label { display:inline-flex; align-items:center; justify-self:start; gap:4px; width:auto; height:auto; min-width:0; min-height:32px; margin:0; padding:2px 3px; border:0; border-radius:8px; background:transparent; color:var(--ink); font:500 calc((clamp(12px,1vw,14px)) * var(--ui-text-scale, 1))/1.2 var(--ui-body-font,system-ui,sans-serif); text-align:start; white-space:normal; }
+.appearance-setting-label .appearance-setting-label-text { min-width:0; overflow-wrap:anywhere; }
+.appearance-setting-label > .ico { flex:none; width:15px; height:15px; color:var(--soft); }
+.appearance-fields select { width:100%; min-width:0; max-width:100%; }
+.appearance-choice-group { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr)); gap:6px; min-width:0; }
+html[data-ui-style] .appearance-choice { min-width:0; min-height:40px; padding:6px 8px; white-space:normal; overflow-wrap:anywhere; font-size:calc((clamp(12px,1.1vw,14px)) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .appearance-choice[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--card)); }
+.appearance-board-colors { display:grid; gap:10px; margin:18px 0; padding:14px; border:1px solid color-mix(in srgb,var(--line) 65%,transparent); border-radius:16px; background:color-mix(in srgb,var(--card) 75%,var(--bg)); }
+.appearance-board-colors h4 { margin:0; }
+.appearance-board-color { display:flex; align-items:center; gap:12px; width:100%; min-width:0; min-height:62px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); text-align:start; }
+.appearance-board-color > .grow { min-width:0; overflow-wrap:anywhere; }
+.appearance-board-color > .ico:last-child { flex:none; color:var(--soft); }
+.appearance-board-color .ui-board-color-swatch { width:30px; height:30px; border:2px solid color-mix(in srgb,var(--ink) 28%,transparent); box-shadow:inset 0 1px 2px #fff8,0 1px 3px #30252a22; }
+.appearance-setting select:disabled { opacity:.62; }
+.appearance-text-size-controls { display:grid; grid-template-columns:minmax(32px,.8fr) minmax(46px,1fr) minmax(32px,.8fr); align-items:center; width:100%; min-width:0; box-sizing:border-box; gap:4px; }
+.appearance-text-size-controls > .mini { box-sizing:border-box; width:100%; min-width:0; min-height:34px; margin:0; padding:3px 4px; font-size:calc((17px) * var(--ui-text-scale, 1)); line-height:1; }
+.appearance-text-size-value { min-width:0; text-align:center; font-variant-numeric:tabular-nums; font-weight:600; font-size:calc((13px) * var(--ui-text-scale, 1)); }
+.appearance-reset-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; margin-top:12px; }
+.appearance-reset-actions > button { width:100%; min-width:0; min-height:48px; padding:8px 12px; white-space:normal; overflow-wrap:anywhere; }
+.appearance-disabled-note { margin:0; color:var(--soft); }
+@media (max-width:520px) { .appearance-fields { grid-template-columns:minmax(0,1fr); } }
+.profile-intro { max-width:72ch; margin:0 2px 12px; }
+.profile-section { margin:16px 0 22px; }
+.profile-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 2px 10px; }
+.profile-section-heading h2 { margin:0; color:var(--ink); font:500 clamp(calc(20px * var(--ui-text-scale, 1)),calc(2vw * var(--ui-text-scale, 1)),calc(25px * var(--ui-text-scale, 1)))/1.2 var(--ui-heading-font); }
+.profile-section-heading > .info-tip { flex:none; }
+.profile-section-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; align-items:stretch;  /* one row, one height (Hadi, 11 Dec 2026) */ }
+.profile-section-grid > .card { min-width:0; margin:0; }
+.profile-section .appearance-card { margin-bottom:0; }  /* as wide as the rows around it */
+.profile-setting-card { display:grid; align-content:start; gap:8px; min-height:0; }
+.profile-setting-card h3 { margin:0; }
+.profile-setting-card > .small { margin:0; }
+.profile-setting-card > select { max-width:100%; }
+.profile-section-grid .profile-setting-card :is(button,select,input) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+@media (max-width:520px) {
+  .profile-section { margin-block:18px 24px; }
+  .profile-section-heading { align-items:flex-start; }
+  .profile-section-grid { grid-template-columns:minmax(0,1fr); }
+  .profile-setting-card { min-height:0; }
+}
+/* Schedule first composition. Grid rows stay in reading order at every width. */
+html[data-ui-style] .ui-home-grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px; align-items:start; }
+html[data-ui-style] .ui-home-grid > *,html[data-ui-style] .ui-home-grid .card { min-width:0; }
+html[data-ui-style] .ui-home-tools { display:grid; gap:16px; margin:24px 0; }
+html[data-ui-style] .ui-home-summaries { margin-top:20px; }
+html[data-ui-style] .ui-next-button { display:flex; align-items:center; width:100%; gap:20px; padding:12px 0; background:transparent; color:var(--ink); text-align:start; border:0; cursor:pointer; }
+html[data-ui-style] .ui-next-time { font-size:calc((clamp(28px,4vw,36px)) * var(--ui-text-scale, 1)); font-weight:700; color:var(--brand); font-variant-numeric:tabular-nums; }
+html[data-ui-style] .ui-next-body { display:grid; gap:6px; flex:1; min-width:0; overflow-wrap:anywhere; }
+html[data-ui-style] .ui-next-body strong { font-size:calc((20px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-agenda-group { margin-top:20px; }
+html[data-ui-style] .ui-agenda-group h4 { color:var(--soft); font-size:calc((14px) * var(--ui-text-scale, 1)); margin:0 0 8px; }
+html[data-ui-style] .ui-calendar-nav { display:flex; gap:8px; align-items:center; margin-bottom:16px; }
+html[data-ui-style] .ui-calendar-nav strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+html[data-ui-style] .ui-profile-strip { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+html[data-ui-style] .ui-profile-strip .chip { display:flex; align-items:center; gap:8px; }
+html[data-ui-style] .ui-owner-mark { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; border:3px solid var(--who); color:var(--ink); background:var(--card); font-weight:700; }
+html[data-ui-style] .ui-week-head,html[data-ui-style] .ui-week-lane { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+html[data-ui-style] .ui-week-desktop { padding:16px; }
+html[data-ui-style] .ui-week-date { background:transparent; color:var(--ink); border:0; border-bottom:2px solid var(--line); border-radius:0; padding:8px 2px; font-size:calc((14px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-week-date.now { color:var(--brand); border-color:var(--brand); }
+html[data-ui-style] .ui-week-date[aria-pressed=true] { font-weight:800; background:var(--bg); }
+html[data-ui-style] .ui-week-cell { min-width:0; border-inline-end:1px solid var(--line); padding:4px; min-height:64px; }
+html[data-ui-style] .ui-week-cell:last-child { border:0; }
+html[data-ui-style] .ui-week-event { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; text-align:start; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-inline-start:4px solid var(--who,var(--brand)); border-radius:8px; margin-bottom:8px; padding:8px; overflow-wrap:anywhere; white-space:normal; }
+html[data-ui-style] .ui-week-event .small { font-size:calc((14px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-week-cell .entry { flex-wrap:wrap; }
+html[data-ui-style] .ui-week-mobile { display:none; }
+html[data-ui-style] .ui-month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:12px; gap:1px; }
+html[data-ui-style] .ui-month-cell { display:flex; flex-direction:column; align-items:stretch; text-align:start; gap:5px; min-width:0; min-height:130px; padding:8px; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:0; }
+html[data-ui-style] .ui-month-cell.now { box-shadow:inset 0 0 0 2px var(--brand); }
+html[data-ui-style] .ui-month-cell.dim { background:var(--bg); }
+html[data-ui-style] .ui-month-cell { cursor:pointer; }
+html[data-ui-style] .ui-month-cell:focus-visible { outline:2px solid var(--brand); outline-offset:-3px; }
+html[data-ui-style] .ui-month-entry { font-size:calc((14px) * var(--ui-text-scale, 1)); overflow-wrap:anywhere; }
+html[data-ui-style] .ui-month-more { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:700; color:var(--brand); }
+html[data-ui-style] dialog:has(.ui-event-details) { position:fixed; inset-block:0; inset-inline:auto 0; width:min(480px,100vw); max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; padding:28px; overflow:auto; }
+html[data-ui-style] .ui-event-details { overflow-wrap:anywhere; }
+html[data-ui-style] .ui-detail-time { font-size:calc((28px) * var(--ui-text-scale, 1)); font-weight:700; }
+html[data-ui-style] .ui-event-details .photo-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+@media (max-width:767px) {
+  html[data-ui-style] .ui-home-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+  html[data-ui-style] .ui-week-desktop,html[data-ui-style] .ui-week-selection { display:none; }
+  html[data-ui-style] .ui-week-mobile { display:block; }
+  html[data-ui-style] .ui-month { padding:4px; }
+  html[data-ui-style] .ui-month-cell { min-height:112px; padding:4px; }
+  html[data-ui-style] .ui-month-entry { font-size:calc((14px) * var(--ui-text-scale, 1)); }
+  html[data-ui-style] dialog:has(.ui-event-details) { inset:auto 0 0; width:100%; height:auto; max-height:90dvh; border-radius:24px 24px 0 0; padding:24px; }
+}
+
+html[data-ui-scheme=burgundy] { --botanical-filter:brightness(1); }
+html[data-ui-scheme=terracotta] { --botanical-filter:hue-rotate(15deg); }
+html[data-ui-scheme=olive] { --botanical-filter:hue-rotate(65deg) saturate(.65); }
+html[data-ui-scheme=forest] { --botanical-filter:hue-rotate(82deg) saturate(.58); }
+html[data-ui-scheme=honey] { --botanical-filter:hue-rotate(28deg) saturate(.72); }
+html[data-ui-scheme=rose] { --botanical-filter:hue-rotate(330deg) saturate(.72); }
+html[data-ui-scheme=graphite] { --botanical-filter:grayscale(.52) saturate(.62); }
+/* Family boards. Keep the warm event colours distinct from controls and the canvas. */
+html[data-ui-style] {
+  --family-edge:#c7948f;
+  --family-panel:#fff5ee;
+  --family-rail:radial-gradient(ellipse at 2% 92%,#eac0b9a6,transparent 58%),linear-gradient(110deg,#fff1eb,#f5dcd3);
+  --family-hero:radial-gradient(ellipse at 100% 10%,#cb77758f,transparent 57%),linear-gradient(110deg,#f9dfdc,#fcebe4 54%,#edb6ab);
+  --family-surface:radial-gradient(ellipse at 100% 100%,#eab6af55,transparent 68%),linear-gradient(112deg,#fff4ee,#fae5de);
+  --family-action:linear-gradient(#aa3651,#781934);
+  --family-contrast:#fff8f1;
+  --family-shadow:0 5px 14px #71353b24,inset 0 0 0 1px #fff8;
+  --family-leaf-shadow:#9a41474d;
+  --family-nav-active:linear-gradient(110deg,#f9dedc,#f4c9cf);
+  --family-nav-active-ink:#79223a;
+  --family-label:#761e34;
+  --family-grid-line:#a7837c;
+  --week-gutter:4.55rem;
+}
+html[data-ui-style][data-mode=dark] {
+  --family-edge:#ad7782;
+  --family-panel:#492933;
+  --family-rail:radial-gradient(ellipse at 0% 95%,#a9525757,transparent 54%),linear-gradient(110deg,#4d2a35,#331d27 70%,#41232e);
+  --family-hero:radial-gradient(ellipse at 100% 0%,#a5466166,transparent 57%),linear-gradient(110deg,#753b4a,#59303f 56%,#4a2336);
+  --family-surface:radial-gradient(ellipse at 0% 0%,#99596646,transparent 65%),linear-gradient(113deg,#522d38,#3c202b);
+  --family-action:linear-gradient(150deg,#ad4c65,#781f39);
+  --family-shadow:0 5px 14px #14070e55,inset 0 0 0 1px #ffded323;
+  --family-leaf-shadow:#17060b99;
+  --family-nav-active:linear-gradient(112deg,#a85c6d,#7e3e52);
+  --family-nav-active-ink:#fff5f0;
+  --family-label:#ffe9e2;
+  --family-grid-line:#88606a;
+}
+html[data-ui-style][data-mode=light] body::before { background:radial-gradient(at 20% 12%,#fff5ee,transparent 58%),linear-gradient(145deg,#f9dfd6,#efd3c9 82%); }
+html[data-ui-style][data-mode=dark] body::before { background:radial-gradient(at 90% 30%,#5a2c39,transparent 56%),linear-gradient(141deg,#38212c,#27151d 74%); }
+html[data-ui-style]:not([data-ui-scheme=burgundy]) {
+  --family-edge:var(--line);
+  --family-grid-line:color-mix(in srgb,var(--line) 75%,var(--card));
+  --family-panel:var(--card);
+  --family-rail:linear-gradient(155deg,var(--card),var(--bg));
+  --family-hero:linear-gradient(110deg,color-mix(in srgb,var(--brand) 13%,var(--card)),var(--card));
+  --family-surface:linear-gradient(112deg,var(--card),color-mix(in srgb,var(--brand) 9%,var(--card)));
+  --family-action:linear-gradient(145deg,var(--brand),color-mix(in srgb,var(--brand) 86%,var(--ink)));
+  --family-contrast:var(--brand-ink);
+  --family-label:var(--ink);
+  --family-nav-active:color-mix(in srgb,var(--brand) 20%,var(--family-panel));
+  --family-nav-active-ink:var(--ink);
+}
+html[data-ui-style]:not([data-ui-scheme=burgundy]) body::before { background:linear-gradient(145deg,var(--bg),var(--card)); }
+html[data-ui-style=family][data-ui-canvas=white] {
+  --family-edge:#c8bec0; --family-panel:var(--card); --family-rail:var(--card); --family-hero:var(--card); --family-surface:var(--card);
+  --family-shadow:0 3px 10px #43212d14,inset 0 1px 0 #fff;
+}
+html[data-ui-style=family][data-ui-canvas=white] body::before { background:#fff; }
+html[data-ui-style] .card {
+  border:1px solid color-mix(in srgb,var(--family-edge) 75%,transparent);
+  border-radius:17px; background:var(--family-surface); color:var(--ink); box-shadow:var(--family-shadow);
+}
+html[data-ui-style] header.ui-family-header { position:relative; min-height:54px; gap:7px; color:var(--ink); background:var(--family-panel); border-bottom-color:var(--family-edge); }
+html[data-ui-style] :is(.ui-family-header #title, .ui-family-home-header #title, .ui-family-home .greet-hi) {
+  min-width:0; margin:0; font:500 clamp(calc(24px * var(--ui-text-scale, 1)),calc(2.4vw * var(--ui-text-scale, 1)),calc(34px * var(--ui-text-scale, 1)))/1.25 var(--ui-heading-font);
+  letter-spacing:-.025em; color:var(--family-label); overflow-wrap:anywhere;
+}
+.ui-family-home .greet-hi { min-width:0; max-width:100%; margin-bottom:3px; padding-block-end:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 2px was enough for the fonts Yusri started with; the playful one hangs lower and lost the tail of the g in
+   "Good evening" on a phone (Hadi, 5 Dec 2026). */
+.ui-family-header h1 > .ico { width:27px; height:27px; margin-inline-end:7px; color:var(--brand); vertical-align:-6px; }
+.ui-family-header .head-right { gap:6px; }
+html[data-ui-style] #help { flex:0 0 44px; width:44px; height:44px; padding:0; border-radius:50%; }
+html[data-ui-style] .ui-family-header .ui-schedule-add,
+html[data-ui-style] .ui-calendar-wins .secondary {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px;
+  padding:0 13px; font-size:calc((15px) * var(--ui-text-scale, 1)); border:1px solid var(--family-edge); border-radius:999px;
+  background:var(--family-action); color:var(--family-contrast); box-shadow:inset 0 1px 3px #ffd1d244;
+}
+.ui-family-header .ui-schedule-add .ico { width:18px; height:18px; }
+.ui-family-header #who { order:3; }
+.ui-family-header :is(#help,#who) { min-height:44px; }
+.ui-rail-brand,.ui-home-page-title { display:none !important; }
+html[data-ui-style] nav .ui-rail-toggle { display:none; }
+.ui-rail-pages { display:contents; }
+@media (min-width:1000px) {
+  html[data-ui-style] #back.menu-return { display:none !important; }
+}
+.ui-family-home { display:flex; flex-direction:column; gap:12px; }
+.ui-family-home .greet { --home-circle:32px; margin:0; align-items:center; flex-wrap:wrap; gap:7px; }
+.ui-family-home .greet-date { font-size:calc((clamp(15px,1.5vw,19px)) * var(--ui-text-scale, 1)); color:var(--soft); }
+.ui-home-header-actions { flex:none; display:flex; align-items:stretch; gap:4px; }
+:is(.ui-family-home,.ui-home-controls) :is(.ui-home-add,.greet-edit) {
+  position:relative; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; width:auto; min-width:44px;
+  min-height:44px; height:auto; margin:0; padding:2px; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.2; color:var(--ink);
+}
+.ui-home-action-icon {
+  display:grid; place-items:center; width:var(--home-circle); height:var(--home-circle);
+  border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--brand);
+}
+.ui-home-action-icon .ico { width:18px; height:18px; }
+.ui-home-add .ui-home-action-icon {
+  background:var(--family-action); color:var(--family-contrast); box-shadow:inset 0 1px 3px #ffd1d244;
+}
+.ui-family-roster { display:flex; flex-wrap:wrap; gap:8px 17px; align-items:center; }
+.ui-family-roster > :is(span,button) { display:flex; flex-direction:column; gap:4px; align-items:center; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.2; }
+.ui-family-roster > :is(span,button) > .ui-family-avatar { width:var(--home-circle); height:var(--home-circle); }
+.ui-family-avatar {
+  flex:none; width:28px; height:28px; border:1px solid #fff7; border-radius:50%;
+  display:inline-grid; place-items:center; color:#301d23; font:700 calc(13px * var(--ui-text-scale, 1))/1 var(--ui-body-font,system-ui,sans-serif);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--who) 76%,white),var(--who));
+}
+.ui-family-avatars { display:inline-flex; gap:3px; }
+.ui-family-avatars .ui-family-avatar { width:25px; height:25px; }
+html[data-ui-style] .ui-family-hero {
+  isolation:isolate; position:relative; margin:0; padding:0; overflow:hidden; background:var(--family-hero);
+  border:1px solid var(--family-edge); border-radius:17px; box-shadow:var(--family-shadow);
+}
+.ui-family-hero::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; }
+html[data-ui-decoration=botanical] .ui-family-hero::before,
+html[data-ui-decoration=botanical] nav::after {
+  filter:drop-shadow(3px 4px 5px var(--family-leaf-shadow)) var(--botanical-filter,brightness(1));
+}
+html[data-ui-style=family][data-ui-decoration=botanical] .ui-family-hero::before {
+  inset-block:0; inset-inline:auto 0; width:min(240px,32%);
+  background:url("botanical-branches.webp") right 42% / 200% auto no-repeat; opacity:.84;
+  mask-image:linear-gradient(to right,transparent,#000 22%);
+}
+.ui-family-hero-button { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; align-items:start;
+  text-align:start; width:100%; min-height:92px; border:0; background:none; color:var(--ink); padding:12px 13px; }
+.ui-family-hero-icon { grid-row:1 / 3; align-self:start; }
+.ui-next-quiet-text { color:var(--soft); font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.35; padding-inline-end:28%; }
+.ui-next-label { font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.2; font-weight:800; letter-spacing:.075em; text-transform:uppercase; color:var(--family-label); }
+.ui-family-hero-copy { grid-column:2; display:grid; gap:1px; min-width:0; }
+.ui-family-hero-title-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; min-width:0; }
+.ui-family-hero-title { font:500 clamp(calc(23px * var(--ui-text-scale, 1)),calc(2.4vw * var(--ui-text-scale, 1)),calc(35px * var(--ui-text-scale, 1)))/1.12 var(--ui-heading-font); letter-spacing:-.018em; overflow-wrap:anywhere; }
+.ui-family-hero-assignee { display:inline-flex; align-items:center; gap:6px; min-width:0; font:500 clamp(calc(14px * var(--ui-text-scale, 1)),calc(1.3vw * var(--ui-text-scale, 1)),calc(18px * var(--ui-text-scale, 1)))/1.3 var(--ui-body-font); color:var(--ink); }
+.ui-family-hero-assignee .ui-family-avatars { flex:none; }
+.ui-family-hero-meta { grid-column:2; display:flex; flex-wrap:wrap; gap:4px 11px; font-size:calc((14px) * var(--ui-text-scale, 1)); min-width:0; }
+.ui-family-hero-meta > span { display:inline-flex; gap:5px; align-items:center; }
+.ui-family-hero-meta .ico,.ui-family-owner .ico,.ui-week-event-owner .ico { flex:none; width:15px; height:15px; }
+.ui-family-board-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.ui-family-board-grid > *, .ui-selected-day-grid > *, .ui-calendar-card-grid > * { min-width:0; }
+html[data-ui-style] :is(.ui-family-board-grid > :is(section,.card),.ui-calendar-card-grid > .card,.ui-selected-day-grid > .card) {
+  border:1px solid color-mix(in srgb,var(--family-edge) 75%,transparent);
+  border-radius:17px; background:var(--family-surface); box-shadow:var(--family-shadow); padding:12px;
+}
+html[data-ui-style] .ui-receipt-card {
+  margin:0; padding:12px; border-color:var(--family-edge); background:var(--family-surface); box-shadow:var(--family-shadow);
+}
+.ui-receipt-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ui-receipt-heading .ui-section-title { flex:none; margin:0; }
+.ui-receipt-action-group { display:flex; flex:1 1 auto; align-items:stretch; gap:6px; min-width:0; }
+.ui-receipt-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; margin:8px 0 0; color:var(--soft); font-size:calc((14px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap {
+  display:flex; flex:1 1 0; width:auto; min-width:0; min-inline-size:0; max-width:none; min-height:44px; margin:0; padding:0 12px; gap:8px;
+  justify-content:center; border:1px solid var(--family-edge); border-radius:12px; background:var(--family-panel); color:var(--family-label);
+  box-shadow:none; font:550 clamp(calc(14px * var(--ui-text-scale, 1)),calc(calc(1vw * var(--ui-text-scale, 1)) + calc(3px * var(--ui-text-scale, 1))),calc(16px * var(--ui-text-scale, 1)))/1.15 var(--ui-body-font,system-ui,sans-serif);
+  white-space:nowrap;
+}
+html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap.primary {
+  min-height:44px;
+  background:linear-gradient(180deg,#ffffff70 0%,#ffffff24 26%,transparent 64%),var(--family-action);
+  color:var(--family-contrast); border-color:transparent;
+  box-shadow:inset 0 -2px 6px #28080f33,0 1px 2px #28080f22;
+}
+html[data-ui-style][data-ui-scheme=burgundy] .ui-receipt-action-group > .filebtn-wrap.primary {
+  border-color:color-mix(in srgb,#781934 72%,#c7948f 28%);
+}
+html[data-ui-style][data-ui-scheme=burgundy][data-mode=dark] .ui-receipt-action-group > .filebtn-wrap.primary {
+  border-color:color-mix(in srgb,#781f39 72%,#ad7782 28%);
+}
+html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap.primary::after {
+  content:""; position:absolute; z-index:1; inset-inline:1px; bottom:1px; height:2px; border-radius:0 0 11px 11px;
+  pointer-events:none; background:color-mix(in srgb,var(--family-action) 48%,var(--family-contrast) 52%); opacity:.72;
+}
+html[data-ui-style] .appearance-card > [data-appearance-control="reset"] { display:block; width:100%; }
+html[data-ui-style] .ui-receipt-glint { position:relative; isolation:isolate; overflow:hidden; }
+html[data-ui-style] .ui-receipt-glint::before {
+  content:""; position:absolute; z-index:2; inset:-8% -20%; pointer-events:none;
+  background:linear-gradient(110deg,transparent 35%,#ffffffb8 48%,#ffffffed 51%,transparent 64%);
+  opacity:.22; transform:translateX(0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-ui-style]:not([data-ui-motion=reduced]) .ui-receipt-glint::before {
+    opacity:0;
+    animation:ui-receipt-glint 1050ms 160ms ease-out 1 both;
+  }
+}
+@keyframes ui-receipt-glint {
+  0% { opacity:0; transform:translateX(-110%); }
+  18%,52% { opacity:.9; }
+  100% { opacity:0; transform:translateX(110%); }
+}
+html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap > .ico { width:18px; height:18px; flex:none; }
+html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap:not(.primary) {
+  border-color:color-mix(in srgb,var(--family-edge) 82%,var(--family-label) 18%);
+  background:color-mix(in srgb,var(--family-panel) 92%,var(--family-edge) 8%);
+}
+@media (max-width:600px) {
+  .ui-receipt-heading { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .ui-receipt-heading .ui-section-title { grid-row:1; }
+  .ui-receipt-action-group { grid-row:2; width:100%; gap:8px; }
+}
+.ui-section-title { display:flex; gap:8px; align-items:center; margin:0 0 7px; font:500 calc(21px * var(--ui-text-scale, 1))/1.2 var(--ui-heading-font); letter-spacing:-.012em; color:var(--family-label); }
+.ui-routine-people-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:12px; margin:12px 0 18px; }
+html[data-ui-style] .ui-routine-person { display:flex; align-items:center; gap:12px; min-width:0; color:var(--ink); text-align:start; }
+.ui-routine-person > .ico:last-child { flex:none; color:var(--soft); }
+.ui-routine-person-settings { display:grid; gap:12px; }
+.ui-routine-person-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 14px; min-width:0; }
+.ui-routine-style-choices { display:flex; flex:0 0 auto; align-items:center; gap:8px; }
+html[data-ui-style] .ui-routine-style-choice { display:grid; flex:0 0 42px; place-items:center; box-sizing:border-box; width:42px; min-width:42px; height:42px; min-height:42px; padding:4px; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--family-label); }
+.ui-routine-style-choice .ui-routine-style-art { width:28px; height:28px; }
+.ui-routine-style-choice.is-selected { border-color:var(--brand); background:color-mix(in srgb,var(--brand) 13%,var(--family-panel)); box-shadow:inset 0 0 0 1px var(--brand); }
+.ui-routine-filter-bar { display:flex; height:44px; min-height:44px; align-items:center; gap:10px; margin-block-end:16px; padding:0; border:0; border-radius:0; background:transparent; }
+.ui-routine-filter-tools { display:flex; box-sizing:border-box; flex:0 0 auto; min-width:0; max-width:100%; height:44px; align-items:center; justify-content:flex-end; gap:4px; overflow-x:auto; padding:0; border:0; border-radius:0; background:transparent; scrollbar-width:none; -ms-overflow-style:none; }
+.ui-routine-filter-tools::-webkit-scrollbar { display:none; }
+.ui-routine-filter-people { display:flex; box-sizing:border-box; min-width:0; min-height:34px; align-items:center; gap:4px; overflow-x:auto; padding:0; border:0; background:transparent; scrollbar-width:none; -ms-overflow-style:none; }
+.ui-routine-filter-people::-webkit-scrollbar { display:none; }
+html[data-ui-style] .ui-routine-filter-people > .ui-home-routine-filter { box-sizing:border-box; flex:0 0 34px; width:34px; min-width:34px; height:34px; min-height:34px; padding:2px; }
+.ui-routine-search { box-sizing:border-box; align-self:start; flex:1 1 0; width:100%; min-width:0; max-width:100%; height:44px; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:14px; color:var(--ink); background:var(--card); font:inherit; transform:translateY(-1.5px); }
+.ui-routine-page-kind-toggle { flex:0 0 34px; }
+.ui-routine-person-filters { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-block:4px 8px; }
+.ui-routine-person-filter-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
+.ui-routine-person-filters .ui-routine-search { align-self:auto; width:100%; height:44px; min-height:44px; transform:none; }
+.ui-routine-person-toolbar-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; gap:6px; width:100%; min-width:0; }
+.ui-routine-person-toolbar-row .ui-routine-kind-buttons,.ui-routine-person-toolbar-row .ui-routine-selection-actions { display:contents; }
+html[data-ui-style] .ui-routine-person-toolbar-row .chip { display:flex; box-sizing:border-box; align-items:center; justify-content:center; gap:4px; width:100%; min-width:0; height:42px; min-height:42px; padding:6px 5px; overflow:hidden; border-radius:999px; font-size:calc(14px * var(--ui-text-scale, 1)); line-height:1.1; white-space:nowrap; }
+.ui-routine-kind-long { overflow:hidden; text-overflow:ellipsis; }
+.ui-routine-kind-short { display:none; }
+html[data-ui-style] .ui-routine-person-toolbar-row .ui-routine-bulk-edit .ico { flex:none; width:15px; height:15px; }
+html[data-ui-style] .ui-routine-person-toolbar-row .ui-routine-bulk-edit:disabled { border-color:var(--family-edge); background:color-mix(in srgb,var(--family-edge) 22%,var(--family-panel)); color:var(--soft); opacity:.58; box-shadow:none; }
+.ui-routine-person-routines { position:relative; display:grid; gap:8px; margin-block-start:8px; }
+.ui-routine-kind-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; min-width:0; }
+.ui-routine-person-actions { flex:1 1 auto; justify-content:flex-end; width:auto; margin-inline-start:auto; }
+.ui-routine-person-order { display:flex; align-items:center; gap:6px; flex:none; }
+html[data-ui-style] .ui-routine-person-item .mini { display:grid; box-sizing:border-box; place-items:center; flex:0 0 36px; width:36px; min-width:36px; height:36px; min-height:36px; padding:7px; border-radius:50%; }
+html[data-ui-style] .ui-routine-person-item .mini .ico { width:18px; height:18px; }
+html[data-ui-style] .ui-routine-person-order .mini { border-color:var(--family-edge); background:color-mix(in srgb,var(--family-edge) 8%,var(--family-panel)); color:var(--ink); }
+html[data-ui-style] .ui-routine-person-order .mini:disabled { opacity:.42; }
+html[data-ui-style] .ui-routine-person-order .mini:not(:disabled):hover { border-color:var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); }
+.ui-routine-person-item .ui-routine-item-actions .danger { color:var(--danger,var(--brand)); }
+.ui-routine-people-details { margin-block:8px 12px; }
+.ui-routine-people-details > summary { cursor:pointer; padding:10px 12px; border-radius:12px; background:var(--card); color:var(--ink); font-weight:600; }
+/* Opened, the people cards and the reward boxes keep clear of the bar above them: their rounded corners sat on its
+   edge and looked as if they lay over it (Hadi, 4 Dec 2026). */
+.ui-routine-people-details[open] > summary { margin-block-end:10px; }
+@media (max-width:600px) {
+  .ui-routine-filter-bar { display:grid; height:auto; min-height:0; grid-template-columns:minmax(0,1fr); }
+  .ui-routine-search { transform:none; }
+  .ui-routine-filter-tools { justify-self:end; max-width:100%; }
+  .ui-routine-person-filters { grid-template-columns:minmax(0,1fr); }
+  .ui-routine-kind-buttons { justify-content:flex-end; }
+  .ui-routine-kind-long { display:none; }
+  .ui-routine-kind-short { display:inline; }
+}
+.ui-routine-preset-person { display:block; box-sizing:border-box; width:100%; margin-block:10px 14px; }
+.ui-routine-preset-person { position:relative; z-index:1; margin:10px 0 16px; }
+.ui-routine-person-item { display:grid; grid-template-columns:52px minmax(0,1fr) auto; grid-template-areas:"art info controls"; align-items:center; gap:10px; min-width:0; padding:12px; }
+.ui-routine-person-item.is-selecting { grid-template-columns:28px 48px minmax(0,1fr) auto; grid-template-areas:"select art info controls"; }
+.ui-routine-person-item > .ui-routine-select { grid-area:select; display:grid; place-items:center; width:28px; height:36px; margin:0; }
+.ui-routine-person-item > .ui-routine-select input { width:22px; min-width:22px; height:22px; min-height:22px; margin:0; }
+.ui-routine-person-item.is-selecting { cursor:pointer; }
+.ui-routine-person-item.is-selecting:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.ui-routine-person-item > .ui-routine-art { grid-area:art; width:48px; height:48px; }
+.ui-routine-person-item > .grow { grid-area:info; min-width:0; overflow-wrap:anywhere; }
+.ui-routine-item-controls { grid-area:controls; display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
+.ui-routine-item-actions { display:flex; align-items:center; gap:5px; }
+.ui-routine-select { display:grid; place-items:center; flex:none; margin:0; }
+.ui-routine-art,.ui-home-routine-icon,.ui-routine-preset-art,.ui-routine-style-art { display:block; flex:none; object-fit:contain; }
+.ui-routine-art { width:38px; height:45px; }
+.ui-routine-person-item:not(.is-selecting) { cursor:pointer; }
+.ui-routine-person-item:not(.is-selecting):hover { border-color:color-mix(in srgb,var(--brand) 55%,var(--line)); background:color-mix(in srgb,var(--brand) 5%,var(--card)); }
+.ui-routine-custom-icon-section { display:grid; gap:7px; min-width:0; padding:12px; border:1px solid color-mix(in srgb,var(--line) 75%,transparent); border-radius:14px; background:color-mix(in srgb,var(--card) 82%,var(--bg)); }
+.ui-routine-custom-icon-section[hidden] { display:none; }
+.ui-routine-custom-icon-section > .small { margin:0; color:var(--soft); }
+.ui-routine-icon-upload { display:grid; gap:5px; min-width:0; }
+.ui-routine-icon-upload input[type=file] { width:100%; min-width:0; min-height:44px; padding:8px; }
+.ui-routine-custom-icon-preview-row { display:flex; align-items:center; gap:10px; min-width:0; }
+.ui-routine-custom-icon-preview-row button { min-width:0; min-height:40px; padding:7px 12px; }
+.ui-routine-custom-icon-preview { width:56px; height:56px; flex:none; object-fit:contain; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--family-edge) 8%,var(--family-panel)); }
+.ui-routine-custom-icon-preview[hidden] { display:none; }
+.ui-routine-preset-art { width:48px; height:50px; }
+.ui-routine-style-art { width:30px; height:34px; }
+@media (max-width:600px) {
+  .ui-routine-person-item { grid-template-columns:52px minmax(0,1fr); grid-template-areas:"art info" "controls controls"; gap:8px 10px; padding:10px; }
+  .ui-routine-person-item.is-selecting { grid-template-columns:28px 48px minmax(0,1fr); grid-template-areas:"select art info" "controls controls controls"; }
+  .ui-routine-item-controls { justify-content:space-between; flex-wrap:wrap; }
+  .ui-routine-person-order { gap:3px; }
+}
+.ui-routine-art.is-empty,.ui-home-routine-icon.is-empty,.ui-routine-preset-art.is-empty,.ui-routine-style-art.is-empty { display:none; }
+.ui-routine-person-settings .star-cards { margin:0; }
+@media (max-width:999px) {
+  html[data-ui-style] header.ui-family-header #title { flex:1 1 0; min-width:0; align-self:center; margin-inline:0; text-align:start; line-height:1.15; }
+  html[data-ui-style] header.ui-family-header > :is(#back,.head-right) { align-self:center; }
+}
+.ui-agenda-more { margin-inline-start:auto; }
+.ui-family-event {
+  display:grid; grid-template-columns:3.8rem minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:5px;
+  width:100%; min-height:48px; padding:6px 8px; border:1px solid #fff7; border-radius:11px; text-align:start;
+  overflow-wrap:anywhere;
+}
+html[data-ui-style] :is(.ui-family-event,.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task) {
+  background:linear-gradient(112deg,color-mix(in srgb,var(--who) 33%,#fff9f0ed),color-mix(in srgb,var(--who) 57%,#fff9f0e0));
+  color:#2c1920; border:1px solid #fff7;
+}
+html[data-ui-style][data-mode=dark] :is(.ui-family-event,.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task) {
+  background:linear-gradient(112deg,color-mix(in srgb,var(--who) 24%,var(--family-panel)),
+    color-mix(in srgb,var(--who) 36%,var(--family-panel)));
+  color:#fff5ee; border-color:color-mix(in srgb,var(--who) 39%,transparent);
+}
+.ui-family-event-time { font:700 calc(20px * var(--ui-text-scale, 1))/1.15 var(--ui-heading-font); border-inline-end:1px solid #60402b54; }
+html[data-ui-style][data-mode=dark] .ui-family-event-time { border-inline-end-color:#ffe8df4d; }
+.ui-family-event-copy { display:grid; min-width:0; gap:1px; line-height:1.2; }
+.ui-family-owner { display:flex; align-items:center; gap:4px; font-size:calc((13px) * var(--ui-text-scale, 1)); }
+.ui-family-home .ui-all-day-label { margin:5px 0; font-size:calc((13px) * var(--ui-text-scale, 1)); color:var(--soft); }
+.ui-family-home .ui-empty { margin:5px 0; }
+.ui-family-home .ui-family-tasks .plan { min-height:39px; padding:0; gap:5px; border-color:var(--family-grid-line); }
+.ui-family-home .ui-family-tasks .tick-done { width:36px; min-height:44px; }
+.ui-family-home .ui-family-tasks .tick-done.on { background:none; }
+.ui-task-details { min-height:44px; text-align:start; background:transparent; color:var(--ink); border:0; padding:3px; }
+.ui-person-progress { display:flex; gap:9px; align-items:center; min-width:0; color:var(--ink); text-align:start; }
+.ui-progress-main { flex:1; min-width:0; display:grid; gap:4px; }
+.ui-family-home progress,.ui-calendar-week-top progress { display:block; appearance:none; width:100%; height:9px; border:0; border-radius:999px; overflow:hidden; background:#99667752; }
+.ui-family-home progress::-webkit-progress-bar,.ui-calendar-week-top progress::-webkit-progress-bar::-webkit-progress-bar { background:transparent; }
+.ui-family-home progress::-webkit-progress-value,.ui-calendar-week-top progress::-webkit-progress-value::-webkit-progress-value { background:var(--who,#ffd18c); border-radius:999px; }
+.ui-family-home progress::-moz-progress-bar,.ui-calendar-week-top progress::-moz-progress-bar::-moz-progress-bar { background:var(--who,#ffd18c); border-radius:999px; }
+html[data-ui-style] .ui-family-home .ui-home-summaries { margin:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+html[data-ui-style] .ui-family-home .today-card {
+  --status:#e4c5c6; display:flex; min-width:0; align-items:center; min-height:61px; padding:7px 10px;
+  border:1px solid #fff9; background:linear-gradient(115deg,color-mix(in srgb,var(--status) 57%,var(--family-panel)),color-mix(in srgb,var(--status) 28%,var(--family-panel)));
+  border-radius:16px; box-shadow:var(--family-shadow); color:var(--ink);
+}
+html[data-ui-style] .ui-family-home .today-card[data-area=calendar] { --status:#a8b87c; }
+html[data-ui-style] .ui-family-home .today-card[data-area=bins] { --status:#efbf65; }
+html[data-ui-style] .ui-family-home .today-card[data-area=shop] { --status:#e59873; }
+html[data-ui-style][data-mode=dark] .ui-family-home .today-card {
+  border-color:var(--family-edge); background:linear-gradient(115deg,color-mix(in srgb,var(--status) 24%,var(--family-panel)),color-mix(in srgb,var(--status) 13%,var(--family-panel)));
+}
+.ui-family-home .today-card > .ico { width:16px; flex:none; }
+.ui-family-home .today-big { font-size:calc((15px) * var(--ui-text-scale, 1)); font-weight:600; line-height:1.15; }
+.ui-family-home .today-sub { margin-top:3px; }
+html[data-ui-style] nav { color:var(--ink); background:var(--family-rail); border:1px solid var(--family-edge); box-shadow:var(--family-shadow); }
+html[data-ui-style] nav button { color:var(--ink); font-weight:500; }
+html[data-ui-style] nav button.on {
+  background:var(--family-nav-active); border:1px solid color-mix(in srgb,var(--family-edge) 52%,transparent); color:var(--family-nav-active-ink);
+  box-shadow:inset 0 1px 1px #ffded65c;
+}
+html[data-ui-style] nav button.on .tab-icon { width:auto; height:auto; background:none; color:inherit; }
+.ui-calendar-toolbar { margin:0 0 8px; }
+html[data-ui-style] .ui-calendar-nav { margin:0 0 7px; gap:6px; }
+html[data-ui-style] .ui-calendar-nav strong { flex:0 1 auto; padding:0 4px; }
+
+html[data-ui-style] .ui-profile-strip { margin:8px 0; gap:6px; }
+html[data-ui-style] .ui-profile-strip .chip { min-height:44px; padding-inline:9px; gap:4px; overflow-wrap:anywhere; }
+html[data-ui-style] .ui-profile-strip .ui-owner-mark { width:20px; height:20px; border-width:2px; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+.ui-week-date-short { display:none; }
+.ui-calendar-mobile-add { display:none; }
+.ui-calendar-tools { margin-top:10px; }
+.ui-week-event-name { display:flex; gap:5px; min-width:0; }
+.ui-week-event-name > span,.ui-week-event-owner { overflow:hidden; text-overflow:ellipsis; }
+.ui-week-event-owner { display:flex; align-items:center; gap:3px; white-space:nowrap; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+.ui-week-event-owner .ui-family-avatar { width:16px; height:16px; font-size:calc((10px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-week-event { gap:2px; font-weight:600; }
+html[data-ui-style] :is(.ui-board-week,.ui-month) { border:1px solid var(--family-edge); border-radius:15px; overflow:hidden; background:var(--family-surface); }
+html[data-ui-style] .ui-month-cell { background:transparent; border-color:var(--family-grid-line); }
+html[data-ui-style] .ui-month-cell.dim { background:color-mix(in srgb,var(--family-panel) 35%,transparent); color:var(--soft); }
+html[data-ui-style] :is(.ui-week-date,.ui-month-cell[data-selected=true]) { background:color-mix(in srgb,var(--family-edge) 22%,transparent); }
+html[data-ui-style] .ui-month-entry { border-radius:6px; padding:2px 4px; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+html[data-ui-style] .ui-week-desktop.ui-board-week { margin:0; padding:0; }
+html[data-ui-style] :is(.ui-board-week-row,.ui-time-grid) { display:grid; grid-template-columns:var(--week-gutter) repeat(7,minmax(0,1fr)); }
+html[data-ui-style] .ui-board-week-row > * { border-inline-end:1px solid var(--family-grid-line); border-bottom:1px solid var(--family-grid-line); }
+html[data-ui-style] .ui-board-week .ui-week-date { min-height:35px; padding:3px; font-size:calc((17px) * var(--ui-text-scale, 1)); border-bottom:1px solid var(--family-grid-line); }
+.ui-week-all-label,.ui-time-gutter > span { display:grid; place-items:center; font-size:calc((14px) * var(--ui-text-scale, 1)); font-variant-numeric:tabular-nums; color:var(--ink); }
+html[data-ui-style] .ui-board-week .ui-week-cell { min-height:34px; padding:2px; border-color:var(--family-grid-line); }
+html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event { margin:0 0 2px; padding:3px; }
+.ui-time-gutter { border-inline-end:1px solid var(--family-grid-line); }
+.ui-time-gutter > span { border-bottom:1px solid var(--family-grid-line); }
+.ui-time-column { position:relative; height:var(--grid-height); border-inline-end:1px solid var(--family-grid-line);
+  background:none; }
+html[data-ui-style] .ui-time-column > .ui-week-event { position:absolute; padding:2px 3px; margin:0; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.08; gap:1px; overflow:hidden; }
+.ui-time-column .ui-week-event-name { white-space:nowrap; }
+.ui-time-column .ui-week-event-owner { flex-shrink:0; font-size:calc((11px) * var(--ui-text-scale, 1)); min-height:13px; }
+.ui-time-column .ui-week-event-owner .ui-family-avatar { width:13px; height:13px; font-size:calc((9px) * var(--ui-text-scale, 1)); }
+.ui-time-column .ui-week-event-owner .ico { width:12px; height:12px; }
+.ui-time-column > .ui-week-event:focus-visible { z-index:1; }
+.ui-time-overflow { position:absolute; bottom:0; inset-inline-end:0; min-height:36px; background:var(--card); color:var(--brand); }
+@media (max-width:767px) {
+  html[data-ui-style] body:has(main :is(.ui-family-home,.ui-calendar-toolbar)) { --content-gutter:12px; }
+  html[data-ui-style] main:has(.ui-family-home,.ui-calendar-toolbar) { padding-block:10px 15px; }
+  html[data-ui-style] .ui-week-desktop.ui-board-week { display:block; --week-gutter:34px; }
+  html[data-ui-style] .ui-board-week .ui-week-event { min-width:0; font-size:calc((10px) * var(--ui-text-scale, 1)); padding:2px; }
+  .ui-board-week .ui-week-event-name { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ui-board-week .ui-week-event-name strong { display:block; }
+  .ui-board-week .ui-week-event-owner { display:none; }
+  .ui-week-date-full { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .ui-week-date-short { display:block; }
+  html[data-ui-style] .ui-board-week .ui-week-date { font-size:calc((13px) * var(--ui-text-scale, 1)); }
+  .ui-week-all-label,.ui-time-gutter > span { font-size:calc((10px) * var(--ui-text-scale, 1)); text-align:center; }
+  .ui-folded-hours button { width:100%; overflow:hidden; text-overflow:ellipsis; }
+  html[data-ui-style] .ui-month-cell { min-height:72px; }
+  html[data-ui-style] .ui-month-entry { display:none; }
+}
+@media (max-width:999px) {
+  html[data-ui-style] nav { inset:auto 8px max(5px,env(safe-area-inset-bottom)) 8px; padding:5px; border-radius:22px; }
+  html[data-ui-style] nav button { min-height:56px; padding-inline:0; border-radius:13px; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+  html[data-ui-style] nav .tab-icon .ico { width:21px; height:21px; }
+  html[data-ui-style] .ui-family-header #who { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:76px; }
+  html[data-ui-style] .ui-family-home .ui-home-summaries { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .ui-family-home .ui-family-hero-meta { flex-direction:column; align-items:flex-start; }
+  .ui-family-home .ui-agenda-more { min-height:0; height:26px; }
+  html[data-ui-style][data-mode=dark][data-ui-decoration=botanical] .ui-family-hero::before {
+    width:115px; background-size:200% auto; opacity:.5;
+  }
+  html[data-ui-style] .ui-family-header .ui-schedule-add { order:-2; }
+}
+@media (min-width:768px) and (max-width:999px) {
+  html[data-ui-style] .ui-board-week { display:block; }
+}
+@media (min-width:1000px) {
+  html[data-ui-style] body {
+    --rail-width:var(--rail-fit,clamp(164px,12vw,180px));
+    --rail-inset:11px;
+    --rail-top-padding:15px;
+    --rail-brand-height:66px;
+    --wide-title-center:calc(var(--rail-inset) + 1px + var(--rail-top-padding) + var(--rail-brand-height) / 2);
+  }
+  html[data-ui-style] body:has(nav[data-collapsed=true]) { --rail-width:80px; }
+  html[data-ui-style] body:not(.no-menu) { --content-side-offset:var(--rail-width); }
+  html[data-ui-style] nav { inset-block:var(--rail-inset); inset-inline:var(--rail-inset) auto; width:calc(var(--rail-width) - 13px); padding:var(--rail-top-padding) 10px 18px; border-radius:26px; isolation:isolate; scrollbar-width:none; }
+  html[data-ui-style] nav button { min-height:49px; gap:13px; padding-inline:12px; font-size:calc((16px) * var(--ui-text-scale, 1)); }
+  html[data-ui-style] .ui-rail-brand {
+    display:flex !important; flex:none; min-height:var(--rail-brand-height); padding:0 10px; align-items:center; gap:11px;
+    font:700 clamp(calc(23px * var(--ui-text-scale, 1)),calc(2.1vw * var(--ui-text-scale, 1)),calc(31px * var(--ui-text-scale, 1)))/1 var(--ui-heading-font); color:var(--family-label);
+  }
+  html[data-ui-style] nav[data-collapsed=true] button { justify-content:center; padding-inline:0; }
+  nav[data-collapsed=true] :is(.ui-tab-label,.ui-rail-wordmark) { display:none; }
+  nav[data-collapsed=true] .ui-rail-brand { justify-content:center; padding-inline:0; }
+  .ui-rail-pages {
+    display:flex; flex-direction:column; min-height:0; gap:4px; overflow-y:auto; scrollbar-width:none;
+  }
+  html[data-ui-style] nav .ui-rail-toggle {
+    display:grid; place-items:center; place-content:center; align-self:flex-end; flex:none; width:34px; min-height:34px;
+    margin-block-start:auto; margin-inline-end:-5px; padding:0; color:var(--brand); background:transparent;
+  }
+  .ui-rail-toggle .ico { width:16px; height:16px; }
+  nav[data-collapsed=true] .ui-rail-toggle { overflow:visible; }
+  nav[data-collapsed=true] .ui-rail-toggle .ico { rotate:180deg; translate:10px 0; }
+  html[data-ui-style]:not([data-ui-decoration=botanical]) nav .ui-rail-toggle {
+    align-self:center; margin-inline-end:0; width:34px; height:34px; border:1px solid var(--family-edge); border-radius:50%;
+    background:var(--family-panel);
+  }
+  html[data-ui-style]:not([data-ui-decoration=botanical]) nav .ui-rail-toggle .ico { display:block; translate:none; }
+  html[data-ui-style][data-ui-decoration=botanical] nav::after {
+    content:""; position:absolute; inset:auto 0 0; height:min(350px,48%); z-index:-1; pointer-events:none;
+    background:url("botanical-branches.webp") left bottom / 200% auto no-repeat; opacity:.73;
+  }
+  html[data-ui-style][data-ui-decoration=botanical] nav[data-collapsed=true]::after { bottom:8px; }
+  html[data-ui-style] main:has(.ui-family-home,.ui-calendar-toolbar) { padding-block:11px 20px; }
+  html[data-ui-style] header.ui-family-header { border:0; background:transparent; backdrop-filter:none; padding:11px 24px 4px; min-height:64px; }
+  html[data-ui-style] .ui-family-home { gap:13px; }
+  .ui-family-home .greet { --home-circle:38px; }
+  .ui-family-home .ui-family-roster .ui-family-avatar { font-size:calc((16px) * var(--ui-text-scale, 1)); }
+  .ui-family-home .ui-family-roster { gap:15px; }
+  .ui-family-home .ui-family-hero-button { min-height:109px; padding:12px; }
+  html[data-ui-style] .ui-family-home .ui-family-board-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ui-family-home .ui-family-board-grid.pack-cards { grid-auto-flow:row dense; }
+  .ui-family-home .ui-section-title { font-size:calc((clamp(22px,2.1vw,29px)) * var(--ui-text-scale, 1)); }
+  .ui-family-home .ui-section-title > .ico:last-child:not(:first-child) { margin-inline-start:auto; color:#e7ad52; }
+  .ui-family-home .ui-family-event { margin-bottom:6px; min-height:51px; }
+  .ui-family-home .ui-family-tasks { margin-top:10px; padding-top:5px; border-top:1px solid var(--family-edge); }
+  .ui-calendar-week-top { display:grid !important; gap:12px; margin-bottom:12px; }
+  .ui-week-progress { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:10px; }
+  .ui-week-progress > button {
+    min-height:53px; padding:7px 11px; border:1px solid var(--family-edge); border-radius:15px;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--family-edge) 16%,var(--family-panel)),var(--family-panel));
+    box-shadow:var(--family-shadow); color:var(--ink);
+  }
+  .ui-week-progress > button[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+  .ui-progress-everyone { display:flex; justify-content:space-between; align-items:center; gap:5px; }
+  .ui-progress-everyone .ico { width:21px; height:21px; flex:none; }
+  .ui-progress-everyone > span { font-size:calc((13px) * var(--ui-text-scale, 1)); }
+  .ui-calendar-week-top .ui-family-hero-button { grid-template-columns:auto minmax(0,1fr); min-height:73px; gap:6px 12px; }
+  .ui-calendar-week-top .ui-family-hero-icon { grid-row:1; align-self:start; }
+  .ui-calendar-week-top .ui-family-hero-title { font-size:calc((clamp(19px,2.1vw,28px)) * var(--ui-text-scale, 1)); }
+  .ui-calendar-week-top .ui-family-hero-meta { grid-row:2; grid-column:2; padding-inline-start:0; border-inline-start:0; }
+  .ui-calendar-week-top ~ .ui-calendar-simple-profiles { display:none; }
+
+  html[data-ui-style] .ui-calendar-nav { margin:0; }
+
+}
+@media (max-width:370px) {
+.ui-family-header #who { max-width:54px !important; }
+  html[data-ui-style] .ui-family-header .ui-schedule-add { padding:0 8px; }
+  .ui-family-hero-button { gap:5px 7px; padding:10px; }
+  .ui-family-event { grid-template-columns:3.25rem minmax(0,1fr) auto; gap:5px; }
+}
+.ui-family-event-time { white-space:nowrap; padding-inline-end:5px; letter-spacing:-.025em; }
+.ui-family-event { grid-template-columns:4rem minmax(0,1fr) auto; }
+.ui-family-home .ui-family-event-copy > strong { font-weight:600; }
+.ui-progress-main { grid-template-columns:minmax(0,1fr) auto; }
+.ui-progress-main .ui-progress-name { grid-column:1; grid-row:1; font-weight:650; }
+.ui-progress-main .ui-progress-count { grid-column:2; grid-row:1; font-size:calc((14px) * var(--ui-text-scale, 1)); white-space:nowrap; }
+.ui-progress-main progress { grid-column:1/-1; grid-row:2; }
+.ui-week-event-name > .ico { width:15px; height:15px; flex:none; }
+html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event-name { white-space:nowrap; }
+html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event-owner { display:none; }
+html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event { min-height:29px; font-size:calc((13px) * var(--ui-text-scale, 1)); justify-content:center; }
+@media (min-width:1000px) {
+  html[data-ui-style] main:has(.ui-family-home) { padding-top:3px; }
+  .ui-family-home .greet-date { line-height:1.24; }
+  .ui-calendar-week-top .ui-next-label { display:inline; }
+}
+@media (max-width:370px) {
+  .ui-family-event { grid-template-columns:3.55rem minmax(0,1fr) auto; }
+  .ui-family-event-time { font-size:calc((18px) * var(--ui-text-scale, 1)); }
+  .ui-family-avatar { width:24px; height:24px; }
+}
+
+  border:1px solid var(--family-edge); border-radius:15px; background:var(--family-hero); box-shadow:var(--family-shadow); }
+
+html[data-ui-style] .ui-board-week .ui-week-cell:last-child {
+  border-inline-end:0; border-bottom:1px solid var(--family-grid-line);
+}
+
+
+
+html[data-ui-style] .ui-brand-logo { width:32px; height:32px; margin:0; flex:none; border-radius:8px; }
+.ui-family-header #title .ui-brand-logo { display:inline-block; margin-inline-end:7px; vertical-align:middle; }
+.ui-family-roster > :is(span,button) { padding:2px; }
+.ui-family-roster button { min-height:44px; color:inherit; border:0; border-radius:8px; background:none; }
+.ui-board-color-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+.ui-board-color-options button { display:flex; align-items:center; gap:7px; text-align:start; min-width:0; overflow-wrap:anywhere; }
+.ui-board-color-options button[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+html[data-ui-style] .ui-board-color-options button:disabled { opacity:1; color:var(--soft); border-style:dashed; }
+.ui-board-color-swatch { flex:none; width:26px; height:26px; border-radius:50%; background:var(--who); border:1px solid var(--soft); }
+.ui-time-lines { position:absolute; inset:0; pointer-events:none; }
+.ui-time-lines > span { display:block; border-bottom:1px solid var(--family-grid-line); }
+.ui-time-grid .ui-folded-hours { background:color-mix(in srgb,var(--family-edge) 10%,transparent); border-bottom:1px dashed var(--family-grid-line); }
+.ui-folded-hours button { background:none; color:var(--soft); border:0; padding:0 2px; min-height:22px; font-size:calc((10px) * var(--ui-text-scale, 1)); white-space:nowrap; }
+.ui-month-phone-count { display:none; }
+.ui-calendar-profiles-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:8px; }
+.ui-calendar-profiles-row > :is(.ui-week-progress,.ui-profile-strip) { flex:1 1 auto; min-width:0; margin:0; }
+html[data-ui-style] .ui-calendar-hours { min-height:34px; padding:4px 10px; border-radius:999px; font-size:calc((13px) * var(--ui-text-scale, 1)); margin-inline-start:auto; }
+.ui-calendar-card-grid { display:grid; grid-auto-flow:row dense; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:start; }
+.ui-calendar-card-grid > .card { margin:0; min-width:0; }
+.ui-calendar-card-grid:empty { display:none; }
+html[data-ui-style] .ui-month-cell.ui-month-empty-week { min-height:36px; }
+.ui-selected-day-grid { display:grid; gap:12px; margin:12px 0; grid-template-columns:minmax(0,1fr); }
+.ui-selected-day-grid > section { margin:0; min-width:0; }
+.ui-selected-day-grid .day-heading { margin-bottom:8px; }
+.ui-selected-day-grid .plan { gap:8px; }
+html[data-ui-style] .ui-month-cell[data-selected=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+@media (min-width:768px) {
+  .ui-selected-day-grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+}
+@media (min-width:1000px) {
+  html[data-ui-style] nav::-webkit-scrollbar { display:none; }
+}
+@media (max-width:767px) {
+  html[data-ui-style] .ui-month-cell { min-height:45px; padding:4px 2px; align-items:center; }
+  html[data-ui-style] .ui-month-more { display:none; }
+  .ui-month-phone-count { display:block; padding:0 6px; border-radius:12px; color:var(--brand); font-size:calc((12px) * var(--ui-text-scale, 1)); }
+  html[data-ui-style] .ui-family-header #who { order:3; }
+}
+@media (max-width:999px) {
+  html[data-ui-style] .ui-calendar-nav { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+  html[data-ui-style] .ui-calendar-nav strong { flex:1; text-align:center; font-size:calc((clamp(12px,3.8vw,16px)) * var(--ui-text-scale, 1)); }
+  .ui-calendar-mobile-add { display:block; }
+  .ui-calendar-mobile-add .primary { min-height:44px; padding:5px 8px; gap:4px; }
+}
+
+
+@media (min-width:768px) {
+  .ui-family-home-header .ui-home-brand,.ui-family-home .greet-hi { display:none; }
+  /* The clip box keeps a long name on one line. Padding at the bottom leaves the tails of g, y and j inside it:
+     the playful and modern fonts hang lower than the line-height allows and lost them (Hadi, 5 Dec 2026).
+     The same reason .greet-hi above carries padding-block-end. */
+  .ui-family-home-header .ui-home-page-title { display:inline-block !important; min-width:0; max-width:100%; padding-block-end:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+
+html[data-ui-style] :is(.ui-little-wins,.ui-family-task-card,.ui-family-overdue-card) { margin:0; border-color:var(--family-edge); }
+.ui-little-wins { --wins-gold:#f5bf54; --wins-sun:#ffe8a0; }
+.ui-wins-star {
+  position:relative; flex:none; display:grid; place-items:center; width:clamp(34px,4vw,47px); aspect-ratio:1;
+  color:var(--wins-gold); filter:drop-shadow(0 1px 4px #ffd47666);
+}
+.ui-wins-star::before {
+  content:""; position:absolute; inset:0;
+  background:repeating-conic-gradient(from -3deg,var(--wins-gold) 0deg 5deg,transparent 5deg 45deg);
+  mask-image:radial-gradient(circle,transparent 47%,#000 49% 64%,transparent 66%);
+}
+.ui-wins-star .ico { width:73%; height:73%; stroke:#ffd582; }
+.ui-wins-star .ico path { fill:currentColor; }
+.ui-wins-gold { color:#986008; }
+html[data-mode=dark] .ui-wins-gold { color:var(--wins-gold); }
+.ui-wins-accounts { list-style:none; margin:4px 0 0; padding:0; display:grid; gap:7px; }
+.ui-wins-head { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.ui-wins-head .ui-section-title { margin:0 auto 0 0; }
+.ui-wins-head .ui-section-title > a { display:inline-flex; align-items:center; gap:8px; color:inherit; text-decoration:none; }
+.ui-wins-accounts > li {
+  display:grid; grid-template-columns:28px calc(var(--wins-count-digits,3) * 1ch + 1.5em) minmax(0,1fr);
+  align-items:center; gap:6px; min-width:0;
+}
+.ui-wins-avatar { display:grid; place-items:center; }
+.ui-wins-accounts .ui-star-balance { color:var(--brand); white-space:nowrap; font-variant-numeric:tabular-nums; justify-self:start; }
+.ui-wins-accounts .ui-reward-scale { min-width:0; margin:0; }
+html[data-ui-style] .ui-calendar-wins { margin:12px 0; }
+.ui-calendar-wins .secondary { min-height:38px; margin:0; padding-inline:8px; font-size:calc((clamp(12px,1.3vw,15px)) * var(--ui-text-scale, 1)); }
+@media (min-width:1000px) {
+  .ui-calendar-wins .ui-wins-accounts { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+}
+
+.ui-home-card-options { display:grid; gap:4px; padding:4px 8px; max-height:min(55dvh,480px); overflow:auto; overscroll-behavior:contain; }
+.ui-home-card-options h4 { margin:8px 0 2px; color:var(--soft); }
+.ui-home-option-row { display:flex; align-items:center; gap:4px; min-height:44px; }
+.ui-home-option-row > .tick { margin:0; padding:3px; align-items:center; justify-content:flex-start; }
+.ui-home-option-row input[type=checkbox] { flex:0 0 20px; width:20px; height:20px; margin:0; }
+.ui-home-option-row .mini { flex:none; width:44px; height:44px; }
+main:has(.ui-calendar-find-dock),
+html[data-ui-style] main:has(.ui-ask-dock,.ui-calendar-find-dock) { padding-bottom:76px; }
+:is(.ui-ask-dock,.ui-calendar-find-dock) {
+  --dock-gutter:max(var(--content-gutter),calc((100% - var(--content-side-offset) - var(--content-max)) / 2 + var(--content-gutter)));
+  position:fixed; z-index:6; inset-block:auto var(--ui-floating-bottom,76px); inset-inline:auto var(--dock-gutter);
+  display:flex; flex-direction:column-reverse; align-items:flex-end; gap:7px;
+  max-width:calc(100% - var(--content-side-offset) - 2 * var(--dock-gutter));
+}
+:is(.ui-ask-launcher,.ui-calendar-find-launcher) {
+  display:grid; place-items:center; inline-size:48px; block-size:48px; min-block-size:48px; flex:none; padding:0;
+  border:1px solid var(--family-edge,var(--line)); border-radius:50%; background:var(--family-action,var(--brand));
+  color:var(--family-contrast,var(--brand-ink)); box-shadow:0 6px 18px #29102055;
+}
+:is(.ui-ask-launcher,.ui-calendar-find-launcher) > .ico { width:23px; height:23px; }
+.ui-calendar-find-dock .ui-calendar-find {
+  width:min(440px,calc(100vw - 24px)); max-width:100%; margin:0; padding:12px;
+  max-height:min(40dvh,calc(100dvh - var(--ui-keyboard-inset,0px) - var(--ui-nav-clearance,76px) - 24px)); overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--family-edge,var(--line)); border-radius:22px; background:var(--family-panel,var(--card));
+  box-shadow:0 6px 24px #29102055;
+}
+.ui-calendar-find .filter-bar,.ui-calendar-find .filter-top:last-child { margin:0; }
+.ui-calendar-find .filter-top { gap:12px; }
+.ui-calendar-find .filter-top > input { min-height:44px; }
+@media (max-width:999px) {
+  :is(.ui-ask-launcher,.ui-calendar-find-launcher) { inline-size:44px; block-size:44px; min-block-size:44px; }
+  :is(.ui-ask-launcher,.ui-calendar-find-launcher) > .ico { width:21px; height:21px; }
+  html:not([data-ui-style]) .ui-calendar-find-dock { bottom:var(--ui-floating-bottom,86px); }
+}
+html[data-ui-style] .ui-family-home .ui-ask-floating {
+  width:min(680px, calc(100vw - 24px)); max-width:100%; margin:0; padding:12px; display:flex;
+  flex-direction:column-reverse; gap:10px; max-height:calc(100dvh - var(--ui-keyboard-inset,0px) - var(--ui-nav-clearance,76px) - 24px); overflow:auto; overscroll-behavior:contain;
+  border-color:var(--family-edge); background:var(--family-panel);
+  border-radius:22px; box-shadow:0 6px 24px #29102055;
+}
+.ui-family-home .ui-ask-floating[hidden] { display:none !important; }
+.ui-ask-floating > .ask-form { margin:0; min-width:0; flex-wrap:nowrap; gap:14px; }
+.ui-ask-floating > .ask-answer { max-height:min(45dvh,430px); overflow:auto; overscroll-behavior:contain; }
+.ui-ask-floating > .ask-answer:empty { display:none; }
+.ui-ask-floating .ask-form textarea { max-height:min(17dvh,120px); min-height:44px; }
+html[data-ui-style] .ui-ask-floating .ask-form textarea:focus { outline:none; box-shadow:none; border-color:var(--line); }
+.ui-ask-floating .ask-form .primary { flex:none; min-height:44px; padding:5px 12px; white-space:nowrap; }
+.ui-family-home .ui-family-board-grid > .filebtn { display:flex; justify-content:center; align-items:center; margin:0; }
+.ui-family-home .ui-family-board-grid > .card { margin:0; }
+.ui-family-home .ui-home-summaries .today-card { overflow-wrap:anywhere; }
+.ui-reward-scale { margin-top:7px; }
+.ui-reward-labels { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; font-size:calc((12px) * var(--ui-text-scale, 1)); color:var(--soft); }
+.ui-reward-labels .is-reached { color:var(--ink); }
+.ui-reward-track { position:relative; display:flex; align-items:center; height:10px; margin-inline:5px; }
+html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; width:100%; height:10px;
+  margin:0; border:0; border-radius:999px; overflow:hidden; background:color-mix(in srgb,var(--wins-gold) 19%,var(--card));
+  box-shadow:inset 0 0 0 1px #f5bf5436; }
+.ui-reward-track progress::-webkit-progress-bar { background:transparent; }
+.ui-reward-track progress::-webkit-progress-value {
+  background:linear-gradient(110deg,var(--wins-gold),var(--wins-sun) 47%,#ffd06a 63%,var(--wins-gold));
+  border-radius:999px; box-shadow:0 0 5px #ffd47655;
+}
+.ui-reward-track progress::-moz-progress-bar {
+  background:linear-gradient(110deg,var(--wins-gold),var(--wins-sun) 47%,#ffd06a 63%,var(--wins-gold));
+  border-radius:999px; box-shadow:0 0 5px #ffd47655;
+}
+.ui-reward-marker { position:absolute; inset-inline-start:var(--position); top:50%; transform:translate(-50%,-50%); width:10px; height:10px; box-sizing:border-box;
+  border-radius:50%; border:1px solid var(--wins-gold); background:var(--card); }
+.ui-reward-marker.is-reached { background:var(--wins-gold); box-shadow:0 0 4px #ffd47655; }
+@media (max-width:540px) {
+  html[data-ui-style] .ui-family-home .ui-home-summaries .today-card {
+    flex-direction:row; justify-content:flex-start; gap:4px; min-height:44px; padding:6px 5px; text-align:start; overflow:hidden;
+  }
+  html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip { flex:0 0 22px; width:22px; height:22px; }
+  html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip .ico { width:13px; height:13px; }
+  .ui-family-home .ui-home-summaries .today-big {
+    min-width:0; overflow:hidden; font-size:calc((clamp(10px,2.7vw,12px)) * var(--ui-text-scale, 1)); line-height:1.15; white-space:nowrap; text-overflow:ellipsis;
+  }
+  .ui-family-home .ui-home-summaries .today-sub {
+    position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap;
+  }
+  .ui-family-home .ui-home-summaries .today-card > .ico { display:none; }
+}
+@media (min-width:1000px) {
+  .ui-family-home .ui-family-board-grid > .card { margin:0; }
+  .ui-family-home .ui-family-board-grid > :only-child { grid-column:1/-1; }
+}
+
+.ui-task-owned { display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:1px 8px; align-items:center; }
+.ui-task-owned > .tag { grid-column:1; grid-row:2; }
+.ui-task-owners { grid-column:2; grid-row:1/3; display:flex; flex-wrap:wrap; justify-content:end; gap:4px; max-width:9rem; }
+.ui-task-owner-badge { padding:3px 8px; border-radius:999px; background:color-mix(in srgb,var(--who) 75%,#fff5e5);
+  color:#301d23; font:650 calc(12px * var(--ui-text-scale, 1))/1.2 var(--ui-body-font,system-ui,sans-serif); overflow-wrap:anywhere; }
+.routine-name { overflow-wrap:anywhere; }
+.routine-name .ui-family-avatar { width:22px; height:22px; }
+@media (max-width:380px) { .ui-task-owners { max-width:5.8rem; } }
+.ui-family-home .ui-family-board-grid.pack-cards,.ui-selected-day-grid.pack-cards,.ui-calendar-card-grid.pack-cards { grid-auto-rows:1px; row-gap:0; align-items:start; }
+.pack-cards > * { align-self:start; }
+html[data-ui-style] dialog:has(.time-picker) {
+  background:var(--family-surface); border-color:var(--family-edge); box-shadow:var(--family-shadow);
+}
+/* Calendar uses compact account filters and day columns instead of a time-slot table. */
+@media (min-width:768px) {
+  html[data-ui-style] header.ui-family-header,
+  html[data-ui-style] header.ui-family-home-header { min-height:64px; padding:11px 24px 4px; align-items:center; }
+  html[data-ui-style] main:has(.ui-family-home) { padding-top:11px; }
+}
+@media (min-width:1000px) {
+  html[data-ui-style] header.ui-family-header {
+    min-height:calc(var(--wide-title-center) + 25px);
+    padding-block:calc(var(--wide-title-center) - 40px) 0;
+  }
+  html[data-ui-style] header.ui-family-home-header {
+    min-height:calc(var(--wide-title-center) + 25px);
+    padding-block:calc(var(--wide-title-center) - 40px) 0;
+  }
+  html[data-ui-style] :is(header.ui-family-header,header.ui-family-home-header) #title {
+    align-self:flex-start;
+    padding-block-start:calc(35px - .60em);
+  }
+  :is(.ui-family-header,.ui-family-home-header) > :is(.head-right,#back) {
+    align-self:flex-start;
+    margin-block-start:15px;
+  }
+}
+html[data-ui-style] .ui-calendar-week-top { display:grid; gap:10px; }
+.ui-calendar-profiles-row:not(:has(.ui-calendar-account-filters)) { display:none; }
+.head-right > .ui-calendar-account-filters { width:auto; max-width:32vw; }
+.ui-calendar-account-filters { display:flex; flex-flow:row nowrap; align-items:center; gap:7px; width:100%; min-width:0; overflow-x:auto; overscroll-behavior-inline:contain; padding:3px; }
+html[data-ui-style] .ui-calendar-account-filters > button { display:flex; flex:0 0 44px; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--ink); cursor:pointer; }
+html[data-ui-style] .ui-calendar-account-filters > button[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+.ui-calendar-account-filters .ui-family-avatar { width:27px; height:27px; font-size:calc((14px) * var(--ui-text-scale, 1)); }
+.ui-calendar-account-filters .ui-everyone-avatar .ico { width:21px; height:21px; }
+.ui-calendar-columns { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding:3px; }
+html[data-ui-style] .ui-calendar-columns > .ui-board-week { display:grid; min-inline-size:560px; gap:8px; overflow:visible; border:0; border-radius:0; background:none; }
+.ui-week-day-column { min-width:0; min-height:120px; padding:10px; border:1px solid var(--family-edge); border-radius:15px; background:var(--family-surface); box-shadow:var(--family-shadow); }
+.ui-week-day-column > .ui-week-date { display:block; width:100%; margin:0 0 8px; padding:6px 3px 9px; border-bottom:1px solid var(--family-edge); border-radius:0; text-align:center; font-weight:700; }
+.ui-week-day-column .item.plan:not(.done-row) { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start; width:100%; min-width:0; margin:4px 0; padding:7px; border-radius:12px; }
+.ui-week-day-column .item.plan > .ui-task-details { width:100%; min-width:0; white-space:normal; overflow-wrap:break-word; }
+.ui-week-day-column .ui-task-owned { grid-template-columns:minmax(0,1fr); }
+.ui-week-day-column .ui-task-owned > .ui-task-owners { grid-column:1; grid-row:auto; justify-self:start; }
+.ui-week-day-column .ui-task-details > .bold { display:block; }
+.ui-week-day-column .ui-task-details .tag { display:block; font-size:calc((12px) * var(--ui-text-scale, 1)); font-variant-numeric:tabular-nums; }
+.ui-week-day-column .done-row {
+  display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start;
+  gap:4px 6px; padding:6px 0; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.25;
+}
+.ui-week-day-column .done-row .tag { font-size:calc((11px) * var(--ui-text-scale, 1)); }
+.ui-week-day-column .done-row > .tick-done { width:24px; height:24px; }
+.ui-week-day-column .ui-done-footer { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
+.ui-week-day-column .ui-done-actions { flex-wrap:wrap; gap:4px; margin-inline-start:auto; }
+.ui-week-day-column .ui-done-actions:empty,.ui-week-day-column .ui-done-footer:empty { display:none; }
+html[data-ui-style] .ui-week-day-column .ui-done-actions > button {
+  min-height:30px; height:auto; padding:3px 6px; border-radius:8px; font-size:calc((12px) * var(--ui-text-scale, 1));
+}
+.ui-week-day-column .done-row .mini .ico { width:14px; height:14px; }
+.ui-week-day-column .ui-task-details { grid-column:2; }
+.ui-day-person-column .ui-family-event { grid-template-columns:max-content minmax(0,1fr); }
+.ui-day-person-column .ui-family-event-time { font:600 calc(13px * var(--ui-text-scale, 1))/1.3 var(--ui-body-font,system-ui,sans-serif); }
+.ui-day-person-column .ui-family-event > .ui-family-avatars { display:none; }
+.ui-selected-day-grid { display:grid; grid-template-columns:repeat(var(--day-columns),minmax(235px,1fr)); gap:10px; margin:0; }
+.ui-day-person-column { min-width:0; border-top:3px solid var(--who); }
+/* Keep long Day and Week lists within their own column. */
+:is(.ui-day-person-column,.ui-week-day-column) {
+  display:flex;
+  flex-direction:column;
+  max-block-size:calc(var(--calendar-available,100dvh - var(--ui-nav-clearance,16px)) - 6px);
+}
+:is(.ui-day-person-column,.ui-week-day-column) > :first-child { flex:none; }
+.ui-calendar-column-entries { min-block-size:0; overflow-y:auto; }
+.ui-calendar-column-entries:focus-visible { outline-offset:-3px; }
+:is(.ui-calendar-columns,.ui-calendar-column-entries,.ui-calendar-account-filters) { scrollbar-width:none; }
+:is(.ui-calendar-columns,.ui-calendar-column-entries,.ui-calendar-account-filters)::-webkit-scrollbar { display:none; }
+.ui-board-week { align-items:start; }
+.ui-week-board-row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; align-items:start; }
+.ui-week-day-column {
+  --week-column-cap:calc((var(--calendar-available,100dvh - var(--ui-nav-clearance,16px)) - 14px) / 2);
+  min-block-size:min(120px,var(--week-column-cap)); max-block-size:var(--week-column-cap);
+}
+.ui-day-person-column .ui-calendar-task { border-radius:12px; padding:7px; margin-block:5px; }
+/* A day column is narrow at every screen width, so whose entry it is goes under the words, never beside them:
+   beside them the words were squeezed to nothing and ran on underneath the name pills (Hadi, 6 Dec 2026).
+   The week view has done it this way all along. */
+.ui-day-person-column .ui-task-owned { grid-template-columns:minmax(0,1fr); }
+.ui-day-person-column .ui-task-owned > .ui-task-owners { grid-area:auto; justify-self:start; max-width:100%; }
+.ui-day-person-column .ui-task-details { min-width:0; white-space:normal; overflow-wrap:break-word; }
+.ui-calendar-task .ui-task-details .tag { color:inherit; }
+.ui-day-person-column > h3 { display:flex; align-items:center; gap:8px; }
+.ui-day-done { grid-column:1/-1; }
+
+.ui-calendar-nav { display:flex; align-items:center; gap:8px; }
+html[data-ui-style] .ui-calendar-nav > button.secondary { min-width:clamp(44px,6vw,62px); }
+html[data-ui-style] .ui-calendar-nav > button.ui-calendar-today { min-width:clamp(70px,9vw,100px); }
+.ui-calendar-nav > strong { min-width:0; flex:1; text-align:center; }
+.ui-family-roster .ui-everyone-color { display:flex; align-items:center; gap:4px; }
+.ui-everyone-avatar { display:grid; place-items:center; width:28px; height:28px; border:2px solid var(--who); border-radius:50%; color:#301d23; background:var(--who); }
+.ui-everyone-avatar .ico { width:16px; height:16px; }
+html[data-ui-style] .time-picker .primary,
+html[data-ui-style] .time-picker-modes .chip.on { background:var(--family-action); color:var(--family-contrast); }
+
+/* The greeting and its controls form one header on tablet and desktop. */
+.ui-home-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; max-width:100%; min-width:0; }
+.ui-home-controls .ui-home-header-actions { flex:none; }
+.ui-home-controls .ui-home-header-actions:has(.ui-home-add) { border-inline:1px solid var(--family-edge); padding-inline:5px; }
+.head-right > .ui-home-controls { --home-circle:34px; max-width:48vw; }
+.ui-home-controls .ui-family-roster {
+  flex:0 1 auto; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:8px; padding:3px;
+}
+.ui-home-controls .ui-family-roster > * { flex:none; }
+html[data-ui-style] .ui-home-controls .ui-family-roster > button:focus-visible { outline-offset:-2px; }
+html[data-ui-style] .ui-home-controls .ui-family-roster > button { cursor:pointer; }
+.greet-date [data-date-format] { position:absolute; visibility:hidden; width:max-content; white-space:nowrap; }
+.greet-date[data-visible-date=full] > [data-date-format=full],
+.greet-date[data-visible-date=medium] > [data-date-format=medium],
+.greet-date[data-visible-date=short] > [data-date-format=short],
+.greet-date[data-visible-date=minimal] > [data-date-format=minimal] { position:static; visibility:visible; }
+@media (max-width:999px) {
+  .ui-family-home .greet { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; }
+  .ui-family-home .greet > .grow { display:contents; }
+  .ui-family-home .greet-hi { grid-column:1/-1; }
+  .ui-family-home .greet-date { font-size:calc((clamp(12px,3.8vw,16px)) * var(--ui-text-scale, 1)); white-space:nowrap; }
+  .ui-family-home .greet > .ui-home-controls { justify-content:flex-end; gap:4px; }
+  .ui-home-controls .ui-family-roster { gap:3px; padding-block:1px; }
+  .ui-home-controls .ui-home-header-actions { gap:2px; }
+  .ui-home-controls .ui-home-header-actions:has(.ui-home-add) { border-inline-end:0; padding-inline:3px 0; }
+  .ui-calendar-profiles-row { gap:4px; margin-block:2px; }
+  .ui-calendar-profiles-row > .ui-calendar-account-filters { gap:3px; padding-block:1px; }
+  html[data-ui-style] .ui-calendar-week-top { gap:5px; }
+}
+@media (max-width:777px) {
+  .ui-home-controls :is(.ui-family-roster-label,.ui-home-action-label) {
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  /* Each of these is a column -- the circle, then its word underneath -- that starts at the top. With the word
+     hidden on a phone the button keeps its 44px tap height, so the circle stayed up at the top with the empty
+     12px below it, while the plain avatars beside it, which have no tap height of their own, sat in the middle.
+     Measured on a 375px screen: Lena and Mia centred on 128, but Jonas's button, Add and Edit on 124 (Hadi,
+     10 December 2026). Centred, all of them share one middle. */
+  .ui-home-controls :is(.ui-home-add,.greet-edit,.ui-family-roster > span,.ui-family-roster > button) {
+    justify-content:center;
+  }
+  /* The icons along the top must match the circles under them and share one middle (Hadi, 10 December 2026).
+     Measured on a 375px screen: every circle on the second row is 32px, but the ⓘ ring was 44px with a 21px
+     glyph, and the Yusri mark sat on the text baseline of its heading -- centre 24.5 against the buttons' 28.
+     The rings are 32px now with an 18px glyph, each still inside a 44px tap area, which is what the avatars
+     already do, and the heading is laid out as a row so the mark sits in the middle of it. */
+  .ui-family-header #title { display:flex; align-items:center; }
+  .ui-family-header :is(#back,#help) {
+    position:relative; display:grid; place-items:center; width:44px; height:44px; min-width:44px; min-height:44px;
+    padding:0; border:0; background:none; box-shadow:none;
+  }
+  .ui-family-header :is(#back,#help)::before {
+    content:""; position:absolute; inset:6px; border-radius:50%;
+    border:1px solid var(--family-edge); background:var(--family-panel);
+  }
+  .ui-family-header :is(#back,#help) .ico { position:relative; width:18px; height:18px; }
+  /* ...and the person's pill matches them (Hadi, 10 December 2026). It was the last thing on the row still
+     44px tall. The button keeps that height, so the part you can tap does not shrink and the name is never
+     clipped; what you see is drawn 5px in at top and bottom, which makes the pill itself exactly 32px, the
+     height of every circle beside it (5 and not 6: inset counts from the padding box, already inside the
+     button's own 1px border, and 6 left it a pixel short at 30). The pill is a layer of its own (isolation, z-index:-1) so it stays behind the
+     name but in front of the header; the button's own border is kept, only made see-through, so the pill is
+     exactly as wide as it was. */
+  .ui-family-header #who {
+    position:relative; isolation:isolate; height:44px; line-height:42px; padding-block:0;
+    border-color:transparent; background:none; box-shadow:none;
+  }
+  .ui-family-header #who::before {
+    content:""; position:absolute; inset:5px 0; z-index:-1; border-radius:999px;
+    border:1px solid var(--family-edge); background:var(--family-panel);
+  }
+}
+@media (max-width:699px) {
+  .ui-family-home { gap:8px; }
+  .ui-family-home .greet { column-gap:5px; row-gap:4px; }
+  /* No margin under the greeting on a phone, but the clip box still needs room for the tails of g, y and j:
+     at 0 the playful font lost them (Hadi, 5 Dec 2026). */
+  .ui-family-home .greet-hi { margin-bottom:0; padding-block-end:4px; }
+  .ui-home-controls .ui-family-roster > :is(span,button) { position:relative; gap:0; }
+}
+@media (min-width:768px) {
+  html[data-ui-style] main:has(.ui-family-home) { padding-top:2px; }
+  .ui-family-home-header .ui-home-controls { position:relative; inset-block-start:5px; }
+  .ui-family-home .greet { min-height:0; }
+}
+@media (min-width:768px) and (max-width:999px) {
+  html[data-ui-style] main:has(.ui-family-home) { padding-block-start:12px; }
+}
+@media (min-width:1000px) {
+  html[data-ui-style] nav:not([data-collapsed=true]) button[data-tab] { white-space:normal; gap:8px; padding-inline:8px; font-size:calc((14px) * var(--ui-text-scale, 1)); }
+  .ui-tab-label { display:block; min-inline-size:0; overflow-wrap:normal; line-height:1.35; }
+  /* The logo starts where the menu icons start; "Yusri" is a little bigger than the menu words (Hadi, 4 Dec 2026). */
+  html[data-ui-style] nav:not([data-collapsed=true]) .ui-rail-brand { padding-inline:9px 8px; gap:8px; }
+  html[data-ui-style] nav:not([data-collapsed=true]) .ui-rail-brand { font-size:calc(21px * var(--ui-text-scale, 1)); }
+  html[data-ui-style] nav:not([data-collapsed=true]) .ui-rail-brand .ui-brand-logo { width:30px; height:30px; border-radius:8px; }
+}
+
+/* Calendar controls and the main grid share a single layout in either view. */
+.ui-calendar-week-top { margin-block-end:12px; }
+.ui-calendar-week-top > .card { margin-block:0; }
+.ui-calendar-profiles-row { justify-content:flex-end; }
+.ui-calendar-profiles-row > .ui-calendar-account-filters { width:auto; max-width:100%; justify-content:safe flex-end; }
+html[data-ui-style] .ui-calendar-profiles-row > .ui-schedule-add {
+  display:inline-flex; align-items:center; flex:none; gap:5px; min-height:44px; padding:0 12px; border-radius:999px;
+}
+.ui-calendar-profiles-row .ui-schedule-add .ico { width:18px; height:18px; }
+.ui-calendar-profiles-row:has(> .ui-schedule-add) { flex-wrap:nowrap; }
+.ui-calendar-profiles-row > .ui-calendar-account-filters { flex:0 1 auto; }
+.ui-calendar-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; }
+.ui-calendar-view-controls { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin-inline-start:auto; }
+html[data-ui-style] .ui-calendar-toolbar .cal-modes {
+  display:flex; gap:4px; margin:0;
+}
+html[data-ui-style] .ui-calendar-toolbar :is(.ui-calendar-nav,.cal-modes,.ui-calendar-view-controls) > button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-block-size:44px; min-inline-size:clamp(44px,6vw,62px); padding:0 10px;
+  border:1px solid var(--family-edge); border-radius:999px;
+  background:var(--family-panel); color:var(--ink); font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:500;
+}
+html[data-ui-style] .ui-calendar-toolbar button[aria-pressed=true] {
+  border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); font-weight:700;
+}
+.ui-calendar-full-button .ico,.ui-calendar-nav > button .ico { width:20px; height:20px; }
+html[data-ui-style] .ui-calendar-nav { margin-block:0; }
+.ui-calendar-viewport:has(.ui-month) { max-block-size:var(--calendar-available,none); overflow:auto; scrollbar-width:none; }
+.ui-calendar-viewport::-webkit-scrollbar { display:none; }
+html[data-ui-style] dialog.ui-calendar-full-dialog {
+  position:fixed; inset:0; width:100%; max-width:none; height:100dvh; max-height:none;
+  margin:0; padding:12px; border:0; border-radius:0; background:var(--bg); color:var(--ink); overflow:auto;
+}
+.ui-calendar-full-dialog .ui-calendar-account-filters { justify-content:safe flex-end; margin-bottom:8px; }
+.ui-calendar-full-dialog :is(.ui-calendar-card-grid,.ui-calendar-month-selection) { display:none; }
+.ui-month-cell .ui-month-date { display:flex; align-items:center; justify-content:space-between; gap:3px; color:inherit; border:0; background:none; padding:3px; font:inherit; font-weight:700; }
+.ui-month-entry,.ui-month-more { display:block; min-inline-size:0; text-align:start; overflow-wrap:anywhere; }
+.ui-month-more { color:var(--brand); border:0; background:none; padding:0 3px; }
+html[data-ui-style] :is(.ui-section-title,.card > h2,.card > h3,.card > .row > h3,.ui-next-label,.ui-week-day-column > .ui-week-date) {
+  font:500 calc(18px * var(--ui-text-scale, 1))/1.3 var(--ui-heading-font); color:var(--family-label); letter-spacing:-.01em;
+}
+html[data-ui-style] .ui-next-label { text-transform:none; }
+html[data-ui-style] .ui-little-wins .ui-section-title a { color:inherit; text-decoration:none; }
+html[data-ui-style] .ui-home-routine-title { display:inline-flex; align-items:center; gap:8px; color:var(--family-label); text-decoration:none; }
+@media (hover:hover) {
+  html[data-ui-style] :is(a,button.link,label.link):hover { text-decoration:underline; }
+}
+html[data-ui-style] :is(a,button.link,label.link):focus-visible { text-decoration:underline; }
+/* Keep Home and Calendar card copy calm and consistent; the event colour carries the emphasis. */
+html[data-ui-style] :is(.ui-family-board-grid,.ui-calendar-card-grid,.ui-selected-day-grid,.ui-calendar-viewport) {
+  font-family:var(--ui-body-font);
+}
+html[data-ui-style] :is(.ui-family-event-copy > strong,.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task,
+  .ui-task-details .bold,.ui-task-details .tag,.ui-family-owner,.ui-week-event-owner,.ui-month-more) {
+  font-family:var(--ui-body-font); font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.35;
+}
+html[data-ui-style] .ui-family-event-time { font:600 calc(15px * var(--ui-text-scale, 1))/1.25 var(--ui-body-font); }
+html[data-ui-style] .ui-family-owner { font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:400; }
+html[data-ui-style] :is(.ui-week-day-column > .ui-week-date,.ui-day-person-column > h3) { font:500 calc(16px * var(--ui-text-scale, 1))/1.3 var(--ui-heading-font); }
+html[data-ui-style] .ui-family-home .ui-family-hero-title { font-size:calc((clamp(21px,1.9vw,27px)) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.2; }
+html[data-ui-style] .ui-family-home .ui-next-label { font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:600; }
+html[data-ui-style] .ui-family-home .today-big { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.3; }
+@media (max-width:767px) {
+  .ui-calendar-week-top { margin-block-end:12px; }
+  :is(.ui-calendar-viewport,.ui-calendar-week-top) { --calendar-entry-size:clamp(14px,4vw,16px); }
+  .ui-calendar-week-top :is(.ui-family-hero-title,.ui-family-hero-meta) {
+    font-size:calc((var(--calendar-entry-size)) * var(--ui-text-scale, 1)); line-height:1.25;
+  }
+  .ui-selected-day-grid { grid-template-columns:repeat(var(--day-columns),minmax(max(145px,calc((100% - 10px) / min(2,var(--day-columns)))),1fr)); }
+  :is(.ui-day-person-column,.ui-week-day-column) { padding:7px; }
+  html[data-ui-style] .ui-calendar-viewport :is(.ui-week-event,.ui-family-event-copy strong,.ui-family-event-time,.ui-family-owner,.ui-task-details .bold,.ui-task-details .tag,.ui-task-owner-badge) {
+    font-size:calc((var(--calendar-entry-size)) * var(--ui-text-scale, 1)); line-height:1.25;
+  }
+  .ui-day-person-column .ui-family-event { grid-template-columns:minmax(0,1fr); gap:3px; padding:7px; }
+  .ui-day-person-column .ui-family-event-time { border:0; }
+  .ui-month-cell .ui-month-date { flex-direction:column; width:100%; }
+  html[data-ui-style] .ui-calendar-full-dialog .ui-month { min-inline-size:700px; }
+  html[data-ui-style] .ui-calendar-full-dialog :is(.ui-month-entry,.ui-month-more) { display:block; font-size:calc((var(--calendar-entry-size)) * var(--ui-text-scale, 1)); }
+  .ui-calendar-full-dialog .ui-month-date { flex-direction:row; }
+}
+
+html[data-ui-style] .ui-calendar-mode-select,
+.ui-calendar-date-short,.ui-calendar-today-icon { display:none; }
+html[data-ui-style] :is(.ui-calendar-profiles-row,header) .ui-calendar-add {
+  display:inline-grid; place-items:center; width:44px; height:44px; padding:0;
+}
+@media (max-width:999px) {
+  .ui-calendar-toolbar { flex-wrap:nowrap; gap:5px; }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav {
+    flex:1 1 auto; min-width:0; justify-content:initial; gap:0; padding:0 2px;
+    background:var(--family-panel); border:1px solid var(--family-edge); border-radius:12px;
+  }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav > button {
+    flex:none; min-inline-size:24px; min-block-size:42px; padding:0 3px; border:0; background:transparent;
+  }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav strong {
+    flex:1 1 auto; font-size:calc((clamp(11px,3.55vw,14px)) * var(--ui-text-scale, 1)); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .ui-calendar-date-wide,.ui-calendar-today-label { display:none; }
+  .ui-calendar-date-short,.ui-calendar-today-icon { display:inline; }
+  .ui-calendar-nav > button .ico { width:18px; height:18px; }
+  .ui-calendar-nav .ui-calendar-today-icon .ico { width:16px; height:16px; vertical-align:middle; }
+  .ui-calendar-view-controls { gap:4px; flex:none; }
+  html[data-ui-style] .ui-calendar-toolbar .cal-modes { display:none; }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-full-button { min-inline-size:34px; padding:0 6px; border-radius:12px; }
+  html[data-ui-style] .ui-calendar-view-controls select.ui-calendar-mode-select {
+    display:block; width:auto; min-width:0; min-height:44px; margin:0;
+    padding:0 19px 0 6px; border:1px solid var(--family-edge); border-radius:12px;
+    background:var(--family-panel) var(--chev) no-repeat right 6px center / 10px 7px;
+    color:var(--ink); font-size:calc((13px) * var(--ui-text-scale, 1));
+  }
+}
+@media (max-width:359px) {
+  .ui-calendar-toolbar,.ui-calendar-view-controls { gap:3px; }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav strong { padding:0; }
+}
+
+/* Sign-in keeps the compact header on every screen size; the larger Family title rules are for signed-in pages. */
+html[data-ui-style] header.ui-login-header {
+  min-height:58px; padding:6px 12px; align-items:center; gap:7px; background:var(--family-panel);
+}
+html[data-ui-style] header.ui-login-header #title {
+  flex:1 1 auto; min-width:0; margin:0; padding:0; align-self:center;
+  font:500 calc(22px * var(--ui-text-scale, 1))/1.25 var(--ui-heading-font); letter-spacing:-.02em; color:var(--family-label);
+}
+html[data-ui-style] header.ui-login-header #back { top:0; }
+html[data-ui-style] header.ui-login-header .head-right { gap:8px; }
+html[data-ui-style] header.ui-login-header #help { flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px; border-radius:50%; }
+html[data-ui-style] .login-band .login-name { position:relative; top:5px; font-size:calc((26px) * var(--ui-text-scale, 1)); line-height:1.2; }
+html[data-ui-style] button#who:hover { text-decoration:none; }
+@media (min-width:1000px) {
+  html[data-ui-style] header.ui-login-header { min-height:58px; padding:6px 12px; align-items:center; }
+  html[data-ui-style] header.ui-login-header #title { align-self:center; padding-block:0; }
+  html[data-ui-style] header.ui-login-header > :is(#back,.head-right) { align-self:center; margin-block-start:0; }
+}
+
+/* The Next card is a quick peek, so its details are a centered popup rather than a full-height drawer. */
+html[data-ui-style] dialog:has(.ui-next-event-details) {
+  inset:50% auto auto 50%; width:min(480px,calc(100vw - 32px)); max-width:calc(100vw - 32px);
+  height:auto; max-height:calc(100dvh - 32px); margin:0; padding:24px; overflow:auto;
+  border-radius:24px; transform:translate(-50%,-50%);
+}
+
+/* Keep both header edges on the same centered content gutters as the page below, including beside the desktop rail. */
+html[data-ui-style] body > header:has(#who:not(:empty)) {
+  padding-inline:max(var(--content-gutter),calc((100% - var(--content-max)) / 2 + var(--content-gutter)));
+}
+html[data-ui-style] header.ui-family-header #title,
+html[data-ui-style] header.ui-family-home-header #title {
+  min-width:0; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25;
+}
+.ui-family-home-header #title .ui-home-brand {
+  font-family:var(--ui-body-font); font-size:.68em; font-weight:650; line-height:1.25; letter-spacing:-.015em;
+}
+/* The mark is a 32px picture inside a line of text barely 19px tall, so sitting on the text baseline it hung
+   1.5px below the ⓘ and the person's button beside it (Hadi, 10 December 2026). Laid out as a row instead, it
+   shares their middle exactly: measured on a phone, all three centre on 28. This goes no wider than 767px, the
+   width at which the brand is hidden: written without a query it outranked that `display:none` on specificity
+   and put the mark beside the greeting on every wide screen. */
+@media (max-width:767px) {
+  .ui-family-home-header #title .ui-home-brand { display:inline-flex; align-items:center; gap:.35em; }
+}
+
+.ui-calendar-full-dialog .ui-calendar-find-dock { --dock-gutter:12px; max-width:calc(100% - 24px); }
+
+/* Leading card icons use the active palette across pages. */
+html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.link-card .area-chip,
+  .ui-family-hero-icon,.ui-section-title > .ico:first-child,.ui-home-routine-title > .ico:first-child,
+  .ui-wins-head .ui-section-title > a > .ico:first-child,.card > h3 > .ico:first-child) {
+  display:inline-grid; place-items:center; flex:none; width:36px; height:36px; border-radius:50%;
+  border:1px solid var(--family-edge); color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); box-shadow:none;
+}
+html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.link-card .area-chip,
+  .ui-family-hero-icon) > .ico { width:20px; height:20px; }
+html[data-ui-style] :is(.ui-section-title,.card > h3) > .ico:first-child,
+html[data-ui-style] :is(.ui-home-routine-title,.ui-wins-head .ui-section-title > a) > .ico:first-child { padding:7px; }
+html[data-ui-style] .ui-section-title > .ui-receipt-icon-button:first-child {
+  display:inline-grid; place-items:center; flex:none; box-sizing:border-box; width:36px; min-width:36px; height:36px; min-height:36px;
+  padding:7px; border:1px solid var(--family-edge); border-radius:50%; color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); box-shadow:none; cursor:pointer;
+}
+html[data-ui-style] .ui-section-title > .ui-receipt-icon-button > .ico { width:20px; height:20px; }
+html[data-ui-style] .ui-receipt-title-button {
+  display:inline-flex; align-items:center; gap:8px; min-height:0; margin:0; padding:0; border:0; border-radius:0;
+  background:none; box-shadow:none; color:inherit; font:inherit; text-align:start; cursor:pointer;
+}
+html[data-ui-style] .ui-receipt-title-icon {
+  display:inline-grid; place-items:center; flex:none; box-sizing:border-box; width:36px; height:36px; padding:7px;
+  border:1px solid var(--family-edge); border-radius:50%; color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel));
+}
+html[data-ui-style] .ui-receipt-title-icon > .ico { width:20px; height:20px; }
+
+/* Fit more text in Week cards while preserving words at line breaks. */
+html[data-ui-style] .ui-week-day-column :is(.ui-week-event,.ui-week-event-owner,.ui-task-details .bold,.ui-task-details .tag,.ui-task-owner-badge) {
+  font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.25;
+}
+html[data-ui-style] .ui-week-day-column :is(.ui-week-event-name,.ui-task-details > .bold) {
+  overflow:hidden; text-overflow:ellipsis; white-space:normal; overflow-wrap:normal; word-break:normal; hyphens:none;
+}
+.ui-week-day-column .item.plan:not(.done-row) { column-gap:6px; }
+
+.ui-week-owner-icons { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; vertical-align:middle; }
+.ui-week-owner-name { min-width:0; font-size:calc((11px) * var(--ui-text-scale, 1)); font-weight:400; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ui-week-owner-icons > .ico,
+.ui-week-owner-icons .ui-family-avatar { width:16px; height:16px; font-size:calc((10px) * var(--ui-text-scale, 1)); }
+
+
+.ui-calendar-card-grid:not(:empty) { margin-block-start:14px; }
+
+html[data-ui-style] .ui-home-routines-today .routine-name { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.3; }
+
+.ui-home-routine-board { position:relative; min-width:0; overflow:hidden; }
+.ui-home-routine-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; margin-bottom:7px; }
+.ui-home-routine-head .ui-section-title { min-width:0; margin:0; }
+.ui-routine-expand { display:inline-grid; place-items:center; flex:none; width:30px; height:30px; padding:4px; border:0; border-radius:50%; background:transparent; color:var(--soft); opacity:.72; }
+.ui-routine-expand:hover { background:color-mix(in srgb,var(--brand) 9%,transparent); opacity:1; }
+.ui-routine-expand .ico { width:18px; height:18px; }
+.ui-home-routine-columns { display:flex; width:100%; min-width:0; max-width:100%; gap:9px; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none; -ms-overflow-style:none; }
+.ui-home-routine-columns::-webkit-scrollbar,.ui-home-routine-list::-webkit-scrollbar { display:none; }
+.ui-home-routine-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; margin-bottom:8px; }
+.ui-home-routine-head .ui-section-title { flex:0 0 auto; margin:0; white-space:nowrap; }
+.ui-home-routine-controls { display:flex; flex:1 1 0; align-items:center; justify-content:flex-end; gap:6px; min-width:0; }
+.ui-home-routine-filters { display:flex; flex:0 1 auto; align-items:center; gap:4px; min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; }
+.ui-home-routine-filters::-webkit-scrollbar { display:none; }
+.ui-home-routine-filter { display:grid; place-items:center; flex:0 0 34px; width:34px; min-width:34px; height:34px; min-height:34px; padding:2px; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); }
+.ui-home-routine-filter .ui-family-avatar { width:27px; height:27px; border:0; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+.ui-home-routine-filter.is-selected { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+.ui-home-routine-kind-toggle { display:grid; flex:0 0 34px; place-items:center; width:34px; min-width:34px; height:34px; min-height:34px; padding:2px; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--soft); }
+.ui-home-routine-kind-toggle .ico { width:20px; height:20px; }
+.ui-home-routine-kind-toggle.is-selected { border-color:var(--brand); background:color-mix(in srgb,var(--brand) 13%,var(--family-panel)); color:var(--family-label); box-shadow:inset 0 0 0 1px var(--brand); }
+/* Each column is as wide as what it holds (Hadi, 4 Dec 2026): it starts at its natural width, shares spare room, and
+   shrinks to its longest word or picture before the card scrolls sideways, so as much as possible fits. */
+.ui-home-routine-column { box-sizing:border-box; flex:1 1 0; width:auto; min-width:min-content; border:1px solid var(--family-edge); border-radius:14px; padding:8px; background:var(--family-panel); }
+.ui-home-routine-column > h4 { display:flex; align-items:center; gap:7px; min-height:34px; margin:0 0 7px; font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.2; }
+.ui-home-routine-list { display:grid; grid-template-columns:minmax(min-content,1fr); align-content:start; min-width:min-content; gap:7px; max-height:270px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; }
+.ui-home-routine-item {
+  position:relative; display:grid; grid-template-columns:1fr; justify-items:center; align-content:start; gap:6px; min-width:min-content;
+  padding:9px 7px; border:1px solid color-mix(in srgb,var(--who) 38%,var(--family-edge)); border-radius:12px;
+  background:color-mix(in srgb,var(--who) 8%,var(--family-panel)); color:var(--ink); text-align:center; cursor:pointer;
+}
+.ui-home-routine-item.is-done { border-color:var(--who); background:color-mix(in srgb,var(--who) 23%,var(--family-panel)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--who) 55%,transparent); }
+.ui-home-routine-done-mark { position:absolute; z-index:1; top:6px; inset-inline-start:6px; display:none; place-items:center; width:20px; height:20px; color:var(--who); }
+.ui-home-routine-item.is-done .ui-home-routine-done-mark { display:grid; }
+.ui-home-routine-done-mark .ico { width:16px; height:16px; stroke-width:3; }
+.ui-home-routine-icon { width:clamp(56px,min(5.2vw,calc(100% - 48px)),80px); min-width:56px; height:auto; aspect-ratio:1; }
+.ui-home-routine-name { display:block; min-width:min-content; font-size:calc((14px) * var(--ui-text-scale, 1)); line-height:1.25; font-weight:500; overflow-wrap:normal; hyphens:manual; }
+.ui-home-routine-slot { max-width:100%; overflow:hidden; color:var(--soft); font-size:calc((11px) * var(--ui-text-scale, 1)); text-overflow:ellipsis; white-space:nowrap; }
+.ui-home-routine-item:focus-visible { outline-offset:1px; }
+.ui-home-routine-empty { padding:8px 2px 2px; text-align:center; }
+.ui-home-routine-empty p { margin:0 0 6px; }
+.ui-routine-preset-list { position:relative; z-index:0; display:grid; gap:6px; margin-block-start:4px; max-height:min(48dvh,420px); overflow:auto; overscroll-behavior:contain; }
+.ui-routine-preset { display:grid; grid-template-columns:24px 50px minmax(0,1fr); align-items:center; gap:9px; min-height:62px; margin:0; padding:5px 8px; border:1px solid var(--family-edge); border-radius:12px; background:var(--family-panel); }
+.ui-routine-preset.already-added { color:var(--soft); opacity:.75; }
+.ui-routine-preset-icon { font-size:calc((30px) * var(--ui-text-scale, 1)); line-height:1; text-align:center; }
+.ui-routine-preset-label { min-width:0; overflow-wrap:anywhere; font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.25; font-weight:500; }
+.ui-routine-preset .small { display:block; font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:400; }
+.ui-routine-day-order-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px; }
+.ui-routine-day-order-row > .routine-tick,.ui-routine-day-order-row > .line { min-width:0; }
+.ui-routine-order-controls { display:flex; align-items:center; gap:4px; }
+html[data-ui-style] .ui-routine-order-controls .mini { box-sizing:border-box; width:28px; min-width:28px; height:28px; min-height:28px; padding:3px; border-radius:8px; }
+.ui-routine-order-hint { margin:2px 0 8px; }
+html[data-ui-style] .ui-family-home .ui-routine-preset-list ~ .row { margin-top:10px; }
+@media (max-width:520px) {
+  .ui-home-routine-head { gap:5px; }
+  .ui-home-routine-controls { gap:3px; }
+  .ui-home-routine-filter { flex-basis:32px; width:32px; min-width:32px; height:32px; min-height:32px; }
+  .ui-home-routine-filter .ui-family-avatar { width:25px; height:25px; }
+  .ui-home-routine-kind-toggle { flex-basis:32px; width:32px; min-width:32px; height:32px; min-height:32px; }
+}
+html[data-ui-style] dialog.ui-routine-full-dialog {
+  position:fixed; inset:8px; width:auto; max-width:none; height:calc(100dvh - 16px); max-height:none;
+  display:flex; flex-direction:column; box-sizing:border-box; margin:0; padding:12px; overflow:hidden; border:1px solid var(--family-edge); border-radius:18px;
+  background:var(--family-panel); color:var(--ink); box-shadow:0 12px 50px #16070c55;
+}
+html[data-ui-style] dialog.ui-routine-full-dialog::backdrop { background:#16070c99; }
+.ui-home-routine-board.is-fullscreen { display:flex; flex:1 1 auto; width:100%; height:100%; min-height:0; margin:0; overflow:hidden; flex-direction:column; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-head .ui-section-title { font-size:calc((clamp(22px,2.4vw,32px)) * var(--ui-text-scale, 1)); line-height:1.15; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-head .ui-section-title > .ico { width:28px; height:28px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-controls { gap:8px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-filter { flex-basis:42px; width:42px; min-width:42px; height:42px; min-height:42px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-filter .ui-family-avatar { width:34px; height:34px; font-size:calc((15px) * var(--ui-text-scale, 1)); }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-kind-toggle { flex-basis:42px; width:42px; min-width:42px; height:42px; min-height:42px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-kind-toggle .ico { width:24px; height:24px; }
+.ui-home-routine-board.is-fullscreen .ui-routine-expand { width:42px; height:42px; }
+.ui-home-routine-board.is-fullscreen .ui-routine-expand .ico { width:23px; height:23px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-columns { flex:1 1 auto; height:auto; min-height:0; overflow-x:auto; overflow-y:hidden; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-column { display:flex; box-sizing:border-box; flex:1 1 0; min-height:0; flex-direction:column; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-column > h4 { min-height:40px; font-size:calc((18px) * var(--ui-text-scale, 1)); }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-list { flex:1 1 auto; min-height:0; max-height:none; overflow-y:auto; align-content:start; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-item { gap:12px; padding:14px 10px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-icon { width:clamp(72px,min(12vw,calc(100% - 48px)),160px); min-width:72px; height:auto; aspect-ratio:1; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-name { font-size:calc((18px) * var(--ui-text-scale, 1)); line-height:1.3; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-done-mark { width:28px; height:28px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-done-mark .ico { width:20px; height:20px; }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-slot { font-size:calc((15px) * var(--ui-text-scale, 1)); }
+@media (max-width:767px) {
+  .ui-home-routine-list { max-height:230px; }
+  html[data-ui-style] dialog.ui-routine-full-dialog { inset:0; width:100%; height:100dvh; border:0; border-radius:0; padding:12px; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-head .ui-section-title { display:none; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-head { justify-content:flex-end; margin-bottom:5px; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-item { gap:3px; padding:6px 5px; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-icon { width:clamp(54px,min(18vw,82px),82px); min-width:54px; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-name { font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.2; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-column { padding:6px; }
+  .ui-home-routine-board.is-fullscreen .ui-home-routine-column > h4 { min-height:32px; margin-bottom:5px; }
+}
+
+@media (max-width:359px) {
+  .ui-receipt-heading { gap:8px; }
+  .ui-receipt-heading .ui-section-title { gap:4px; }
+  .ui-receipt-action-group { gap:4px; }
+  html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap { padding-inline:8px; gap:5px; }
+  html[data-ui-style] .ui-receipt-heading .ui-section-title > .ico:first-child { width:28px; height:28px; padding:4px; }
+}
+
+/* Calendar uses Home's order and Add group, with square account controls in the scrollable roster. */
+.ui-calendar-profiles-row { --home-circle:34px; width:100%; min-width:0; flex-wrap:nowrap; }
+.head-right > .ui-calendar-account-filters,
+.ui-calendar-profiles-row > .ui-calendar-account-filters {
+  width:100%; max-width:none; min-width:0; flex:1 1 0;
+  flex-flow:row nowrap; justify-content:safe flex-end; overflow-x:auto; overscroll-behavior-inline:contain;
+  scrollbar-width:none; gap:8px; padding:3px;
+}
+.ui-calendar-profiles-row > .ui-home-header-actions {
+  display:flex; flex:none; align-items:center; box-sizing:border-box; height:44px;
+}
+.ui-calendar-profiles-row .ui-home-add {
+  box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px;
+  margin:0; padding:0; justify-content:center;
+}
+html[data-ui-style] .ui-calendar-account-filters > button {
+  display:flex; flex:0 0 44px; align-items:center; justify-content:center;
+  box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; aspect-ratio:1; padding:0;
+  border:0; border-radius:0; background:transparent; color:var(--ink); box-shadow:none;
+}
+.ui-calendar-account-filters :is(.ui-family-avatar,.ui-everyone-avatar) { width:var(--home-circle); height:var(--home-circle); }
+.ui-calendar-profiles-row .ui-home-action-label { display:none; }
+@media (max-width:999px) { .ui-calendar-profiles-row { --home-circle:32px; } }
+html[data-ui-style] .ui-calendar-account-filters > button[aria-pressed=true] { border:0; box-shadow:none; }
+@media (max-width:999px) {
+  .ui-calendar-profiles-row > .ui-calendar-account-filters { gap:3px; padding-block:1px; }
+}
+/* Family routines: the Yusri's routines list, with a ✕ to take one off the list. */
+.ui-family-routine-search { display:block; box-sizing:border-box; width:100%; margin-block:6px 10px; }
+.ui-routine-preset.ui-family-routine { grid-template-columns:24px 50px minmax(0,1fr) auto; }
+.ui-family-routine-actions { display:flex; gap:6px; }
+.ui-family-routine-blank { display:grid; place-items:center; color:var(--soft); }
+.ui-family-routine-new { display:grid; gap:8px; margin-block:8px; padding:10px; border:1px solid var(--family-edge); border-radius:12px; }
+.ui-family-routine-new input[type=text] { flex:1; min-width:0; }
+.ui-family-routine-new .star-n { width:4.5em; }
+.ui-family-routine-stars { align-items:center; gap:4px; margin:0; }
+/* Add a routine, Yusri's routines and Family routines always share one line (HH-ROU-22): short labels when it gets
+   narrow, and only + for Add when it is very narrow. */
+.ui-routine-add-row { container-type:inline-size; display:flex; flex-wrap:nowrap; gap:8px; width:100%; margin-block:8px; }
+.ui-routine-add-row > button { display:inline-flex; flex:1 1 0; align-items:center; justify-content:center; gap:6px; min-width:0; margin:0; padding-inline:10px; white-space:nowrap; }
+.ui-routine-add-row .ui-add-short { display:none; }
+@container (max-width:540px) { .ui-routine-add-row .ui-add-long { display:none; } .ui-routine-add-row .ui-add-short { display:inline; } }
+@container (max-width:330px) { .ui-routine-add-row .ui-routine-add-main { flex:0 0 auto; } .ui-routine-add-row .ui-add-text { display:none; } }
+.ui-family-routine-new-btn { position:relative; z-index:1; display:inline-flex; align-self:flex-start; margin:12px 0 4px; }
+.ui-family-routine-new { position:relative; z-index:1; margin-block:12px 8px; }
+
+/* Top pictures: on a wide screen placeTopArt() (chrome.js) measures the free space in the top bar between the title and
+   the buttons and sets --th-top-pos / --th-top-size, so the picture is always whole and never under a word or button.
+   Without them (phones, before the first measure): --th-top-x is where in the page area beside the side menu the picture's focus sits (.5 = the middle),
+   --th-top-f where that focus is inside the picture (0 = its left edge), --th-top-w its width. */
+/* Seasonal themes (HH-UI-THEME-01): each has its own fixed look, the same by day and night. Pictures are decoration
+   only and sit behind the content; text straight on the board uses --ui-on-board. Made for Yusri (NOTICE).
+   Each theme sets the --th-* pictures and its --family-* colours below; the rules after that are shared. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::before {
+  background: var(--th-top) var(--th-top-pos,calc(var(--content-side-offset,0px) + (100vw - var(--content-side-offset,0px)) * var(--th-top-x,.5) - var(--th-top-w,min(230px,17vw)) * var(--th-top-f,0))) var(--th-top-y,0) / var(--th-top-size,var(--th-top-w,min(230px,17vw))) auto no-repeat, var(--th-tile) var(--th-tile-at,left top) / var(--th-tile-size) var(--th-tile-repeat,repeat), var(--th-board);
+}
+/* Lanterns's bottom picture is the right end of a longer strip: its left side fades out so it never
+   look cut off. The light themes' strips have their own ends and are shown as drawn. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::after {
+  content:""; position:fixed; inset-inline-end:0; bottom:0; z-index:-1; pointer-events:none;
+  width:min(var(--th-bottom-w,1050px),92vw); aspect-ratio:var(--th-bottom-ratio);
+  background:var(--th-bottom) right bottom / 100% auto no-repeat;
+  mask-image:var(--th-bottom-mask,none); -webkit-mask-image:var(--th-bottom-mask,none);
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-hero::before {
+  inset-block:0; inset-inline:auto 0; width:min(420px,42%); background:var(--th-hero) right bottom / contain no-repeat;
+  mask-image:linear-gradient(to right,transparent,#000 18%);
+}
+/* The sidebar picture is pinned to the foot of the rail at its own size and lies BEHIND the menu, the way the
+   botanical branches already did. It used to be a flex item squeezed in between the menu and the ‹ button, so a
+   long menu cut its top clean off; Hadi asked that it never be truncated, and that it fade away instead where a
+   menu word crosses it (10 December 2026). Each theme sets its own height. */
+@media (min-width:1000px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav::after {
+    content:""; position:absolute; inset:auto 0 0; height:min(var(--th-sidebar-h,220px),34vh); z-index:-1; pointer-events:none;
+    background:var(--th-sidebar) center bottom / contain no-repeat;
+    mask-image:linear-gradient(to bottom,transparent 0,#000 38%);
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);
+  }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle { order:2; margin-block-start:6px; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav :is(.ui-rail-brand,.ui-rail-pages) { flex-shrink:0; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav[data-collapsed=true]::after { display:none; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav[data-collapsed=true] .ui-rail-toggle { margin-block-start:auto; }
+  /* The light themes, as in their mockups: the ‹ button at the bottom. The picture is drawn from its foot now,
+     not its top, because it is pinned to the foot of the rail rather than hung under the menu. */
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) nav .ui-rail-toggle { margin-block-start:auto; }
+}
+/* The picture used to be dropped altogether on a window under 940px tall, because squeezing it looked bad. It
+   cannot be squeezed any more -- it is pinned to the foot of the rail and fades out under the menu -- so it is
+   kept at every height, and simply drawn smaller where the rail is short (Hadi, 10 December 2026). On a
+   1440 by 900 window, which is an ordinary laptop, there was no picture at all before this. */
+@media (min-width:1000px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle { margin-block-start:auto; }
+}
+@media (max-width:767px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::before {
+    background: var(--th-top) var(--th-top-phone,50% 0 / 0 auto) no-repeat, var(--th-tile) var(--th-tile-at,left top) / var(--th-tile-phone) var(--th-tile-repeat,repeat), var(--th-board);
+  }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::after { display:none; }
+  /* The bottom strips go on a phone, but Snow's falling flakes stay: they are the point of the theme. */
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after { display:block; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-hero::before { width:38%; opacity:.55; }
+}
+/* Sign-in shows the theme's plain board colour: no pictures behind the names. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body:has(header.ui-login-header)::before { background:var(--th-board); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body:has(header.ui-login-header)::after { display:none; }
+
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] {
+  /* Built from Hadi's own artwork and mockup (10 December 2026). The board picture carries the whole scene -- sky,
+     hills, firs, the snowy branches in the top corners and the red berries -- so this theme sets no top picture. */
+  /* No haze over the top of the picture: it hid the snowy branches in the corners, and Hadi wants them plainly
+     seen (10 December 2026). It was added for the first background, where the greeting sat on sky at 3.6:1.
+     On this one, measured in the browser with no haze, the greeting reads 3.94:1 -- it is 48px bold, so 3:1 is
+     the bar it must clear -- and the small date 4.76:1, over the 4.5:1 it needs. The sky is not the same
+     everywhere, so both carry a soft white glow as well, in case a narrower window puts them on darker sky. */
+  --th-board:#CFE2F5;
+  --th-tile:url("themes/snow/board.webp");
+  --th-tile-at:center bottom; --th-tile-repeat:no-repeat; --th-tile-size:cover; --th-tile-phone:cover;
+  --th-top:none; --th-top-w:0px; --th-top-phone:50% 0 / 0 auto; --th-bottom:none; --th-bottom-ratio:1;
+  --th-hero:url("themes/snow/hero.webp"); --th-sidebar:url("themes/snow/sidebar.webp"); --th-sidebar-h:260px;
+  --family-edge:#B9D5EC; --family-panel:#EDF5FE; --family-rail:#EDF5FE; --family-surface:#EDF5FE;
+  /* Snow highlights in blue, never green: the green here was copied from the seasonal themes by mistake
+     (Hadi, 10 December 2026). This one value marks the open page in the left bar AND the open tab in the
+     bar at the foot of a phone, so both were green. */
+  --family-hero:#EFF5FE; --family-nav-active:#CBE3F8; --family-nav-active-ink:#14334A;
+  --family-label:#095AA0; --family-action:#095AA0; --family-contrast:#FFFFFF; --family-shadow:0 3px 10px #0E3B6618;
+  /* The three home chips -- Tasks, Bins, List -- are blue in Snow too (Hadi, 10 December 2026): every other
+     theme tints them green, honey and peach, and he wants nothing green in this one. Three steps of the
+     same blue, so they still tell one area from another without any of them leaving the theme. */
+  --th-sage:#DCEDFC; --th-honey:#C7E0F6; --th-peach:#AFD1EE;
+}
+/* The greeting and the date stand straight on the sky, with no haze behind them now. A soft white glow hugs
+   the letters so they stay readable wherever the sky happens to be darker, and it hides none of the picture. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(.ui-home-page-title,.greet-date) {
+  text-shadow:0 0 3px #F4F9FFE6, 0 0 10px #F4F9FFCC, 0 1px 2px #F4F9FF;
+}
+/* A phone has no room for the board's corner branches. The 16:9 picture is cropped to its middle there, so its
+   own corners are cut away, and I drew Hadi's corner artwork into them instead -- but measured on a 375px screen
+   the right branch covers x 271 to 375 while the ⓘ sits at 238-282 and the person's button at 288-363, both
+   right under it, and the left branch covers the Yusri mark and wordmark. Decoration must not lie over the
+   controls, so a phone simply goes without them (Hadi, 10 December 2026). */
+/* Falling snow. Snow has no bottom strip, so body::after is free to be the layer the flakes fall in. It is one
+   layer moved with transform, which the browser slides on its own without repainting the page -- cheap enough for
+   a phone. All three tiles are 240px and each carries only two flakes, so the fall is sparse rather than a
+   wallpaper of flakes, and one 240px step puts every layer back exactly where it started. The layer begins
+   240px above the window, so no flake pops into view. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after {
+  content:""; position:fixed; inset:-240px 0 0 0; width:auto; aspect-ratio:auto; z-index:-1; pointer-events:none;
+  background:url("themes/snow/flake-1.svg") 0 0 / 240px 240px repeat,
+             url("themes/snow/flake-2.svg") 95px 150px / 240px 240px repeat,
+             url("themes/snow/flake-3.svg") 180px 65px / 240px 240px repeat;
+  opacity:.85; will-change:transform; animation:snow-falling 14s linear infinite;
+}
+@keyframes snow-falling { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,240px,0); } }
+/* Someone who has asked their phone or Mac for less movement gets the flakes standing still, not taken away. */
+@media (prefers-reduced-motion:reduce) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after { animation:none; } }
+/* Two big flakes that pass in FRONT of the cards, so they are plainly seen (Hadi, 10 December 2026). The small
+   snow falls behind everything; these two do not, so they are faint and let every click through. One tile as
+   wide as a big window, stepped its own full height, so they never jump. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after {
+  content:""; position:fixed; inset:-700px 0 0 0; z-index:9; pointer-events:none;
+  background:url("themes/snow/flake-big.svg") 0 0 / 1400px 700px repeat;
+  will-change:transform; animation:snow-falling-front 26s linear infinite;
+}
+@keyframes snow-falling-front { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,700px,0); } }
+@media (prefers-reduced-motion:reduce) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after { animation:none; } }
+/* A phone is narrower than the wide tile, so only one of its two flakes could ever come into view. It gets a
+   tile narrower than the screen instead, so both big flakes are always there. */
+@media (max-width:767px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after {
+    inset:-620px 0 0 0; background:url("themes/snow/flake-big-phone.svg") 0 0 / 360px 620px repeat;
+    animation-name:snow-falling-front-phone;
+  }
+}
+@keyframes snow-falling-front-phone { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,620px,0); } }
+/* No big flakes over the sign-in page either. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body:has(header.ui-login-header) header::after { display:none; }
+/* The sign-in page shows the plain board colour, so no snow falls over the names. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body:has(header.ui-login-header)::after { display:none; }
+/* Snow's Next picture is a strip of the winter panorama: the snowman with the two small firs beside him, cut
+   before the birch trunks (Hadi, 10 December 2026). Shown with contain, as the other themes' upright pictures
+   are, a panorama shrinks to a sliver in the corner of a 100px card, so it is drawn to cover and fills it. Its
+   369 by 90 is the shape of this box on a wide screen, so nothing is cut off the top or bottom there. */
+/* Snow's berry bush was too small (Hadi, 10 December 2026). Measured in the browser: the rail is 143 wide
+   but its 10px padding left the picture a 121-wide box, and on a 1000px-tall window only 122 of height, so the
+   bush was drawn 103 by 122. It takes the rail's whole width now, padding included. --th-sidebar-h only bites
+   on a tall window; on a short one the height left over decides, and nothing in CSS can change that without
+   the bush climbing over the menu words. */
+@media (min-width:1000px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] nav::after { margin-inline:-10px; }
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-hero::before {
+  width:min(420px,42%); background-size:cover; background-position:right center;
+  /* The names beside the time can reach into this picture on a narrow card, so it fades much further in than the
+     other themes' do: where a word can land the panorama is nearly gone, and solid only at the right edge. */
+  mask-image:linear-gradient(to right,transparent,#000 72%); -webkit-mask-image:linear-gradient(to right,transparent,#000 72%);
+}
+@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-hero::before { width:40%; opacity:.8; } }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] {
+  --th-board:#032F3A; --th-tile:url("themes/lanterns/board.webp"); --th-tile-at:right bottom; --th-tile-repeat:no-repeat; --th-tile-size:cover; --th-tile-phone:cover;
+  /* Crescent and lanterns are their own picture (top.webp), beside the side menu, so a narrow or short window never cuts them. */
+  --th-top:url("themes/lanterns/top.webp"); --th-top-x:.4; --th-top-f:.55; --th-top-w:min(430px,34vw); --th-top-phone:50% 0 / 72vw auto;
+  --th-bottom:none; --th-bottom-ratio:1;
+  --th-hero:url("themes/lanterns/hero.webp"); --th-sidebar:url("themes/lanterns/sidebar.webp"); --th-sidebar-h:240px;
+  --family-edge:#C9A264; --family-panel:#FFF7E6; --family-rail:#FFF7E6; --family-surface:#FFF7E6;
+  --family-hero:#FFF7E6; --family-nav-active:#D9E8D8; --family-nav-active-ink:#34251F;
+  --family-label:#8B243A; --family-action:#8B243A; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#D9E8D8; --th-honey:#F8E6BA; --th-peach:#F5D5C6;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=explorers] {
+  --th-board:#F1E3CC; --th-tile:radial-gradient(circle at 45% 30%,#FFFAED,#F1E3CC 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
+  --th-top:url("themes/explorers/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(450px,33vw);
+  --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
+  --th-bottom:url("themes/explorers/bottom.webp"); --th-bottom-ratio:974/201; --th-bottom-w:775px;
+  --th-hero:url("themes/explorers/hero.webp"); --th-sidebar:url("themes/explorers/sidebar.webp");
+  --family-edge:#DCC6A8; --family-panel:#FFFAED; --family-rail:#FFFAED; --family-surface:#FFFAED;
+  --family-hero:#FFFAED; --family-nav-active:#E5E9C5; --family-nav-active-ink:#34251F;
+  --family-label:#944927; --family-action:#944927; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#E5E9C5; --th-honey:#F8E5AC; --th-peach:#EFD0B2;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=playground] {
+  --th-board:#F7EED7; --th-tile:radial-gradient(circle at 45% 30%,#FFF8E9,#F7EED7 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
+  --th-top:url("themes/playground/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(390px,29vw);
+  --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
+  --th-bottom:url("themes/playground/bottom.webp"); --th-bottom-ratio:905/183; --th-bottom-w:791px;
+  --th-hero:url("themes/playground/hero.webp"); --th-sidebar:url("themes/playground/sidebar.webp");
+  --family-edge:#ECD6B6; --family-panel:#FFF8E9; --family-rail:#FFF8E9; --family-surface:#FFF8E9;
+  --family-hero:#FFF8E9; --family-nav-active:#E0E9BC; --family-nav-active-ink:#34251F;
+  --family-label:#AC481B; --family-action:#AC481B; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#E0E9BC; --th-honey:#FFEBAC; --th-peach:#FBD5B9;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=garden] {
+  --th-board:#F6EDD8; --th-tile:radial-gradient(circle at 45% 30%,#FFF9E9,#F6EDD8 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
+  --th-top:url("themes/garden/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(410px,30vw);
+  --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
+  --th-bottom:url("themes/garden/bottom.webp"); --th-bottom-ratio:1146/148; --th-bottom-w:1050px;
+  --th-hero:url("themes/garden/hero.webp"); --th-sidebar:url("themes/garden/sidebar.webp");
+  --family-edge:#DED4B6; --family-panel:#FFF9E9; --family-rail:#FFF9E9; --family-surface:#FFF9E9;
+  --family-hero:#FFF9E9; --family-nav-active:#DCE8B7; --family-nav-active-ink:#34251F;
+  --family-label:#465B26; --family-action:#465B26; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#DCE8B7; --th-honey:#FBE5A6; --th-peach:#F6D5BD;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=stickers] {
+  --th-board:#FBEBE5; --th-tile:radial-gradient(circle at 45% 30%,#FFF9F5,#FBEBE5 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
+  --th-top:url("themes/stickers/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(290px,22vw);
+  --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
+  --th-bottom:url("themes/stickers/bottom.webp"); --th-bottom-ratio:817/156; --th-bottom-w:838px;
+  --th-hero:url("themes/stickers/hero.webp"); --th-sidebar:url("themes/stickers/sidebar.webp");
+  --family-edge:#EED0CB; --family-panel:#FFF9F5; --family-rail:#FFF9F5; --family-surface:#FFF9F5;
+  --family-hero:#FFF9F5; --family-nav-active:#E0EDCF; --family-nav-active-ink:#34251F;
+  --family-label:#A63249; --family-action:#A63249; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#E0EDCF; --th-honey:#FCE9B2; --th-peach:#F9D9DB;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=woodland] {
+  --th-board:#EEE7DC; --th-tile:radial-gradient(circle at 45% 30%,#FFF9F0,#EEE7DC 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
+  --th-top:url("themes/woodland/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(380px,28vw);
+  --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
+  --th-bottom:url("themes/woodland/bottom.webp"); --th-bottom-ratio:1400/167; --th-bottom-w:1050px;
+  --th-hero:url("themes/woodland/hero.webp"); --th-sidebar:url("themes/woodland/sidebar.webp");
+  --family-edge:#D7C8B9; --family-panel:#FFF9F0; --family-rail:#FFF9F0; --family-surface:#FFF9F0;
+  --family-hero:#FFF9F0; --family-nav-active:#E0E5CB; --family-nav-active-ink:#34251F;
+  --family-label:#314C34; --family-action:#314C34; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
+  --th-sage:#E0E5CB; --th-honey:#F3E5CE; --th-peach:#ECCDD0;
+}
+/* Lanterns (HH-UI-THEME-01): colours, gold edges and icon colours exactly as in ChatGPT's asset map
+   (mockups/<theme>/asset-map.html, theme-colors.css). Gold = a warm outer edge, a bright inner line and a soft glow.
+   Only colours, borders and pictures change here: no size, place or behaviour. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] {
+  --gd-ink:#2D2419; --gd-copper:#954E2D; --gd-header:#EEC265; --gd-rail:#FBEDDB; --gd-active:linear-gradient(100deg,#0B5C5A,#043B3C); --gd-active-edge:#6B5326;
+  --gd-top:#FCEFDB; --gd-bottom:#FDF0DD; --gd-next:#FAEAD2; --gd-receipts:#FCECD5; --gd-capture:linear-gradient(100deg,#0B5C5A,#043B3C);  /* Lanterns: buttons in its own green, not red (Hadi, 4 Dec 2026) */ --gd-upload:#FBE9CD;
+  --gd-tasks:linear-gradient(90deg,#FDF0DD,#FAEBD6); --gd-bins:linear-gradient(90deg,#FDECCE,#F9E7CB); --gd-list:linear-gradient(90deg,#FDF0DD,#FAEBD6); --gd-track:#FCE0B6; --gd-fill:#F0B449;
+  --gd-divider:#DFC9AB; --gd-text:#2E1C13; --gd-alert:#A12621;
+  --gd-reward:url("themes/lanterns/reward-star.svg");
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] {
+  --gd-gold:#E7AD50; --gd-gold-light:#FFF0C1; --gd-gold-edge:#BB781F; --gd-gold-glow:#75481C88; --gd-cream:#FFF1D6;
+  --gd-ring:inset 0 0 0 1px var(--gd-gold-light),0 0 0 .75px var(--gd-gold),0 2px 6px var(--gd-gold-glow);
+  --gd-ring-small:inset 0 0 0 .75px var(--gd-gold-light),0 0 0 .65px var(--gd-gold);
+  --gd-chip:linear-gradient(150deg,#FFF3D8,#F7DFB4); --gd-brown:linear-gradient(143deg,#AD712F,#75430E);
+  --family-edge:var(--gd-gold-edge); --family-panel:var(--gd-top); --family-rail:var(--gd-rail); --family-surface:var(--gd-top);
+  --family-hero:var(--gd-next); --family-label:var(--gd-copper); --family-action:var(--gd-capture); --family-contrast:var(--gd-cream);
+  --family-shadow:0 2px 6px var(--gd-gold-glow); --ui-on-board:var(--gd-cream);
+}
+/* Snow wears the same shiny edge as Lanterns, in ice and silver: no gold, which belongs to the lantern look. */
+/* Sidebar: cream rail with a gold edge; dark ink icons; the chosen page dark with a gold icon and light words. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav { background:var(--gd-rail); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav button { color:var(--gd-ink); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav button.on { background:var(--gd-active); border-color:var(--gd-active-edge); color:var(--gd-gold-light); box-shadow:none; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav button.on .tab-icon { color:var(--gd-gold); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav button:not(.on):hover { background:#F6DFB4; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav .ui-rail-brand { color:var(--gd-ink); }
+/* Snow: the wordmark takes the blue of its own action button, as Snow took its red (Hadi, 4 Dec 2026). */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] nav .ui-rail-toggle { background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper); }
+/* Cards, strips and the routine lanes: the theme's own edges on its card colour. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.card,.legend-box,.today-card) { border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring); }
+/* Lanterns' page is dark teal, but its cards and sheets are cream: small boxes on the page and in sheets (the ⓘ icons,
+   steppers, menu icons, pickers) take the page colour, so there it is a darker cream, or dark icons sit on dark teal (Hadi, 11 Dec 2026). */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(#view,dialog) { --bg:#F6E2BF; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card { background:linear-gradient(180deg,var(--gd-top),var(--gd-bottom)); color:var(--gd-text); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card.ui-next-up { background:var(--gd-next); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card.ui-receipt-card { background:var(--gd-receipts); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card { background:var(--gd-list); color:var(--gd-text); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar] { background:var(--gd-tasks); color:var(--gd-cream); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar] :is(.today-big,.small,.grow,.grow *) { color:var(--gd-cream); }
+/* The Tasks strip is light like Bins and List, with the same dark words (Hadi, 4 Dec 2026). */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar]:not(#_), html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar]:not(#_) :is(.today-big,.small,.grow,.grow *) { color:var(--gd-text); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=bins] { background:var(--gd-bins); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card > .ico { color:var(--gd-gold); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-home-routine-column,.ui-home-routine-item) { border-color:var(--gd-gold-edge); box-shadow:inset 0 0 0 .55px var(--gd-gold-light); }
+/* Round icon chips in every card title, the Next card, Receipts and the strips: cream-gold with a copper icon. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-section-title > .ico, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-section-title > a > .ico {
+  box-sizing:border-box; width:31px; height:31px; padding:6px; border-radius:50%; flex:none;
+  background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper);
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-family-hero-icon,.ui-receipt-title-icon,.today-card .area-chip,.ui-family-home .area-chip) {
+  background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper);
+}
+/* Capture and Upload. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-receipt-card label.primary { background:var(--gd-capture); color:var(--gd-cream); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-receipt-card label.secondary { background:var(--gd-upload); color:var(--gd-ink); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
+/* Header: back, info and profile are gold-edged cream circles; Add and Ask Yusri are brown-gold with a light icon. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] header :is(#back,#help,#who), html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .greet-edit .ui-home-action-icon {
+  background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper);
+}
+/* On a phone the ⓘ, back and the person's pill are drawn on an inner 32px layer inside a 44px tap area (10 Dec 2026).
+   Lanterns painted the 44px button as well, so each showed two rings (Hadi, 11 Dec 2026): on a phone the gold look
+   goes on the inner layer only and the button itself stays bare. */
+@media (max-width:777px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-header :is(#back,#help) { border:0; background:none; box-shadow:none; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-header #who { border-color:transparent; background:none; box-shadow:none; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-header :is(#back,#help,#who)::before { background:var(--gd-chip); border-color:var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-home-add .ui-home-action-icon, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-ask-launcher {
+  background:var(--gd-capture); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small),0 2px 8px #0003; color:var(--gd-cream);
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-avatar { border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .greet-date, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .greet-date * { color:var(--gd-header); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-routine-expand,.ui-agenda-more,.ui-home-routine-controls button:not(.ui-home-routine-filter)) { color:var(--gd-copper); }
+/* Little wins: the theme's own gold star; amber bars on a pale track. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-wins-star { background:var(--gd-reward) center / contain no-repeat; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-wins-star .ico { visibility:hidden; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-little-wins progress { background:var(--gd-track); accent-color:var(--gd-fill); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-little-wins progress::-webkit-progress-bar { background:var(--gd-track); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home :is(.overdue-row,.ui-family-overdue-card li,.ui-family-task-card li) { border-color:var(--gd-divider); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .tick-done { border-color:var(--gd-gold-edge); }
+/* The scrollbar's room is always kept, so the top picture and the page never shift when a long page shows a scrollbar
+   (Hadi, 4 Dec 2026). */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] { overflow-y:scroll; }
+/* The Next picture as in the mockup, without the fade the other themes use: it fills the card's whole height at the
+   right at its own width and takes the card's rounded corners, so the picture's own edges never show (Hadi, 4 Dec
+   2026). The box is at most 60 % of the card (45 % on a phone), its left edge softly faded where a narrow card cuts the
+   picture; the Lanterns glow uses the same box. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before,
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::after { inset-block:0; inset-inline:auto 0; width:60%; background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before { mask-image:linear-gradient(to right,transparent,#000 22%); -webkit-mask-image:linear-gradient(to right,transparent,#000 22%); }
+@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before { width:45%; opacity:.55; } }
+
+/* The five light themes take their mockup's colours exactly: plain cards, the three summary strips in sage, honey and
+   peach with the theme's line, solid buttons with white text. (Snow and Lanterns have their gold look above.) */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card { background:var(--th-sage); border-color:var(--family-edge); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card[data-area=bins] { background:var(--th-honey); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card[data-area=shop] { background:var(--th-peach); }
+/* Text that sits straight on the board: greeting, date, page titles, labels under the header icons. */
+/* :not(#_) lifts it above the Family title rule, which names an id. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-home .greet-hi:not(#_) { color:var(--ui-on-board); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(.ui-home-action-label, .ui-family-roster-label, .greet-date, .greet-date *, main > h2, main > .group, main > h3.group) {
+  color:var(--ui-on-board);
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main .link, main p, main .bold, main .small, main h2, main h3, main h4, .ui-calendar-date-wide):not(:is(.card, section, details, dialog, .modal, [role=dialog], .ui-family-hero, button:not(.link), label, li, table, .chip) *) {
+  color:var(--ui-on-board);
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong * { color:var(--ui-on-board); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details.photo-playback > summary, .profile-section-heading h2, .pc-grouph h3, .pc-grouph .tag) { color:var(--ui-on-board); }
+/* From 1000 px the top bar has no background, so its title sits on the board too (not on sign-in, which keeps its bar). */
+@media (min-width:1000px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(header:not(.ui-login-header) h1#title, header:not(.ui-login-header) .ui-home-page-title) { color:var(--ui-on-board); }
+}
+/* Theme choice tiles in Appearance. */
+.appearance-theme-grid { display:flex; flex-wrap:wrap; gap:10px; }
+.appearance-theme { display:grid; gap:6px; justify-items:center; min-width:112px; padding:8px; }
+.appearance-theme-preview { display:block; width:96px; height:54px; border-radius:10px; border:1px solid var(--line);
+  background:linear-gradient(145deg,var(--bg),var(--card)); }
+.appearance-theme-snow .appearance-theme-preview { background:#CFE2F5 url("themes/snow/board.webp") center bottom / cover no-repeat; }
+.appearance-theme-lanterns .appearance-theme-preview { background:#082E36 url("themes/lanterns/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme-explorers .appearance-theme-preview { background:#F1E3CC url("themes/explorers/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme-playground .appearance-theme-preview { background:#F7EED7 url("themes/playground/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme-garden .appearance-theme-preview { background:#F6EDD8 url("themes/garden/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme-stickers .appearance-theme-preview { background:#FBEBE5 url("themes/stickers/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme-woodland .appearance-theme-preview { background:#EEE7DC url("themes/woodland/hero.webp") right bottom / 110% auto no-repeat; }
+.appearance-theme[aria-pressed=true] { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* Notices (toasts) sit on a dark bar: in every theme their words and the Undo button are clear white, never the
+   board colour, which is dark in Snow and Lanterns (Hadi, 4 Dec 2026). */
+html[data-ui-style][data-ui-theme] :is(.toast,.toast .grow,.toast-act) { color:#FFFFFF; }
+
+/* The sign-in page wears the theme too (Hadi, 4 Dec 2026): Snow blue and silver, Lanterns green and gold; the light
+   themes their action colour and line. Still no pictures there. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .login-band { background:var(--family-action,var(--brand)); color:var(--family-contrast,var(--brand-ink)); border:1px solid var(--family-edge,var(--line)); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .login-band :is(.login-name,.login-tagline) { color:var(--family-contrast,var(--brand-ink)); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .login-person { border:1px solid var(--family-edge,var(--line)); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .login-foot { color:var(--ui-on-board); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .login-band { background:var(--gd-capture); border-color:var(--gd-gold-edge); box-shadow:var(--gd-ring); color:var(--gd-cream); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .login-band :is(.login-name,.login-tagline) { color:var(--gd-cream); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .login-person { background:var(--gd-list); border-color:var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-text); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .login-avatar:not(.login-icon) { background:var(--gd-chip); color:var(--gd-copper); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .login-person .ico { color:var(--gd-copper); }
+
+/* Lanterns' lanterns give light (Hadi, 4 Dec 2026): a warm glow over each flame on the board and the Next card, and the
+   sidebar lantern, gently brightening and dimming. With less motion the glow stays still. */
+html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] body::after {
+  display:block; inset:0; width:auto; aspect-ratio:auto; mask-image:none; -webkit-mask-image:none; mix-blend-mode:screen;
+  background:url("themes/lanterns/top-glow.svg") var(--th-top-pos,calc(var(--content-side-offset,0px) + (100vw - var(--content-side-offset,0px)) * var(--th-top-x) - var(--th-top-w) * var(--th-top-f,0))) 0 / var(--th-top-size,var(--th-top-w)) auto no-repeat,
+    url("themes/lanterns/board-glow.svg") right bottom / auto 100% no-repeat; opacity:.7;
+}
+@media (max-width:767px) {
+  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] body::after {
+    background:url("themes/lanterns/top-glow.svg") var(--th-top-phone) no-repeat, url("themes/lanterns/board-glow.svg") right bottom / cover no-repeat;
+  }
+}
+html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] .ui-family-hero::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none; mix-blend-mode:screen;
+  background:url("themes/lanterns/hero-glow.svg") right bottom / auto 100% no-repeat; opacity:.7;
+}
+@media (max-width:767px) {
+  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] .ui-family-hero::after { width:45%; opacity:.4; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) body::after, html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) .ui-family-hero::after { animation:lantern-glow 3.6s ease-in-out infinite; }
+  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) nav::after { animation:lantern-glow-rail 3.6s ease-in-out infinite; }
+}
+@keyframes lantern-glow { 0%,100% { opacity:.35; } 45% { opacity:1; } 60% { opacity:.8; } }
+@keyframes lantern-glow-rail { 0%,100% { filter:none; } 45% { filter:brightness(1.12) drop-shadow(0 0 8px #FFC45C99); } }
+
+/* iPhone/iPad home-screen app only (html[data-app=ios-home], set in core.js): the top bar is solid instead of see-through
+   glass and reaches up under the clock and battery, so nothing scrolls blurred behind them (Hadi, 4 Dec 2026).
+   Every glass surface drops its blur there, not only the bars, and on a tablet too: on an iPad in the home-screen app
+   the cards, the menu sheet and the toasts were still blurred (Hadi, 4 Dec 2026). */
+html[data-app=ios-home] :is(header,nav,.card,.today-card,.legend-box,.bulk,.bar.stick,.toast,.secondary,.login-person,dialog,.modal) {
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+@media (max-width:767px) {
+  html[data-app=ios-home] header, html[data-app=ios-home][data-ui-style] header {
+    background:var(--family-panel,var(--card)); padding-top:calc(6px + env(safe-area-inset-top));
+  }
+}
+
+/* The rail's arrow button sits over the theme's picture at the foot of the left bar. In Spielplatz and Frühlingsgarten
+   that picture is small, and the filled round button hid it, so in every theme the button is now only its arrow, on
+   no background (Hadi, 10 Dec 2026). The extra class outweighs each theme's own button colours above. */
+html[data-ui-style] nav .ui-rail-toggle.ui-rail-toggle,
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle.ui-rail-toggle.ui-rail-toggle.ui-rail-toggle,
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle.ui-rail-toggle.ui-rail-toggle.ui-rail-toggle:is(:hover,:active,:focus) {
+  background:transparent; border-color:transparent; box-shadow:none;
+}
+/* And in the same place in every theme: at the right edge, as in the standard look. A theme sets the decoration to
+   none, which used to centre the arrow (Hadi, 10 Dec 2026). Only from 1000px, where the rail is. */
+@media (min-width:1000px) {
+  html[data-ui-style] nav .ui-rail-toggle.ui-rail-toggle.ui-rail-toggle { align-self:flex-end; margin-inline-end:-5px; }
+  html[data-ui-style] nav[data-collapsed=true] .ui-rail-toggle.ui-rail-toggle .ico.ico { translate:10px 0; }
+}
+
+/* The routine cards' borders lay exactly on the edge of their scrolling list, and the iPhone sometimes rounded them
+   outside it: the right edge went missing and came back while scrolling (Hadi, 10 Dec 2026). A few pixels of room
+   inside the list, taken back by a margin, keep every border inside without moving anything. */
+.ui-home-routine-list.ui-home-routine-list { padding:3px; margin:-3px; }
+
+/* No focus ring anywhere (Hadi, 10 Dec 2026): opening a page or a full-screen card hands the focus on, and the ring
+   showed up on titles, tabs and buttons nobody had pressed, on the phone too. A text box still shows where you type
+   (its border and glow while focused); nothing else draws a box around what has the focus. */
+html *:focus, html *:focus-visible, html *:focus-within { outline:none !important; }
+html :is(button,a,summary,[role=button],[tabindex]):is(:focus,:focus-visible) { box-shadow:none; }
+
+/* Right to left, the mirror rule (Hadi, 13 Dec 2026): whatever the page puts at the right in English goes to the left,
+   turned over like a reflection. Boxes use start/end above, so they move by themselves; a picture that was drawn for
+   the right edge (the Next card's leaves, the side menu's branches) is also flipped so its fading edge still faces the words. */
+html[dir="rtl"] .ui-family-hero::before, html[dir="rtl"] .ui-family-hero::after, html[dir="rtl"] nav::after { transform:scaleX(-1); }

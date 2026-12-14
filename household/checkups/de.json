@@ -1,0 +1,369 @@
+{
+  "code": "DE",
+  "name": {
+    "en": "Germany",
+    "de": "Deutschland"
+  },
+  "source": "The G-BA children's guideline (U and J check-ups), the dental child pass (FU, called UZ or Z in some booklets) and the STIKO vaccination calendar, one line per dose.",
+  "booklet": "de",
+  "code_pattern": "^(U\\d+A?|J\\d|UZ\\d|FU\\d[A-C]?|Z\\d)$",
+  "aliases": {
+    "Z1": "FU1A",
+    "Z2": "FU1B",
+    "Z3": "FU1C",
+    "Z4": "FU2A",
+    "Z5": "FU2B",
+    "Z6": "FU2C",
+    "UZ1": "FU1A",
+    "UZ2": "FU1B",
+    "UZ3": "FU1C",
+    "UZ4": "FU2A",
+    "UZ5": "FU2B",
+    "UZ6": "FU2C",
+    "U7.A": "U7A"
+  },
+  "schedule": {
+    "u": [
+      {
+        "code": "U1",
+        "en": "U1 newborn check",
+        "de": "U1 Neugeborenen-Erstuntersuchung",
+        "from": "0d",
+        "until": "0d",
+        "every": null
+      },
+      {
+        "code": "U2",
+        "en": "U2 check-up",
+        "de": "U2 Untersuchung",
+        "from": "3d",
+        "until": "10d",
+        "every": null
+      },
+      {
+        "code": "U3",
+        "en": "U3 check-up",
+        "de": "U3 Untersuchung",
+        "from": "4w",
+        "until": "5w",
+        "every": null
+      },
+      {
+        "code": "U4",
+        "en": "U4 check-up",
+        "de": "U4 Untersuchung",
+        "from": "3m",
+        "until": "4m",
+        "every": null
+      },
+      {
+        "code": "U5",
+        "en": "U5 check-up",
+        "de": "U5 Untersuchung",
+        "from": "6m",
+        "until": "7m",
+        "every": null
+      },
+      {
+        "code": "U6",
+        "en": "U6 check-up",
+        "de": "U6 Untersuchung",
+        "from": "10m",
+        "until": "12m",
+        "every": null
+      },
+      {
+        "code": "U7",
+        "en": "U7 check-up",
+        "de": "U7 Untersuchung",
+        "from": "21m",
+        "until": "24m",
+        "every": null
+      },
+      {
+        "code": "U7A",
+        "en": "U7a check-up",
+        "de": "U7a Untersuchung",
+        "from": "34m",
+        "until": "36m",
+        "every": null
+      },
+      {
+        "code": "U8",
+        "en": "U8 check-up",
+        "de": "U8 Untersuchung",
+        "from": "46m",
+        "until": "48m",
+        "every": null
+      },
+      {
+        "code": "U9",
+        "en": "U9 check-up",
+        "de": "U9 Untersuchung",
+        "from": "60m",
+        "until": "64m",
+        "every": null
+      },
+      {
+        "code": "U10",
+        "en": "U10 check-up (not every insurer pays)",
+        "de": "U10 Untersuchung (nicht jede Kasse zahlt)",
+        "from": "7y",
+        "until": "8y",
+        "every": null
+      },
+      {
+        "code": "U11",
+        "en": "U11 check-up (not every insurer pays)",
+        "de": "U11 Untersuchung (nicht jede Kasse zahlt)",
+        "from": "9y",
+        "until": "10y",
+        "every": null
+      },
+      {
+        "code": "J1",
+        "en": "J1 youth check-up",
+        "de": "J1 Jugenduntersuchung",
+        "from": "12y",
+        "until": "14y",
+        "every": null
+      },
+      {
+        "code": "J2",
+        "en": "J2 youth check-up (not every insurer pays)",
+        "de": "J2 Jugenduntersuchung (nicht jede Kasse zahlt)",
+        "from": "16y",
+        "until": "17y",
+        "every": null
+      }
+    ],
+    "dental": [
+      {
+        "code": "FU1A",
+        "en": "Dental check FU1a",
+        "de": "Zahnarzt FU1a",
+        "from": "6m",
+        "until": "9m",
+        "every": null
+      },
+      {
+        "code": "FU1B",
+        "en": "Dental check FU1b",
+        "de": "Zahnarzt FU1b",
+        "from": "10m",
+        "until": "20m",
+        "every": null
+      },
+      {
+        "code": "FU1C",
+        "en": "Dental check FU1c",
+        "de": "Zahnarzt FU1c",
+        "from": "21m",
+        "until": "33m",
+        "every": null
+      },
+      {
+        "code": "FU2A",
+        "en": "Dental check FU2 (1st)",
+        "de": "Zahnarzt FU2 (1.)",
+        "from": "34m",
+        "until": "45m",
+        "every": null
+      },
+      {
+        "code": "FU2B",
+        "en": "Dental check FU2 (2nd)",
+        "de": "Zahnarzt FU2 (2.)",
+        "from": "46m",
+        "until": "57m",
+        "every": null
+      },
+      {
+        "code": "FU2C",
+        "en": "Dental check FU2 (3rd)",
+        "de": "Zahnarzt FU2 (3.)",
+        "from": "58m",
+        "until": "71m",
+        "every": null
+      },
+      {
+        "code": "IP",
+        "en": "Dental check, every 6 months",
+        "de": "Zahnarzt-Kontrolle, alle 6 Monate",
+        "from": "6y",
+        "until": "7y",
+        "every": 6
+      }
+    ],
+    "vaccine": [
+      {
+        "code": "RV1",
+        "en": "Rotavirus 1",
+        "de": "Rotaviren 1",
+        "from": "6w",
+        "until": "3m",
+        "every": null
+      },
+      {
+        "code": "6F1",
+        "en": "6-in-1 vaccine 1 (tetanus, diphtheria, whooping cough, polio, Hib, hepatitis B)",
+        "de": "6-fach-Impfung 1 (Tetanus, Diphtherie, Keuchhusten, Polio, Hib, Hepatitis B)",
+        "from": "2m",
+        "until": "3m",
+        "every": null
+      },
+      {
+        "code": "PN1",
+        "en": "Pneumococcus 1",
+        "de": "Pneumokokken 1",
+        "from": "2m",
+        "until": "3m",
+        "every": null
+      },
+      {
+        "code": "MB1",
+        "en": "Meningococcus B 1",
+        "de": "Meningokokken B 1",
+        "from": "2m",
+        "until": "3m",
+        "every": null
+      },
+      {
+        "code": "RV2",
+        "en": "Rotavirus 2",
+        "de": "Rotaviren 2",
+        "from": "3m",
+        "until": "4m",
+        "every": null
+      },
+      {
+        "code": "RV3",
+        "en": "Rotavirus 3 (some vaccines only)",
+        "de": "Rotaviren 3 (nur bei manchen Impfstoffen)",
+        "from": "4m",
+        "until": "5m",
+        "every": null
+      },
+      {
+        "code": "6F2",
+        "en": "6-in-1 vaccine 2",
+        "de": "6-fach-Impfung 2",
+        "from": "4m",
+        "until": "5m",
+        "every": null
+      },
+      {
+        "code": "PN2",
+        "en": "Pneumococcus 2",
+        "de": "Pneumokokken 2",
+        "from": "4m",
+        "until": "5m",
+        "every": null
+      },
+      {
+        "code": "MB2",
+        "en": "Meningococcus B 2",
+        "de": "Meningokokken B 2",
+        "from": "4m",
+        "until": "5m",
+        "every": null
+      },
+      {
+        "code": "6F3",
+        "en": "6-in-1 vaccine 3",
+        "de": "6-fach-Impfung 3",
+        "from": "11m",
+        "until": "14m",
+        "every": null
+      },
+      {
+        "code": "PN3",
+        "en": "Pneumococcus 3",
+        "de": "Pneumokokken 3",
+        "from": "11m",
+        "until": "14m",
+        "every": null
+      },
+      {
+        "code": "MMR1",
+        "en": "Measles, mumps, rubella 1",
+        "de": "Masern, Mumps, Röteln 1",
+        "from": "11m",
+        "until": "14m",
+        "every": null
+      },
+      {
+        "code": "VZ1",
+        "en": "Chickenpox 1",
+        "de": "Windpocken 1",
+        "from": "11m",
+        "until": "14m",
+        "every": null
+      },
+      {
+        "code": "MC1",
+        "en": "Meningococcus C",
+        "de": "Meningokokken C",
+        "from": "12m",
+        "until": "24m",
+        "every": null
+      },
+      {
+        "code": "MB3",
+        "en": "Meningococcus B 3",
+        "de": "Meningokokken B 3",
+        "from": "12m",
+        "until": "15m",
+        "every": null
+      },
+      {
+        "code": "MMR2",
+        "en": "Measles, mumps, rubella 2",
+        "de": "Masern, Mumps, Röteln 2",
+        "from": "15m",
+        "until": "23m",
+        "every": null
+      },
+      {
+        "code": "VZ2",
+        "en": "Chickenpox 2",
+        "de": "Windpocken 2",
+        "from": "15m",
+        "until": "23m",
+        "every": null
+      },
+      {
+        "code": "TD1",
+        "en": "Booster: tetanus, diphtheria, whooping cough",
+        "de": "Auffrischung: Tetanus, Diphtherie, Keuchhusten",
+        "from": "5y",
+        "until": "7y",
+        "every": null
+      },
+      {
+        "code": "HPV1",
+        "en": "HPV 1",
+        "de": "HPV 1",
+        "from": "9y",
+        "until": "15y",
+        "every": null
+      },
+      {
+        "code": "HPV2",
+        "en": "HPV 2 (at least 5 months after the first)",
+        "de": "HPV 2 (mindestens 5 Monate nach der ersten)",
+        "from": "9y",
+        "until": "15y",
+        "every": null
+      },
+      {
+        "code": "TD2",
+        "en": "Booster: tetanus, diphtheria, whooping cough, polio",
+        "de": "Auffrischung: Tetanus, Diphtherie, Keuchhusten, Polio",
+        "from": "9y",
+        "until": "17y",
+        "every": null
+      }
+    ]
+  }
+}

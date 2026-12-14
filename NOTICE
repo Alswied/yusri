@@ -1,0 +1,38 @@
+Yusri Household
+Copyright 2026 Abdulhadi Alswied
+
+Licensed under the GNU Affero General Public License, version 3 or later. See LICENSE.
+
+The copyright holder also licenses Yusri Household separately, under his own terms, for the
+Yusri phone apps. The AGPL applies to this repository; it does not bind the copyright holder.
+
+Yusri installs these open-source packages at setup. They are not included in
+this repository, and each keeps its own licence:
+
+  FastAPI (MIT), Uvicorn (BSD-3-Clause), HTTPX (BSD-3-Clause), Pillow (MIT-CMU),
+  python-multipart (Apache-2.0), zxing-cpp (Apache-2.0),
+  pi-heif (BSD-3-Clause; its wheels bundle libheif and libde265 under LGPL-3.0),
+  pypdfium2 (BSD-3-Clause and Apache-2.0, with PDFium under its own licences),
+  psutil (BSD-3-Clause), tzdata (Apache-2.0), cryptography (Apache-2.0 or BSD-3-Clause),
+  openpyxl (MIT) with its et-xmlfile (MIT), to read Excel files
+
+Those packages bring their own dependencies, all under permissive licences
+(MIT, BSD, Apache-2.0, PSF-2.0, MIT-0), and certifi (MPL-2.0), used unchanged.
+
+Yusri ships no data. Up to version 0.1.173 one data file came with the app
+(Products in Germany, under the Open Database License); since 0.1.174 the
+datasets live in their own repository, each beside its own licence and its own
+SOURCE.md with the full attribution. Market data holds only the files a family
+brings itself.
+
+Ollama and the AI models it downloads, and Caddy (Apache-2.0) and Tailscale
+(BSD-3-Clause) for the optional HTTPS, are separate software under their own
+licences, and are not part of this project. Profile icons are the device's own
+emoji; Yusri stores only the Unicode characters.
+
+The routine pictures in household/web/routine-icons/ (Green, Blue and Pink sets) and the
+design boards in yusri-ui-handoff/references/ were made for Yusri with OpenAI's ChatGPT image
+tool (December 2026). So were the theme pictures and reward stars in household/web/themes/ (Christmas, Ramadan, Explorers,
+Playground, Spring garden, Sticker club, Winter woods: boards, decorations and routine pictures), converted to WebP, and the Wake up
+pictures in household/web/routine-icons/. The Ramadan lantern glows (top-glow.svg, board-glow.svg, hero-glow.svg) are plain
+shapes written for Yusri. Check OpenAI's terms for generated images before a public release.

@@ -1,0 +1,111 @@
+{
+ "about": "A hint, not a rule: sizes and abilities from each model's Ollama page; `scored` is the result on the 11 test receipts; `held_gb` is the most memory a model took while reading a receipt (the proof test, Per hardware); `estimated` marks a download size not checked yet. `pick_order` is best measured first. `speeds` are seconds per receipt by where the model runs, `measured` false is an estimate. Any other model can still be typed in, downloaded and tested on this computer (AI3).",
+ "version": 1,
+ "models": [
+  {
+   "id": "qwen3.5:2b",
+   "family": "Qwen3.5",
+   "size_gb": 2.7,
+   "held_gb": 3.0,
+   "estimated": true
+  },
+  {
+   "id": "qwen3.5:4b",
+   "family": "Qwen3.5",
+   "size_gb": 3.3,
+   "held_gb": 4.0,
+   "scored": "71/74",
+   "recommended": true
+  },
+  {
+   "id": "gemma4:e2b",
+   "family": "Gemma 4",
+   "size_gb": 4.6,
+   "scored": "64/74"
+  },
+  {
+   "id": "gemma4:e4b",
+   "family": "Gemma 4",
+   "size_gb": 6.6
+  },
+  {
+   "id": "qwen3.5:9b",
+   "family": "Qwen3.5",
+   "size_gb": 6.6
+  },
+  {
+   "id": "gemma4:12b",
+   "family": "Gemma 4",
+   "size_gb": 7.7
+  },
+  {
+   "id": "gemma4:26b",
+   "family": "Gemma 4",
+   "size_gb": 16
+  },
+  {
+   "id": "qwen3.5:27b",
+   "family": "Qwen3.5",
+   "size_gb": 17
+  },
+  {
+   "id": "qwen3.6:27b",
+   "family": "Qwen3.6",
+   "size_gb": 18
+  },
+  {
+   "id": "gemma4:31b",
+   "family": "Gemma 4",
+   "size_gb": 19
+  },
+  {
+   "id": "qwen3.5:35b",
+   "family": "Qwen3.5",
+   "size_gb": 22
+  },
+  {
+   "id": "qwen3.6:35b",
+   "family": "Qwen3.6",
+   "size_gb": 23
+  },
+  {
+   "id": "qwen3.5:122b",
+   "family": "Qwen3.5",
+   "size_gb": 81
+  }
+ ],
+ "pick_order": [
+  "qwen3.5:4b",
+  "qwen3.5:2b"
+ ],
+ "speeds": [
+  {
+   "runs_on": "shared",
+   "model": "qwen3.5:4b",
+   "seconds": 29,
+   "measured": true,
+   "on": "M1 Pro, 16 GB"
+  },
+  {
+   "runs_on": "cpu",
+   "model": "qwen3.5:2b",
+   "seconds": 355,
+   "measured": true,
+   "on": "8 GB Linux server"
+  },
+  {
+   "runs_on": "cpu",
+   "model": "qwen3.5:4b",
+   "seconds": 780,
+   "measured": false,
+   "on": "8 GB Linux server"
+  },
+  {
+   "runs_on": "gpu",
+   "model": "qwen3.5:4b",
+   "seconds": 20,
+   "measured": false,
+   "on": "a graphics card with 8 GB"
+  }
+ ]
+}

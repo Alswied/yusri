@@ -1,0 +1,91 @@
+[project]
+name = "yusri-household"
+version = "1.0.0"
+description = "A private household manager with its own AI, running on one computer at home"
+readme = "README.md"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "Abdulhadi Alswied" }]
+keywords = ["household", "self-hosted", "local-first", "ollama", "receipts", "pantry"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.12",
+]
+requires-python = ">=3.12"
+# Both ends are measured, on 9 December 2026. The lowest of each is the oldest version the whole suite has been run
+# on and passed (1527 tests). The highest stops at the next major, where a library is free to break what it
+# promised. Before this they were years below anything tested - pillow>=10 while only 13 had ever run,
+# cryptography>=42 while only 50 had - so the package promised support nobody had checked.
+# uv.lock holds a newer set, also run through the whole suite (1525 tests), and is what an install reproduces
+# exactly. These are the range that set is allowed to move in.
+dependencies = ["tzdata>=2026.6", "fastapi>=0.162,<1", "uvicorn>=0.54,<1", "httpx>=0.28,<1", "pillow>=13,<14", "python-multipart>=0.0.33,<1", "zxing-cpp>=3.1,<4", "pi-heif>=1.4,<2", "pypdfium2>=5.15,<6", "psutil>=7.2,<8", "cryptography>=50,<52", "openpyxl>=3.1,<4"]
+
+[project.urls]
+Repository = "https://github.com/Alswied/yusri"
+Issues = "https://github.com/Alswied/yusri/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "numpy>=1.26", "ruff>=0.6", "import-linter>=2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = [".tests", "proof/receipts", "proof/booklets", "proof/waste", "proof/imports", "data"]
+
+[tool.ruff.lint]
+# Only rules that catch real bugs: syntax errors, broken comparisons, misplaced statements,
+# undefined names, unused imports, redefinitions. No style rules.
+select = ["E9", "F63", "F7", "F82", "F401", "F811"]
+
+[tool.ruff.lint.per-file-ignores]
+# server.py defines a few things twice on purpose, for different Python versions. It used to be exempt from the
+# unused-import check as well, because the routers took its imports with `from ..server import *` and anything kept
+# only for them looked unused here. The routers import what they use now (T-6), and switching the check back on
+# found 36 imports in server.py that were there for nobody.
+"household/server.py" = ["F811"]
+# The test files take shared.py's imports, fixtures and helpers with `from shared import *` (R3).
+"tests/shared.py" = ["F401", "F811"]
+
+[tool.importlinter]
+# Guards the direction the code already runs in, so a later change can't quietly reverse it.
+# A broken contract fails the build. Run it yourself with: .venv/bin/lint-imports
+root_package = "household"
+
+[[tool.importlinter.contracts]]
+# db.py opens the database and schemas.py holds the request shapes. Both are the bottom of the
+# app: every feature and every router may use them, they may never reach back up. If they did,
+# the database could not be tested, moved to a phone, or reused without the web server.
+name = "The database and the request shapes sit at the bottom"
+type = "forbidden"
+source_modules = ["household.db", "household.schemas"]
+forbidden_modules = ["household.routes", "household.server"]
+
+[[tool.importlinter.contracts]]
+# A feature module (receipts.py, plans.py, ask.py, ...) holds what Yusri knows how to do. A
+# router in household/routes turns an HTTP request into a call on it. The feature must never
+# import the router: that is what lets the same feature run behind a phone screen later with no
+# web server at all. server.py is the one place allowed to reach the routers, to register them.
+name = "No feature reaches up into a router"
+type = "forbidden"
+source_modules = ["household.*"]
+forbidden_modules = ["household.routes"]
+ignore_imports = ["household.server -> household.routes"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# Found, not listed. Listing only "household" shipped a wheel with no household/routes and no household/learn in it:
+# every web file was there and none of the code that serves them, so an installed Yusri could not even import its
+# server. Measured on 9 December 2026 by building the wheel and installing it in an empty folder. Found this way, a
+# subpackage added later is in the wheel without anybody remembering to add it here.
+include = ["household*"]
+
+[tool.setuptools.package-data]
+household = ["web/*", "web/**/*", "checkups/*.json", "catalog.json"]

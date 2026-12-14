@@ -1,0 +1,825 @@
+// SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The basics every page uses: categories, icons, the ⓘ legends, dialogs, the look, t(), el(), api() and show().
+// An ES module: what it takes from other files is in the imports at the top, and what other files may take
+// from it is marked export. See docs/dev/README.md.
+import { applyAppearance } from "./appearance.js";
+import { stopRoutineCelebration } from "./celebration.js";
+import { PAGE_TITLES, choosePerson, drawChrome, fitRail, go, live, nextLive, nextPage, ownChange, setLive, setNextLive, setNextPage, setOwnChange, topBar } from "./chrome.js";
+import { TEXT } from "./i18n/en.js";
+import { colour, people } from "./pages/calendar.js";
+import { homeHidden, homeOrder, pick } from "./pages/home.js";
+import { isAdmin, viewMore } from "./pages/models.js";
+import { clock } from "./pages/purchases.js";
+import { stats } from "./pages/routines.js";
+import { field, savedCache, scan, setSavedCache } from "./pages/scan.js";
+import { stay } from "./pages/stock.js";
+import { photoSaverStop } from "./screensaver.js";
+
+// The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
+// a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
+export const APP_VERSION = "1.0.0";
+// Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
+// html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
+if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
+export const CATEGORIES = ["food", "drinks", "household", "medicine", "hygiene", "other"];
+export let ownCategories = [];
+export let catWords = new Map();  // a family-made category's stored word (lower case) to its English and German side
+// A built-in category is a key the texts translate. One of the family's own reads in the person's language once the AI
+// or a person has translated it (household/categories.py), and as it was typed until then.
+export const catName = (c) => TEXT[lang]["cat_" + c] || catWords.get(String(c ?? "").toLowerCase())?.[lang] || c;
+// Typing a built-in name means the built-in category, in either language.
+const builtIn = (typed) => [...CATEGORIES, "deposit"].find((c) => [TEXT.en["cat_" + c], TEXT.de["cat_" + c], c].some((n) => n.toLowerCase() === typed.trim().toLowerCase()));
+export async function loadCategories() {
+  try {
+    const rows = await api("/api/categories");
+    ownCategories = rows.map((r) => r.name);
+    catWords = new Map(rows.map((r) => [r.name.toLowerCase(), r]));
+    return rows;
+  } catch { return []; }  // the built-in list still works
+}
+// The list, with "Other" last. Choosing Other offers a box to name a new category.
+export function categoryPicker(item, onchange, extra = []) {
+  const listed = [...CATEGORIES.slice(0, -1), ...extra, ...ownCategories];
+  if (!listed.includes(item.category) && item.category !== "other") listed.push(item.category);
+  const box = el("label", { class: "own-category" }, t("category_name"), el("input", { maxlength: 40, placeholder: t("category_hint"), "aria-label": t("category_name"),
+    oninput: (e) => { const typed = e.target.value.trim(); item.category = typed ? builtIn(typed) || typed : "other"; onchange(); },
+    onchange: (e) => {  // a new name joins every list on the screen at once, not only after saving
+      const typed = e.target.value.trim();
+      if (!typed || builtIn(typed)) return;
+      if (!ownCategories.some((c) => c.toLowerCase() === typed.toLowerCase())) ownCategories.push(typed);
+      document.querySelectorAll("select[data-category]").forEach((list) => { if (![...list.options].some((o) => o.value === typed)) list.insertBefore(el("option", { value: typed }, typed), list.lastChild); });
+      choice.value = typed; box.hidden = true; e.target.value = "";
+    } }));
+  box.hidden = item.category !== "other";
+  const choice = el("select", { "data-category": "1", onchange: (e) => { item.category = e.target.value; box.hidden = item.category !== "other"; box.querySelector("input").value = ""; onchange(); } },
+    [...listed, "other"].map((c) => el("option", { value: c, selected: c === item.category }, catName(c))));
+  return el("div", {}, el("label", {}, el("span", { class: "required" }, t("category")), choice), box);
+}
+export const $ = (id) => document.getElementById(id);
+// Drawn icons, so they look the same on every phone and take the theme's colour. Nothing is loaded from outside.
+const ICONS = {
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M4.93 4.93l2.12 2.12 M16.95 16.95l2.12 2.12 M2 12h3 M19 12h3 M4.93 19.07l2.12-2.12 M16.95 7.05l2.12-2.12",
+  top: "M4 5h16 M12 20V9 M7 14l5-5 5 5",
+  bottom: "M4 19h16 M12 4v11 M7 10l5 5 5-5",
+  person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-1a8 8 0 0 1 16 0v1",
+  book: "M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1z M12 5v15",
+  pin: "M20 10c0 6-8 11-8 11s-8-5-8-11a8 8 0 1 1 16 0z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  medal: "M12 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M8 15l-2 7 5-2 1-4 M16 15l2 7-5-2-1-4",
+  checkbox: "M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10 M7 11l4 4L21 5",
+  photo: "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M7 9h.01 M3 17l5-5 4 4 4-6 5 5",
+ star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z", euro: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15.5 9a4 4 0 1 0 0 6 M7.5 11h5.5 M7.5 13h5.5", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2", lock: "M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z M8 11V8a4 4 0 0 1 8 0v3", eye: "M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", spark: "M12 3l1.8 4.7a2 2 0 0 0 1.2 1.2l4.7 1.8-4.7 1.8a2 2 0 0 0-1.2 1.2L12 18.4l-1.8-4.7a2 2 0 0 0-1.2-1.2l-4.7-1.8L9 8.9a2 2 0 0 0 1.2-1.2z M19 16v4 M17 18h4", camera: "M4 8.5A1.5 1.5 0 0 1 5.5 7h1.6a1.5 1.5 0 0 0 1.25-.67l.8-1.2a1.5 1.5 0 0 1 1.25-.63h3.2a1.5 1.5 0 0 1 1.25.67l.8 1.2A1.5 1.5 0 0 0 16.9 7h1.6A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z M12 16a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z",
+  file: "M7.5 3h6.2a1.5 1.5 0 0 1 1.06.44l3.3 3.3a1.5 1.5 0 0 1 .44 1.06v11.7A1.5 1.5 0 0 1 17 21H7.5A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3z M14 3.2V7a1 1 0 0 0 1 1h3.3", barcode: "M4 6v12 M7.5 6v12 M11 6v12 M13.5 6v12 M17 6v12 M20 6v12", cart: "M3 4h1.6a1 1 0 0 1 .98.8l2.2 10.4a1 1 0 0 0 .98.8h8.9a1 1 0 0 0 .97-.76L20.4 8H6.3 M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M17 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  copy: "M10 8h8.5A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5H10a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 10 8z M15.5 8V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3", edit: "M4 20l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.26 0l.94.94a1.6 1.6 0 0 1 0 2.26L8.2 19z M14.5 6.3l3.2 3.2", x: "M6 6l12 12 M18 6L6 18", plus: "M12 5v14 M5 12h14", minus: "M5 12h14", down: "M12 5v14 M6 13l6 6 6-6", up: "M12 19V5 M6 11l6-6 6 6",
+  trash: "M4.5 7h15 M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2 M6.5 7l.8 11.6A1.5 1.5 0 0 0 8.8 20h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7 M10 11v5 M14 11v5", back: "M15 5l-7 7 7 7", forward: "M9 5l7 7-7 7", scan: "M4 10.6a1.5 1.5 0 0 1 .56-1.17l6.5-5.2a1.5 1.5 0 0 1 1.88 0l6.5 5.2A1.5 1.5 0 0 1 20 10.6v7.9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z M9.5 20v-5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V20",
+  stock: "M12 3.3l7.2 4.1a1 1 0 0 1 .5.87v7.46a1 1 0 0 1-.5.87L12 20.7l-7.2-4.1a1 1 0 0 1-.5-.87V8.27a1 1 0 0 1 .5-.87z M4.6 7.9L12 12.1l7.4-4.2 M12 12.1v8.4", shop: "M3 4h1.6a1 1 0 0 1 .98.8l2.2 10.4a1 1 0 0 0 .98.8h8.9a1 1 0 0 0 .97-.76L20.4 8H6.3 M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M17 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z", calendar: "M5.5 5.5h13A1.5 1.5 0 0 1 20 7v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V7a1.5 1.5 0 0 1 1.5-1.5z M4 10h16 M8 3.5v4 M16 3.5v4", more: "M5 7h14 M5 12h14 M5 17h9", info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5 M12 8h.01", flag: "M6 21V4 M6 5h11l-2 4 2 4H6", filter: "M4 7h16 M7 12h10 M10 17h4",
+  chart: "M4 20h16 M7 20v-7 M12 20V5 M17 20V10", receipt: "M6.5 3.5h11a.5.5 0 0 1 .5.5v16.5l-3-1.8-3 1.8-3-1.8-3 1.8V4a.5.5 0 0 1 .5-.5z M9 8.5h6 M9 12.5h6", names: "M4 6h16 M4 12h10 M4 18h7 M16 16l3 3 3-6",
+  palette: "M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-7.5-9-7.5z M7.5 12h.01 M9.5 8h.01 M14.5 8h.01",
+  railBack: "M16 5l-8 7 8 7",
+  fullscreen: "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6",
+  people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a7 7 0 0 1 14 0v1 M16 3.5a4 4 0 0 1 0 7 M18 14a7 7 0 0 1 4 6v1", bell: "M6 16.5v-5a6 6 0 1 1 12 0v5l1.6 1.8a.4.4 0 0 1-.3.7H4.7a.4.4 0 0 1-.3-.7z M10 21.5h4",
+  cpu: "M8.5 7h7A1.5 1.5 0 0 1 17 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 15.5v-7A1.5 1.5 0 0 1 8.5 7z M10 3.5V7 M14 3.5V7 M10 17v3.5 M14 17v3.5 M3.5 10H7 M3.5 14H7 M17 10h3.5 M17 14h3.5", data: "M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0z M4 6c0 2 16 2 16 0 M4 12c0 2 16 2 16 0",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3.5 12h17 M12 3c2.4 2.5 3.5 5.5 3.5 9s-1.1 6.5-3.5 9 M12 3c-2.4 2.5-3.5 5.5-3.5 9s1.1 6.5 3.5 9",
+  phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 18h.01",
+  check: "M4 12l5 5L20 6", search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.3 15.3L20 20", translate: "M3 5h9 M7.5 3v2 M5 9c1.5 2.5 3.5 4.5 6 5.5 M10.5 5c-1 4-3.5 7.5-7 9.5 M12 21l4.5-10 4.5 10 M13.5 17.5h6", bin: "M4.5 7h15 M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2 M6.5 7l.8 11.6A1.5 1.5 0 0 0 8.8 20h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7 M10 11v5 M14 11v5", child: "M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 12l6-2 6 2 M12 10v6 M8 22l4-6 4 6", repeat: "M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3", tag: "M3.5 11.6V5A1.5 1.5 0 0 1 5 3.5h6.6a1.5 1.5 0 0 1 1.06.44l7.4 7.4a1.5 1.5 0 0 1 0 2.12l-6.6 6.6a1.5 1.5 0 0 1-2.12 0l-7.4-7.4a1.5 1.5 0 0 1-.44-1.06z M8 8h.01" };
+export function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "ico ico-" + name); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ICONS[name]); svg.append(path);
+  return svg;
+}
+// What each button does, for the screens with the most of them. Icons match the buttons on that screen.
+export const LEGENDS = {
+  data: { rows: [["copy", "leg_data_backup", "download_backup"], ["data", "leg_data_storage", "legn_data_storage"]] },
+  photos: { rows: [["file", "leg_photo_upload", "photo_upload"], ["check", "leg_photo_select", "photo_select_all"], ["plus", "leg_photo_albums", "photo_new_album"], ["filter", "leg_photo_sort", "photo_sort"], ["eye", "leg_photo_saver", "photo_preview"], ["more", "leg_photo_manage", "photo_delete_all"]] },
+  home: { rows: [["plus", "leg_schedule_add", "ui_add"], ["camera", "leg_home_photo", "ui_scan_receipt"], ["file", "leg_home_file", "ui_upload_receipt"], ["edit", "leg_home_cards", "home_cards"], ["spark", "leg_home_ask", "ask_send"], ["people", "leg_home_routine_filters", "routines_today"]] },
+  stats: { rows: [[{ text: "stat_section" }, "leg_stats_section", "stat_section"], ["filter", "leg_stats_filter", "filter"], ["forward", "leg_stats_tap", "legn_stats_tap"]] },
+  pricecheck: { rows: [[{ text: "purchases" }, "leg_tab_purchases", "purchases"], ["filter", "leg_pc_filter", "filter"], ["forward", "leg_pc_tap", "legn_pc_tap"], [{ text: "mk_same" }, "leg_mk_same", "mk_same"]] },
+  products: { rows: [[{ text: "names_tab" }, "leg_tab_names", "names_tab"], ["filter", "leg_prod_filter", "filter"], ["edit", "leg_prod_edit", "edit"]] },
+  market: { rows: [["file", "leg_mk_file", "mk_choose"], ["copy", "leg_mk_get", "phone_copy"], [{ text: "mk_undo" }, "leg_mk_undo", "mk_undo"], [{ text: "mk_remove" }, "leg_mk_remove", "mk_remove"], ["chart", "leg_mk_compare", "mk_compare"],
+    [{ text: "mk_same" }, "leg_mk_same", "mk_same"], ["filter", "leg_mk_filter", "filter"], ["edit", "leg_mk_edit", "mk_edit"]] },
+  purchases: { rows: [[{ text: "pc_tab" }, "leg_tab_pc", "pc_tab"], ["filter", "leg_buy_filter", "filter"], ["receipt", "leg_buy_receipts", "buy_receipts"], ["edit", "leg_buy_correct", "correct_receipt"],
+    ["clock", "leg_buy_warranty", "con_warranty_add"]] },
+  kids: { rows: [["camera", "leg_kid_photo", "kid_photo_btn"], ["plus", "leg_kid_own", "kid_own_btn"], ["file", "leg_kid_import", "imp_kid_btn"], ["trash", "leg_kid_erase", "kid_erase"]] },
+  routines: { rows: [["plus", "leg_rt_add", "add_routine"], ["back", "leg_rt_days", "earlier"], ["check", "leg_rt_tick", "done"], ["edit", "leg_rt_edit", "edit"], ["up", "leg_rt_move_up", "routine_move_up"], ["down", "leg_rt_move_down", "routine_move_down"]] },
+  waste: { rows: [["bin", "leg_waste_bins", "waste_settings_btn"], ["plus", "leg_waste_add", "waste_add_btn"], ["spark", "leg_waste_check", "waste_check"],
+    ["check", "leg_waste_save", "waste_save"]] },
+  contracts: { rows: [["filter", "leg_con_filter", "filter"], ["camera", "leg_con_scan", "con_scan"], ["edit", "leg_con_type", "con_type"], [{ text: "con_price" }, "leg_con_price", "con_price"],
+    [{ text: "con_cancelled" }, "leg_con_cancelled", "con_cancelled"], [{ text: "con_more" }, "leg_con_more", "con_more"], ["chart", "leg_con_year", "con_year"]], foot: "leg_con_foot" },
+  calendar: { rows: [["plus", "leg_schedule_add", "ui_add"], ["check", "leg_cal_tick", "done"], ["repeat", "leg_cal_later", "repeats"], [{ text: "task_undo" }, "leg_cal_undo", "task_undo"], ["phone", "leg_cal_feed", "feed_mine"]], foot: "leg_cal_alert" },
+  imports: { rows: [["file", "leg_imp_file", "legn_imp_file"], [{ text: "imp_c_both" }, "leg_imp_both", "imp_c_both"], [{ text: "imp_c_reminder" }, "leg_imp_reminder", "imp_c_reminder"],
+    [{ text: "imp_c_skip" }, "leg_imp_skip", "imp_c_skip"], [{ text: "imp_save" }, "leg_imp_save", "imp_save"]], foot: "leg_imp_foot" },
+  stock: { rows: [["barcode", "leg_scan", "legn_scan"], ["file", "leg_photo", "legn_photo"], ["plus", "leg_add", "legn_add"], ["trash", "leg_bin", "thrown"], ["edit", "leg_edit", "legn_edit"], ["minus", "leg_down", "legn_less"], ["plus", "leg_up", "legn_more"]], foot: "leg_stock_foot",
+    tips: ["tip_stock_name", "tip_stock_one", "tip_stock_split", "tip_stock_link"] },
+  names: { rows: [[{ text: "products" }, "leg_tab_products", "products"], [{ text: "names_f_all" }, "leg_names_all", "names_f_all"], [{ text: "names_f_same" }, "leg_names_same", "names_f_same"], [{ text: "names_f_unused" }, "leg_names_unused", "names_f_unused"], ["info", "leg_names_printed", "on_receipt"], ["translate", "leg_names_suggest", "legn_translate"],
+    [{ idea: "check" }, "leg_names_take", "legn_take"], [{ idea: "x" }, "leg_names_turn_down", "legn_turn_down"], ["trash", "leg_names_remove", "legn_remove_tr"]] },
+  models: { rows: [[{ text: "install" }, "leg_m_install", "install"], [{ text: "use_model" }, "leg_m_use", "use_model"], [{ text: "free_memory" }, "leg_m_free", "free_memory"],
+    [{ text: "remove_model" }, "leg_m_remove", "remove_model"], [{ text: "ai_check" }, "leg_m_check", "ai_check"], [{ text: "ai_find" }, "leg_m_find", "ai_find"],
+    [{ text: "ai3_test" }, "leg_m_test", "ai3_test"]] },
+  online: { rows: [[{ text: "needs_internet" }, "leg_online_net", "needs_internet"], [{ text: "online_on_btn" }, "leg_online_on", "online_on_btn"],
+    [{ text: "online_off_btn" }, "leg_online_off", "online_off_btn"], [{ text: "online_check" }, "leg_online_check", "online_check"],
+    [{ text: "push_phone_btn" }, "leg_push_phone", "push_phone_btn"], [{ text: "push_test" }, "leg_push_test", "push_test"], [{ text: "push_phone_off" }, "leg_push_off", "push_phone_off"]] },
+  training: { rows: [[{ text: "extra_on_btn" }, "leg_training_on", "extra_on_btn"], ["trash", "leg_training_delete", "training_delete"]] },
+  extras: { rows: [[{ text: "extra_on_btn" }, "leg_extra_on", "extra_on_btn"], [{ text: "extra_off_btn" }, "leg_extra_off", "extra_off_btn"],
+    ["copy", "leg_ha_copy", "setup_copy"], [{ text: "ha_new_token" }, "leg_ha_token", "ha_new_token"]] },
+  shop: { rows: [["cart", "leg_make", "legn_fill"], ["copy", "leg_copy", "legn_copy"], ["minus", "leg_less", "legn_less"], ["plus", "leg_more", "legn_more"], ["edit", "leg_shop_edit", "legn_edit"], ["x", "leg_remove", "legn_remove"], ["plus", "leg_shop_add", "legn_add_item"]], foot: "leg_shop_foot" },
+};
+// Every popup dismisses on an outside tap or Escape. Dismissal resolves as Cancel (null).
+// Consume the wake/dismiss click; dragging from inside a dialog onto its backdrop is not an outside tap.
+let modalTitles = 0;  // so two boxes open at once never share an id
+export function modal(build, labelId = null) {
+  return new Promise((done) => {
+    const box = el("dialog", { class: "legend-box", "aria-labelledby": labelId });
+    let settled = false, startedOutside = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      box.close(); box.remove(); done(value);
+    };
+    const isOutside = (e) => {
+      if (e.target !== box) return false;
+      const r = box.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    box.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
+    box.addEventListener("close", () => finish(null));
+    box.addEventListener("pointerdown", (e) => { startedOutside = isOutside(e); });
+    box.addEventListener("pointercancel", () => { startedOutside = false; });
+    box.addEventListener("click", (e) => {
+      if (startedOutside !== false && isOutside(e)) {
+        e.preventDefault(); e.stopPropagation(); finish(null);
+      }
+      startedOutside = null;
+    });
+    box.append(...build(finish).filter(Boolean));
+    // A box with no name is announced as "dialog" and nothing else. Nearly every box here opens with its own
+    // heading, so that heading becomes the name unless the caller gave one: the box says what it is without
+    // 35 call sites having to remember. A box with no heading (a plain question) is named by its own words.
+    if (!labelId) {
+      const head = box.querySelector("h1, h2, h3, h4");
+      if (head) { head.id ||= "modal-title-" + (modalTitles += 1); box.setAttribute("aria-labelledby", head.id); }
+      else {
+        // The words of the box itself, not of its buttons: a screen reader reads those as buttons straight after,
+        // and "Remove this from the calendar? Cancel Yes" as a name is worse than no name at all. The buttons are
+        // taken out of a copy, so the box the family sees and taps is untouched.
+        const copy = box.cloneNode(true);
+        copy.querySelectorAll("button, a").forEach((b) => b.remove());
+        const said = copy.textContent.trim().replace(/\s+/g, " ");
+        if (said) box.setAttribute("aria-label", said.slice(0, 120));
+      }
+    }
+    document.body.append(box);
+    box.showModal();
+  });
+}
+// One filter bar for every list (#1): the list's own search box and one Filter button whose sheet holds every choice,
+// group by group, so the page itself stays calm. A choice that differs from the start shows as a chip with ✕ to undo it,
+// and the button counts them. Nothing changes until Done; Reset puts every group back to its start; a tap beside the
+// sheet closes it without changing anything.
+//   groups: [{ key, title, options: [[value, label]], value, start }]      apply(picks): the page saves the picks and draws itself again.
+//   after: buttons that sit on the search row after Filter (Shop's +); extra: a link under it (Stock's Select).
+export function filterBar({ search = null, groups = [], apply, extra = null, after = null }) {
+  const label = (g, v) => (g.options.find(([x]) => x === v) || [v, v])[1];
+  const changed = groups.filter((g) => g.value !== g.start);
+  const now = () => Object.fromEntries(groups.map((g) => [g.key, g.value]));
+  const sheet = () => modal((finish) => {
+    const picks = now(), body = el("div");
+    const draw = () => body.replaceChildren(...groups.map((g) => el("div", { class: "sheet-group" }, el("div", { class: "small bold" }, g.title),
+      el("div", { class: "row wrap filter-chips" }, g.options.map(([v, text]) => el("button", { type: "button", class: "chip" + (picks[g.key] === v ? " on" : ""),
+        "aria-pressed": String(picks[g.key] === v), onclick: () => { picks[g.key] = v; draw(); } }, text))))));
+    draw();
+    return [el("h3", {}, t("filter")), body, el("div", { class: "row gap" },
+      el("button", { class: "secondary grow", type: "button", onclick: () => { for (const g of groups) picks[g.key] = g.start; draw(); } }, t("filter_reset")),
+      el("button", { class: "primary grow", type: "button", onclick: () => { finish(true); apply(picks); } }, t("filter_done")))];
+  });
+  const button = groups.length > 0 && el("button", { class: "secondary filter-btn" + (changed.length ? " on" : ""), type: "button", onclick: sheet },
+    icon("filter"), t("filter") + (changed.length ? ` · ${changed.length}` : ""));
+  return el("div", { class: "filter-bar" },
+    el("div", { class: "row filter-top" + (search ? "" : " alone") }, search, button, after),
+    (changed.length > 0 || extra) && el("div", { class: "row wrap filter-chips" },
+      ...changed.map((g) => el("button", { type: "button", class: "chip on", "aria-label": `${t("remove")}: ${label(g, g.value)}`, onclick: () => apply({ ...now(), [g.key]: g.start }) }, label(g, g.value), icon("x"))),
+      extra));
+}
+// A small ⓘ beside a heading: the long explanation opens in a sheet, so the page itself stays short and calm.
+export const infoTip = (title, body) => el("button", { class: "mini info-tip", type: "button", "aria-label": `${t("info_title")}: ${title}`,
+  onclick: () => modal((finish) => [el("h3", { class: "row" }, icon("info"), title), ...body().flat().filter(Boolean), el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]) }, icon("info"));
+export const titleRow = (tag, title, ...after) => el("div", { class: "title-row" }, el(tag, { class: tag === "h3" ? "grow" : "bold grow" }, title, ...after.slice(0, -1)), after[after.length - 1]);
+export const sure = (text) => modal((finish) => [el("p", {}, text), el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("cancel")), el("button", { class: "primary grow", onclick: () => finish(true) }, t("yes")))]);
+export const askAmount = (text, most) => modal((finish) => {
+  const input = el("input", { value: "1", inputmode: "decimal", "aria-label": text, oninput: (e) => oneSeparator(e.target) });
+  const go_on = () => { const n = parseFloat(input.value.replace(",", ".")); if (n > 0) finish(Math.min(n, most)); };
+  return [el("label", {}, text, input), el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow", onclick: go_on }, t("save_item")))];
+});
+// A PIN box with an eye to show what was typed: personal PINs (P1) are typed rarely, so seeing them avoids mistakes.
+export function pinBox(label, attrs = {}) {
+  const input = el("input", { type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: 8, autocomplete: "off", "aria-label": label, ...attrs });
+  const eye = el("button", { type: "button", class: "mini pin-eye", "aria-label": t("pin_show"), "aria-pressed": "false",
+    onclick: () => { const shown = input.type === "password"; input.type = shown ? "text" : "password"; eye.setAttribute("aria-pressed", String(shown)); } }, icon("eye"));
+  return { input, field: el("label", {}, label, el("span", { class: "pin-field" }, input, eye)) };
+}
+// Choosing a person who has a PIN (P1): asked once per device, then it stays signed in for 30 days. Resolves true once in.
+export const askPersonPin = (p) => modal((finish) => {
+  const { input, field } = pinBox(t("pin"));
+  const note = el("p", { class: "small", role: "status" }, t("pin_ask_hint", { n: p.name }));
+  const stay = el("input", { type: "checkbox", checked: true });
+  const enter = async () => {
+    let res;
+    try { res = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: p.id, pin: input.value, stay: stay.checked }) }); }
+    catch { note.textContent = t("err_network"); return; }
+    if (res.ok) return finish(true);
+    let code = "other"; try { code = (await res.json()).detail; } catch { /* keep other */ }
+    const wait = /^pin_wait_(\d+)$/.exec(code);
+    note.textContent = wait ? (+wait[1] >= 120 ? t("pin_wait_min", { n: Math.ceil(wait[1] / 60) }) : t("pin_wait", { n: wait[1] })) : t(code === "wrong_pin" ? "pin_wrong" : "err_other");
+    input.value = ""; input.focus();
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
+  setTimeout(() => input.focus(), 50);
+  return [el("h3", { class: "row" }, icon("lock"), t("pin_for", { n: p.name })), field,
+    el("label", { class: "tick mk-opt" }, stay, el("span", {}, t("pin_stay"), el("span", { class: "tag block" }, t("pin_stay_hint")))), note,
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("cancel")), el("button", { class: "primary grow", onclick: enter }, t("pin_unlock")))];
+});
+// An AI job (Q3): the AI reads one thing at a time, so a second phone's job waits. The page sends a ticket with the
+// job and, while it waits, asks where it is in the line: "Reading…" or "Waiting for another job…".
+export function aiJob({ quiet = false, text = t("reading"), id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36) } = {}) {  // quiet: say nothing while reading, only while waiting; text: what is read
+  const line = el("div", { class: quiet ? "small" : "bold" }, quiet ? "" : text);
+  const look = async () => {
+    if (!line.isConnected) return;
+    try {
+      const r = await (await fetch(`/api/scan/status?job=${id}`)).json();
+      line.textContent = r.ahead > 0 ? (r.ahead === 1 ? t("waiting_job") : t("waiting_jobs", { n: r.ahead })) : quiet ? "" : text;
+    } catch { /* keep the last word */ }
+    setTimeout(look, 2000);
+  };
+  setTimeout(look, 300);
+  return { id, line, headers: { "x-yusri-job": id } };
+}
+// A download of the family's data: only admins get one (P1), signed in by this device's cookie like any other request.
+export function pinLink(href, cls, text) {
+  return isAdmin() ? el("a", { href, download: true }, el("button", { class: cls }, text)) : null;
+}
+const THEMES = { green: "#1f6f5c", blue: "#1d5fa8", purple: "#6b3fa0", rose: "#a8325a", orange: "#a84f12", burgundy: "#7b1e3a", slate: "#475569", teal: "#0e6b78", navy: "#1e3a8a", indigo: "#4a3fc4", magenta: "#962a88", red: "#b42318", brown: "#7a4a24", olive: "#55661a", gold: "#805a00", forest: "#2b6a2f", graphite: "#2e3238" };
+// Burgundy until someone picks another colour. The logo in the browser tab, and the icon a phone puts on its home
+// screen when Yusri is added there, take the chosen colour (an icon already on a home screen keeps the colour it was
+// added with: phones don't redraw it).
+const DEFAULT_THEME = "burgundy";
+const lookTheme = () => (THEMES[store.get("theme")] ? store.get("theme") : DEFAULT_THEME);
+export const logoSvg = (fill) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="26" fill="${fill}"/><path d="M20 46 L48 22 L76 46 M34 44 L48 60 L62 44 M48 60 L48 76" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="70" r="7" fill="#f2a33a"/></svg>`;
+export function applyLook() {  // kept on this device, so each phone can have its own
+  const theme = lookTheme(), mode = store.get("mode") || "auto", root = document.documentElement;
+  root.dataset.theme = theme;
+  if (mode === "auto") delete root.dataset.mode; else root.dataset.mode = mode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEMES[theme]);
+  document.querySelector('link[rel="icon"]')?.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(logoSvg(THEMES[theme])));
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `icons/${theme}/180.png`);
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", `manifest/${theme}.webmanifest`);
+  if (typeof applyAppearance === "function") applyAppearance();
+  if (typeof fitRail === "function") requestAnimationFrame(fitRail);  // a new font or text size needs another width
+}
+// The icons a person may show on the sign-in page instead of their first letter, in groups for the picker. Flat, it is
+// the same list as routes/pin.py ICONS (a test checks).
+const PERSON_ICON_GROUPS = [
+  ["faces", ["👶", "🧒", "👧", "👦", "😊", "😎", "🤓", "🥳", "😺", "🤠", "🤖", "👻", "🦸"]],
+  ["animals", ["🦁", "🐱", "🐶", "🦊", "🐼", "🐸", "🐵", "🦄", "🐢", "🐰", "🐻", "🐨", "🐯", "🐮", "🐷", "🐴", "🦒", "🐘", "🦔", "🐿️", "🐭", "🐹", "🐺", "🐑", "🐐", "🦓", "🦘", "🦥", "🦦", "🦖", "🦕", "🐊", "🦭", "🐙", "🐬", "🐳", "🦈", "🐠", "🦀", "🐌", "🐝", "🦋", "🐞"]],
+  ["birds", ["🐤", "🐥", "🐣", "🐦", "🦜", "🦆", "🦢", "🦩", "🐓", "🐧", "🦉"]],
+  ["travel", ["🚗", "🚕", "🚙", "🚌", "🚓", "🚑", "🚒", "🏎️", "🚜", "🚂", "🚁", "✈️", "🚀", "🛸", "⛵", "🚲", "🛵", "🏍️"]],
+  ["nature", ["🌸", "🌻", "🌵", "🌴", "🍀", "🍄", "🌊", "🔥", "❄️", "☀️", "🌈", "🌙", "⭐", "🌟", "☁️", "🌍", "🪐"]],
+  ["food", ["🍎", "🍓", "🍉", "🍌", "🍒", "🍋", "🥑", "🍕", "🍔", "🥨", "🍿", "🍦", "🍩", "🧁", "🍪"]],
+  ["fun", ["⚽", "🏀", "⚾", "🎾", "🏐", "🏈", "⛸️", "🎨", "🎵", "🎸", "🎹", "🥁", "🎤", "📷", "🎮", "🎲", "🧩", "🎯", "📚", "🏆", "🎈"]],
+  ["symbols", ["❤️", "💙", "💚", "💎", "⚡", "👑", "🏰"]]];
+const PERSON_ICONS = PERSON_ICON_GROUPS.flatMap(([, icons]) => icons);
+// A person on the sign-in page: their icon or first letter, in the colour they chose under Look (else their calendar colour).
+export const personColour = (p) => THEMES[p.theme] || colour(p.id);
+export const personMark = (p) => p.icon || p.name.trim().charAt(0).toUpperCase();
+// The colour and icon follow the person to every phone: saved on their profile, not only on this device.
+async function saveLook(change) {
+  if (!person) return;
+  try { const r = await putJson(`/api/people/${person.id}/look`, { by: person.id, icon: person.icon ?? null, ...change }); Object.assign(person, r); } catch (e) { problem(e); }
+}
+// A choice that folds away (#10): the card shows what is chosen now, and the arrow opens every option. Picking one
+// saves it and folds the card again, so My profile stays short and the PIN card sits close to the top.
+function foldPicker(current, label, options) {
+  const box = el("div", { class: "fold-options", hidden: true });
+  const head = el("button", { type: "button", class: "fold-head", "aria-expanded": "false", onclick: () => {
+    box.hidden = !box.hidden; head.setAttribute("aria-expanded", String(!box.hidden));
+    if (!box.hidden) box.replaceChildren(...options(() => { box.hidden = true; head.setAttribute("aria-expanded", "false"); }));
+  } }, current, el("span", { class: "grow" }, label), icon("down"));
+  return [head, box];
+}
+export function iconCard() {
+  if (!person) return null;
+  const card = el("div", { class: "card profile-setting-card" });
+  const draw = () => {
+    const mark = (icon) => icon || person.name.trim().charAt(0).toUpperCase();
+    const choice = (icon, done) => el("button", { type: "button", class: "chip icon-choice", "aria-pressed": String((person.icon || null) === icon), "aria-label": icon || t("icon_letter"),
+      onclick: async () => { await saveLook({ icon }); done(); draw(); } }, mark(icon));
+    card.replaceChildren(titleRow("h3",t("icon_title"),infoTip(t("icon_title"),()=>[el("p",{class:"small"},t("profile_icon_info"))])),
+      ...foldPicker(el("span", { class: "fold-now icon-now" + (person.icon ? "" : " letter"), style: `--who:${personColour(person)}` }, mark(person.icon)), t(person.icon ? "icon_change" : "icon_letter_now"),
+        (done) => [el("div", { class: "icon-choices" }, choice(null, done)),
+          ...PERSON_ICON_GROUPS.map(([group, icons]) => el("div", { class: "icon-group" }, el("h4", {}, t("icon_group_" + group)), el("div", { class: "icon-choices" }, ...icons.map((i) => choice(i, done)))))]));
+  };
+  draw();
+  return card;
+}
+export function lookCard() {
+  const card = el("div", { class: "card profile-setting-card", "data-personal-look": "1" });
+  const draw = () => {
+    const now = lookTheme();
+    card.replaceChildren(titleRow("h3",t("ui_personal_colour"),infoTip(t("ui_personal_colour"),()=>[el("p",{class:"small"},t("profile_identity_color_info"))])),
+      ...foldPicker(el("span", { class: "swatch fold-now", style: `background:${THEMES[now]}` }), t("theme_" + now),
+        (done) => [el("div", { class: "swatches" }, ...Object.entries(THEMES).map(([name, colour]) => el("button", { class: "swatch", type: "button", style: `background:${colour}`, "aria-label": t("theme_" + name), title: t("theme_" + name),
+          "aria-pressed": String(now === name), onclick: () => { store.set("theme", name); applyLook(); saveLook({ theme: name }); done(); draw(); } })))]));
+  };
+  draw();
+  return card;
+}
+export const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } keepPersonPref(k, v); } };
+// Settings that belong to the signed-in person, not to this phone (Q8): each change also goes to the server, and signing
+// in on any device brings them back, so every device shows the same. Kept here under the device's own key names; the
+// server stores them by name (PREF_NAMES in household/routes/pin.py). Who is signed in, the photo screensaver, the side
+// menu, unsent ticks and half-done scans stay with the device.
+const PERSON_PREF_KEYS = { appearance: "appearance.v1.user.", homeHidden: "homeHidden:", homeOrder: "homeOrder:", homeRoutineColumnsV2: "homeRoutineColumnsV2:" };
+const SHARED_PREF_KEYS = ["tabs", "order", "stockSort", "shopMarket"];
+const ROUTINE_DAY_PREF = /^routine-order:\d{4}-\d{2}-\d{2}$/;
+const prefName = (key) => {
+  if (!person) return null;
+  for (const [name, start] of Object.entries(PERSON_PREF_KEYS)) if (key === start + person.id) return name;
+  return SHARED_PREF_KEYS.includes(key) || ROUTINE_DAY_PREF.test(key) ? key : null;
+};
+const prefKey = (name) => (PERSON_PREF_KEYS[name] ? PERSON_PREF_KEYS[name] + person.id : name);
+export let prefsWaiting = {}, prefsTimer = null, prefsLoading = false;
+function keepPersonPref(key, value) {
+  const name = prefsLoading ? null : prefName(key);
+  if (!name) return;
+  prefsWaiting[name] = value; clearTimeout(prefsTimer);
+  prefsTimer = setTimeout(sendPersonPrefs, 400);
+}
+export async function sendPersonPrefs() {
+  if (!person || !Object.keys(prefsWaiting).length) return;
+  const values = prefsWaiting; prefsWaiting = {};
+  try { await putJson(`/api/people/${person.id}/prefs`, { values }); }
+  catch { prefsWaiting = { ...values, ...prefsWaiting }; }  // no connection: sent with the next change
+}
+// On sign-in: the person's saved settings replace this device's copy. The first time, this device's own become theirs.
+export async function loadPersonPrefs() {
+  if (!person) return false;
+  const who = person.id;
+  let saved; try { saved = await api(`/api/people/${who}/prefs`); } catch { return false; }
+  if (person?.id !== who || !saved || typeof saved !== "object") return false;
+  if (!Object.keys(saved).length) {
+    const mine = {};
+    for (const name of [...Object.keys(PERSON_PREF_KEYS), ...SHARED_PREF_KEYS]) { const v = store.get(prefKey(name)); if (v !== null) mine[name] = v; }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ROUTINE_DAY_PREF.test(k)) mine[k] = localStorage.getItem(k); } } catch { /* private mode */ }
+    if (Object.keys(mine).length) { prefsWaiting = { ...mine, ...prefsWaiting }; sendPersonPrefs(); }
+    return false;
+  }
+  // What this device wrote before the person's own settings arrived (its defaults, as the page started) must not
+  // overwrite them: the saved ones win, and only names the person has never saved are still sent.
+  clearTimeout(prefsTimer);
+  for (const name of Object.keys(saved)) delete prefsWaiting[name];
+  if (Object.keys(prefsWaiting).length) prefsTimer = setTimeout(sendPersonPrefs, 400);
+  let changed = false;
+  prefsLoading = true;
+  try { for (const [name, value] of Object.entries(saved)) if (typeof value === "string" && store.get(prefKey(name)) !== value) { store.set(prefKey(name), value); changed = true; } }
+  finally { prefsLoading = false; }
+  return changed;
+}
+export let home = { code: "EUR", symbol: "€", before: false, fixed: false, choices: [] }, namesEn = new Map(), namesDe = new Map();
+// The two stored slots of a name (`en` and `de`) and what each language needs besides its words: its locale and its
+// decimal sign. `de` is the slot of the home's local language, whichever it is (Hadi, 13 Dec 2026).
+const LOCALES = { en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", ar: "ar-u-nu-latn-ca-gregory" }, COMMA_LANGS = ["de", "fr", "es"];
+// Languages written right to left: the page sets dir=rtl for them, and the style sheet uses start/end, not left/right.
+export const RTL_LANGS = ["ar"];
+export const LANG_NAMES = { en: "English", de: "Deutsch", fr: "Français", es: "Español", ar: "العربية" };
+// The two languages of this home: English and its local one. otherLang is the one this person isn't reading now.
+export const homeLanguages = () => ["en", ...(home.language && home.language !== "en" ? [home.language] : [])];
+export const otherLang = () => (lang === "en" ? homeLanguages()[1] || "de" : "en");
+export const slotOf = (l) => (l === "en" ? "en" : "de");
+export const nameKey = () => "name_" + slotOf(lang);
+export const localeTag = () => LOCALES[lang] || "en-GB";
+export const decimalMark = () => (COMMA_LANGS.includes(lang) ? "," : ".");
+export let shopEditing = null, shopTimer = null, person = null, lang = store.get("lang") || ["de", "fr", "es"].find((c) => navigator.language.startsWith(c)) || "en", tab = "scan", review = null, photoUrl = null;
+
+// A number with decimals in a text reads as the person's language writes it: 1,5 in German, 1.5 in English (#4).
+export const dec = (n) => (typeof n === "number" && !Number.isInteger(n) ? n.toLocaleString(localeTag(), { maximumFractionDigits: 2 }) : n);
+export function t(key, vars = {}) { return (TEXT[lang]?.[key] || TEXT.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => (k === "c" ? home.symbol : dec(vars[k]))); }
+// Each person sees a name in their language. It's a change of display only: what's stored stays as typed or printed.
+export function shown(name) {
+  const key = String(name ?? "").toLowerCase(), mine = slotOf(lang) === "de" ? namesDe : namesEn, other = slotOf(lang) === "de" ? namesEn : namesDe;
+  return mine.get(key)?.[slotOf(lang)] ?? other.get(key)?.[slotOf(lang)] ?? name;
+}
+// How a name is written in one language: a receipt's names stay in the receipt's language, whatever the reader's.
+export function inLanguage(name, language) {
+  const key = String(name ?? "").toLowerCase(), row = namesDe.get(key) || namesEn.get(key);
+  return row?.[language] ?? name;
+}
+// The saved spelling in one language, or nothing while the name has no translation yet.
+export function writtenIn(name, language) {
+  const key = String(name ?? "").toLowerCase(), row = namesDe.get(key) || namesEn.get(key);
+  return row ? row[language] : "";
+}
+// How a name is written in the language this person isn't using.
+export function writtenOther(name) {
+  const key = String(name ?? "").toLowerCase(), row = (slotOf(lang) === "de" ? namesDe : namesEn).get(key) || (slotOf(lang) === "de" ? namesEn : namesDe).get(key);
+  return row ? row[slotOf(lang) === "de" ? "en" : "de"] : "";
+}
+export async function loadNames() {
+  const rows = await api("/api/names");
+  namesEn = new Map(); namesDe = new Map();
+  for (const r of rows) {
+    if (!namesEn.has(r.en.toLowerCase())) namesEn.set(r.en.toLowerCase(), r);
+    if (!namesDe.has(r.de.toLowerCase())) namesDe.set(r.de.toLowerCase(), r);
+  }
+  return rows;
+}
+export async function loadCurrency() {
+  const c = await api("/api/settings/currency");
+  home = { ...c, ...c.choices.find((x) => x.code === c.code) };
+  if (!homeLanguages().includes(lang)) lang = "en"; // a language this home doesn't use: English
+}
+export const putJson = (path, body) => api(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const NAMED = /^\/api\/(shopping$|additions$|ask\/confirm$|drafts\/)/;
+export async function fillNames() {
+  setSavedCache(null);
+  try {
+    // The family's own categories are filled in the same breath, so a new one reads in both languages too.
+    const [r, c] = await Promise.all([api("/api/names/fill", { method: "POST" }),
+      api("/api/categories/fill", { method: "POST" }).catch(() => ({ filled: 0 }))]);
+    if (c.filled) await loadCategories();
+    if (r.filled) await loadNames();
+    if (!r.filled && !c.filled) return;
+    if (["shop", "stock"].includes(tab) && !review && shopEditing === null && !document.activeElement?.matches("input, select, textarea")) go(tab);
+  } catch { /* the names stay as they are until the next try */ }
+}
+export function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) { node.addEventListener(k.slice(2), v); if (k === "onclick") node.tapped = v; if (k === "onkeydown") node.ownKeys = true; }  // the top bar reuses a page's back link
+    else if (k === "class") node.className = v;
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) { if (k === "value") node.value = v; else node.setAttribute(k, v); }
+  }
+  // Pictures load when they come near the screen and are decoded without holding up the page (Hadi, 4 Dec 2026).
+  if (tag === "img") { if (!("loading" in attrs)) node.loading = "lazy"; if (!("decoding" in attrs)) node.decoding = "async"; }
+  node.append(...kids.flat().filter((x) => x != null && x !== false));
+  return node;
+}
+// A row given role="button" is reached by Tab and shows the ring, but the browser does not press it: unlike a real
+// <button>, Enter and Space do nothing. Pressed here for all of them, so no page has to remember and no new list is
+// built without it. Measured 9 December 2026: Products, Purchases, a receipt row and a Market entry all showed the
+// ring and did nothing on Enter, while a mouse opened them. A row with its own onkeydown is left to it.
+document.addEventListener("keydown", (e) => {
+  const row = e.target;
+  if ((e.key !== "Enter" && e.key !== " ") || row.ownKeys) return;
+  if (row.getAttribute?.("role") !== "button" || !row.hasAttribute?.("tabindex")) return;
+  e.preventDefault();  // Space would scroll the page instead
+  // A real click event, dispatched: calling the node's own click method is banned here, because a scripted one
+  // leaves a file picker shut on a phone. This way the handler also gets an event whose target is the row, as a tap does.
+  row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
+
+// Typing in a search box redraws a long list once the typing pauses, not on every letter.
+export function soon(fn, ms = 150) {
+  let timer = 0;
+  return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
+}
+// What an amount is counted in: pieces (no unit) or a standard unit, picked from a list. A unit read from an older
+// receipt that isn't in the list stays as its own choice, so nothing saved is lost.
+const UNITS = ["", "g", "kg", "ml", "cl", "l"];
+export function unitPicker(label, value, onvalue) {
+  const have = plainUnit(value);
+  const list = UNITS.includes(have) ? UNITS : [...UNITS, have];
+  return el("label", {}, label, el("select", { "aria-label": label, onchange: (e) => onvalue(e.target.value) },
+    list.map((u) => el("option", { value: u, selected: u === have }, u || t("unit_piece")))));
+}
+// Number boxes (prices, amounts) take one decimal sign, the one of the app's language: German a comma, English a point.
+// The other one turns into it as it's typed, and a second one is dropped, so 1,2 and 1.2 can't be mixed up.
+export function oneSeparator(input) {
+  const sign = decimalMark();
+  let v = input.value.replaceAll(sign === "," ? "." : ",", sign);
+  const at = v.indexOf(sign);
+  if (at >= 0) v = v.slice(0, at + 1) + v.slice(at + 1).replaceAll(sign, "");
+  if (v === input.value) return;
+  const pos = input.selectionStart;
+  input.value = v;
+  try { input.setSelectionRange(pos, pos); } catch { /* not every box has a caret */ }
+}
+// How the shop sells an item, in everyday words: single pieces, packs with several inside (a bag of 5 flatbreads),
+// by weight or by volume. It fills the same values as before (quantity, unit, pack_amount, pack_unit), so nothing
+// saved changes meaning. A unit read from an older receipt that fits none of these stays as it is ("other").
+// Piece words typed by hand or read from receipts (Stück, Stk., pcs, x…) mean pieces, the same as no unit.
+const PIECE_WORDS = /^(st(ü|ue|u)?c?k\.?|stk\.?|st\.?|pieces?|pcs\.?|pc\.?|x|mal|anzahl|count|einheit|unit)$/i;
+const plainUnit = (u) => { const w = String(u || "").trim(); return !w || PIECE_WORDS.test(w) ? "" : ["g", "kg", "ml", "cl", "l"].includes(w.toLowerCase()) ? w.toLowerCase() : w; };
+export const soldMode = (o) => ["g", "kg"].includes(plainUnit(o.unit)) ? "weight" : ["ml", "cl", "l"].includes(plainUnit(o.unit)) ? "volume"
+  : plainUnit(o.unit) ? "other" : o.pack_unit ? "pack" : "piece";
+export const shortUnit = (u) => !plainUnit(u) || u === "piece" ? t("unit_piece") : plainUnit(u);
+// The amount as the Stock list shows it: 3 Stk., 1 Pkg., 1,25 kg.
+export const countText = (i) => `${amount(i.quantity)} ${soldMode(i) === "pack" ? t("unit_pack") : shortUnit(i.unit)}`;
+export const packText = (i) => soldMode(i) === "pack" && i.pack_amount ? t("pack_inside", { n: amount(i.pack_amount), u: shortUnit(i.pack_unit) }) : "";
+export const typedNumber = (v) => { const n = parseFloat(String(v).replace(",", ".")); return n > 0 ? n : null; };
+export const shownNumber = (n) => n == null ? "" : String(Math.round(n * 1000) / 1000).replace(".", decimalMark());
+export function soldAs(o, changed = () => {}) {
+  o.unit = plainUnit(o.unit);
+  let mode = soldMode(o);
+  const box = el("div");
+  const count = (label) => field(label, { value: shownNumber(o.quantity), inputmode: "decimal", required: true }, (v) => { o.quantity = typedNumber(v); changed(); });
+  const units = (list, key) => el("label", {}, t("unit"), el("select", { onchange: (e) => { o[key] = e.target.value; changed(); } },
+    list.map((u) => el("option", { value: u, selected: u === o[key] }, shortUnit(u)))));
+  const draw = () => keepPlace(box, () => box.replaceChildren(...{
+    piece: [count(t("sold_how_many"))],
+    pack: [el("div", { class: "grid3" }, count(t("sold_packs")),
+      field(t("sold_inside"), { value: shownNumber(o.pack_amount), inputmode: "decimal", required: true }, (v) => { o.pack_amount = typedNumber(v); changed(); }),
+      units(["piece", "g", "kg", "ml", "cl", "l"], "pack_unit"))],
+    weight: [el("div", { class: "grid2" }, count(t("sold_how_much")), units(["kg", "g"], "unit"))],
+    volume: [el("div", { class: "grid2" }, count(t("sold_how_much")), units(["l", "ml", "cl"], "unit"))],
+    other: [count(`${t("sold_how_much")} (${o.unit})`)],
+  }[mode]));
+  const start = { piece: { unit: "", pack_amount: null, pack_unit: null }, pack: { unit: "" }, weight: { unit: "kg", pack_amount: null, pack_unit: null }, volume: { unit: "l", pack_amount: null, pack_unit: null } };
+  const pick = el("select", { "aria-label": t("sold_as"), onchange: (e) => {
+    mode = e.target.value;
+    Object.assign(o, start[mode], mode === "pack" ? { pack_unit: o.pack_unit || "piece" } : {});
+    draw(); changed();
+  } }, ["piece", "pack", "weight", "volume", ...(mode === "other" ? ["other"] : [])].map((m) => el("option", { value: m, selected: m === mode }, t("sold_" + m, { u: o.unit }))));
+  draw();
+  return el("div", { class: "sold" }, el("label", {}, el("span", { class: "required" }, t("sold_as")), pick), box);
+}
+// A pack needs what's inside it: true when that's missing.
+export const packMissing = (o) => soldMode(o) === "pack" && !(o.pack_amount > 0);
+// Two price boxes that fill each other: the price of one (piece, pack, kg or litre) and the total. Whichever was typed
+// last counts; a changed amount works the other one out again. o.price_cents is always the total.
+export function pricePair(o, required = false, changed = () => {}) {
+  let from = "total";
+  const per = () => { const m = soldMode(o), q = o.quantity || 0;  // per kg and per litre, also when counted in g or ml
+    const f = { g: 1000, ml: 1000, cl: 100 }[o.unit] || 1;
+    return { q: q / f, u: m === "pack" ? t("unit_pack") : m === "piece" ? t("unit_piece") : { g: "kg", ml: "l", cl: "l" }[o.unit] || o.unit }; };
+  const one = field(t("price_per", { u: per().u }), { value: o.price_cents != null && per().q > 0 ? euros(Math.round(o.price_cents / per().q)) : "", inputmode: "decimal" }, () => { from = "one"; sync(); });
+  const all = field(t("price_total"), { value: euros(o.price_cents), inputmode: "decimal", required }, () => { from = "total"; sync(); });
+  const [a, b] = [one.querySelector("input"), all.querySelector("input")];
+  function sync() {
+    const { q, u } = per();
+    one.querySelector("span").textContent = t("price_per", { u });
+    if (from === "one") { const c = a.value.trim() ? toCents(a.value) : null; o.price_cents = c == null || !q ? null : Math.round(c * q); b.value = o.price_cents == null ? "" : euros(o.price_cents); b.classList.remove("missing"); }
+    else { o.price_cents = b.value.trim() ? toCents(b.value) : null; a.value = o.price_cents == null || !q ? "" : euros(Math.round(o.price_cents / q)); }
+    changed();
+  }
+  // A price a person tapped (a market price hint): into Price per …, and the total follows.
+  const use = (cents) => { a.value = euros(cents); a.classList.remove("missing"); from = "one"; sync(); };
+  const useTotal = (cents) => { b.value = euros(cents); b.classList.remove("missing"); from = "total"; sync(); };
+  return { box: el("div", { class: "grid2" }, one, all), sync, use, useTotal };
+}
+export const amount = (n) => n == null ? "" : (Math.round(n * 100) / 100).toLocaleString(localeTag(), { maximumFractionDigits: 2 });
+// Money is whole smallest units of the home currency: its exponent says how many decimals that is (0 yen, 2 euro, 3 dinar).
+export const exponent = () => (Number.isInteger(home.exponent) ? home.exponent : 2);
+export const euros = (cents) => cents == null ? "" : (cents / 10 ** exponent()).toFixed(exponent()).replace(".", decimalMark());
+export const money = (c) => c == null ? "" : home.before ? `${home.symbol}${euros(c)}` : `${euros(c)} ${home.symbol}`;
+// Typed money to whole smallest units. With no decimals (yen) a point or comma is only a thousands sign: 1.234 is 1234.
+export const toCents = (text) => {
+  const plain = String(text).replace(/[^\d,.-]/g, ""), n = parseFloat(exponent() === 0 ? plain.replace(/[.,](?=\d{3}(?!\d))/g, "") : plain.replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n * 10 ** exponent()) : null;
+};
+export const niceWhen = (iso) => iso ? new Date(iso).toLocaleString(localeTag(), { dateStyle: "medium", timeStyle: "short" }) : "";
+export const niceDate = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString(localeTag()) : "";
+// A short note at the bottom. With an action (such as Undo after a tick) it has a button and stays a little longer.
+export function toast(message, action, ms) {
+  document.querySelectorAll(".toast.has-action").forEach((old) => old.remove());  // one Undo at a time: the newest
+  const n = el("div", { class: "toast" + (action ? " has-action" : ""), role: "status" }, el("span", { class: "grow" }, message),
+    action && el("button", { class: "toast-act", type: "button", onclick: () => { n.remove(); action.run(); } }, action.label));
+  document.body.append(n);
+  setTimeout(() => n.remove(), ms || (action ? 7000 : 3500));
+}
+
+// Each page that opens gets the next number (page() counts). An answer that was asked for by an earlier page comes back
+// as "stale", so a slow page can never draw itself over the one the person moved on to. Saving is never dropped.
+export let navSeq = 0;
+// The same plain read asked for twice at once (Home, the AI check and the moved notice all ask for /api/status as Yusri
+// opens) goes to the computer once; both get the answer. Each caller still checks for itself whether its page is current.
+const readsInFlight = new Map();
+function readOnce(path) {
+  if (!readsInFlight.has(path)) {
+    readsInFlight.set(path, fetch(path).then(async (r) => ({ ok: r.ok, status: r.status, offline: r.headers.get("x-yusri-offline"), text: await r.text() }))
+      .finally(() => readsInFlight.delete(path)));
+  }
+  return readsInFlight.get(path);
+}
+export async function api(path, options = {}, again = false) {
+  const asked = navSeq, reads = !options.method || options.method === "GET";
+  let res;
+  try {
+    res = reads && !Object.keys(options).length ? await readOnce(path)
+      : await fetch(path, options).then(async (r) => ({ ok: r.ok, status: r.status, offline: r.headers.get("x-yusri-offline"), text: await r.text() }));
+  } catch { throw new Error("network"); }
+  if (!res.ok) {
+    let code = "other"; try {
+      const d = JSON.parse(res.text).detail;
+      if (typeof d === "string") code = d;
+      else if (Array.isArray(d) && /^Value error, \w+$/.test(d[0]?.msg || "")) code = d[0].msg.slice(13);  // a form check's own reason, e.g. repeat_needs_date
+    } catch { /* keep other */ }
+    if (code === "who_needed") { person = null; store.set("person", ""); drawChrome(); choosePerson(); throw new Error("stale"); }  // signed out, or a PIN came in (P1)
+    const failed = new Error(code);
+    failed.status = res.status;  // a tick that waits needs to know a passing trouble from a final no
+    throw failed;
+  }
+  const data = JSON.parse(res.text);
+  if (reads) { offlineSince = res.offline; document.body.classList.toggle("away", !!offlineSince); }  // the service worker's kept copy (P3): no connection
+  // A change this device just saved moves the same stamp the pages watch for another phone's changes. Without this
+  // they also redrew for their own tick, and Home came back at the top while somebody was scrolled down it
+  // (Hadi, 5 Dec 2026). The page already shows its own change; only somebody else's is worth a redraw.
+  else setOwnChange(true);
+  if (data && data.ai && data.ai.fell_back) toast(t("ai_fell_back"));  // the AI server didn't answer (AI2)
+  if (reads && asked !== navSeq) throw new Error("stale");
+  return data;
+}
+export const post = async (path, body) => {
+  const result = await api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (NAMED.test(path)) fillNames();
+  return result;
+};
+// The installable app (P3): with no connection the service worker answers from its last copy, and a tick made in the
+// shop waits on this phone with its own id, sent once the phone is home again. The server counts each id once.
+export let offlineSince = null;
+const newOp = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+export const waitingTicks = () => { try { return JSON.parse(store.get("ticks") || "[]"); } catch { return []; } };
+const keepTicks = (list) => store.set("ticks", JSON.stringify(list));
+// A tick that gets no answer in a few seconds waits on the phone like one with no connection: away from home the home
+// address may neither answer nor fail. If it did arrive after all, the server counts its id only once.
+const patchTick = async (q) => {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000);
+  try { return await api(`/api/shopping/${q.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticked: q.ticked, op: q.op }), signal: stop.signal }); }
+  finally { clearTimeout(timer); }
+};
+export async function sendTick(id, ticked, name) {
+  // The thing's name travels with the tick. Without it, a tick Yusri later refuses could only be counted, and a
+  // count tells nobody what to go and look at. A tick kept by an older version has no name and is named by its line.
+  const q = { id, ticked, op: newOp(), name };
+  if (offlineSince) { keepTicks([...waitingTicks().filter((x) => x.id !== id), q]); sendWaiting(); return; }  // showing the kept copy: home isn't reachable, don't wait
+  if (waitingTicks().length) { keepTicks([...waitingTicks().filter((x) => x.id !== id), q]); return sendWaiting(); }  // keep the order
+  try { await patchTick(q); }
+  catch (e) { if (!unreachable(e)) throw e; keepTicks([...waitingTicks().filter((x) => x.id !== id), q]); toast(t("tick_waits")); }
+}
+let sendingTicks = null;
+export const unreachable = (e) => e.message === "network" || e.message === "away";  // no connection, or the service worker knows home isn't answering
+// A tick made in the shop is the person's work, so it is thrown away only when Yusri itself has finally said no.
+// Everything that passes keeps it waiting: no connection, a sign-in that ran out while the phone was away (the tick
+// goes on once they are back in), and any trouble at Yusri's end. Measured 9 December 2026: before this, a sign-in
+// that had run out and a server error each dropped the tick without a word, and the shop list came home wrong.
+const passing = (e) => unreachable(e) || e.message === "stale" || e.status >= 500 || e.status === 429;
+export const sendWaiting = () => sendingTicks || (sendingTicks = (async () => {
+  let sent = 0;
+  const gone = [], refused = [];               // two different things, and they used to be told as one
+  for (const q of waitingTicks()) {
+    try { await patchTick(q); sent += 1; }
+    catch (e) {
+      if (passing(e)) break;                  // try again later, in the order they were made
+      // One message said "those items are no longer on the list" whatever had happened. A child whose right to tick
+      // had been taken away while they were out was told their shopping had vanished, which was untrue: it was still
+      // there. Measured 9 December 2026. Yusri answers 403 when the person may not tick it and 404 when the line has
+      // gone, so each is now said separately, and each names the things, which no count could.
+      (e.status === 403 ? refused : gone).push(q.name || "#" + q.id);
+    }
+    keepTicks(waitingTicks().filter((x) => x.op !== q.op));
+  }
+  if (sent) toast(t("ticks_sent", { n: sent }));
+  // Three names and then how many more. The message sits in a box the width of the phone and nothing limits its
+  // height, so a whole shop's worth of names would have covered the screen. Brackets and a number need no
+  // translating, which is why the count goes here rather than into a word of its own.
+  const named = (list) => (list.length > 3 ? `${list.slice(0, 3).join(", ")} (+${list.length - 3})` : list.join(", "));
+  if (gone.length) toast(t("ticks_gone", { items: named(gone) }));          // never silently: the list would
+  if (refused.length) toast(t("ticks_refused", { items: named(refused) })); // come home wrong
+})().finally(() => { sendingTicks = null; }));
+export const problem = (e) => {
+  if (e.message === "stale") return;
+  if (e.message === "model_unavailable") { aiOff = true; aiOffNotice(); return; }  // any AI feature, marked or not
+  toast(TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other"));
+};
+// When the AI model is off (Hadi, 4 Dec 2026): a button that needs it says so in a pop-up when tapped, instead of a
+// notice on the page. Buttons and photo inputs that need the AI carry data-needs-ai; the state is checked at start,
+// on Home, and again every minute while it is off, so the buttons work again as soon as the model runs.
+export let aiOff = false, aiTimer = null;
+export async function checkAi() {
+  try { const s = JSON.parse((await readOnce("/api/status")).text); aiOff = s.model === false; }
+  catch { /* no answer: unknown, so the button tries and the server says */ }
+  clearInterval(aiTimer); if (aiOff) aiTimer = setInterval(checkAi, 60000);
+  return !aiOff;
+}
+export const aiOffNotice = () => modal((finish) => [el("h3", { class: "row" }, icon("spark"), t("model_off_title")), el("p", {}, t("model_off")),
+  el("button", { class: "primary wide", type: "button", onclick: () => finish(null) }, t("close"))]);
+document.addEventListener("click", (e) => {
+  if (!aiOff || !e.target.closest?.("[data-needs-ai]")) return;
+  e.preventDefault(); e.stopPropagation(); aiOffNotice(); checkAi();
+}, true);
+
+// A redraw replaces the children of a box, and the browser throws away with them the place a person was in: which
+// field had focus and where the caret stood in it. Measured 9 December 2026 on a demo at 375px: ticking a task off
+// the Calendar left the focus on nothing (document.body), so a keyboard or switch user had to tab from the top of
+// the page again; typing in the Contracts search moved the caret to the end of what was typed every 250ms; adding a
+// bin in Waste settings, and changing Sold as while in the amount box, both dropped the focus the same way.
+// What the typed text itself is, every page already keeps in a variable of its own, so only the place is given back.
+// A new list has new nodes with no identity, so the box is recognised by what the page itself says about it - its
+// tag, kind, class and label - and by which of its like it is. Nothing is restored if the box survived the redraw,
+// if something else (a dialog, a page that focuses its own first field) took the focus meanwhile, or if no box
+// matches: a wrong guess would move someone somewhere they never were.
+const placeKey = (n) => [n.tagName, n.type || "", n.className || "", n.getAttribute?.("aria-label") || ""].join("|");
+const placeLike = (root, key) => [...root.querySelectorAll("input, select, textarea, button, [tabindex]")].filter((n) => placeKey(n) === key);
+export function keepPlace(root, redraw) {
+  const was = document.activeElement, inside = was && was !== document.body && root.contains(was);
+  const key = inside ? placeKey(was) : null;
+  const nth = inside ? placeLike(root, key).indexOf(was) : -1;
+  let caret = null;
+  if (inside) try { caret = was.selectionStart == null ? null : [was.selectionStart, was.selectionEnd]; } catch { /* a date or colour box has no caret */ }
+  redraw();
+  if (!inside || document.activeElement === was) return;  // nothing was focused, or the box still holds the focus
+  if (document.activeElement && document.activeElement !== document.body) return;  // something else holds the focus now
+  // A box the page built again is recognised among its like; one the page only moved into a new row (the Shop search)
+  // is itself again, and a browser drops the focus of a moved box just as it does of a replaced one.
+  const now = was.isConnected ? was : placeLike(root, key)[nth];
+  if (!now) return;
+  now.focus({ preventScroll: true });  // the page decides where it scrolls to; this only gives the focus back
+  if (caret) try { const end = (now.value ?? "").length; now.setSelectionRange(Math.min(caret[0], end), Math.min(caret[1], end)); } catch { /* not every box has a caret */ }
+}
+
+export function show(...nodes) {
+  stopBoardLayout();
+  stopBoardLayout = () => {};
+  if (typeof photoSaverStop === "function") photoSaverStop();  // a rendered page ends any idle display
+  stopReturn();  // a page opened meanwhile: never jump on it to a place meant for another
+  const fromStart = shownKey != null && $("back").hidden, startY = window.scrollY;  // leaving a tab's own page?
+  const shown = nodes.flat().filter(Boolean), key = nextPage;
+  if (key !== "home") stopRoutineCelebration();
+  setNextPage(null);
+  // Every page's title and back arrow live in the top bar, with one i for the page. So every page looks the same.
+  const isBack = (n) => n?.tagName === "BUTTON" && n.firstChild?.firstChild?.getAttribute?.("d") === ICONS.back;
+  const at = shown.findIndex((n) => n.tagName === "H2");
+  const title = at >= 0 && at <= 2 ? shown.splice(at, 1)[0].textContent : null;
+  const backAt = shown.findIndex((n, i) => i <= 1 && isBack(n));
+  const back = backAt >= 0 ? shown.splice(backAt, 1)[0] : null;
+  topBar(title || (key && PAGE_TITLES[key] ? t(PAGE_TITLES[key]) : "Yusri"), back && back.tapped, key, back?.tapped === viewMore);
+  // style.css: only More rises in, and only when you open it. Every other page, and every redraw
+  // (a new week, a tick, + or −), shows at once.
+  // The same page drawn again after a change (a setting, a tick, + or −) stays where it was; a page that opens starts at the top.
+  const again = key != null && key === shownKey, arrives = !quietShow && ARRIVING.includes(key) && !again, y = window.scrollY;
+  const first = shownKey === null;  // the page Yusri opens with: nobody asked for it, so nothing is taken over
+  shownKey = key;
+  $("view").classList.toggle("enter", arrives);
+  const paint = () => { $("view").replaceChildren(...shown); window.scrollTo(0, again ? y : 0); };
+  if (again) keepPlace($("view"), paint); else paint();  // the same page drawn again keeps the place someone was in
+  // A page you opened is where you are. Its title takes the focus, so a screen reader says which page this is, and
+  // the next Tab goes into the page instead of back through the bars. Measured before this: opening More by keyboard
+  // left the focus on <body>, and reaching the page took seven Tabs through the tab bar and the top row, every time.
+  // A page drawn again (a tick, a filter, +) keeps the focus where it was: that is keepPlace, just above (T-7).
+  if (!again && !first) $("title").focus({ preventScroll: true });
+  setLive(nextLive); setNextLive(null);
+  // Anything opened from a tab's own page (a task, a reminder, a product, a card) remembers where that page was, and
+  // coming back, by the back arrow or by saving, opens it there again instead of at the top.
+  if (back && fromStart) backSpot = { tab, y: startY };
+  if (backSpot && backSpot.tab === tab && !back) { returnTo(backSpot.y); backSpot = null; }
+  if (arrives) countUp($("view"));
+}
+// Whole numbers on a page that arrives count up to their value.
+export let quietShow = false, shownKey = null, backSpot = null;
+export let stopBoardLayout = () => {};
+// Some pages (the Calendar) fill in their list a moment after they appear: scroll back once the page is tall enough,
+// or after 2 seconds at the latest. Opening another page first cancels it.
+let stopReturn = () => {};
+export function returnTo(y) {
+  stopReturn();
+  const fits = () => document.documentElement.scrollHeight >= y + window.innerHeight;
+  if (fits()) { window.scrollTo(0, y); return; }
+  const watch = new MutationObserver(() => { if (fits()) { stopReturn(); window.scrollTo(0, y); } });
+  const late = setTimeout(() => { stopReturn(); window.scrollTo(0, y); }, 2000);
+  stopReturn = () => { watch.disconnect(); clearTimeout(late); stopReturn = () => {}; };
+  watch.observe($("view"), { childList: true, subtree: true });
+}
+export const rememberSpot = () => { if ($("back").hidden) backSpot = { tab, y: window.scrollY }; };  // only from a tab's own page
+const ARRIVING = ["more"];
+function countUp(root) {
+  if (document.documentElement.dataset.uiStyle) return;  // new presets show real values immediately
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  for (const node of root.querySelectorAll(".hero, .today-big")) {
+    const text = node.firstChild?.nodeType === 3 && node.childNodes.length === 1 ? node.textContent : "", m = text.match(/^(\d{1,3}(?:[.,]\d{3})*|\d+)(?![\d.,])(.*)$/s);
+    if (!m) continue;
+    const sep = m[1].match(/[.,]/)?.[0] || "", end = Number(m[1].replace(/[.,]/g, "")), start = performance.now();
+    if (!end) continue;
+    const step = (now) => {
+      if (!node.isConnected) return;
+      const p = Math.min((now - start) / 800, 1), value = String(Math.round(end * (1 - (1 - p) ** 3)));
+      node.textContent = p < 1 ? value.replace(/\B(?=(\d{3})+$)/g, sep) + m[2] : text;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+
+// An imported name cannot be assigned, so the file that owns these says how they change (T-7, ES modules).
+export const setAiOff = (v) => { aiOff = v; };
+export const setBackSpot = (v) => { backSpot = v; };
+export const setLang = (v) => { lang = v; };
+export const setNavSeq = (v) => { navSeq = v; };
+export const setPerson = (v) => { person = v; };
+export const setPhotoUrl = (v) => { photoUrl = v; };
+export const setPrefsWaiting = (v) => { prefsWaiting = v; };
+export const setQuietShow = (v) => { quietShow = v; };
+export const setReview = (v) => { review = v; };
+export const setShopEditing = (v) => { shopEditing = v; };
+export const setShopTimer = (v) => { shopTimer = v; };
+export const setStopBoardLayout = (v) => { stopBoardLayout = v; };
+export const setTab = (v) => { tab = v; };

@@ -1,0 +1,38 @@
+name: Tests
+# Runs on every pull request to `main`, the public repo's branch, and is a required check there: a pull request
+# whose tests fail can't be merged. Actions minutes are free for public repos. The private repo has no `main`, so
+# there it runs only when started by hand (Actions → this workflow → Run workflow).
+# Fork pull requests get a read-only token and no secrets; the tests need none (the AI is a fake).
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv venv --python 3.12 .tests
+      - run: VIRTUAL_ENV=.tests uv pip install -q -e ".[dev]"
+      - name: Ruff (only rules that catch real bugs, set in pyproject.toml)
+        run: .tests/bin/ruff check .
+      - name: The layers hold (import-linter, contracts set in pyproject.toml)
+        run: .tests/bin/lint-imports
+      - name: The page's JavaScript parses
+        run: for f in household/web/*.js household/web/*/*.js; do node --check "$f" || exit 1; done
+      - name: JavaScript interaction tests (synthetic DOM)
+        run: node --test tests/web/*.test.cjs
+      - run: .tests/bin/python -m pytest -q

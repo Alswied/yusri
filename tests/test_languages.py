@@ -1,0 +1,176 @@
+# SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""A home has English and one local language (Hadi, 13 Dec 2026): French and Spanish join German. The stored name
+slots keep their names (`en`, `de`); `de` is the local language's slot, so a French person reads what is in it."""
+
+import sqlite3
+from datetime import date
+
+from household import ask, db, kids, names, receipts, waste, worded
+from household.details import LANGS, slot
+
+
+def test_a_language_reads_its_own_slot_or_the_local_one():
+    assert [slot(x) for x in LANGS] == ["en", "de", "de", "de", "de"]
+
+
+def test_a_french_person_reads_the_local_slot(client):
+    c, _ = client
+    c.put("/api/settings/country", json={"code": "FR", "language": "fr"})
+    r = c.post("/api/people", json={"name": "Léa", "language": "fr"})
+    assert r.status_code in (200, 201) and r.json()["language"] == "fr"
+    assert c.post("/api/people", json={"name": "Max", "language": "es"}).status_code in (200, 201)
+
+
+def test_reminders_are_worded_in_each_language():
+    day = date(2026, 12, 15)  # a Tuesday
+    assert waste.task_title(["Restmüll"], day, "de") == "Restmüll rausstellen (Abholung Di 15.12.)"
+    assert waste.task_title(["Bin"], day, "en") == "Put out Bin (collected Tue 15/12)"
+    assert waste.task_title(["Poubelle", "Verre"], day, "fr") == "Sortir Poubelle et Verre (collecte mar. 15/12)"
+    assert waste.task_title(["Basura"], day, "es") == "Sacar Basura (recogida mar 15/12)"
+    assert [waste.title_language(waste.task_title(["x"], day, x)) for x in ("de", "en", "fr", "es")] == ["de", "en", "fr", "es"]
+
+
+def test_a_check_up_reminder_takes_the_local_slot_for_every_local_language():
+    item = {"kind": "dental", "name_en": "Dental check", "name_de": "Zahnarzt-Kontrolle"}
+    assert kids.task_title([item], "Mia", "de") == "Zahnarzt-Kontrolle für Mia beim Zahnarzt buchen"
+    assert kids.task_title([item], "Mia", "en") == "Book Dental check for Mia at the dentist"
+    assert kids.task_title([item], "Mia", "fr") == "Réserver Zahnarzt-Kontrolle pour Mia chez le dentiste"  # the slot's own text
+    assert kids.task_title([item], "Mia", "es") == "Reservar Zahnarzt-Kontrolle para Mia con el dentista"
+
+
+def test_the_names_a_person_sees_follow_their_slot():
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(db.MIGRATIONS[9])
+    names.remember(conn, "lait", {"language": "de", "en": "milk", "de": "lait"}, "m")  # a French home: `de` holds French
+    assert [names.shown(conn, "milk", x) for x in ("en", "de", "fr", "es")] == ["milk", "lait", "lait", "lait"]
+    assert names.shown(conn, "lait", "fr") == "lait" and names.shown(conn, "unknown", "fr") == "unknown"
+
+
+def test_ask_answers_in_a_language_it_has_words_for():
+    assert [ask.ask_language(x) for x in ("en", "de", "fr", "es", "ar", "tr")] == ["en", "de", "fr", "es", "ar", "en"]
+
+
+def test_the_local_languages_prompt_names_it_and_german_keeps_its_measured_words():
+    german = receipts.local_prompts("de")
+    assert german == (receipts.TRANSLATE_PROMPT, receipts.SUGGEST_PROMPT) and "German" in german[0]
+    french = receipts.local_prompts("fr")
+    assert "French" in french[0] and "German" not in french[0] + french[1] and "Zwieblen" not in french[1]
+    assert receipts.local_kw("de") == {} and receipts.local_kw("fr") == {"local": "fr"}
+    assert receipts.sort_prompt("fr") != receipts.sort_prompt("de") and "French" in receipts.sort_prompt("fr")
+
+
+def test_a_reminder_is_reworded_for_the_reader_in_any_shipped_language():
+    assert worded.in_language(None, [], "fr") == []  # nothing to word, and fr is a language it accepts
+
+
+def test_french_spanish_and_arabic_have_every_english_key_and_the_same_placeholders():
+    import pathlib
+    import re
+
+    from household import server
+    web = pathlib.Path(server.__file__).parent / "web" / "i18n"
+    key = re.compile(r'(?<![\w$])([A-Za-z_][A-Za-z0-9_$]*):"((?:[^"\\]|\\.)*)"')
+    table = lambda name: dict(key.findall((web / name).read_text()))  # noqa: E731
+    english = table("en.js")
+    holes = lambda s: sorted(re.findall(r"\{[^}]*\}", s))  # noqa: E731
+    for name in ("fr.js", "es.js", "ar.js"):
+        words = table(name)
+        assert set(words) == set(english), (name, sorted(set(english) ^ set(words))[:5])
+        assert [k for k in english if english[k] and holes(words[k]) != holes(english[k])] == [], name
+        assert (web.parent / "main.js").read_text().count(f'import "./i18n/{name}";') == 1
+
+
+def test_arabic_is_a_local_language_for_the_arab_countries_and_reads_right_to_left(client):
+    import pathlib
+
+    from household import server
+    from household.details import COUNTRIES, CURRENCIES, LANGS, LOCALE
+    assert "ar" in LANGS and "ar" not in __import__("household.details", fromlist=["DECIMAL_COMMA"]).DECIMAL_COMMA
+    assert LOCALE["ar"].startswith("ar-u-nu-latn")  # Western digits, Gregorian dates
+    arab = {k: v for k, v in COUNTRIES.items() if v[1] == "ar"}
+    assert {"SA", "AE", "EG", "KW", "QA", "BH", "OM", "JO"} <= set(arab) and all(v[0] in CURRENCIES for v in arab.values())
+    assert CURRENCIES[COUNTRIES["KW"][0]][2] == 3 and CURRENCIES[COUNTRIES["SA"][0]][2] == 2
+    c, _ = client
+    r = c.put("/api/settings/country", json={"code": "KW", "language": "ar"}).json()
+    assert (r["code"], r["language"], r["exponent"], "ar" in r["languages"]) == ("KWD", "ar", 3, True)
+    web = pathlib.Path(server.__file__).parent / "web"
+    assert 'RTL_LANGS = ["ar"]' in (web / "core.js").read_text() and 'dir = RTL_LANGS.includes(lang)' in (web / "chrome.js").read_text()
+
+
+def test_the_style_sheets_say_start_and_end_never_left_and_right():
+    import pathlib
+    import re
+
+    from household import server
+    web = pathlib.Path(server.__file__).parent / "web"
+    for name in ("style.css", "appearance.css"):
+        css = (web / name).read_text()
+        for tail in ("/* Right to left (Arabic)", "/* Right to left, the mirror rule"):
+            css = css[:css.index(tail)] if tail in css else css
+        bad = re.findall(r"(?<![\w-])(?:margin|padding|border)-(?:left|right)\s*:|(?<![\w-])text-align\s*:\s*(?:left|right)\b|(?<![\w-])(?:left|right)\s*:\s*(?!50%|var\(|-9999px)", css)
+        assert bad == [], (name, bad[:5])
+
+
+def test_ask_answers_and_help_exist_in_french_spanish_and_arabic():
+    import re
+
+    from household import ask, help as guide
+    holes = lambda s: sorted(re.findall(r"\{[^}]*\}", s))  # noqa: E731
+    for lang in ("fr", "es", "ar"):
+        assert ask.ask_language(lang) == lang
+        assert set(ask.TEXT[lang]) == set(ask.TEXT["en"])
+        assert [k for k in ask.TEXT["en"] if holes(ask.TEXT[lang][k]) != holes(ask.TEXT["en"][k])] == []
+        assert set(guide.HELP[lang]) == set(guide.HELP["en"])
+        assert all(len(guide.HELP[lang][t][1]) == len(guide.HELP["en"][t][1]) for t in guide.HELP["en"])
+    assert ask.ask_language("tr") == "en"
+
+
+def test_ask_understands_dates_and_questions_in_french_spanish_and_arabic():
+    from datetime import date
+
+    from household import ask, details
+    today = date(2026, 12, 13)
+    assert details.find_date("demain", today) == "2026-12-14" and details.find_date("pasado mañana", today) == "2026-12-15"
+    assert details.find_date("غداً", today) == "2026-12-14" and details.find_date("15 ديسمبر", today) == "2026-12-15"
+    assert details.find_range("3 أسابيع", today)[1] == date(2027, 1, 3) and details.find_range("semaine prochaine", today)[0] == date(2026, 12, 14)
+    assert all(ask.MEDICAL.search(x) for x in ("j'ai de la fièvre", "tengo fiebre", "عندي حمى"))  # no medical advice in any language
+    assert all(ask.GREETING.fullmatch(x) for x in ("Bonjour !", "hola", "مرحبا"))
+
+
+def test_a_medical_question_in_any_language_is_refused_even_when_the_model_reads_it_as_stock():
+    from datetime import date
+
+    from household import ask
+    for q in ("tengo fiebre, qué tomo", "j'ai de la fièvre, que prendre", "عندي حمى ماذا آخذ", "I have a fever, what should I take"):
+        assert ask.settle_action({"action": "pantry_query"}, q, date(2026, 12, 13))["action"] == "advise", q
+    assert ask.settle_action({"action": "pantry_query"}, "what is expiring this week", date(2026, 12, 13))["action"] == "pantry_query"
+
+
+def test_the_side_menu_and_pictures_have_mirror_rules_for_right_to_left():
+    import pathlib
+
+    from household import server
+    web = pathlib.Path(server.__file__).parent / "web"
+    css, chrome = (web / "appearance.css").read_text(), (web / "chrome.js").read_text()
+    assert "inset-inline:0 auto; width:212px" in (web / "style.css").read_text()  # the wide-screen menu sits at the start side
+    assert 'html[dir="rtl"] .ui-family-hero::before' in css and "transform:scaleX(-1)" in css
+    assert 'const rtl = document.documentElement.dir === "rtl"' in chrome  # the header picture finds its gap mirrored too
+
+
+def test_the_local_language_is_fixed_once_names_are_stored_in_it_but_english_only_stays_possible(client):
+    c, _ = client
+    first = c.get("/api/settings/currency").json()
+    assert first["language_fixed"] is False and first["slot_language"] == "de"
+    assert c.put("/api/settings/country", json={"code": "KW", "language": "ar"}).json()["slot_language"] == "ar"  # free while nothing is stored
+    body = {"name": "بصل", "other_name": "Onion", "language": "ar", "quantity": 1, "category": "food"}
+    assert c.post("/api/additions", json=body).status_code == 201  # both spellings are kept: a stored translation in the local slot
+    now = c.get("/api/settings/currency").json()
+    assert now["language_fixed"] is True and now["slot_language"] == "ar"
+    refused = c.put("/api/settings/country", json={"code": "FR", "language": "fr"})
+    assert refused.status_code == 409 and refused.json()["detail"] == "language_fixed"
+    assert c.put("/api/settings/country", json={"code": "KW", "language": "en"}).json()["language"] == "en"  # English only: nothing is lost
+    back = c.put("/api/settings/country", json={"code": "KW", "language": "ar"})  # and back to the language the names are in
+    assert back.status_code == 200 and back.json()["language"] == "ar"
+

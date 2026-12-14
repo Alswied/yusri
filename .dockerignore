@@ -1,0 +1,16 @@
+# Only the app goes into the image: never the family's data, photos, backups or test files with private data.
+.git
+.venv
+.tests
+data
+data-staging
+**/__pycache__
+*.db
+*.db-*
+*.private.json
+proof/receipts
+proof/booklets
+proof/waste
+proof/imports
+proof/results
+yusri_household.egg-info

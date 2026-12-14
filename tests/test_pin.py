@@ -1,0 +1,573 @@
+# SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""P1: who uses a device. Choosing a person signs the device in; a grown-up may have a personal PIN; admin pages need an
+admin; a child changes only what a parent allowed. Without any PIN everything works as before."""
+import json
+import re
+import sqlite3
+
+import pytest
+from shared import *  # noqa: F403
+
+from household import db, pin
+from household.__main__ import reset_pin
+
+ADMIN_PAGES = [("PUT", "/api/people/2"), ("DELETE", "/api/people/2"), ("GET", "/api/backup"), ("POST", "/api/backup"),
+               ("GET", "/api/backup/info"), ("PUT", "/api/backup/copy-folder"), ("POST", "/api/move/out"),
+               ("GET", "/api/export/purchases.csv"), ("GET", "/api/calendar.ics"), ("GET", "/api/analytics.csv"),
+               ("POST", "/api/market/imports/1/undo"), ("PUT", "/api/market/entry"), ("GET", "/api/models"), ("POST", "/api/models/install"),
+               ("DELETE", "/api/models/qwen3.5:4b"), ("GET", "/api/reading"), ("PUT", "/api/ai-place"),
+               ("POST", "/api/ai-server/find"), ("GET", "/api/online"), ("PUT", "/api/online/webpush"), ("GET", "/api/https"),
+               ("PUT", "/api/https"), ("GET", "/api/extras"), ("PUT", "/api/settings/currency"), ("PUT", "/api/settings/country"), ("PUT", "/api/people/3/may")]
+DAILY = [("GET", "/api/today"), ("GET", "/api/shopping"), ("GET", "/api/stock"), ("GET", "/api/routines"), ("GET", "/api/home")]
+
+
+@pytest.fixture
+def home(tmp_path, ollama):
+    """Hanna (admin), Lena (grown-up) and Selim (child), and three phones. Ollama is the fake one."""
+    app = create_app(tmp_path, FakeReader())
+    hanna, lena, selim = TestClient(app), TestClient(app), TestClient(app)
+    ids = {n: hanna.post("/api/people", json={"name": n, "language": "de"}).json()["id"] for n in ("Hanna", "Lena", "Selim")}
+    hanna.post("/api/kids", json={"person_id": ids["Selim"], "born_on": "2018-04-15", "language": "de"})
+    return app, hanna, lena, selim, ids, tmp_path
+
+
+def sign_in(client, pid, code=None):
+    return client.post("/api/session", json={"person_id": pid, **({"pin": code} if code else {})})
+
+
+def test_without_pins_everything_works_as_before(home):
+    _, hanna, lena, _, ids, _ = home
+    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False}
+    for method, path in DAILY:
+        assert lena.request(method, path).status_code == 200, path
+    assert lena.get("/api/backup/info").status_code == 200  # nobody signed in and no PIN: as it always was
+
+
+def test_choosing_a_person_signs_the_device_in(home):
+    _, hanna, _, _, ids, _ = home
+    r = sign_in(hanna, ids["Hanna"])
+    assert r.status_code == 200 and pin.COOKIE in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
+    assert hanna.get("/api/session").json()["person"]["name"] == "Hanna"
+    hanna.delete("/api/session")
+    assert hanna.get("/api/session").json()["person"] is None
+
+
+def test_a_person_with_a_pin_types_it_once_per_device(home):
+    app, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    assert hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"}).status_code == 200
+    assert hanna.get("/api/session").json()["person"]["name"] == "Hanna"  # the phone that set it stays signed in
+    laptop = TestClient(app)
+    assert sign_in(laptop, ids["Hanna"]).json()["detail"] == "pin_needed"
+    assert sign_in(laptop, ids["Hanna"], "1111").json()["detail"] == "wrong_pin"
+    assert sign_in(laptop, ids["Hanna"], "2468").status_code == 200
+    assert laptop.get("/api/backup/info").status_code == 200
+
+
+def test_with_a_pin_in_the_home_a_device_that_isnt_signed_in_sees_nothing(home):
+    app, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    stranger = TestClient(app)
+    for method, path in DAILY + ADMIN_PAGES:
+        assert stranger.request(method, path).json().get("detail") == "who_needed", path
+    assert stranger.get("/api/people").status_code == 200 and stranger.get("/api/session").json()["locked"] is True
+
+
+def test_typing_an_admins_id_doesnt_make_anyone_an_admin(home):
+    app, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])  # signed in before any PIN existed: her phone stays signed in
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    body = {"by": ids["Hanna"], "name": "Lena", "language": "de", "role": "admin"}
+    assert lena.put(f"/api/people/{ids['Lena']}", json=body).status_code == 403
+    nobody = TestClient(app)  # not signed in: Hanna's id needs Hanna's PIN
+    assert nobody.put(f"/api/people/{ids['Lena']}", json=body).status_code == 401
+
+
+@pytest.mark.parametrize("method,path", ADMIN_PAGES)
+def test_only_admins_open_the_admin_pages(home, method, path):
+    _, _, lena, _, ids, _ = home
+    sign_in(lena, ids["Lena"])
+    assert lena.request(method, path).json().get("detail") == "admin_only", path
+
+
+def test_a_child_gets_one_level_per_page_from_a_parent(home):
+    _, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])
+    assert selim.get("/api/session").json()["person"]["may"] == pin.CHILD_DEFAULT
+    assert selim.get("/api/shopping").status_code == 200 and selim.post("/api/shopping", json={"name": "Milk"}).status_code == 201
+    item = selim.get("/api/shopping").json()["items"][0]["id"]
+    assert selim.patch(f"/api/shopping/{item}", json={"ticked": True}).status_code == 200
+    assert selim.patch(f"/api/shopping/{item}", json={"quantity": 5}).status_code == 403  # ticking, not changing amounts
+    for method, path in (("GET", "/api/kids"), ("GET", "/api/purchases"), ("GET", "/api/stats"), ("GET", "/api/models"),
+                         ("DELETE", f"/api/shopping/{item}"), ("POST", "/api/events"), ("PATCH", "/api/stock/1"), ("POST", "/api/backup"),
+                         ("GET", "/api/products"), ("PUT", "/api/names/1"), ("GET", "/api/names/links"), ("PUT", "/api/names/printed"), ("POST", "/api/routines"), ("POST", "/api/scan"), ("POST", "/api/scan/translate"),
+                         ("POST", "/api/kids/read"), ("GET", "/api/kids/read/result?job=abcdef"), ("POST", "/api/kids/1/restore"), ("POST", "/api/kids/items/1/restore"), ("POST", "/api/kids/items/1/skip"), ("POST", "/api/kids/items/1/erase")):
+        assert selim.request(method, path).status_code == 403, path
+    url = f"/api/people/{ids['Selim']}/may"
+    assert hanna.put(url, json={"by": ids["Hanna"], "may": {"calendar": "made-up"}}).status_code == 422
+    may = hanna.put(url, json={"by": ids["Hanna"], "may": {"shopping": "hidden", "calendar": "add", "products": "see"}}).json()["may"]
+    assert may["shopping"] == "hidden" and may["calendar"] == "add" and may["routines"] == "tick"  # the rest stays as it was
+    assert selim.get("/api/shopping").status_code == 403  # a hidden page can't be read either
+    assert selim.get("/api/products").status_code == 200
+    assert selim.post("/api/events", json={"title": "Football", "starts_on": "2026-12-01"}).status_code != 403
+    assert selim.put(f"/api/people/{ids['Selim']}/pin", json={"by": ids["Selim"], "pin": "1234"}).status_code == 403
+
+
+def test_with_a_pin_in_the_home_a_child_is_chosen_only_on_a_trusted_device(home):
+    app, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    stranger = TestClient(app)
+    assert sign_in(stranger, ids["Selim"]).json()["detail"] == "untrusted_device"
+    assert stranger.get("/api/session").json()["trusted"] is False
+    tablet = TestClient(app)
+    sign_in(tablet, ids["Hanna"], "2468")
+    assert tablet.post("/api/device/trust", json={"by": ids["Hanna"]}).json() == {"trusted": True}
+    tablet.delete("/api/session")
+    assert sign_in(tablet, ids["Selim"]).status_code == 200 and tablet.get("/api/session").json()["trusted"] is True
+    assert tablet.post("/api/device/trust", json={"by": ids["Selim"]}).status_code == 403  # only a parent trusts a device
+
+
+def test_the_page_and_the_server_have_the_same_levels():
+    models = (WEB / "pages" / "models.js").read_text()
+    listed = re.search(r"const MAY_LEVELS = (\{.*?\});", models, re.S)[1]
+    assert json.loads(re.sub(r"(\w+):", r'"\1":', listed)) == pin.LEVELS
+
+
+def test_pins_are_chosen_by_their_owner_and_an_admin_can_remove_a_forgotten_one(home):
+    _, hanna, lena, _, ids, tmp_path = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    assert lena.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "12"}).status_code == 422
+    assert lena.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357"}).status_code == 200
+    assert hanna.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Hanna"], "pin": "0000"}).json()["detail"] == "own_pin_only"
+    assert hanna.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Hanna"], "pin": None}).status_code == 200
+    stored = sqlite3.connect(tmp_path / "household.db").execute("SELECT pin FROM people WHERE id = ?", (ids["Lena"],)).fetchone()[0]
+    assert stored is None
+
+
+def test_a_pin_is_stored_hashed_and_forgotten_ones_are_reset_on_the_computer(home):
+    _, hanna, _, _, ids, tmp_path = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    stored = sqlite3.connect(tmp_path / "household.db").execute("SELECT pin FROM people WHERE id = ?", (ids["Hanna"],)).fetchone()[0]
+    assert "2468" not in stored and set(json.loads(stored)) == {"salt", "hash"}
+    assert reset_pin(tmp_path).startswith("Removed 1")
+    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False}
+
+
+def test_after_five_wrong_tries_everyone_waits_a_minute(home):
+    app, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    other = TestClient(app)
+    for _ in range(pin.TRIES):
+        sign_in(other, ids["Hanna"], "1111")
+    assert sign_in(other, ids["Hanna"], "2468").json()["detail"].startswith("pin_wait_")
+
+
+def test_the_old_household_pin_becomes_each_admins_own(tmp_path):
+    """A home that had the household PIN keeps it: each admin's PIN is the same, so nothing protected opens up."""
+    file = tmp_path / "household.db"
+    old = sqlite3.connect(file)
+    before = next(i for i, step in enumerate(db.MIGRATIONS) if "DROP TABLE pin_devices" in step)  # the home just before sign-ins
+    for number, script in enumerate(db.MIGRATIONS[:before], start=1):
+        old.executescript(f"BEGIN; {script}; PRAGMA user_version = {number}; COMMIT;")
+    salt = bytes(16)
+    saved = json.dumps({"salt": salt.hex(), "hash": pin._hash("2468", salt).hex()})
+    old.execute("INSERT INTO people (name, language, role, created_at) VALUES ('Hanna', 'de', 'admin', 'now'), ('Lena', 'de', 'member', 'now')")
+    old.execute("INSERT INTO settings (key, value, updated_at) VALUES ('pin', ?, 'now')", (saved,))
+    old.commit()
+    old.close()
+    db.create(file)
+    c = db.connect(file)
+    assert pin.matches(c, 1, "2468") and not pin.has_pin(c, 2)
+    assert c.execute("SELECT 1 FROM settings WHERE key = 'pin'").fetchone() is None
+    c.close()
+
+
+def test_the_page_signs_in_and_shows_pin_boxes_with_an_eye():
+    core, people = (WEB / "core.js").read_text(), (WEB / "pages" / "settings.js").read_text()
+    assert "function pinBox(" in core and 'icon("eye")' in core and '"/api/session"' in core
+    assert "first.field, again.field" in people and 'infoTip(t("pin_yours")' in people
+    assert "onclick: signOut" in (WEB / "pages" / "models.js").read_text()  # on My profile
+    assert "function mayCard(" in people
+
+
+def test_changing_or_removing_your_pin_asks_for_the_current_one(home):
+    _, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    url = f"/api/people/{ids['Hanna']}/pin"
+    assert hanna.put(url, json={"by": ids["Hanna"], "pin": "1357"}).json()["detail"] == "wrong_pin"  # a phone left open
+    assert hanna.put(url, json={"by": ids["Hanna"], "pin": None, "current": "0000"}).json()["detail"] == "wrong_pin"
+    assert hanna.put(url, json={"by": ids["Hanna"], "pin": "1357", "current": "2468"}).status_code == 200
+
+
+def test_choosing_yourself_again_never_asks_and_stay_signed_in_can_be_unticked(home):
+    app, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    assert sign_in(hanna, ids["Hanna"]).status_code == 200  # the same phone, the same person: no PIN
+    guest = TestClient(app)
+    r = guest.post("/api/session", json={"person_id": ids["Hanna"], "pin": "2468", "stay": False})
+    assert r.status_code == 200 and "Max-Age" not in r.headers["set-cookie"]  # gone when the browser closes
+    kept = TestClient(app).post("/api/session", json={"person_id": ids["Hanna"], "pin": "2468"})
+    assert "Max-Age=2592000" in kept.headers["set-cookie"]
+
+
+def test_the_press_effect_never_moves_a_buttons_edges():
+    """Shrinking a wide row while pressed pulled its edges from under the finger, so taps near them were lost."""
+    css = (WEB / "style.css").read_text()
+    assert "transform:scale(.96)" not in css and ".wide:active, .item:active, .menu-row:active" in css
+
+
+def test_each_person_chooses_their_own_icon_and_colour(home):
+    _, hanna, lena, selim, ids, _ = home
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    assert lena.put(f"/api/people/{ids['Lena']}/look", json={"by": ids["Lena"], "icon": "🦊", "theme": "rose"}).json() == {"icon": "🦊", "theme": "rose"}
+    assert selim.put(f"/api/people/{ids['Selim']}/look", json={"by": ids["Selim"], "icon": "🦄"}).status_code == 200  # a child too
+    assert lena.put(f"/api/people/{ids['Selim']}/look", json={"by": ids["Lena"], "icon": "🐱"}).status_code == 403  # not someone else's
+    assert lena.put(f"/api/people/{ids['Lena']}/look", json={"by": ids["Lena"], "icon": "<b>"}).status_code == 422
+    shown = {p["name"]: (p["icon"], p["theme"]) for p in hanna.get("/api/people").json()}
+    assert shown["Lena"] == ("🦊", "rose") and shown["Selim"] == ("🦄", None) and shown["Hanna"] == (None, None)
+
+
+def test_everyone_changes_their_own_language(home):
+    _, _, lena, selim, ids, _ = home
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    assert lena.patch(f"/api/people/{ids['Lena']}", json={"name": "Lena", "language": "en"}).status_code == 200
+    assert selim.patch(f"/api/people/{ids['Selim']}", json={"name": "Selim", "language": "en"}).status_code == 200
+    assert selim.patch(f"/api/people/{ids['Lena']}", json={"name": "Lena", "language": "de"}).status_code == 403
+
+
+def test_the_page_and_the_server_offer_the_same_icons():
+    from household.routes import pin as pin_routes
+    core = (WEB / "core.js").read_text()
+    groups = json.loads(re.search(r"const PERSON_ICON_GROUPS = (\[.*?\]);\n", core, re.S)[1])
+    assert [icon for _, icons in groups for icon in icons] == pin_routes.ICONS and len(pin_routes.ICONS) == len(set(pin_routes.ICONS)) >= 140
+    assert "const PERSON_ICONS = PERSON_ICON_GROUPS.flatMap(" in core
+    assert 'typeof familyTone === "function" ? familyTone(p.id) : personColour(p)' in (WEB / "chrome.js").read_text()
+
+
+def test_an_entry_for_both_parents_isnt_the_childs(home):
+    """A child's appointment both parents see, but not the child; and a child sees only their own plans."""
+    _, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])
+    day = "2026-12-02"
+    hanna.post("/api/tasks", json={"title": "Book dentist for Selim", "due_on": day, "person_ids": [ids["Hanna"], ids["Lena"]]})
+    hanna.post("/api/tasks", json={"title": "Hanna's own", "due_on": day, "person_id": ids["Hanna"]})
+    hanna.post("/api/tasks", json={"title": "Family dinner", "due_on": day})
+    titles = lambda client, who: [t["title"] for t in client.get(f"/api/agenda?first={day}&last={day}&person_id={who}").json()["days"][0]["tasks"]]  # noqa: E731
+    assert "Book dentist for Selim" in titles(hanna, ids["Hanna"]) and "Book dentist for Selim" in titles(hanna, ids["Lena"])
+    assert sorted(titles(selim, ids["Selim"])) == ["Family dinner"]
+    assert sorted(titles(selim, ids["Hanna"])) == ["Family dinner"]  # asking for a parent's plans still shows only the child's own
+    shown = hanna.get(f"/api/agenda?first={day}&last={day}").json()["days"][0]["tasks"]
+    assert next(t for t in shown if t["title"].startswith("Book"))["for_ids"] == f",{min(ids['Hanna'], ids['Lena'])},{max(ids['Hanna'], ids['Lena'])},"
+
+
+def test_a_child_whose_calendar_is_hidden_sees_no_plans_on_home(home):
+    _, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])
+    hanna.post("/api/tasks", json={"title": "Family dinner", "due_on": date.today().isoformat()})
+    assert selim.get(f"/api/today?person_id={ids['Selim']}").json()["today"]["tasks"]
+    hanna.put(f"/api/people/{ids['Selim']}/may", json={"by": ids["Hanna"], "may": {"calendar": "hidden", "routines": "hidden"}})
+    today = selim.get(f"/api/today?person_id={ids['Selim']}").json()
+    assert today["today"]["tasks"] == [] and today["overdue"] == [] and selim.get("/api/routines/today").json() == []
+
+
+# ---- Q8: a person's settings follow them to every device; routine order is the family's, not the phone's.
+def test_a_persons_settings_are_the_same_on_every_device(home):
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    look = '{"style":"family","palette":"olive","textScale":110}'
+    assert hanna.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"appearance": look, "tabs": '{"order":["stock"]}'}}).status_code == 200
+    laptop = TestClient(app)
+    sign_in(laptop, ids["Hanna"])
+    assert laptop.get(f"/api/people/{ids['Hanna']}/prefs").json() == {"appearance": look, "tabs": '{"order":["stock"]}'}
+    assert laptop.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"tabs": None}}).json() == {"appearance": look}
+    # Only the person themselves: not another grown-up, not a child, and a name that isn't a setting is refused.
+    sign_in(lena, ids["Lena"])
+    assert lena.get(f"/api/people/{ids['Hanna']}/prefs").status_code == 403
+    assert lena.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"tabs": "x"}}).status_code == 403
+    sign_in(selim, ids["Selim"])
+    assert selim.put(f"/api/people/{ids['Selim']}/prefs", json={"values": {"appearance": look}}).status_code == 200  # a child keeps their own
+    assert selim.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"appearance": look}}).status_code == 403
+    assert hanna.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"person": "2"}}).json()["detail"] == "bad_pref"
+    assert hanna.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {"appearance": "x" * 9000}}).status_code == 413
+
+
+def test_a_signed_out_device_reads_settings_only_of_a_profile_without_a_pin(home):
+    app, hanna, _, _, ids, _ = home
+    stranger = TestClient(app)
+    assert stranger.put(f"/api/people/{ids['Lena']}/prefs", json={"values": {"order": "date"}}).status_code == 200  # no PINs: as before
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    assert stranger.get(f"/api/people/{ids['Hanna']}/prefs").json()["detail"] == "who_needed"
+
+
+def test_a_routine_date_order_is_kept_for_the_last_60_dates_only(home):
+    _, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    for n in range(65):
+        hanna.put(f"/api/people/{ids['Hanna']}/prefs", json={"values": {f"routine-order:2026-{1 + n // 28:02d}-{1 + n % 28:02d}": "[]"}})
+    kept = hanna.get(f"/api/people/{ids['Hanna']}/prefs").json()
+    assert len(kept) == 60 and "routine-order:2026-01-01" not in kept and "routine-order:2026-03-09" in kept
+
+
+def test_routine_order_is_one_for_the_family(home):
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    a, b, c = (hanna.post("/api/routines", json={"name": n, "days": [0, 1, 2, 3, 4, 5, 6], "person_id": ids["Selim"]}).json()["id"]
+               for n in ("Geige", "Malen", "Schwimmen"))
+    other = hanna.post("/api/routines", json={"name": "Laufen", "days": [0], "person_id": ids["Lena"]}).json()["id"]
+    assert hanna.post("/api/routines/order", json={"person_id": ids["Selim"], "ids": [c, a, b]}).status_code == 200
+    phone = TestClient(app)
+    sign_in(phone, ids["Lena"])
+    order = sorted((r for r in phone.get("/api/routines").json() if r["person_id"] == ids["Selim"]), key=lambda r: r["position"])
+    assert [r["id"] for r in order] == [c, a, b]
+    assert hanna.post("/api/routines/order", json={"person_id": ids["Selim"], "ids": [a, other]}).json()["detail"] == "not_theirs"
+    assert hanna.post("/api/routines/order", json={"person_id": ids["Selim"], "ids": [a, a]}).json()["detail"] == "not_theirs"
+    sign_in(selim, ids["Selim"])
+    assert selim.post("/api/routines/order", json={"person_id": ids["Lena"], "ids": [other]}).status_code == 403  # not their list
+
+
+# ---- An admin decides the grown-up pages too (Hadi, 4 Dec 2026): contracts, statistics and price check.
+def test_an_admin_decides_which_grown_up_pages_another_grown_up_reaches(home):
+    _, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    assert lena.get("/api/contracts").status_code == 200       # as before: a grown-up reaches them
+    assert lena.get("/api/stats/spending").status_code in (200, 404)
+    assert hanna.put(f"/api/people/{ids['Lena']}/may",
+                    json={"by": ids["Hanna"], "may": {"contracts": "hidden", "statistics": "hidden"}}).status_code == 200
+    assert lena.get("/api/contracts").status_code == 403
+    assert lena.get("/api/stats/spending").status_code == 403
+    assert hanna.get("/api/contracts").status_code == 200       # an admin keeps everything
+    # Seeing is not changing: a grown-up allowed to see contracts may not write them.
+    hanna.put(f"/api/people/{ids['Lena']}/may", json={"by": ids["Hanna"], "may": {"contracts": "see"}})
+    assert lena.get("/api/contracts").status_code == 200
+    assert lena.post("/api/contracts", json={"name": "Phone", "kind": "contract"}).status_code == 403
+
+
+def test_price_check_stays_an_admins_until_an_admin_opens_it(home):
+    _, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    assert pin.levels(None, child=False)["pricecheck"] == "hidden"
+    assert lena.get("/api/market").status_code == 403
+    hanna.put(f"/api/people/{ids['Lena']}/may", json={"by": ids["Hanna"], "may": {"pricecheck": "see"}})
+    assert lena.get("/api/market").status_code == 200
+
+
+def test_a_child_never_reaches_the_grown_up_pages_whatever_is_set(home):
+    _, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])
+    assert pin.levels(None, child=True)["contracts"] == "hidden"
+    hanna.put(f"/api/people/{ids['Selim']}/may",
+             json={"by": ids["Hanna"], "may": {"contracts": "all", "statistics": "see", "pricecheck": "see"}})
+    for path in ("/api/contracts", "/api/stats/spending", "/api/market"):
+        assert selim.get(path).status_code == 403, path
+
+
+def test_correcting_a_category_needs_the_product_names_page_but_reading_it_stays_open(home):
+    """7a: the two sides a person reads are a change, so they need Stock translation at Change. Reading /api/categories is
+    open like /api/names, because every list needs it to show its own words (Hadi, 4 Dec 2026)."""
+    _, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])
+    hanna.put(f"/api/people/{ids['Selim']}/may", json={"by": ids["Hanna"], "may": {"names": "see"}})
+    assert selim.get("/api/categories").status_code == 200
+    assert selim.put("/api/categories", json={"name": "Blumen", "en": "flowers", "de": "Blumen"}).status_code == 403
+    assert selim.post("/api/categories/suggest", json={"name": "Blumen"}).status_code == 403
+    assert selim.post("/api/categories/fill").status_code == 403
+    hanna.put(f"/api/people/{ids['Selim']}/may", json={"by": ids["Hanna"], "may": {"names": "change"}})
+    assert selim.post("/api/categories/fill").status_code == 200
+    assert selim.put("/api/categories", json={"name": "Nothing", "en": "a", "de": "b"}).status_code == 404  # allowed in, nothing there
+
+
+def test_an_admin_sets_whose_data_an_account_may_see_and_it_takes_effect_at_once(home):
+    """Whose data an account may see is an admin's choice, tapped on the access card (Hadi, 5 Dec 2026). Every query
+    reads the saved list, so switching a person off makes their entries disappear from that account straight away."""
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    day = "2026-12-09"
+    hanna.post("/api/tasks", json={"title": "Selim's reading", "due_on": day, "person_id": ids["Selim"]})
+    shown = lambda: [t["title"] for t in  # noqa: E731
+                     lena.get(f"/api/agenda?first={day}&last={day}").json()["days"][0]["tasks"]]
+    assert "Selim's reading" in shown()  # the starting rule: a grown-up sees the children's
+    # the admin turns Selim off for Lena: her calendar loses his entries with the next request, no restart
+    assert hanna.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Hanna"], "people": []}).status_code == 200
+    assert "Selim's reading" not in shown()
+    # her own always stays in the list, whatever an admin sends
+    assert hanna.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Hanna"], "people": []}).json()["people"] == [ids["Lena"]]
+    # and turning him back on brings them back
+    hanna.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Hanna"], "people": [ids["Selim"]]})
+    assert "Selim's reading" in shown()
+
+
+def test_only_an_admin_may_set_whose_data_an_account_sees(home):
+    """Rule 7a: the route is admin-only, checks `by`, refuses an admin profile (an admin sees the whole home, like the
+    page levels) and refuses a person who is not in this home."""
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])  # signed in before any PIN existed: their phones stay signed in
+    sign_in(selim, ids["Selim"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})  # now the guard bites
+    body = {"by": ids["Lena"], "people": [ids["Hanna"]]}
+    assert lena.put(f"/api/people/{ids['Selim']}/may-see", json=body).status_code == 403  # a grown-up who is no admin
+    # a non-admin cannot borrow an admin's id either: the signed-in caller is what counts
+    assert lena.put(f"/api/people/{ids['Selim']}/may-see", json={"by": ids["Hanna"], "people": []}).status_code == 403
+    assert selim.put(f"/api/people/{ids['Selim']}/may-see", json=body).status_code == 403  # nor the child themselves
+    assert hanna.put(f"/api/people/{ids['Hanna']}/may-see", json={"by": ids["Hanna"], "people": []}).status_code == 422
+    assert hanna.put(f"/api/people/{ids['Selim']}/may-see", json={"by": ids["Hanna"], "people": [9999]}).status_code == 422
+    # the list is told only to an admin, never to a phone that is not signed in (rule 7a, what leaks)
+    assert all("may_see" not in p for p in TestClient(app).get("/api/people").json())
+    assert all("may_see" not in p for p in lena.get("/api/people").json())
+    assert any("may_see" in p for p in hanna.get("/api/people").json())
+
+
+def test_a_grown_ups_own_entry_stays_theirs_and_shared_and_the_childrens_are_seen_by_all(home):
+    """Hanna found Heidi's calendar showing his own tasks, while her access card promised only her, the family's shared
+    entries and the children's. The card was right and the server was not: asking for nobody in particular (what Home
+    and the calendar do) reached db.for_person(None), which adds no clause at all, so a grown-up got the whole
+    database. pin.own now gives a signed-in grown-up their own view. What a grown-up may see is unchanged on purpose:
+    the family's shared entries, their own, anything naming them and every child's (Hadi, 5 Dec 2026)."""
+    _, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    day = "2026-12-09"
+    hanna.post("/api/tasks", json={"title": "Hanna's own errand", "due_on": day, "person_id": ids["Hanna"]})
+    hanna.post("/api/tasks", json={"title": "Bins out", "due_on": day})  # nobody named: the whole family's
+    hanna.post("/api/tasks", json={"title": "Selim's reading", "due_on": day, "person_id": ids["Selim"]})
+    shown = lambda client, query="": [t["title"] for t in  # noqa: E731
+                                      client.get(f"/api/agenda?first={day}&last={day}{query}").json()["days"][0]["tasks"]]
+    # the other grown-up, asking for the whole home as the page does when no person is picked
+    assert "Hanna's own errand" not in shown(lena)  # the hole that showed Heidi her husband's entries
+    assert "Hanna's own errand" not in shown(lena, f"&person_id={ids['Hanna']}")  # nor by naming him
+    assert "Bins out" in shown(lena) and "Selim's reading" in shown(lena)  # shared and the child's still reach her
+    assert "Hanna's own errand" in shown(hanna)  # his own stays his
+    # and the child, who is forced to their own view whatever the page asks for
+    assert "Hanna's own errand" not in shown(selim)
+    assert "Hanna's own errand" not in shown(selim, f"&person_id={ids['Hanna']}")
+    assert "Selim's reading" in shown(selim) and "Bins out" in shown(selim)
+
+
+def test_a_plan_found_by_its_number_keeps_the_same_boundary_as_the_lists(home):
+    """The hole Hanna found on 5 Dec 2026: the lists kept the access card's boundary, but a task or event opened by its
+    number did not, so one grown-up could still read, change or delete another's — a task already ticked done among
+    them. `pin.plan_visible` now asks `db.may_see` for everyone, not only for a child."""
+    _, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    day = date.today().isoformat()
+    mine = hanna.post("/api/tasks", json={"title": "Hanna's own", "due_on": day, "person_id": ids["Hanna"]}).json()["id"]
+    shared = hanna.post("/api/tasks", json={"title": "Family task", "due_on": day}).json()["id"]
+    hers = hanna.post("/api/tasks", json={"title": "Lena's own", "due_on": day, "person_id": ids["Lena"]}).json()["id"]
+    hanna.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Hanna"], "people": []})  # Lena: only her own
+    assert lena.get(f"/api/tasks/{mine}").status_code == 404        # not even to read
+    assert lena.put(f"/api/tasks/{mine}", json={"title": "taken over", "due_on": day}).status_code == 404
+    assert lena.delete(f"/api/tasks/{mine}").status_code == 404
+    assert lena.get(f"/api/tasks/{hers}").status_code == 200        # her own stays hers
+    assert lena.get(f"/api/tasks/{shared}").status_code == 200      # what nobody is named on belongs to everyone
+    # Ticking it done never opened it to her either, and it still does not.
+    hanna.post(f"/api/tasks/{mine}/done", json={"person_id": ids["Hanna"]})
+    assert lena.get(f"/api/tasks/{mine}").status_code == 404
+    assert hanna.get(f"/api/tasks/{mine}").status_code == 200        # an admin reaches the whole home
+    assert selim.get(f"/api/tasks/{mine}").status_code == 404         # and a child is held back as before
+    assert selim.get(f"/api/tasks/{shared}").status_code == 200
+
+
+# Measured on 9 December 2026 for T-1: 58 of the 265 route-and-method pairs are named by no rule in pin.py, and the
+# audit assumed each one was a gap. It is not: who_guard holds a child back by default (child_not_allowed), so an
+# unnamed route is shut, not open. Five are reached, each on purpose. This test is the guard for that answer: a new
+# route a child can reach has to be looked at and added here, with a reason, or it fails.
+CHILD_MAY_REACH = {
+    # Their own day, and what a parent left visible.
+    ("GET", "/api/today"), ("GET", "/api/home"), ("GET", "/api/home-start"), ("GET", "/api/routines/today"),
+    # Money-shaped, and each one checked inside the route: drafts answer [] unless a parent let the child scan.
+    ("GET", "/api/drafts"),
+    # Nothing personal: expiring products, the EN/DE product words every page needs, the family's own category words.
+    ("GET", "/api/reminders"), ("GET", "/api/names"), ("GET", "/api/categories"), ("GET", "/api/imports/sources"),
+    # The page itself and its pictures.
+    ("GET", "/"), ("GET", "/index.html"), ("GET", "/icons/{size}.png"),
+    # Facts about the app, not about the family: version, licences, counts, and how this page should look.
+    ("GET", "/api/version"), ("GET", "/api/about"), ("GET", "/api/changes"), ("GET", "/api/push"),
+    ("GET", "/api/settings/board-color"), ("GET", "/api/settings/deposit"), ("GET", "/api/settings/warning-days"),
+    # Which tables this phone syncs and the one sentence that settles a clash: the list is already narrowed to what
+    # this child may see (household/sync.py tables_for), and the sentence is about the rule, not about the family.
+    ("GET", "/api/sync/tables"),
+}
+
+
+def test_a_route_no_rule_names_is_shut_for_a_child(home):
+    """pin.py names no level for 58 route-and-method pairs. None of them may answer a child except the five above."""
+    import os
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    from test_routes import api_routes
+
+    app, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(selim, ids["Selim"])                                        # signed in before the PIN, so the phone stays in
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    assert selim.get("/api/session").json()["person"]["name"] == "Selim", "the child is not signed in; the test proves nothing"
+
+    sample = {"day": "2026-12-09", "year": "2026", "token": "abcd1234", "theme": "standard", "size": "192"}
+    real = lambda p: re.sub(r"\{(\w+)\}", lambda m: sample.get(m.group(1), "1"), p)
+    stated = lambda method, path: (pin._match(pin.OPEN, method, path) or pin._match(pin.ADMIN, method, path)
+                                   or pin._match(pin.CHILD_NEVER, method, path)
+                                   or any(pin._match(rules, method, path)
+                                          for page in pin.PAGE_ROUTES.values() for _level, rules in page))
+
+    reached = set()
+    for route in api_routes(app):
+        for method in route.methods:
+            if method not in {"GET"} or stated(method, real(route.path)):
+                continue                                            # only GET: a write needs a body to say anything
+            if selim.request(method, real(route.path)).status_code < 400:
+                reached.add((method, route.path))
+
+    assert reached <= CHILD_MAY_REACH, (
+        f"a child reaches a route no rule in pin.py names: {sorted(reached - CHILD_MAY_REACH)}. "
+        "Give it a level in pin.py, or add it above with the reason it is safe.")
+
+
+def test_an_admin_reaches_every_account_and_a_grown_up_only_what_was_set(home):
+    """Hadi, 10 Dec 2026: an admin had no access to Heidi's routines, because with no list stored an admin was held to a
+    grown-up's starting rule (their own and the children's). An admin is never limited: nobody picked is the whole
+    home, picking a grown-up shows that grown-up's, picking themself keeps their own view. A grown-up who is no admin
+    still sees only what an admin set, and may not change it."""
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    day, every = "2026-12-09", list(range(7))
+    lena.post("/api/routines", json={"name": "Yoga", "person_id": ids["Lena"], "days": every})
+    lena.post("/api/tasks", json={"title": "Lena's dentist", "due_on": day, "person_id": ids["Lena"]})
+    hanna.post("/api/routines", json={"name": "Gym", "person_id": ids["Hanna"], "days": every})
+    names = lambda c, **q: sorted(r["name"] for r in c.get("/api/routines", params=q).json())  # noqa: E731
+    assert names(hanna) == ["Gym", "Yoga"]  # the whole home
+    assert names(hanna, person_id=ids["Lena"]) == ["Yoga"]  # one grown-up, narrowed
+    assert names(hanna, person_id=ids["Hanna"]) == ["Gym"]  # their own view
+    assert "Yoga" in [r["name"] for r in hanna.get("/api/routines/today", params={"person_id": ids["Lena"]}).json()]
+    tasks = hanna.get(f"/api/agenda?first={day}&last={day}&person_id={ids['Lena']}").json()["days"][0]["tasks"]
+    assert [t["title"] for t in tasks] == ["Lena's dentist"]
+    rid = next(r["id"] for r in hanna.get("/api/routines").json() if r["name"] == "Yoga")
+    assert hanna.put(f"/api/routines/{rid}/days/{day}", json={"slot": "", "done": True}).status_code != 404  # and act on it
+    # Lena, no admin: still only her own (and the children's), never the admin's, and she can't widen it
+    assert names(lena) == ["Yoga"] and names(lena, person_id=ids["Hanna"]) == []
+    assert lena.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Lena"], "people": [ids["Hanna"]]}).status_code == 403
+    assert names(lena) == ["Yoga"]

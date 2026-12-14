@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv
+.pytest_cache/
+node_modules/
+dist/
+data/
+*.db
+*.sqlite
+.env
+.DS_Store
+proof/receipts/
+*.private.json
+*.egg-info/
+proof/booklets/
+proof/waste/
+proof/imports/
+proof/synth/
+proof/imports-synth/
+
+# Claude Code: personal, never shared
+
+# Working material, never committed: the session handoffs (like the plans and PRDs)
+
+# `uv build` leaves this behind; dist/ and *.egg-info/ are already above.
+build/

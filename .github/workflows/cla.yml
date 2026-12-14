@@ -1,0 +1,129 @@
+# SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Contributor agreement
+
+# Checks that the person who opened a pull request has agreed to CLA.md, and records it so nobody is
+# asked twice. It runs only when a pull request is opened or updated and when a comment on one contains
+# the agreement line, never on a push and never on ordinary discussion, so it costs about one Actions
+# minute per pull request and one more when someone agrees.
+#
+# `pull_request_target` runs the copy of this file on the base branch with a write token, so a pull
+# request from a fork cannot change the check that judges it. It checks out nothing, builds nothing and
+# runs no code from the pull request.
+#
+# The result is reported as the commit status `contributor-agreement` on the pull request's head commit,
+# not as the workflow's own result. That way the run started by a comment can turn the same commit
+# green. Making that status a required check on the branch (Settings -> Branches, or a ruleset) is what
+# stops an unsigned pull request from being merged.
+#
+# To make it block a merge, require the status `contributor-agreement` on the default branch.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write        # record the signature in .github/cla-signatures.json
+  pull-requests: write   # post the one comment that tells a contributor what to write
+  statuses: write        # set the contributor-agreement status
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  agreement:
+    # Comments on plain issues are not pull requests and are none of this workflow's business. Of the
+    # comments on a pull request, only the agreement line is, so ordinary discussion costs no minutes.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request != null &&
+       contains(github.event.comment.body, 'I have read CLA.md and I agree to it.'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the agreement and record it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SIGNATURES: .github/cla-signatures.json
+          AGREEMENT_LINE: I have read CLA.md and I agree to it.
+        run: |
+          set -euo pipefail
+
+          author=$(gh pr view "$PR" --repo "$REPO" --json author --jq .author.login)
+          head_sha=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
+
+          status() {  # status <state> <description>
+            gh api -X POST "repos/$REPO/statuses/$head_sha" \
+              -f state="$1" -f description="$2" \
+              -f context=contributor-agreement -f target_url="$RUN_URL" >/dev/null
+          }
+
+          # The copyright holder is the other party to the agreement; he does not sign with himself.
+          if [ "$author" = "$OWNER" ]; then
+            status success "Repository owner, no agreement needed"
+            echo "Author $author is the repository owner."
+            exit 0
+          fi
+
+          # Already recorded on an earlier pull request? Then do not ask again.
+          if gh api "repos/$REPO/contents/$SIGNATURES" --jq .content 2>/dev/null \
+               | base64 --decode > signatures.json; then
+            if jq -e --arg a "$author" \
+                 '[.signed[] | ascii_downcase] | index($a | ascii_downcase)' \
+                 signatures.json >/dev/null; then
+              status success "$author has agreed to CLA.md"
+              echo "$author is already on the signatures list."
+              exit 0
+            fi
+          else
+            printf '%s\n' '{"comment": "Who has agreed to CLA.md. Written by .github/workflows/cla.yml.", "signed": []}' > signatures.json
+          fi
+
+          # Has the author written the line as a comment on this pull request?
+          export author
+          gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[]' > comments.jsonl
+          jq -r 'select((.user.login | ascii_downcase) == ($ENV.author | ascii_downcase)) | .body' \
+            comments.jsonl > bodies.txt
+
+          if tr -d '\r' < bodies.txt | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+               | grep -qixF "$AGREEMENT_LINE"; then
+            # Record it, so the next pull request does not ask.
+            jq --arg a "$author" '.signed = (.signed + [$a] | unique)' signatures.json > updated.json
+            sha=$(gh api "repos/$REPO/contents/$SIGNATURES" --jq .sha 2>/dev/null || true)
+            set -- -X PUT "repos/$REPO/contents/$SIGNATURES" \
+              -f message="Record that $author agreed to CLA.md (pull request #$PR)" \
+              -f content="$(base64 -w0 < updated.json)"
+            if [ -n "$sha" ]; then set -- "$@" -f sha="$sha"; fi
+            gh api "$@" >/dev/null
+            status success "$author has agreed to CLA.md"
+            echo "Recorded $author in $SIGNATURES."
+            exit 0
+          fi
+
+          # Not agreed. Ask once, in plain English, and leave the status red.
+          marker='<!-- contributor-agreement -->'
+          if ! jq -r .body comments.jsonl | grep -qF "$marker"; then
+            {
+              printf '%s\n\n' "$marker"
+              printf '%s\n\n' 'Thank you for this pull request.'
+              printf '%s\n' 'Before it can be merged, this project needs you to agree to its short contributor'
+              printf '%s\n' "agreement in [CLA.md](https://github.com/$REPO/blob/HEAD/CLA.md). You keep your"
+              printf '%s\n' 'copyright; you give the copyright holder permission to use your contribution under'
+              printf '%s\n\n' 'other licences too, which is what lets it go into the paid phone apps.'
+              printf '%s\n\n' 'To agree, write exactly this as a comment on this pull request:'
+              printf '%s\n%s\n%s\n\n' '```' "$AGREEMENT_LINE" '```'
+              printf '%s\n' 'The contributor-agreement check turns green within a minute, and you are not asked'
+              printf '%s\n' 'again on any later pull request.'
+            } > ask.md
+            gh pr comment "$PR" --repo "$REPO" --body-file ask.md >/dev/null
+          fi
+          status failure "$author has not agreed to CLA.md yet"
+          echo "::error::$author has not agreed to CLA.md. See the comment on pull request #$PR."
+          exit 1

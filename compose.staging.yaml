@@ -1,0 +1,20 @@
+# A second Yusri on port 8091, for trying a new version on a copy of the data before the real one is updated:
+#   mkdir -p data-staging && cp data/household.db data-staging/   (with Yusri stopped, or from a backup file)
+#   YUSRI_TAG=<new tag> docker compose -p yusri-staging -f compose.staging.yaml up -d
+# The real stack and its data are never touched. Remove it with: docker compose -p yusri-staging -f compose.staging.yaml down
+services:
+  yusri:
+    image: ghcr.io/alswied/yusri:${YUSRI_TAG:-latest}
+    ports:
+      - "8091:8080"
+    volumes:
+      - ./data-staging:/data
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      HOUSEHOLD_ADDRESS: ${HOUSEHOLD_ADDRESS:-}
+      HOUSEHOLD_HOSTS: ${HOUSEHOLD_HOSTS:-}
+      TZ: ${TZ:-Europe/Berlin}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: ${YUSRI_MEMORY:-1g}
+    cpus: ${YUSRI_CPUS:-2}

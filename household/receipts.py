@@ -1,0 +1,770 @@
+# SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Reads a receipt into a draft. The AI classifies and copies; code does everything exact.
+
+Images stay in memory and are dropped when reading ends (HH-REC-05).
+"""
+
+import base64
+import io
+import json
+import os
+import logging
+import re
+import threading
+import time
+
+import httpx
+import pi_heif
+import pypdfium2
+
+from . import prep
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+pi_heif.register_heif_opener()  # iPhone photos, the same on every system; read only, so no GPL encoder
+
+MODEL = "qwen3.5:4b"
+PROMPT_VERSION = 8  # raise it when PROMPT or SCHEMA changes, so results stay comparable
+OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")  # Docker: the host's or a second container's Ollama
+MAX_SIDE = 1600
+# A receipt whose lines don't add up is read once more from a sharper picture. At 1600 the model joined Bizim's small
+# "F-Lebensmittel 0,20" to the line above and skipped "aabrot 8,00"; at 2400 it read all 10 lines (Hadi, 11 Dec 2026).
+SHARP_SIDE = 2400
+BOOKLET_SIDE = 2000  # handwritten booklet dates need more detail than a receipt: 17 of 17 read right instead of 15 (measured)
+CATEGORIES = ["food", "drinks", "household", "medicine", "hygiene", "other"]
+# Keep this form small. Adding a per-line category here made the model stop after the first line
+# (22/74 lines against 72/74), so anything beyond copying happens in later steps.
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "store": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"], "description": "the shop's full address: street, number, postcode and town"},
+        "date": {"type": ["string", "null"], "description": "as printed"},
+        "total": {"type": ["string", "null"], "description": "exactly as printed"},
+        "items": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"quantity": {"type": ["number", "null"], "description": "the number before X, such as 3 in 3X, or the number after the price"},
+                           "barcode": {"type": ["string", "null"], "description": "the long article number, if printed"},
+                           "name": {"type": "string"},
+                           "price": {"type": "string", "description": "the amount in the last column of the line, the total for the line"}},
+            "required": ["name", "price"]}},
+    },
+    "required": ["store", "branch", "date", "total", "items"],
+}
+PROMPT = """Read this receipt or invoice from the very first article. Copy every purchased line, in order, exactly as
+printed. A name can be on the line below its article number. For 3X with two prices, the price is the last one, for all 3.
+A number after a price, such as the 2 in 3,00 2, is the quantity. A letter after a price is a tax code. Coupons, discounts and money back
+for empties (Leergut, Pfand) are lines too. Copy prices
+and the total exactly as printed, such as 1,29 or -1,00. Skip tax summaries, payment lines and card details.
+The branch is the shop's own street, postcode and town, usually at the top or bottom, not the company name.
+After the articles, add each coupon saving as its own line with a minus price. Keep the 3X and 2X counts in quantity."""
+# Two short follow-ups. Asked in one go, the model drops these to get through the articles.
+SAVINGS_PROMPT = """This receipt lists coupons or savings after the articles, such as under Coupon-Ersparnis, or money back for
+empties, such as Mehrwegleergut or Einwegleergut with a minus amount. Copy each one with its amount. Don't include the article
+lines or the total saved."""
+SAVINGS_SCHEMA = {"type": "object", "properties": {"savings": {"type": "array", "items": {"type": "object", "properties": {
+    "name": {"type": "string"}, "amount": {"type": "string"}}, "required": ["name", "amount"]}}}, "required": ["savings"]}
+# One question for all of these, because each extra look at the photo costs about 6 seconds. Measured in the proof test.
+DETAILS_PROMPT = """For each numbered article below, copy from this receipt: the long number printed next to it (barcode), the digit printed
+right after its price (digit), a count printed on its own line just above or below it, such as 2 x 0,39, with the price of one
+(count, each), and a weight with its price per kilo, such as 0,352 kg * 3,99 €/kg (weight, per_kg). Use null for what isn't printed.\n"""
+DETAILS_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {"type": "object", "properties": {
+    "number": {"type": "integer"}, "barcode": {"type": ["string", "null"]}, "digit": {"type": ["string", "null"]},
+    "count": {"type": ["number", "null"]}, "each": {"type": ["string", "null"]},
+    "weight": {"type": ["string", "null"]}, "per_kg": {"type": ["string", "null"]}},
+    "required": ["number", "barcode", "digit", "count", "each", "weight", "per_kg"]}}}, "required": ["lines"]}
+SORT_PROMPT = """Sort these product lines from {}shopping receipt. For each line give its number and a category.
+food: things to eat. drinks: anything to drink, including alcohol. medicine: medicines and pharmacy items.
+hygiene: body care, nappies, toilet paper. household: cleaning, tools, repairs, paper. other: anything else."""
+SORT_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
+    "type": "object", "properties": {"number": {"type": "integer"}, "category": {"enum": CATEGORIES}},
+    "required": ["number", "category"]}}}, "required": ["lines"]}
+RECEIPT_LANGUAGE = {"de": "a German ", "en": "an English ", "fr": "a French ", "es": "a Spanish ", "ar": "an Arabic "}  # the home's country says it (details.COUNTRIES); unknown: no word
+
+
+def sort_prompt(language: str | None = "de") -> str:
+    """The sorting prompt for the home's receipts. German is the one measured; it reads as it always did."""
+    return SORT_PROMPT.format(RECEIPT_LANGUAGE.get(language, "a "))
+
+
+PACK = re.compile(r"(?<![\d,.])(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|cl|st(?:ü|ue)?c?k?|er)\b(?!\s*%)", re.I)
+COUNT_LINE = re.compile(r"^\W*(\d{1,2})\s*(?:st(?:ü|ue)?c?k?\.?)?\s*[x×*]\s*(\d+[.,]\d{2})?\W*(?:€|eur)?\W*$", re.I)  # 2 x 0,39 alone
+WEIGHT_LINE = re.compile(r"^\W*\d+[.,]\d+\s*kg\s*[x×*]", re.I)  # 1,272 kg x 1,29 EUR/kg: part of the line above
+# A weighed article: its weight and price per kilo, as tills print them under or beside the name. The model drops that
+# line, prints it as a line of its own, or puts the weight in quantity, so code finds it wherever it ended up and keeps
+# it only when weight times price per kilo is the line's price (Hadi, 11 Dec 2026: Zucchini 0,610 kg was saved as 1).
+WEIGHED = re.compile(r"\(?\s*(?<![\d.,])(\d+[.,]\d{1,3})\s*kg\s*[x×*]\s*(?:€|eur)?\s*(\d+[.,]\d{2})\s*(?:€|eur)?\s*/\s*kg\s*\)?", re.I)
+PER_KG = re.compile(r"(\d+[.,]\d{2})\s*(?:€|eur)?\s*/\s*kg", re.I)
+COUNT_IN_NAME = re.compile(r"(?<![\d.,])(\d{1,3})\s*(?:st(?:ü|ue)?c?k?\.?)?\s*[*x×à@]\s*(?:€|eur)?\s*(\d+[.,]\d{2})", re.I)  # Bizim: (2St *1,20 €/St)
+# The same count and price of one, as text to take out of the name: "Brot 5 x 0,80 €/St" is bread. Some tills print
+# it beside the name, and the model kept it there (Hadi, 10 Dec 2026). raw_name keeps the line as printed.
+COUNT_TEXT = re.compile(r"\s*\(?\s*(?<![\d.,])\d{1,3}\s*(?:st(?:ü|ue)?c?k?\.?)?\s*[*x×à@]\s*(?:€|eur)?\s*\d+[.,]\d{2}\s*(?:€|eur)?"
+                        r"\s*(?:/\s*(?:st(?:ü|ue)?c?k?|stück|pc|pcs|each)\.?)?\s*\)?", re.I)
+BARCODE = re.compile(r"(?<!\d)(\d{13}|\d{8})(?!\d)")
+UNIT = {"kg": "kg", "g": "g", "l": "l", "ml": "ml", "cl": "cl", "er": "piece"}
+PRICE_TERMS = (("member", re.compile(r"lidl\s*plus|payback|deutschlandcard|kundenkarte|mitglied|treue", re.I)),
+               ("coupon", re.compile(r"coupon|gutschein|voucher|\bbon\b", re.I)),
+               ("discount", re.compile(r"rabatt|nachlass|preisvorteil|aktion|reduziert", re.I)))
+SUMMARY_LINE = re.compile(r"^\W*(?:zwi\w*\.?\s*summe|zwischensumme|summe|gesamt|total|zu zahlen|bar|bargeld|gegeben|"
+                          r"zur[üu]ck|r[üu]ckgeld|karte|ec[- ]?cash|mwst|netto|brutto)\b", re.I)
+
+
+class ReaderError(Exception):
+    pass
+
+
+# Reasons the AI can't answer at all. The screens say so and keep working without it (HH-AI-05).
+UNAVAILABLE = {"model_unavailable", "not_enough_memory", "other_model_missing"}
+
+
+def real_barcode(code) -> bool:
+    """EAN codes carry a check digit. A misread digit fails it, and a blank is better than a wrong barcode."""
+    code = str(code or "")
+    if len(code) not in (8, 13) or not code.isdigit():
+        return False
+    return sum(int(d) * (3 if (len(code) - i) % 2 == 0 else 1) for i, d in enumerate(code)) % 10 == 0
+
+
+DEPOSIT = re.compile(r"pf\w{0,3}nd|einweg|mehrweg|leergut", re.I)
+
+
+def coupon_targets(coupon: dict, lines: list[dict]) -> list[dict]:
+    """Which lines a coupon belongs to: by name, then by the price of one, or else the whole receipt."""
+    words = [w for w in re.findall(r"[\w&]+", coupon["name"].casefold()) if not re.fullmatch(r"\d+|coupon\w*|rabatt|aktion|couponaktion", w)]
+    def named(line: dict) -> bool:
+        text = re.sub(r"\s*&\s*", "&", line["name"].casefold())
+        for word in words:
+            short = "&".join(part[0] for part in word.split("&") if part) if "&" in word else None  # Head&Shoulders prints as H&S
+            if (len(word) >= 3 and (word in text or any(w.startswith(word[:6]) for w in text.split()))) or (short and short in text):
+                return True
+        return False
+    return ([x for x in lines if named(x)] or [x for x in lines if x["price_cents"] == -coupon["price_cents"] * x["quantity"]] or lines)
+
+
+def apply_coupons(draft: dict) -> None:
+    """A coupon isn't a product. It comes off the lines it belongs to, shared by price, so the receipt still adds up to the cent.
+    The bottle deposit is never discounted, and money back for empties (Leergut) is not a coupon."""
+    coupons = [x for x in draft["lines"] if x["price_terms"] == "coupon" and x["price_cents"] < 0 and not DEPOSIT.search(x["name"])]
+    goods = [x for x in draft["lines"] if x not in coupons and x["price_cents"] > 0 and not DEPOSIT.search(x["name"])]
+    if not coupons or not goods:
+        return
+    for coupon in coupons:
+        targets = coupon_targets(coupon, goods)
+        base = sum(x["price_cents"] for x in targets)
+        left = -coupon["price_cents"]
+        if left > base:
+            continue  # it can't be right, so it stays visible as its own line
+        for i, line in enumerate(targets):
+            share = left if i == len(targets) - 1 else round(-coupon["price_cents"] * line["price_cents"] / base)
+            line["price_cents"] -= share
+            line["discount_cents"] = line.get("discount_cents", 0) + share
+            line["price_terms"] = "coupon"
+            left -= share
+        draft["lines"].remove(coupon)
+
+
+def keep_barcodes(found: list[dict], lines: list[dict]) -> None:
+    """A number that fails its check digit is dropped. A till that prints article numbers prints them on most lines, so a stray
+    one or two are ignored: a card terminal's ID passed the check digit by chance, and a wrong barcode is worse than a blank."""
+    codes = {r["number"]: r["barcode"] for r in found if 0 <= r.get("number", -1) < len(lines) and real_barcode(r.get("barcode"))}
+    if len(codes) * 2 >= len(lines):
+        for number, code in codes.items():
+            lines[number]["barcode"] = code
+
+
+def keep_counts(found: list[dict], lines: list[dict]) -> None:
+    """Tills that print the count after the price. Most lines say 1, so a reply giving something else for most is ignored."""
+    counts = {r["number"]: int(r["digit"]) for r in found if re.fullmatch(r"\d{1,2}", str(r.get("digit"))) and 0 <= r.get("number", -1) < len(lines)}
+    if len(counts) < len(lines) or sum(n == 1 for n in counts.values()) * 2 < len(lines):
+        return  # not a till that prints counts this way
+    for number, count in counts.items():
+        if count > 1 and lines[number].get("unit") != "kg":  # a weighed article has no count
+            lines[number]["quantity"] = count
+
+
+def keep_count_lines(found: list[dict], lines: list[dict], exponent: int = 2) -> None:
+    """Tills that print "2 x 0,39" on a line of its own: Netto above the article, others below it. The model may tie the
+    count to the wrong neighbour, so code decides: the count goes to the article it names or the one next to it, whichever
+    costs exactly count times the price of one. If none does, nothing changes. Weights such as 1,272 kg aren't counts."""
+    for r in found:
+        count, each, number = r.get("count"), cents(r.get("each"), exponent), r.get("number", -1)
+        if not (isinstance(count, (int, float)) and count == int(count) and 2 <= count <= 99 and each and each > 0):
+            continue
+        for near in (number, number - 1, number + 1):
+            if 0 <= near < len(lines) and lines[near].get("unit") != "kg" and lines[near]["price_cents"] == int(count) * each:
+                lines[near]["quantity"] = int(count)
+                break
+
+
+def kilos(text) -> float | None:
+    """A weight as printed, 0,352 or 1.522, in kg."""
+    m = re.fullmatch(r"\s*(\d+[.,]\d{1,3}|\d+)\s*(?:kg)?\s*", str(text if text is not None else ""), re.I)
+    return float(m[1].replace(",", ".")) if m else None
+
+
+def by_weight(weight, per_kg_cents, price_cents) -> bool:
+    """True when weight times the price per kilo is the line's price, give or take the till's rounding."""
+    return (isinstance(weight, (int, float)) and 0 < weight < 100 and bool(per_kg_cents) and per_kg_cents > 0
+            and bool(price_cents) and price_cents > 0 and abs(round(weight * per_kg_cents) - price_cents) <= 1)
+
+
+def weigh(line: dict, weight: float) -> None:
+    line["quantity"], line["unit"] = round(weight, 3), "kg"
+    if line.get("pack_unit") in ("kg", "g"):
+        line["pack_amount"] = line["pack_unit"] = None  # the weight, not a pack size
+
+
+def keep_weights(found: list[dict], lines: list[dict], exponent: int = 2) -> None:
+    """The weight the details question found for each article. The model may tie it to the wrong neighbour, so code
+    decides: it goes to the article it names or the one next to it, whichever costs exactly weight times price per kilo."""
+    for r in found:
+        weight, per, number = kilos(r.get("weight")), cents(r.get("per_kg"), exponent), r.get("number", -1)
+        if not weight:
+            continue
+        for near in (number, number - 1, number + 1):
+            if 0 <= near < len(lines) and lines[near].get("unit") != "kg" and by_weight(weight, per, lines[near]["price_cents"]):
+                weigh(lines[near], weight)
+                break
+
+
+def adds_up(draft: dict) -> bool:
+    return sum(line["price_cents"] for line in draft["lines"]) == draft["total_cents"]
+
+
+def cents(text, exponent: int = 2) -> int | None:
+    """Money as whole smallest units, from whatever was copied: "1,29 B", "-1,00", "1,00-" or "1.234,56". The exponent
+    is the currency's (2 for euros: cents; 0 for yen: "1.234" is 1234; 3 for dinars: "1.250" is 1250 fils)."""
+    t = str(text if text is not None else "")
+    if exponent == 0:
+        m = re.search(r"\d{1,3}(?:[.,\s]\d{3})+|\d+", t)
+        digits = re.sub(r"[.,\s]", "", m[0]) if m else ""
+    else:
+        m = re.search(r"(\d{1,3}(?:[.\s]\d{3})*)[.,](\d{" + str(exponent) + r"})|\d+", t)  # the last group is the decimals
+        digits = (re.sub(r"[.\s]", "", m[1]) + "." + m[2] if m[1] is not None else m[0]) if m else ""
+    if not m:
+        return None
+    negative = "-" in t[:m.start()] or t[m.end():].lstrip().startswith("-")
+    value = round(float(digits) * 10 ** exponent)
+    return -value if negative else value
+
+
+MONTHS = {name: n for n, names in enumerate((
+    "jan januar january", "feb februar february", "mär mar maerz märz march", "apr april", "mai may", "jun juni june",
+    "jul juli july", "aug august", "sep sept september", "okt oct oktober october", "nov november", "dez dec dezember december"), 1)
+    for name in names.split()}
+
+
+def iso_date(text, day_first: bool = False) -> str | None:
+    """Dates as tills print them: 2026-11-07, 07.11.2026, 7.11.26, 07.November.2026, and 11/7/2026, which is month first
+    unless the home's country writes the day first (Britain, Germany: 7 November)."""
+    t = str(text or "")
+    if m := re.search(r"\b(\d{4})[-./](\d{2})[-./](\d{2})\b", t):
+        return f"{m[1]}-{m[2]}-{m[3]}"
+    if m := re.search(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b", t):
+        return f"{m[3] if len(m[3]) == 4 else '20' + m[3]}-{int(m[2]):02}-{int(m[1]):02}"
+    if (m := re.search(r"\b(\d{1,2})\.?\s*([a-zäöü]+)\.?\s*(\d{4})\b", t, re.I)) and m[2].casefold() in MONTHS:
+        return f"{m[3]}-{MONTHS[m[2].casefold()]:02}-{int(m[1]):02}"
+    if m := re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b", t):
+        day, month = (m[1], m[2]) if day_first else (m[2], m[1])
+        if int(month) > 12 >= int(day):
+            day, month = month, day  # 11/25/2026 can only be month first, wherever it was printed
+        year = m[3] if len(m[3]) == 4 else "20" + m[3]
+        return f"{year}-{int(month):02}-{int(day):02}" if 1 <= int(month) <= 12 and 1 <= int(day) <= 31 else None
+    return None
+
+
+def first_page(data: bytes, largest: int) -> Image.Image:
+    """The first page of a PDF, drawn at the size it will be used, in memory only."""
+    pdf = pypdfium2.PdfDocument(data)
+    try:
+        page = pdf[0]
+        return page.render(scale=largest / max(page.get_size())).to_pil().copy()
+    finally:
+        pdf.close()
+
+
+def prepare(data: bytes, filename: str = "", largest: int = MAX_SIDE, part: tuple[float, float, float, float] | None = None) -> bytes:
+    """Any accepted upload as PNG bytes, no larger than `largest` on its long side. `part` cuts out a share of the
+    picture first (left, top, right, bottom, from 0 to 1), so that part is read in more detail."""
+    try:
+        if data.startswith(b"%PDF") or filename.casefold().endswith(".pdf"):
+            image = first_page(data, largest).convert("RGB")
+        else:
+            image = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    except (UnidentifiedImageError, OSError, ValueError, IndexError, pypdfium2.PdfiumError) as exc:
+        raise ReaderError("unreadable_image") from exc
+    if part:
+        w, h = image.size
+        image = image.crop((int(w * part[0]), int(h * part[1]), int(w * part[2]), int(h * part[3])))
+    image.thumbnail((largest, largest))
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+def pack_size(name: str) -> tuple[float | None, str | None]:
+    """"Butter Irische 250g" is a 250 g pack. Needed to compare prices fairly across sizes."""
+    m = PACK.search(name)
+    if not m:
+        return None, None
+    return float(m[1].replace(",", ".")), UNIT.get(m[2].casefold(), "piece")
+
+
+def price_terms(name: str, price: int) -> str:
+    """Public price, member price, coupon or discount, as far as the receipt shows it."""
+    for term, pattern in PRICE_TERMS:
+        if pattern.search(name):
+            return term
+    return "discount" if price < 0 else "normal"
+
+
+def draft_from(found: dict, day_first: bool = False, exponent: int = 2) -> dict:
+    """Turn the model's form into a draft for people to check: code converts every value."""
+    cents_ = lambda text: cents(text, exponent)  # noqa: E731  the home currency's own smallest unit
+    lines, count_lines, weight_lines = [], [], []
+    for item in found.get("items") or []:
+        price = cents_(item.get("price"))
+        name = str(item.get("name") or "").replace("\n", " ").strip()
+        if WEIGHT_LINE.match(name):
+            if weighed := WEIGHED.search(name):  # belongs to the article above it, or below on some tills
+                weight_lines.append((len(lines), float(weighed[1].replace(",", ".")), cents_(weighed[2])))
+            continue
+        if (alone := COUNT_LINE.match(name)) and price:
+            count_lines.append((len(lines), int(alone[1]), cents_(alone[2]) or price))  # sits before lines[len(lines)]
+            continue
+        if price is None or not name or SUMMARY_LINE.match(name):
+            continue
+        if exponent == 2 and re.search(r"\d[.,]\d{3}(?![\d.,])", str(item.get("price"))):
+            continue  # three decimals is a price per litre or kilo, such as Price / L 1.969, not a line (not for yen or dinars: 1.250 is a price)
+        barcode = BARCODE.search(str(item.get("barcode") or "")) or BARCODE.search(name)
+        name = BARCODE.sub("", name).strip() or name
+        weighed = WEIGHED.search(name)
+        weight = float(weighed[1].replace(",", ".")) if weighed and by_weight(float(weighed[1].replace(",", ".")), cents_(weighed[2]), price) else None
+        if weight is None and isinstance(item.get("quantity"), (int, float)) and item["quantity"] != int(item["quantity"]):
+            per = PER_KG.search(" ".join(str(item.get(k) or "") for k in ("name", "barcode", "price")))  # the model's own split
+            weight = item["quantity"] if per and by_weight(item["quantity"], cents_(per[1]), price) else None
+        amount, unit = pack_size(WEIGHED.sub(" ", name))
+        terms = price_terms(name, price)
+        if terms in ("coupon", "discount") and price > 0:
+            price = -price  # a saving printed as a plain amount still lowers the total
+        counted = item.get("quantity") if isinstance(item.get("quantity"), (int, float)) and item.get("quantity") > 0 else None
+        after = re.search(r"\d[.,]\d{2}\s+(\d{1,2})\s*$", str(item.get("price") or ""))  # some tills print the count after the price
+        counted = counted if counted and counted > 1 else (int(after[1]) if after and int(after[1]) > 0 else counted)
+        if (inside := COUNT_IN_NAME.search(name)) and int(inside[1]) * cents_(inside[2]) == price:
+            counted = int(inside[1])  # printed in the name and it adds up, so it wins over a guess
+        elif counted and counted == int(counted) and counted > 1 and price % int(counted):
+            counted = 1  # 3,99 can't be 2 of anything: the count belongs to another line
+        shown = COUNT_TEXT.sub(" ", WEIGHED.sub(" ", name)).strip(" ,;-") or name
+        shown = re.sub(r"\s{2,}", " ", shown)
+        lines.append({"raw_name": name, "name": shown, "brand": None, "barcode": barcode[1] if barcode and real_barcode(barcode[1]) else None,
+                      "quantity": counted or 1, "unit": None, "pack_amount": amount, "pack_unit": unit,
+                      "price_cents": price, "price_terms": terms, "category": "other",
+                      "expires_on": None, "produced_on": None, "note": None})
+        if weight:
+            weigh(lines[-1], weight)
+    for after, weight, per in weight_lines:  # most tills print it below the article, a few above
+        for near in (after - 1, after):
+            if 0 <= near < len(lines) and lines[near]["unit"] != "kg" and by_weight(weight, per, lines[near]["price_cents"]):
+                weigh(lines[near], weight)
+                break
+    for after, count, each in count_lines:  # Netto prints it above the article, others below: the one that adds up gets it
+        for near in (after, after - 1):
+            if 0 <= near < len(lines) and lines[near]["price_cents"] == count * each:
+                lines[near]["quantity"] = count
+                break
+    total = cents_(found.get("total"))
+    if len(lines) == 1 and total and total > 0 and lines[0]["price_cents"] != total:
+        lines[0]["price_cents"] = total  # one article costs the whole receipt; the other number was a price per m² or kilo
+    branch = ", ".join(x.strip() for x in str(found.get("branch") or "").splitlines() if x.strip()) or None
+    return {"store": found.get("store"), "branch": branch, "date": iso_date(found.get("date"), day_first),
+            "total_cents": total, "currency": "EUR", "lines": lines, "raw": found}
+
+
+TRANSLATE_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
+    "type": "object", "properties": {"number": {"type": "integer"}, "language": {"enum": ["en", "de"]},
+                                     "en": {"type": "string"}, "de": {"type": "string"}},
+    "required": ["number", "language", "en", "de"]}}}, "required": ["lines"]}
+# The home's local language fills {l}; with German the words are exactly the measured ones. The second stored slot is
+# `de` in every home: it holds the local language, whichever it is.
+LOCAL_WORD = {"de": "German", "fr": "French", "es": "Spanish", "ar": "Arabic", "en": "English"}
+TRANSLATE_TEMPLATE = """These are product names from a family's shopping lists and receipts, in English or {l}. For each
+number give the language it's written in and the usual name in English and in {l}. Spell out receipt abbreviations
+("BIO VOLLM" is "organic whole milk"). Keep brand names and pack sizes unchanged. Answer every number."""
+TRANSLATE_PROMPT = TRANSLATE_TEMPLATE.format(l="German")
+
+CHECK_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
+    "type": "object", "properties": {"number": {"type": "integer"}, "en": {"type": "string"}, "de": {"type": "string"}},
+    "required": ["number", "en", "de"]}}}, "required": ["lines"]}
+SUGGEST_SCHEMA = {"type": "object", "properties": {"en": {"type": "string"}, "de": {"type": "string"}}, "required": ["en", "de"]}
+SUGGEST_TEMPLATE = """A family saved this product name in English and {l} as "English | {l}". It may be misspelled{example}, in the wrong language, or the same in both languages although each language has its own word. Give the correct
+usual name in English and in {l}. Keep brand names, sizes and numbers. If it is already right, give it back unchanged."""
+SUGGEST_PROMPT = SUGGEST_TEMPLATE.format(l="German", example=' ("Zwieblen" is\n"Zwiebeln")')
+
+
+def local_kw(local: str) -> dict:
+    """What a caller adds for a home whose local language isn't German: nothing for German, so its calls read as before."""
+    return {} if local == "de" else {"local": local}
+
+
+def local_prompts(local: str) -> tuple[str, str]:
+    """The translate and suggest prompts for a home whose local language is `local`. German keeps its measured words."""
+    word = LOCAL_WORD.get(local, "German")
+    if word == "German":
+        return TRANSLATE_PROMPT, SUGGEST_PROMPT
+    return TRANSLATE_TEMPLATE.format(l=word), SUGGEST_TEMPLATE.format(l=word, example="")
+
+
+class Reader:
+    """Talks to the local model, one receipt at a time: this Mac has one GPU."""
+
+    def __init__(self, url: str = OLLAMA, model: str = MODEL):
+        self.url, self.model = url, model
+        self.lock = threading.Lock()
+        self.keep_alive = "10m"  # the app sets it from the settings (AI1)
+        self.timeout = 180  # seconds for one step; longer on a computer without a graphics chip (AI1)
+        self.guard = None  # called with the model before a call on this computer; raises ReaderError to refuse a load
+        # An AI server on the home network that does the AI work (AI2), its model, and until when it counts as away
+        # after it didn't answer, so a receipt's later steps don't each wait for it again.
+        self.other, self.other_model, self.other_ok, self.away_until = None, None, False, 0.0
+        self.seen = threading.local()  # which computer and model answered this thread's last call
+
+    def held(self) -> str:
+        """How long the model stays loaded after a call: the setting, but never less than one step may take, so it is
+        still there for a receipt's next step."""
+        try:
+            minutes = int(str(self.keep_alive).rstrip("m"))
+        except ValueError:
+            return self.keep_alive
+        return f"{max(minutes, -(-self.timeout // 60))}m"
+
+    def answered(self) -> dict | None:
+        """Which computer and model answered the last call made on this thread, and whether that was the fallback."""
+        return getattr(self.seen, "last", None)
+
+    def forget(self) -> None:
+        self.seen.last = None
+
+    def ready(self) -> bool:
+        if self.other and self.other_ok and time.monotonic() >= self.away_until:
+            return True
+        try:
+            names = [m["name"] for m in httpx.get(f"{self.url}/api/tags", timeout=3).json()["models"]]
+        except (httpx.HTTPError, ValueError, KeyError):
+            return False
+        return self.model in names
+
+    def send(self, body: dict) -> dict:
+        """One model call. `proof/bench_receipts.py` times and varies calls here, so it measures this same code.
+        With an AI server chosen, it goes there first; if that doesn't answer, this computer's model does it."""
+        fell_back = False
+        if self.other and self.other_model and time.monotonic() >= self.away_until:
+            model = self.other_model or body["model"]
+            try:
+                r = httpx.post(f"{self.other}/api/chat", timeout=httpx.Timeout(180, connect=3), json=body | {"model": model})
+                if r.status_code == 404:  # the model isn't there: say so, never swap in another one silently
+                    logging.getLogger("yusri").warning("AI server %s has no model %s", self.other, model)
+                    raise ReaderError("other_model_missing")
+                r.raise_for_status()
+                self.seen.last = {"host": self.other.split("://", 1)[-1], "model": model, "fell_back": False}
+                logging.getLogger("yusri").info("AI answered by %s with %s", self.seen.last["host"], model)
+                return r.json()
+            except httpx.HTTPError as exc:
+                logging.getLogger("yusri").warning("AI server %s didn't answer (%s), using this one", self.other, type(exc).__name__)
+                self.away_until, self.other_ok = time.monotonic() + 60, False
+                fell_back = True
+        elif self.other and self.other_model:
+            fell_back = True  # it didn't answer a moment ago
+        if self.guard:
+            self.guard(body["model"])
+        r = httpx.post(f"{self.url}/api/chat", timeout=self.timeout, json=body)
+        r.raise_for_status()
+        self.seen.last = {"host": "here", "model": body["model"], "fell_back": fell_back}
+        logging.getLogger("yusri").info("AI answered here with %s%s", body["model"], " (the AI server didn't answer)" if fell_back else "")
+        return r.json()
+
+    def ask(self, schema: dict, messages: list[dict], longest: int = -1, temperature: float = 0) -> dict:
+        return json.loads(self.send({
+            "model": self.model, "stream": False, "think": False, "format": schema, "keep_alive": self.held(),
+            "options": {"temperature": temperature, "num_ctx": 4096, "num_predict": longest}, "messages": messages})["message"]["content"])
+
+    def fill(self, schema: dict, system: str, text: str) -> dict:
+        """One short typed request. Waits for any receipt being read: there's one GPU. A form is a few words, so
+        a reply that runs on is cut off rather than left to stall, and counts as not understood."""
+        with self.lock:
+            try:
+                return self.ask(schema, [{"role": "system", "content": system}, {"role": "user", "content": text}], 150)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def translate(self, names: list[str], local: str = "de") -> list[dict]:
+        """A batch of names in both languages. Goes back to its name by number, so one skipped line can't shift the rest."""
+        listing = "\n".join(f"{i}. {name}" for i, name in enumerate(names))
+        with self.lock:
+            try:
+                answer = self.ask(TRANSLATE_SCHEMA, [{"role": "system", "content": local_prompts(local)[0]}, {"role": "user", "content": listing}],
+                                  60 * max(2, len(names)))  # one name alone was cut off at 60: the answer's frame needs room too
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+        return [r | {"name": names[r["number"]]} for r in answer.get("lines", []) if 0 <= r.get("number", -1) < len(names)]
+
+    def suggest_name(self, en: str, de: str, avoid: list[str] = (), again: bool = False, local: str = "de") -> dict:
+        """One saved name looked over for spelling and translation. Suggestions a person turned down are named, so the
+        next one differs; after the first, the model may vary. Only offered: a person decides."""
+        text = f"{en} | {de}" + (("\nNot any of these, which were turned down: " + "; ".join(avoid)) if avoid else "")
+        with self.lock:
+            try:
+                return self.ask(SUGGEST_SCHEMA, [{"role": "system", "content": local_prompts(local)[1]}, {"role": "user", "content": text}], 80, 0.7 if avoid or again else 0)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def write(self, system: str, text: str) -> str:
+        """A short written answer, for advice. Everything else in this app is a form."""
+        with self.lock:
+            try:
+                return self.send({
+                    "model": self.model, "stream": False, "think": False, "keep_alive": self.held(), "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 260},
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}]})["message"]["content"]
+            except (httpx.HTTPError, ValueError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def read_booklet(self, data: bytes, filename: str = "", largest: int = BOOKLET_SIDE, country: str | None = None) -> dict:
+        """Pages of a child's health booklet, as the model copies them: name, birth date and each dated line. The
+        prompt follows the child's country (`kids.booklet_prompt`): the German booklet has its own, every other
+        country is read as printed. An Impfpass page is read a second time, its left-hand page alone (`left`), which
+        finds stickers the first read skips. The photo is only in memory."""
+        from .kids import BOOKLET_SCHEMA, LEFT_PROMPT, LEFT_SCHEMA, LEFT_SIDE, booklet_prompt, has_vaccines, pack
+        image = base64.b64encode(prepare(data, filename, largest)).decode()
+        with self.lock:
+            try:
+                raw = self.ask(BOOKLET_SCHEMA, [{"role": "user", "content": booklet_prompt(country), "images": [image]}], 1600)
+                if pack(country) and has_vaccines(raw):  # the closer second read knows one country's booklet layout
+                    near = base64.b64encode(prepare(data, filename, largest, LEFT_SIDE)).decode()
+                    raw["left"] = self.ask(LEFT_SCHEMA, [{"role": "user", "content": LEFT_PROMPT, "images": [near]}], 1600)
+                return raw
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def read_waste(self, data: bytes, filename: str = "", hint: str = "", largest: int = BOOKLET_SIDE) -> dict:
+        """A waste calendar, or one month of it, as the model sees it: each day with its bins. Only in memory."""
+        from .waste import READ_PROMPT, READ_SCHEMA
+        image = base64.b64encode(prepare(data, filename, largest)).decode()
+        with self.lock:
+            try:
+                return self.ask(READ_SCHEMA, [{"role": "user", "content": READ_PROMPT + (f"\n{hint}" if hint else ""), "images": [image]}], 2400)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def read_plan(self, text: str) -> dict:
+        """One page of a plan's text, with the dates code found on it, as rows. Code checks every date afterwards
+        (plans.checked)."""
+        from .plans import PROMPT as PLAN_PROMPT, SCHEMA as PLAN_SCHEMA
+        with self.lock:
+            try:
+                return self.ask(PLAN_SCHEMA, [{"role": "system", "content": PLAN_PROMPT}, {"role": "user", "content": text}], 2400)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def read_plan_photo(self, data: bytes, filename: str = "", largest: int = BOOKLET_SIDE) -> dict:
+        """One page of a plan as a photo or a scanned page, copied by the model line by line. Only in memory."""
+        from .plans import PHOTO_PROMPT, SCHEMA as PLAN_SCHEMA
+        image = base64.b64encode(prepare(data, filename, largest)).decode()
+        with self.lock:
+            try:
+                return self.ask(PLAN_SCHEMA, [{"role": "user", "content": PHOTO_PROMPT, "images": [image]}], 2400)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def read_contract(self, data: bytes, filename: str = "", largest: int = BOOKLET_SIDE) -> dict:
+        """The first page of a contract (C2): a PDF with text is read as text, a photo or a scanned page as a picture.
+        The model copies the text and fills the fields; contracts.parse_read keeps only what stands in that text."""
+        from .contracts import READ_PROMPT, READ_SCHEMA, TEXT_SCHEMA
+        from .plans import is_pdf, page_texts
+        text = ""
+        if is_pdf(data, filename):
+            try:
+                text = "\n".join(page_texts(data)[:3]).strip()
+            except ValueError as exc:
+                raise ReaderError("unreadable_file") from exc
+        words = len(text) > 80  # a PDF with real text: no picture needed, and its text is what code checks against
+        image = None if words else base64.b64encode(prepare(data, filename, largest)).decode()
+        with self.lock:
+            try:
+                if words:
+                    raw = self.ask(TEXT_SCHEMA, [{"role": "system", "content": READ_PROMPT}, {"role": "user", "content": text[:12000]}], 800)
+                    return raw | {"text": text}
+                return self.ask(READ_SCHEMA, [{"role": "user", "content": READ_PROMPT, "images": [image]}], 2400)
+            except ValueError as exc:
+                raise ReaderError("not_understood") from exc
+            except (httpx.HTTPError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+
+    def pictures(self, data: bytes, filename: str, steps: list[str]) -> list[str]:
+        """The photo as the AI sees it: prepared by the chosen steps (ML5), as one picture or several strips."""
+        if steps and not (data.startswith(b"%PDF") or filename.casefold().endswith(".pdf")):
+            try:
+                return [base64.b64encode(prepare(piece, "piece.png")).decode() for piece in prep.prepare(data, steps)]
+            except (UnidentifiedImageError, OSError, ValueError) as exc:
+                raise ReaderError("unreadable_image") from exc
+        return [base64.b64encode(prepare(data, filename)).decode()]
+
+    def read(self, data: bytes, filename: str = "", country: dict | None = None) -> dict:
+        """One receipt. `country` is the home's (server.receipt_country): the receipts' language and date order;
+        without it, a German receipt as always."""
+        country = country or {"language": "de", "day_first": False}
+        day_first, exponent = bool(country.get("day_first")), int(country.get("exponent", 2))
+        steps = [x for x in (getattr(self, "prep_steps", None) or []) if x in prep.STEPS]
+        pieces = self.pictures(data, filename, steps)
+        image = pieces[0] if len(pieces) == 1 else self.pictures(data, filename, [x for x in steps if x != "strips"])[0]
+        with self.lock:
+            self.receipt_language, self.day_first, self.exponent = country.get("language"), day_first, exponent  # for the steps below, one receipt at a time
+            try:
+                readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), day_first, exponent) for piece in pieces]
+            except (httpx.HTTPError, ValueError, KeyError) as exc:
+                raise ReaderError("model_unavailable") from exc
+            draft = readings[0]
+            if len(readings) > 1:  # strips: one receipt again, a line read at a seam kept once, the total from the bottom
+                draft["lines"] = prep.join_strips([r["lines"] for r in readings])
+                draft["total_cents"] = next((r["total_cents"] for r in reversed(readings) if r["total_cents"] is not None), None)
+            self.sort(draft)
+            if not adds_up(draft):
+                self.find_savings(draft, image)
+            if not adds_up(draft) and len(pieces) == 1:
+                self.read_sharper(draft, data, filename, image)
+            if not adds_up(draft) and getattr(self, "reread", False):
+                self.read_again(draft, data, filename, steps)
+            if not adds_up(draft) and getattr(self, "bigger", None) and self.bigger != (self.answered() or {}).get("model"):
+                draft = self.cascade(draft, pieces, image)
+            self.find_details(draft, image)
+            apply_coupons(draft)
+        return draft
+
+    def cascade(self, draft: dict, pieces: list[str], image: str) -> dict:
+        """ML6: the checks failed, so only this receipt goes to the bigger model, here or on the AI server, whichever
+        reads now. Its reading is kept if it adds up; otherwise the first one stays. Either way the draft says so."""
+        first = self.answered() or {}
+        small, small_other = self.model, self.other_model
+        self.model = self.bigger
+        if self.other_model:
+            self.other_model = self.bigger
+        try:
+            readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), self.day_first, getattr(self, "exponent", 2)) for piece in pieces]
+            better = readings[0]
+            if len(readings) > 1:
+                better["lines"] = prep.join_strips([r["lines"] for r in readings])
+                better["total_cents"] = next((r["total_cents"] for r in reversed(readings) if r["total_cents"] is not None), None)
+            self.sort(better)
+            if not adds_up(better):
+                self.find_savings(better, image)
+        except (httpx.HTTPError, ValueError, KeyError, ReaderError) as exc:
+            logging.getLogger("yusri").info("cascade to %s didn't answer (%s)", self.bigger, type(exc).__name__)
+            draft["cascade"] = {"model": self.bigger, "why": "sum", "kept": False, "failed": True}
+            return draft
+        finally:
+            self.model, self.other_model = small, small_other
+        kept = adds_up(better)
+        logging.getLogger("yusri").info("receipt didn't add up with %s; %s %s it", first.get("model"), self.bigger, "fixed" if kept else "didn't fix")
+        if kept:
+            return better | {"cascade": {"model": self.bigger, "why": "sum", "kept": True, "first": first.get("model")}}
+        draft["cascade"] = {"model": self.bigger, "why": "sum", "kept": False}
+        return draft
+
+    def read_sharper(self, draft: dict, data: bytes, filename: str, image: str) -> None:
+        """The lines don't add up: read the receipt once more from a sharper picture, where small lines and lines close
+        together come apart. Its lines replace the first reading's only if they add up to the same total to the cent;
+        the shop, date and address stay. A failure costs nothing."""
+        total = draft.get("total_cents")
+        if not total:
+            return
+        try:
+            sharp = base64.b64encode(prepare(data, filename, SHARP_SIDE)).decode()
+            again = draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [sharp]}]), getattr(self, "day_first", False), getattr(self, "exponent", 2))
+        except (httpx.HTTPError, ValueError, KeyError, ReaderError):
+            return
+        again["total_cents"] = total
+        if not again["lines"]:
+            return
+        if not adds_up(again):
+            self.find_savings(again, image)
+        if adds_up(again):
+            self.sort(again)
+            draft["lines"], draft["sharper"] = again["lines"], True
+
+    def read_again(self, draft: dict, data: bytes, filename: str, steps: list[str]) -> None:
+        """The lines still don't add up: read once more from a differently prepared picture (ML5), and mark on each
+        line only the fields the two readings saw differently. A failure costs nothing."""
+        other = [] if steps else ["crop", "contrast"]
+        try:
+            again = draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [self.pictures(data, filename, other)[0]]}]), self.day_first, getattr(self, "exponent", 2))
+        except (httpx.HTTPError, ValueError, KeyError, ReaderError):
+            return
+        prep.doubtful(draft["lines"], again["lines"])
+        draft["read_twice"] = True
+
+    def find_savings(self, draft: dict, image: str) -> None:
+        """Coupons the first read left out. Kept only if they make the receipt add up, so nothing is guessed in."""
+        try:
+            found = self.ask(SAVINGS_SCHEMA, [{"role": "user", "content": SAVINGS_PROMPT, "images": [image]}], 400).get("savings", [])
+        except (httpx.HTTPError, ValueError, KeyError):
+            return
+        lines = draft_from({"items": [{"name": s.get("name"), "price": s.get("amount")} for s in found]}, exponent=getattr(self, "exponent", 2))["lines"]
+        for line in lines:
+            line["price_cents"] = -abs(line["price_cents"])
+            line["price_terms"] = "coupon"
+        if sum(x["price_cents"] for x in draft["lines"] + lines) == draft["total_cents"]:
+            draft["lines"] += lines
+
+    def find_details(self, draft: dict, image: str) -> None:
+        """Barcodes, the count after the price and the weight of weighed articles. A failure costs nothing: all stay as they are."""
+        lines = [x for x in draft["lines"] if x["price_cents"] > 0 and x["price_terms"] != "coupon"]
+        listing = "\n".join(f"{i}. {x['name']}" for i, x in enumerate(lines))
+        ones = all(line["quantity"] == 1 or line.get("unit") == "kg" for line in draft["lines"])
+        try:
+            found = self.ask(DETAILS_SCHEMA, [{"role": "user", "content": DETAILS_PROMPT + listing, "images": [image]}], 80 * len(lines) + 40).get("lines", [])
+        except (httpx.HTTPError, ValueError, KeyError):
+            return
+        keep_barcodes(found, lines)
+        keep_weights(found, lines, getattr(self, "exponent", 2))
+        if ones:
+            keep_counts(found, lines)
+        keep_count_lines(found, lines, getattr(self, "exponent", 2))
+
+    def sort(self, draft: dict) -> None:
+        """A category is a guess to save typing, so a failure here costs nothing. Brands aren't guessed: the model
+        called "Irische Butter" a brand, and a wrong value saved unnoticed is worse than a blank."""
+        names = list(dict.fromkeys(line["name"] for line in draft["lines"]))  # a repeated line is sorted once
+        # ML2: names the family's own history already sorts surely skip the AI; only the rest are asked about.
+        learned = {}
+        if callable(getattr(self, "know_category", None)):
+            for name in names:
+                if (category := self.know_category(name, draft.get("store"))) in CATEGORIES:
+                    learned[name] = category
+        for line in draft["lines"]:
+            if line["name"] in learned:
+                line["category"] = learned[line["name"]]
+        draft["sorted"] = {"learned": len(learned), "ai": len(names) - len(learned)}
+        names = [n for n in names if n not in learned]
+        if not names:
+            return  # every line sorted from the family's own receipts: no AI call at all
+        listing = "\n".join(f"{i}. {name}" for i, name in enumerate(names))
+        try:
+            answer = self.ask(SORT_SCHEMA, [{"role": "system", "content": sort_prompt(getattr(self, "receipt_language", "de"))}, {"role": "user", "content": listing}])
+        except (httpx.HTTPError, ValueError, KeyError):
+            return
+        sorted_names = {names[r["number"]]: r for r in answer.get("lines", []) if 0 <= r.get("number", -1) < len(names)}
+        for line in draft["lines"]:
+            if row := sorted_names.get(line["name"]):
+                line["category"] = row["category"]
