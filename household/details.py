@@ -216,6 +216,17 @@ COUNTRIES = {"DE": ("EUR", "de", True, "Germany", "Deutschland"), "AT": ("EUR", 
              "MA": ("MAD", "ar", True, "Morocco", "Marokko"), "TN": ("TND", "ar", True, "Tunisia", "Tunesien"),
              "LB": ("LBP", "ar", True, "Lebanon", "Libanon"), "IQ": ("IQD", "ar", True, "Iraq", "Irak")}
 OTHER_COUNTRY = "other"
+# The names Ask says in French, Spanish and Arabic; English and German stand in COUNTRIES itself.
+_NAMES = {  # code: fr, es, ar
+    "DE": ("Allemagne", "Alemania", "ألمانيا"), "AT": ("Autriche", "Austria", "النمسا"), "CH": ("Suisse", "Suiza", "سويسرا"),
+    "GB": ("Royaume-Uni", "Reino Unido", "المملكة المتحدة"), "IE": ("Irlande", "Irlanda", "أيرلندا"),
+    "US": ("États-Unis", "Estados Unidos", "الولايات المتحدة"), "AU": ("Australie", "Australia", "أستراليا"),
+    "FR": ("France", "Francia", "فرنسا"), "ES": ("Espagne", "España", "إسبانيا"),
+    "SA": ("Arabie saoudite", "Arabia Saudí", "السعودية"), "AE": ("Émirats arabes unis", "Emiratos Árabes Unidos", "الإمارات العربية المتحدة"),
+    "EG": ("Égypte", "Egipto", "مصر"), "KW": ("Koweït", "Kuwait", "الكويت"), "QA": ("Qatar", "Catar", "قطر"),
+    "BH": ("Bahreïn", "Baréin", "البحرين"), "OM": ("Oman", "Omán", "عُمان"), "JO": ("Jordanie", "Jordania", "الأردن"),
+    "MA": ("Maroc", "Marruecos", "المغرب"), "TN": ("Tunisie", "Túnez", "تونس"), "LB": ("Liban", "Líbano", "لبنان"),
+    "IQ": ("Irak", "Irak", "العراق")}
 
 # The languages Yusri ships, and what each one needs besides its words (Hadi, 13 Dec 2026). A home has at most two
 # in its data: English and one local language. Stored names keep their two slots, `en` and `de`: `de` is "the local
@@ -239,7 +250,9 @@ def slot(lang: str) -> str:
 
 def country_name(code: str, lang: str) -> str:
     if code not in COUNTRIES:
-        return {"en": "Another country", "de": "Anderes Land"}[lang]
+        return {"en": "Another country", "de": "Anderes Land", "fr": "Un autre pays", "es": "Otro país", "ar": "بلد آخر"}[lang]
+    if lang in ("fr", "es", "ar"):
+        return _NAMES[code][("fr", "es", "ar").index(lang)]
     return COUNTRIES[code][4 if lang == "de" else 3]
 
 

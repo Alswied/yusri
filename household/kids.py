@@ -26,7 +26,7 @@ import re
 from datetime import date, timedelta
 from difflib import SequenceMatcher, get_close_matches
 
-from .details import slot
+from .details import LANGS, slot
 from . import db
 
 KINDS = ("u", "dental", "vaccine", "own")
@@ -91,10 +91,12 @@ def country_of(conn, person_id: int) -> str | None:
     return row["checks_country"] if row else None
 
 
-WHERE = {"u": {"en": "at the paediatrician", "de": "beim Kinderarzt", "fr": "chez le pédiatre", "es": "con el pediatra"},
-         "dental": {"en": "at the dentist", "de": "beim Zahnarzt", "fr": "chez le dentiste", "es": "con el dentista"},
-         "vaccine": {"en": "at the paediatrician", "de": "beim Kinderarzt", "fr": "chez le pédiatre", "es": "con el pediatra"},
-         "own": {"en": "", "de": "", "fr": "", "es": ""}}
+WHERE = {"u": {"en": "at the paediatrician", "de": "beim Kinderarzt", "fr": "chez le pédiatre", "es": "con el pediatra", "ar": "عند طبيب الأطفال"},
+         "dental": {"en": "at the dentist", "de": "beim Zahnarzt", "fr": "chez le dentiste", "es": "con el dentista", "ar": "عند طبيب الأسنان"},
+         "vaccine": {"en": "at the paediatrician", "de": "beim Kinderarzt", "fr": "chez le pédiatre", "es": "con el pediatra", "ar": "عند طبيب الأطفال"},
+         "own": {"en": "", "de": "", "fr": "", "es": "", "ar": ""}}
+# How a saved reminder shows the language it was made in; the rest is German.
+OPENINGS = {"Book": "en", "Réserver": "fr", "Reservar": "es", "حجز": "ar"}
 
 
 def add_months(day: date, months: int) -> date:
@@ -251,19 +253,24 @@ def short(item: dict, language: str) -> str:
     return item["name_" + slot(language)].split(" (")[0]
 
 
+def title_language(title: str) -> str:
+    return next((lang for start, lang in OPENINGS.items() if title.startswith(start)), "de")
+
+
 def task_title(items: list[dict], child: str, language: str) -> str:
     first = items[0]
     if first["kind"] == "vaccine":
         names = ", ".join(short(i, language) for i in items)
         return {"de": f"Impfung für {child} beim Kinderarzt buchen: {names}",
                 "fr": f"Réserver la vaccination de {child} chez le pédiatre : {names}",
-                "es": f"Reservar la vacuna de {child} con el pediatra: {names}"}.get(language, f"Book vaccination for {child} at the paediatrician: {names}")
+                "es": f"Reservar la vacuna de {child} con el pediatra: {names}",
+                "ar": f"حجز تطعيم {child} عند طبيب الأطفال: {names}"}.get(language, f"Book vaccination for {child} at the paediatrician: {names}")
     name = first["name_" + slot(language)]
     if first["kind"] == "own":  # the family's own words, such as "Schwimmkurs anmelden"
         return f"{name} ({child})"
     where = WHERE[first["kind"]].get(language, WHERE[first["kind"]]["en"])
     return {"de": f"{name} für {child} {where} buchen", "fr": f"Réserver {name} pour {child} {where}",
-            "es": f"Reservar {name} para {child} {where}"}.get(language, f"Book {name} for {child} {where}")
+            "es": f"Reservar {name} para {child} {where}", "ar": f"حجز {name} لـ {child} {where}"}.get(language, f"Book {name} for {child} {where}")
 
 
 def sync_tasks(conn, person_id: int, language: str = "de", today: date | None = None) -> None:
@@ -303,8 +310,8 @@ def sync_tasks(conn, person_id: int, language: str = "de", today: date | None = 
             title = task_title(mine, child["name"], language)
             if open_id is not None:  # a reminder keeps its language, so two phones in two languages don't rewrite it in turns
                 was = conn.execute("SELECT title FROM tasks WHERE id = ?", (open_id,)).fetchone()["title"]
-                title = was if was in (task_title(mine, child["name"], "de"), task_title(mine, child["name"], "en")) else task_title(
-                    mine, child["name"], "en" if was.startswith("Book") else "de")
+                same = any(was == task_title(mine, child["name"], made) for made in LANGS)
+                title = was if same else task_title(mine, child["name"], title_language(was))
             if open_id is None:
                 open_id = conn.execute("INSERT INTO tasks (title, person_id, due_on, note, created_at) VALUES (?, ?, ?, ?, ?)",
                                        (title, person_id, due, mine[0]["note"], db.now())).lastrowid

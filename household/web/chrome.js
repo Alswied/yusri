@@ -505,7 +505,10 @@ const currencyLabel = (x) => {
   try { name = new Intl.DisplayNames([lang], { type: "currency" }).of(x.code) || ""; } catch { /* no names: the code alone */ }
   return [x.code, x.symbol !== x.code ? x.symbol : "", name && name !== x.code ? name : ""].filter(Boolean).join(" ");
 };
-export const countryName = (x) => (lang === "de" ? x.de : x.en);
+export const countryName = (x) => {
+  if (lang === "de" || lang === "en") return x[lang];
+  try { return new Intl.DisplayNames([lang], { type: "region" }).of(x.code) || x.en; } catch { return x.en; }
+};
 // What the home's country does, in one line: the receipts' language and the money.
 function countryHint() {
   const x = (home.countries || []).find((k) => k.code === home.country);

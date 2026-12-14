@@ -734,3 +734,10 @@ test("Lanterns keeps small boxes light, and My profile's rows share edges and he
   assert.doesNotMatch(css,/\.profile-section-heading \{[^}]*max-width:1100px/);
   assert.doesNotMatch(css,/\.appearance-reset-actions \{[^}]*max-width:1100px/);
 });
+
+test("a small Home tile wraps onto two lines on a phone instead of cutting its count or day off", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../../household/web/appearance.css"), "utf8");
+  const rule = css.match(/\.ui-family-home \.ui-home-summaries \.today-big \{([^}]*)\}/)[1];
+  assert.match(rule, /-webkit-line-clamp:2/);
+  assert.doesNotMatch(rule, /nowrap/);
+});

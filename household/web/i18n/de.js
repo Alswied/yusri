@@ -161,7 +161,7 @@ TEXT.de = {
     ui_home_summary_tasks:"Aufgaben · {n}",
     ui_home_summary_bins_none:"Tonnen · Keine",
     ui_home_summary_bins_unavailable:"Tonnen · —",
-    ui_home_summary_bins_tonight:"Tonnen · Heute Abend",
+    ui_home_summary_bins_tonight:"Tonnen · Heute",
     ui_home_summary_bins_on:"Tonnen · {d}",
     ui_home_summary_list:"Liste · {n}",
     ui_home_summary_list_unavailable:"Liste · —",

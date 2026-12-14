@@ -29,12 +29,21 @@ function rhythmText(r) {
   const weeks = r.weeks === "all" ? null : r.weeks === "other" ? t("weeks_other") : t("weeks_of_month", { w: r.weeks.split(",").join(", ") });
   return [r.days.split(",").map(shortDay).join(" "), weeks, named.length ? t("times_a_day", { n: named.length }) : r.start_time, r.duration_minutes && `${r.duration_minutes} ${t("minutes_short")}`].filter(Boolean).join(" · ");
 }
+const LABEL_LANGS = ["en", "de", "fr", "es", "ar"];
+// A preset's name is the same name with or without accents, Arabic vowel marks, hamza or tatweel, and either apostrophe.
+const foldName = (name) => name.toLocaleLowerCase().normalize("NFD").replace(/[\p{Mn}\u0640]/gu, "").replace(/’/g, "'").replace(/\s+/g, " ").trim();
+const sameName = (key, name) => LABEL_LANGS.some((code) => foldName(TEXT[code]?.[`routine_preset_${key}`] || "") === name);
 function routinePresetForName(name) {
   if (typeof name !== "string") return null;
-  const raw=name.trim(), legacyKey=raw.match(/^routine_preset_([a-z_]+)$/i)?.[1];
-  const normalized=raw.toLocaleLowerCase();
-  return ROUTINE_PRESETS.find((preset)=>preset.key===legacyKey||[TEXT.en, TEXT.de].some((dictionary)=>
-    dictionary[`routine_preset_${preset.key}`]?.trim().toLocaleLowerCase()===normalized))||null;
+  const legacyKey=name.trim().match(/^routine_preset_([a-z_]+)$/i)?.[1], folded=foldName(name);
+  return ROUTINE_PRESETS.find((preset)=>preset.key===legacyKey||sameName(preset.key, folded))||null;
+}
+// Names that older lists offered ("Tidy room", "Read" at bedtime) have no preset of their own: in any language they
+// take the picture their English name has.
+function olderPresetArt(name) {
+  const folded = foldName(name);
+  const key = Object.keys(TEXT.en).find((k) => k.startsWith("routine_preset_") && sameName(k.slice("routine_preset_".length), folded));
+  return key ? routineIconKey(TEXT.en[key]) : null;
 }
 function routineLabel(name) {
   const preset=routinePresetForName(name);
@@ -325,7 +334,8 @@ function routineArt(activity,style="neutral",className="ui-routine-art") {
   return img;
 }
 function routineActivity(name) {
-  return routinePresetForName(name)?.activity || routineIconKey(name);
+  if (typeof name !== "string") return null;
+  return routinePresetForName(name)?.activity || olderPresetArt(name) || routineIconKey(name);
 }
 function routineTileIcon(routineOrName,style="neutral",className="ui-home-routine-icon") {
   const routine=typeof routineOrName==="object"&&routineOrName?routineOrName:null;

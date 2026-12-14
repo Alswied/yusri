@@ -27,7 +27,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from . import db, names, similar
-from .details import home_exponent
+from .details import LANGS, home_exponent, slot
 from .barcode import valid
 from .receipts import cents, iso_date
 
@@ -185,7 +185,7 @@ def name_language(headers: list[str], rows: list[list], at: int | None, fallback
     """The language of the names in column `at`: "de" or "en". An Open Food Facts file says it (product_name_de, or for
     one name per product the language column most of its names came from); otherwise the words tell, and when they
     don't, `fallback` (the app's language)."""
-    fallback = fallback if fallback in LANGUAGES else "en"
+    fallback = slot(fallback) if fallback in LANGS else "en"  # a French, Spanish or Arabic page reads the local slot
     if at is None or at >= len(headers):
         return fallback
     told = NAME_IN.match(headers[at].strip())

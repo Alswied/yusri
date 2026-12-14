@@ -157,7 +157,7 @@ def import_all(conn, data: dict, at: str) -> dict:
         for r in data["routines"]:
             custom_icon = None
             if r.get("custom_icon_png"):
-                if routine_icons.is_everyday(r["name"]):
+                if routine_icons.blocks_own_picture(r["name"]):
                     raise ValueError("bad_file")
                 try:
                     custom_icon = routine_icons.prepare(base64.b64decode(r["custom_icon_png"], validate=True))
