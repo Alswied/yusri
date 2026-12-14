@@ -306,7 +306,7 @@ def register(app, ctx):
         return f"http://{address}:{port}"
 
     @router.get("/api/ai-server/steps")
-    def ai_server_steps(request: Request, system: str = Query(pattern="^(macos|linux|windows)$"), language: str = Query("en", pattern="^(en|de)$")):
+    def ai_server_steps(request: Request, system: str = Query(pattern="^(macos|linux|windows)$"), language: str = Query("en", pattern="^(en|de|fr|es|ar)$")):
         """How to make another computer an AI server: one line that fetches the setup script from Yusri, with this
         computer's address filled in, and the steps by hand. Yusri never installs anything on another computer (AI4)."""
         address = own_address()

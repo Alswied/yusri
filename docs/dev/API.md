@@ -1327,7 +1327,7 @@ How to read one market file: which column is which field, which fields to take, 
 | `skip_no_price` | true/false | no, default `false` |  |
 | `sheet` | text or null | no | at most 200 long |
 | `name_language` | text or null | no | matches `^(de\|en)$` |
-| `app_language` | text or null | no | matches `^(de\|en)$` |
+| `app_language` | text or null | no | matches `^(en\|de\|fr\|es\|ar)$` |
 
 ### MayIn
 

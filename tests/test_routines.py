@@ -4,6 +4,7 @@
 import os
 
 from shared import *  # noqa: F403
+from household import routine_icons
 from household.schemas import RoutineIn
 
 
@@ -530,3 +531,44 @@ def test_pictures_saved_earlier_are_cleaned_once_and_only_where_it_helps(tmp_pat
 def test_a_picture_that_cannot_be_read_is_left_alone():
     from household import routine_icons
     assert routine_icons.without_background(b"not a picture at all") is None
+
+
+def _preset_names():
+    web = pathlib.Path(routine_icons.__file__).parent / "web" / "i18n"  # noqa: F405
+    return {lang: dict(re.findall(r'\b(routine_preset_[a-z_]+):"((?:[^"\\]|\\.)*)"', (web / f"{lang}.js").read_text()))  # noqa: F405
+            for lang in ("en", "de", "fr", "es", "ar")}
+
+
+def test_the_server_knows_every_preset_name_in_every_language():
+    """The page shows the packaged picture for these, so the server must lock the same names."""
+    all_names = _preset_names()
+    for lang, names in all_names.items():
+        assert len(names) >= 24 and set(names) == set(all_names["en"]), lang
+        # each name is locked exactly where the English one is
+        assert [n for key, n in names.items() if routine_icons.is_everyday(n) != routine_icons.is_everyday(all_names["en"][key])] == [], lang
+    assert sum(routine_icons.is_everyday(n) for n in all_names["en"].values()) >= len(all_names["en"]) - 1
+    for form in ("تَنْظِيفُ الأَسْنَانِ", "تنظيف الاسنان", "تنظـيف الأسنان", "S’habiller"):
+        assert routine_icons.is_everyday(form), form
+    assert not routine_icons.is_everyday("سقي النباتات") and not routine_icons.is_everyday("Arroser les plantes")
+
+
+def test_a_picture_saved_under_a_newly_known_name_is_never_lost(client, monkeypatch):
+    """Until 14 Dec 2026 a routine called "Se brosser les dents" could have its own picture. Editing it, or restoring
+    a backup of it, must keep that picture."""
+    c, _ = client
+    name = "Se brosser les dents"
+    with monkeypatch.context() as before:
+        before.setattr(routine_icons, "is_everyday", lambda _: False)
+        fid = c.post("/api/routines/family", json={"name": name, "stars": 1}).json()["id"]
+        assert c.post(f"/api/routines/family/{fid}/icon", files={"file": ("i.png", _png(), "image/png")}).status_code == 200
+        rid = c.post("/api/routines", json={"name": name, "days": [0], "family_routine_id": fid}).json()["id"]
+    picture = c.get(f"/api/routines/{rid}/icon").content
+    assert c.patch(f"/api/routines/family/{fid}", json={"name": name, "stars": 3}).status_code == 200
+    assert c.put(f"/api/routines/{rid}", json={"name": name, "days": [1], "stars": 2}).status_code == 200
+    assert c.get(f"/api/routines/{rid}/icon").content == picture
+    exported = c.get("/api/export/routines.json")
+    new = TestClient(create_app(client[1] / "again", FakeReader()))
+    r = new.post("/api/import/routines", files={"file": ("yusri-routines.json", exported.content)})
+    assert r.status_code == 200, r.text
+    assert new.get(f"/api/routines/{new.get('/api/routines').json()[0]['id']}/icon").content == picture
+    assert not routine_icons.blocks_own_picture(name) and routine_icons.blocks_own_picture("Brush teeth")

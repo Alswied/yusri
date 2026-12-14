@@ -851,7 +851,8 @@ html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; 
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip { flex:0 0 22px; width:22px; height:22px; }
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip .ico { width:13px; height:13px; }
   .ui-family-home .ui-home-summaries .today-big {
-    min-width:0; overflow:hidden; font-size:calc((clamp(10px,2.7vw,12px)) * var(--ui-text-scale, 1)); line-height:1.15; white-space:nowrap; text-overflow:ellipsis;
+    min-width:0; overflow:hidden; font-size:calc((clamp(10px,2.7vw,12px)) * var(--ui-text-scale, 1)); line-height:1.15; white-space:normal;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:break-word;
   }
   .ui-family-home .ui-home-summaries .today-sub {
     position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap;

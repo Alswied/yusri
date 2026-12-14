@@ -23,6 +23,12 @@ WORDS = {
            "cancel": "Last day to cancel: {n}", "expires": "{n} expires on {d}"},
     "de": {"task": "Zu tun: {t}", "bins": "Müllabfuhr: {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "In Yusri öffnen: {u}",
            "cancel": "Letzter Tag zum Kündigen: {n}", "expires": "{n} läuft am {d} ab"},
+    "fr": {"task": "À faire : {t}", "bins": "Collecte des déchets : {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Ouvrir dans Yusri : {u}",
+           "cancel": "Dernier jour pour résilier : {n}", "expires": "{n} expire le {d}"},
+    "es": {"task": "Por hacer: {t}", "bins": "Recogida de basura: {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Abrir en Yusri: {u}",
+           "cancel": "Último día para cancelar: {n}", "expires": "{n} caduca el {d}"},
+    "ar": {"task": "للتنفيذ: {t}", "bins": "جمع النفايات: {b}", "name": "يُسري · {n}", "family": "يُسري", "open": "افتح في يُسري: {u}",
+           "cancel": "آخر يوم للإلغاء: {n}", "expires": "تنتهي صلاحية {n} في {d}"},
 }
 
 
@@ -129,7 +135,7 @@ def build(conn, person_id: int | None, *, language: str = "en", bins: bool = Tru
                 lines += _entry(f"contract-{item['id']}-{item['cancel_by']}@yusri", words["cancel"].format(n=item["name"]), item["cancel_by"],
                                 alerts=alerts, stamp=stamp, link=base and f"{base}/?open=contract-{item['id']}", open_words=words["open"])
             elif item["remind_on"] and item["status"] == "running" and item["expires_on"] >= today.isoformat():
-                shown = date.fromisoformat(item["expires_on"]).strftime({"de": "%d.%m.%Y", "fr": "%d/%m/%Y", "es": "%d/%m/%Y"}.get(language, "%d %b %Y"))
+                shown = date.fromisoformat(item["expires_on"]).strftime({"de": "%d.%m.%Y", "fr": "%d/%m/%Y", "es": "%d/%m/%Y", "ar": "%d/%m/%Y"}.get(language, "%d %b %Y"))
                 lines += _entry(f"{item['kind']}-{item['id']}-{item['remind_on']}@yusri", words["expires"].format(n=item["name"], d=shown), item["remind_on"],
                                 alerts=alerts, stamp=stamp, link=base and f"{base}/?open=contract-{item['id']}", open_words=words["open"])
     lines.append("END:VCALENDAR")
