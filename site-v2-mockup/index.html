@@ -3,271 +3,527 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Yusri — mockup of the new page (three ways to use it)</title>
+<meta name="theme-color" content="#7b1e3a">
+<title>Yusri. The family organiser that stays at home.</title>
+<link rel="icon" href="img/logo.svg">
 <style>
+/* One palette, taken from the logo: burgundy, its tints, and amber only for stars. */
 :root{
-  --ink:#10263f; --muted:#51647a; --bg:#f4f8fc; --card:#fff; --line:#d9e3ee;
-  --brand:#1d5f9e; --brand-d:#154a7e; --soft:#e5f0fb; --warm:#b4531f; --warm-soft:#fdeee3; --ok:#1f7a4d; --ok-soft:#e3f4ea;
-  --r:18px;
+  --plum:#2a0d17; --wine:#7b1e3a; --rose:#b4546e; --blush:#f5e9ec; --paper:#fdfafa; --white:#fff;
+  --ink:#2a0d17; --muted:#6e535c; --line:#ecdade; --amber:#f2a33a;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+body{margin:0;font:18px/1.55 var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
-a{color:var(--brand)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-section{padding:64px 0}
-h1,h2,h3{line-height:1.15;margin:0 0 .4em;letter-spacing:-.01em}
-h1{font-size:clamp(2.1rem,6vw,3.4rem)}
-h2{font-size:clamp(1.6rem,4vw,2.2rem)}
-h3{font-size:1.15rem}
-.lead{font-size:1.15rem;color:var(--muted);max-width:46ch}
-.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:10px}
+a{color:var(--wine)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+section{padding:clamp(72px,11vw,140px) 0}
+h1,h2,h3{font-family:var(--round);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.6rem,7.6vw,5rem);font-weight:700}
+h2{font-size:clamp(2rem,5vw,3.3rem);font-weight:700}
+h3{font-size:1.3rem;font-weight:650}
+p{margin:0;text-wrap:pretty}
+.lead{font-size:clamp(1.12rem,1.8vw,1.35rem);color:var(--muted);max-width:40ch;margin-top:20px}
+.center{text-align:center}.center .lead{margin-inline:auto}
 
-/* mockup notes */
-.note{background:#fff8d6;border-bottom:1px solid #e6d98a;font-size:.85rem;padding:8px 0;color:#5a4c00}
-.note b{font-weight:700}
+body>header{position:sticky;top:0;z-index:20;background:rgba(253,250,250,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;height:58px;gap:14px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font:700 1.2rem var(--round)}
+.logo img{width:30px;height:30px}
+nav{margin-left:auto;display:flex;gap:24px}
+nav a{text-decoration:none;color:var(--muted);font-size:.92rem}
+nav a:hover{color:var(--wine)}
+@media(max-width:700px){nav a{display:none}nav a.keep{display:inline}}
 
-/* top bar */
-header{position:sticky;top:0;z-index:5;background:rgba(244,248,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:16px;height:60px}
-.logo{font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
-.logo i{width:26px;height:26px;border-radius:8px;background:var(--brand);display:inline-block}
-nav{margin-left:auto;display:flex;gap:18px;align-items:center}
-nav a{color:var(--ink);text-decoration:none;font-size:.95rem}
-.lang{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;background:#fff}
-@media(max-width:720px){nav a.hide-s{display:none}}
+.btn{display:inline-block;padding:13px 26px;border-radius:999px;background:var(--wine);color:#fff;text-decoration:none;font-weight:600;font-size:1rem;border:1.5px solid var(--wine)}
+.btn.ghost{background:transparent;color:var(--wine)}
+.btn.off{background:transparent;color:var(--muted);border-color:var(--line)}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.center .row{justify-content:center}
 
-/* buttons */
-.btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:650;text-decoration:none;border:2px solid var(--brand);background:var(--brand);color:#fff}
-.btn.ghost{background:transparent;color:var(--brand)}
-.btn.off{border-color:var(--line);background:#fff;color:var(--muted);cursor:default}
-.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+/* ---------- 1. privacy: the house nothing leaves ---------- */
+#privacy{padding:clamp(40px,5vw,64px) 0 clamp(64px,8vw,100px)}
+#privacy .row{margin-top:24px}
+.house{display:block;width:min(430px,88%);height:auto;margin:28px auto 0;overflow:visible}
+.house .wall{fill:var(--blush);stroke:var(--wine);stroke-width:5;stroke-linejoin:round}
+.house .wire{stroke:var(--rose);stroke-width:2.5;fill:none;stroke-dasharray:2 12;stroke-linecap:round;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.house .dev{fill:var(--white);stroke:var(--wine);stroke-width:3}
+.house .screen{fill:var(--blush)}
+.house text{font:600 22px var(--sans);fill:var(--ink)}
+.house .cloud{fill:none;stroke:var(--rose);stroke-width:3;stroke-dasharray:6 7;opacity:.75}
+.house .cross{stroke:var(--wine);stroke-width:5;stroke-linecap:round}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:36px}
+.facts div{border-top:2px solid var(--wine);padding-top:18px}
+.facts p{color:var(--muted);margin-top:8px;font-size:1rem}
+@media(max-width:800px){.facts{grid-template-columns:1fr;gap:28px}.house text{font-size:24px}}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;text-align:left;counter-reset:s}
+.steps li{counter-increment:s;border-top:2px solid var(--wine);padding-top:18px}
+.steps h3::before{content:counter(s) ". ";color:var(--wine)}
+.steps p,.note,.mix,.check{color:var(--muted)}
+.steps p{margin-top:8px;font-size:1rem}
+#need{background:var(--white)}
+#need .house{margin-top:36px}
+.note{font-size:.95rem;max-width:62ch;margin:28px auto 0}
+#need .row{margin-top:20px}
+#ways .ways{grid-template-columns:repeat(2,1fr);max-width:760px;margin-inline:auto}
+@media(max-width:860px){.steps,#ways .ways{grid-template-columns:1fr}}
+.mix{margin-top:28px;max-width:56ch;margin-inline:auto}
+.check{margin-top:36px}
+.how{margin-top:28px;text-align:center}
+.how summary{display:inline-block;cursor:pointer;border:1.5px solid var(--wine);border-radius:999px;padding:11px 24px;color:var(--wine);font-weight:600;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:" +"}.how[open] summary::after{content:" −"}
+.how .proof,.how .honest{text-align:left}
+/* the first section fills the window, so the next one only shows on scrolling; the app fills what height is left */
+#privacy{display:flex;flex-direction:column;align-items:center;height:calc(100vh - 59px);height:calc(100svh - 59px);min-height:560px;padding:clamp(16px,4.5svh,56px) 0 0;overflow:hidden}
+#privacy .wrap{width:100%;flex:none}
+#privacy h1{font-size:clamp(2.4rem,min(6.4vw,8.6svh),4.6rem)}
+#privacy .lead{max-width:56ch;margin-top:clamp(10px,2svh,20px)}
+#privacy .row{margin-top:clamp(12px,2.6svh,24px)}
+.pad.peek{flex:1;min-height:150px;width:min(960px,calc(100% - 32px));margin-top:clamp(18px,4svh,40px);padding:11px 11px 0;border-radius:26px 26px 0 0;background:var(--plum);overflow:hidden}
+.pad.peek img{display:block;width:100%;height:auto;border-radius:16px 16px 0 0}
+@media(max-width:800px){#privacy{height:auto;min-height:calc(100svh - 59px)}.pad.peek{flex:none;padding:7px 7px 0;border-radius:18px 18px 0 0;margin-top:auto}.pad.peek img{border-radius:12px 12px 0 0}#privacy .wrap{margin-bottom:28px}}
+#private .house{margin-top:36px}
 
-/* hero */
-.hero{padding-top:48px;background:linear-gradient(180deg,#e9f2fb 0%,var(--bg) 100%)}
-.hero-grid{display:grid;gap:36px;grid-template-columns:1.05fr 1fr;align-items:center}
-.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.pill{font-size:.82rem;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
-.shots{position:relative;min-height:340px}
-.shots .wide{width:100%;border-radius:14px;box-shadow:0 18px 50px rgba(16,38,63,.22);border:1px solid var(--line)}
-.shots .ph{position:absolute;width:30%;right:-4px;bottom:-34px;border-radius:22px;border:6px solid #10263f;box-shadow:0 14px 36px rgba(16,38,63,.35)}
-@media(max-width:860px){.hero-grid{grid-template-columns:1fr}.shots{margin-bottom:34px}}
 
-/* three ways */
-.ways{display:grid;gap:18px;grid-template-columns:repeat(3,1fr)}
+/* ---------- tablet ---------- */
+.pad{width:100%;background:var(--plum);border-radius:30px;padding:12px;box-shadow:0 34px 70px -26px rgba(42,13,23,.5)}
+.pad .glass{position:relative;border-radius:19px;overflow:hidden;aspect-ratio:1180/820;background:var(--blush)}
+.pad .glass>img,.pad video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---------- 2. family: the iPad stays, the page changes ---------- */
+#family{background:var(--blush)}
+#family .wrap,#kids .wrap{max-width:1280px}
+.story{display:grid;grid-template-columns:minmax(230px,1fr) 2.6fr;gap:48px;margin-top:40px}
+.step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;transition:opacity .4s}
+.step p{color:var(--muted);margin-top:12px;max-width:34ch}
+.step .pad{display:none}
+.stick{position:sticky;top:80px;height:calc(100vh - 100px);display:flex;align-items:center;justify-content:center}
+.stick .pad{width:min(100%,calc((100vh - 140px)*1.42))}
+.stick img{opacity:0;transition:opacity .5s}
+.stick img.on{opacity:1}
+.js .step{opacity:.28}.js .step.on{opacity:1}
+@media(max-width:900px){
+  .story{grid-template-columns:1fr;gap:0}
+  .stick{display:none}
+  .step{min-height:0;padding:40px 0;text-align:center;align-items:center}
+  .js .step{opacity:1}
+  .step .pad{display:block;margin-top:24px;padding:7px;border-radius:20px}
+  .step .pad .glass{border-radius:14px}
+}
+
+/* ---------- 3. kids: the cards follow the recording ---------- */
+#kids{background:var(--plum);color:#fff;overflow:hidden}
+#kids .lead{color:#dcc3cb}
+.stage{display:grid;grid-template-columns:minmax(260px,1fr) 2.3fr;gap:32px;margin-top:56px;align-items:center;text-align:left}
+#kids .pad{background:#000;box-shadow:0 34px 80px -20px rgba(0,0,0,.6)}
+#kids .pad .glass{aspect-ratio:1416/984}
+#kids video{cursor:pointer}
+.board{background:#fff9f5;color:#34251f;border:1px solid rgba(238,208,203,.75);border-radius:17px;padding:14px 12px 10px;font-family:Georgia,"Times New Roman",serif}
+.wins-head{display:flex;align-items:center;gap:10px;margin:0 4px 8px}
+.wins-head .medal{width:36px;height:36px;border-radius:50%;background:#f7e3e3;border:1px solid #eed0cb;display:grid;place-items:center;color:#a63249}
+.wins-head h3{font:400 1.25rem Georgia,serif;color:#a63249}
+.wins-head .burst{margin-left:auto;width:42px;height:42px;fill:#f5bf54;filter:drop-shadow(0 1px 4px #ffd47666)}
+.kid{position:relative;padding:11px 8px;border-radius:14px;transition:box-shadow .3s,background .3s}
+.kid+.kid{margin-top:8px}
+.kid .top{display:flex;align-items:center;gap:8px}
+.kid h3{font:400 1rem Georgia,serif}
+.av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#34251f}
+.kid .count{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:1.2rem;color:#a63249;font-variant-numeric:tabular-nums}
+.star{width:17px;height:17px;fill:#986008}
+.kid ul{list-style:none;padding:0;margin:9px 0 10px;display:flex;flex-wrap:wrap;gap:5px}
+.kid li{font-size:.76rem;padding:2px 9px;border-radius:999px;border:1.5px solid #eed0cb;color:#7a6258;transition:background .25s,color .25s,border-color .25s}
+.kid li.done{background:var(--wine);border-color:var(--wine);color:#fff}
+.prize{display:flex;justify-content:space-between;gap:8px;font-size:.74rem;color:#7a6258;margin-bottom:5px}
+.prize b{font-weight:400;color:#986008}
+.prize .reached{color:#34251f}
+.prize span:last-child{text-align:right}
+.meter{position:relative;height:10px;margin-inline:3px;border-radius:999px;background:#fdeed5;box-shadow:inset 0 0 0 1px #f5bf5436}
+.meter i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(110deg,#f5bf54,#ffe8a0 47%,#ffd06a 63%,#f5bf54);box-shadow:0 0 5px #ffd47655;transition:width .5s cubic-bezier(.3,1.3,.5,1)}
+.meter u{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:#f5bf54;border:1px solid #d99a2b}
+.kid.win{box-shadow:0 0 0 4px var(--amber);background:#fff}
+.cheer{position:absolute;right:52px;top:-12px;background:var(--amber);color:var(--plum);font:700 .85rem var(--round);padding:5px 13px;border-radius:999px;opacity:0;transform:scale(.6);transition:.35s;z-index:1}
+.kid.win .cheer{opacity:1;transform:none}
+@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:-1;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
+.fine{font-size:.85rem;color:#b898a2;margin-top:22px}
+
+/* ---------- 4. ways ---------- */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px;text-align:left}
 @media(max-width:860px){.ways{grid-template-columns:1fr}}
-.way{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:10px;position:relative}
-.way.main{border:2px solid var(--brand);box-shadow:0 10px 30px rgba(29,95,158,.12)}
-.badge{align-self:flex-start;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:.03em}
-.badge.free{background:var(--ok-soft);color:var(--ok)}
-.badge.soon{background:var(--warm-soft);color:var(--warm)}
-.way ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.95rem}
-.way .price{font-weight:700;margin-top:auto;padding-top:10px}
-.way .icon{font-size:1.8rem}
+.way{border:1px solid var(--line);background:var(--white);border-radius:28px;padding:30px;display:flex;flex-direction:column;gap:14px}
+.way.hi{background:var(--blush);border-color:var(--wine)}
+.way .price{font:700 1.7rem var(--round);color:var(--wine)}
+.way p{color:var(--muted);font-size:1rem}
+.way ul{margin:0;padding-left:18px;font-size:.97rem}
+.way .end{margin-top:auto;padding-top:10px}
 
-/* features */
-.feat{display:grid;gap:28px;grid-template-columns:repeat(2,1fr);margin-top:34px}
-@media(max-width:860px){.feat{grid-template-columns:1fr}}
-.f{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
-.f .txt{padding:22px 22px 8px}
-.f .pic{margin-top:auto;padding:12px 22px 0;background:linear-gradient(180deg,#fff,var(--soft));display:flex;justify-content:center}
-.f .pic img{width:200px;border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0}
-.f .pic.w img{width:100%;border-radius:12px 12px 0 0}
-.f p{margin:.2em 0 0;color:var(--muted)}
-.f .e{font-size:1.5rem}
-.missing{display:flex;align-items:center;justify-content:center;height:170px;margin:12px 22px 0;border:2px dashed #c4a000;background:#fff8d6;border-radius:12px 12px 0 0;color:#5a4c00;font-size:.85rem;text-align:center;padding:10px}
+/* ---------- 5. proof ---------- */
+#proof{background:var(--blush)}
+.proof{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:44px}
+@media(max-width:800px){.proof{grid-template-columns:1fr}}
+.facts.ai{margin-top:56px}
+.measured{margin-top:80px;text-wrap:balance}
+.big{font:700 clamp(3rem,7vw,4.6rem)/1 var(--round);color:var(--wine);font-variant-numeric:tabular-nums}
+.big small{font-size:.38em;color:var(--muted);margin-left:8px;letter-spacing:0}
+.proof p{color:var(--muted);margin-top:10px;font-size:1rem}
+.dots{display:grid;grid-template-columns:repeat(29,1fr);gap:4px;margin-top:22px}
+.dots i,.sq i{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--wine);transition:background .2s}
+.sq{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:22px}
+.sq i{border-radius:7px;border-width:2px}
+.dots i.f,.sq i.f{background:var(--wine)}
+.honest{margin-top:56px;background:var(--white);border-radius:28px;padding:30px;max-width:760px;margin-inline:auto}
+.honest p{color:var(--muted);margin-top:10px;font-size:1rem}
 
-/* home strip */
-.dark{background:#10263f;color:#fff}
-.dark .lead,.dark p{color:#b9c8d9}
-.trio{display:grid;gap:24px;grid-template-columns:repeat(3,1fr);margin-top:28px}
-@media(max-width:860px){.trio{grid-template-columns:1fr}}
-.trio div{border-top:2px solid #3a6ea5;padding-top:14px}
-.trio h3{color:#fff}
+/* ---------- 6. who ---------- */
+.who{max-width:720px}
+.who p{margin-top:20px}
+.who .muted{color:var(--muted);font-size:1rem}
 
-/* compare table */
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:24px;font-size:.95rem}
-th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:var(--soft)}
-tr:last-child td{border-bottom:0}
-.yes{color:var(--ok);font-weight:700}.later{color:var(--warm);font-weight:600}
-.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--line);padding:34px 0 90px;font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
-/* who */
-.who{display:grid;gap:30px;grid-template-columns:1.2fr 1fr;align-items:center}
-@media(max-width:860px){.who{grid-template-columns:1fr}}
-.quote{background:var(--soft);border-radius:var(--r);padding:26px;font-size:1.25rem;font-weight:650;line-height:1.35}
-footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
-footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+/* review notes: not part of the site */
+.notesbtn{position:fixed;left:16px;bottom:16px;z-index:40;border:1px solid var(--wine);background:var(--white);color:var(--wine);font:600 .85rem var(--sans);border-radius:999px;padding:9px 16px;cursor:pointer}
+.notes{position:fixed;left:16px;bottom:64px;z-index:40;width:min(360px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--white);border:1px solid var(--wine);border-radius:20px;padding:18px 20px;font-size:.9rem;box-shadow:0 20px 50px rgba(42,13,23,.25)}
+.notes ul{margin:8px 0 0;padding-left:18px}.notes li{margin-bottom:6px}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+}
+
+/* scroll transitions (only when the visitor has not asked for less motion) */
+section,footer{background-color:var(--paper)}
+.motion .rise{opacity:var(--r,0);transform:translateY(calc((1 - var(--r,0)) * 48px))}
+.motion #kids{clip-path:inset(0 calc((1 - var(--q,0)) * 5%) round calc((1 - var(--q,0)) * 44px))}
+@media(min-width:801px){
+  .motion #privacy{position:sticky;top:59px;z-index:0}
+  .motion main>section:not(#privacy),.motion footer{position:relative;z-index:1}
+  .motion #private{border-radius:36px 36px 0 0;box-shadow:0 -24px 60px -12px rgba(42,13,23,.28)}
+  .motion #privacy .wrap{opacity:calc(1 - var(--p,0) * 2.8);transform:translateY(calc(var(--p,0) * -70px))}
+  .motion .pad.peek{transform:translateY(calc(var(--lift,0) * -1px)) scale(calc(1 + var(--p,0) * .07));transform-origin:top center}
+  .motion .pad.peek img{transform:translateY(calc(var(--pan,0) * -1px))}
+}
 </style>
 </head>
 <body>
 
-<div class="note"><div class="wrap"><b>Mockup, not the real site.</b> Pictures are the made-up household. Yellow boxes mark what is still missing. The price is not decided, so it says "to be announced". Phone apps show "Coming soon" with no date and no sign-up form.</div></div>
-
 <header>
   <div class="wrap bar">
-    <a class="logo" href="#top"><i></i>Yusri</a>
+    <a class="logo" href="#privacy"><img src="img/logo.svg" alt="">Yusri</a>
     <nav>
-      <a class="hide-s" href="#ways">Get Yusri</a>
-      <a class="hide-s" href="#features">What it does</a>
-      <a class="hide-s" href="#home">Privacy</a>
-      <a class="hide-s" href="#who">About</a>
-      <span class="lang">EN · DE</span>
+      <a href="#family">Family</a>
+      <a href="#kids">Kids</a>
+      <a href="#proof">The AI</a>
+      <a class="keep" href="#ways">Get Yusri</a>
     </nav>
   </div>
 </header>
 
-<main id="top">
+<main>
 
-<!-- HERO -->
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <div class="eyebrow">Family household helper</div>
-      <h1>Your family's household helper. It lives at home.</h1>
-      <p class="lead">Receipts, shopping list, stock, calendar, children's check-ups and a helper you can ask in plain words. All on your own computer. No account, no cloud.</p>
-      <div class="row">
-        <a class="btn" href="#ways">Get Yusri free</a>
-        <a class="btn ghost" href="#ways">iPhone and Android: coming soon</a>
-      </div>
-      <div class="pills"><span class="pill">🔒 Data stays at home</span><span class="pill">🔌 Works unplugged</span><span class="pill">🇬🇧 English · 🇩🇪 Deutsch</span></div>
+<section id="privacy" class="center">
+  <div class="wrap">
+    <h1>The family organiser<br>that stays at home.</h1>
+    <p class="lead">Calendar, chores, shopping and children's check-ups for the whole family. A private AI reads your receipts and answers your questions, all on your own computer or home server.</p>
+    <div class="row">
+      <a class="btn" href="#ways">Get it free</a>
+      <a class="btn ghost" href="#family">See what it does</a>
     </div>
-    <div class="shots">
-      <img class="wide" src="img/home.jpg" alt="Yusri Home on a wide screen: next appointment, today's agenda, tasks and the shopping list">
-      <img class="ph" src="img/home-phone.jpg" alt="The same Home on a phone">
+  </div>
+  <div class="pad peek"><img src="tablet/home.jpg?v=2" width="2408" height="1673" alt="Yusri's home screen: the next appointment, the three children's routines and stars, and today's plan"></div>
+</section>
+
+<section id="private" class="center">
+  <div class="wrap">
+    <h2>Your family's data stays yours.</h2>
+    <p class="lead">No account and no cloud. Yusri lives in your own home.</p>
+
+    <div class="facts" style="text-align:left">
+      <div><h3>Nothing is uploaded</h3><p>Your data lives on your own computer or server at home. We have no server that could receive it.</p></div>
+      <div><h3>Works unplugged</h3><p>Pull the internet cable and Yusri carries on. The few extras that need the internet stay off until you switch them on.</p></div>
+      <div><h3>You have the last word</h3><p>A small AI on your computer or server reads your photos. Nothing it reads is saved until you tap.</p></div>
     </div>
   </div>
 </section>
 
-<!-- THREE WAYS -->
-<section id="ways">
+<section id="family">
   <div class="wrap">
-    <div class="eyebrow">Three ways to use it</div>
-    <h2>One Yusri at home. Use it in the browser, or with an app on your phone.</h2>
-    <p class="lead">The Yusri server is free and open. The phone apps are made for the phone and are paid.</p>
-    <div class="ways" style="margin-top:30px">
-      <div class="way main">
-        <span class="badge free">FREE · AVAILABLE</span>
-        <div class="icon">🖥️</div>
-        <h3>Yusri at home (server and web app)</h3>
-        <p style="margin:0">Runs on one computer at home. Every phone in the house opens it in the browser over your Wi-Fi.</p>
-        <ul><li>Everything in Yusri, no limits</li><li>Free software (AGPL), source open</li><li>No account, no subscription</li></ul>
+    <div class="center">
+      <h2>A calmer family week</h2>
+      <p class="lead">One place for who, what and when.</p>
+    </div>
+    <div class="story">
+      <div>
+        <div class="step on" data-i="0"><h3>The whole week for everyone</h3><p>One calendar for the family, each person in their own colour.</p><div class="pad"><div class="glass"><img src="tablet/calendar.jpg" alt="The week calendar"></div></div></div>
+        <div class="step" data-i="1"><h3>No forgotten check-ups</h3><p>Yusri counts each one from the birth date and reminds you to book it.</p><div class="pad"><div class="glass"><img src="tablet/children.jpg" alt="A child's check-ups" loading="lazy"></div></div></div>
+        <div class="step" data-i="2"><h3>The AI reads your receipts</h3><p>Photograph one, check what was read, and each line is saved with its price. It helps fill your shopping list.</p><div class="pad"><div class="glass"><img src="tablet/purchases.jpg" alt="Purchases from receipts" loading="lazy"></div></div></div>
+        <div class="step" data-i="3"><h3>Just ask</h3><p>Type "What's in stock?" and Yusri answers from your own data.</p><div class="pad"><div class="glass"><img src="tablet/ask.jpg" alt="Ask Yusri answering a question" loading="lazy"></div></div></div>
+      </div>
+      <div class="stick" aria-hidden="true">
+        <div class="pad"><div class="glass">
+          <img class="on" src="tablet/calendar.jpg" alt=""><img src="tablet/children.jpg" alt=""><img src="tablet/purchases.jpg" alt=""><img src="tablet/ask.jpg" alt="">
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kids" class="center">
+  <div class="wrap">
+    <h2>Chores that end in a cheer</h2>
+    <p class="lead">Children tick off their routines, collect stars and watch their prize get closer.</p>
+    <div class="stage">
+      <div class="board"></div>
+      <div class="pad"><div class="glass"><video muted loop playsinline preload="metadata" poster="tablet/routines.jpg" src="tablet/routines.mp4" aria-label="Three children's routines in Yusri being ticked off, with stars"></video></div></div>
+    </div>
+    <p class="fine">Recorded in Yusri with a made-up family. Tap the screen to pause.</p>
+  </div>
+</section>
+
+<section id="ways" class="center">
+  <div class="wrap">
+    <h2>Start free.<br>Add the app if you like.</h2>
+    <p class="lead">One Yusri at home. Each person picks how to open it.</p>
+    <div class="ways">
+      <div class="way">
+        <h3>Server and browser</h3>
         <div class="price">Free</div>
-        <a class="btn" href="#">Get the server</a>
+        <p>Open Yusri on iPhone, Android, iPad, tablet or computer. Add it to the home screen and it opens like an app.</p>
+        <ul><li>Everything Yusri does</li><li>No account</li><li>Open source</li></ul>
+        <div class="end"><a class="btn" href="#">Get the server</a></div>
       </div>
       <div class="way">
-        <span class="badge soon">COMING SOON</span>
-        <div class="icon">📱</div>
-        <h3>Yusri for iPhone</h3>
-        <p style="margin:0">A real iPhone app that talks to your Yusri at home.</p>
-        <ul><li>Opens straight from the Home Screen</li><li>Built for the phone, not a web page</li><li>Same look as Yusri at home</li></ul>
-        <div class="price">Price: to be announced</div>
-        <span class="btn off">Coming soon</span>
-      </div>
-      <div class="way">
-        <span class="badge soon">COMING SOON</span>
-        <div class="icon">🤖</div>
-        <h3>Yusri for Android</h3>
-        <p style="margin:0">The same app for Android phones.</p>
-        <ul><li>Opens straight from the Home Screen</li><li>Built for the phone, not a web page</li><li>Same look as Yusri at home</li></ul>
-        <div class="price">Price: to be announced</div>
-        <span class="btn off">Coming soon</span>
+        <h3>Server and native app</h3>
+        <div class="price">Paid app</div>
+        <p>The same server at home, plus Yusri as a real iPhone or Android app. The price comes later.</p>
+        <ul><li>Made for the phone</li><li>Talks to your server</li><li>No Yusri cloud in between</li></ul>
+        <div class="end"><span class="btn off">Coming soon</span></div>
       </div>
     </div>
-    <p style="font-size:.9rem;color:var(--muted);margin-top:18px">The phone apps need a Yusri server at home. <span style="background:#fff8d6;padding:1px 6px;border-radius:6px">Decide: what exactly does the paid app add over the browser? This is the sentence that sells it.</span></p>
+    <p class="mix">You don't have to choose for everyone. One parent can use the app while a grandparent uses the iPad. It is the same Yusri.</p>
   </div>
 </section>
 
-<!-- FEATURES -->
-<section id="features" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+<section id="need" class="center">
   <div class="wrap">
-    <div class="eyebrow">What it does</div>
-    <h2>The scattered things of family life, in one place.</h2>
-    <p class="lead">The receipt in the jacket pocket. The list in the chat. The check-up date in a booklet in a drawer.</p>
-    <div class="feat">
-      <div class="f">
-        <div class="txt"><div class="e">🧾</div><h3>Photograph the receipt</h3><p>Products, prices and counts come out. Stock and spending update themselves. The bottle deposit stays out.</p></div>
-        <div class="missing">Picture missing: a receipt being read, with the rows to check before saving</div>
+    <h2>What you need</h2>
+    <p class="lead">One computer that stays on at home. Phones and tablets need nothing installed.</p>
+
+    <svg class="house" viewBox="0 0 760 430" role="img" aria-label="A house holding the Yusri server, a phone, a tablet and a laptop, all connected to each other. A cloud outside is crossed out.">
+      <path class="wall" d="M60 190 L300 40 L540 190 V400 Q540 412 528 412 H72 Q60 412 60 400 Z"/>
+      <path class="wire" d="M300 250 L150 320 M300 250 L300 340 M300 250 L450 320"/>
+      <!-- server -->
+      <rect class="dev" x="262" y="190" width="76" height="92" rx="14"/>
+      <path d="M278 214h44M278 232h44" stroke="#7b1e3a" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="300" cy="258" r="7" fill="#f2a33a"/>
+      <text x="300" y="172" text-anchor="middle">Yusri</text>
+      <!-- phone, tablet, laptop -->
+      <rect class="dev" x="126" y="290" width="48" height="84" rx="12"/><rect class="screen" x="134" y="300" width="32" height="60" rx="5"/>
+      <rect class="dev" x="264" y="312" width="72" height="70" rx="10"/><rect class="screen" x="273" y="321" width="54" height="52" rx="4"/>
+      <rect class="dev" x="408" y="300" width="84" height="56" rx="8"/><rect class="screen" x="416" y="308" width="68" height="40" rx="3"/><path d="M396 364h108" stroke="#7b1e3a" stroke-width="7" stroke-linecap="round"/>
+      <!-- the cloud that isn't there -->
+      <path class="cloud" d="M615 170 h80 a32 32 0 0 0 4 -64 a46 46 0 0 0 -88 -8 a37 37 0 0 0 4 72 Z"/>
+      <path class="cross" d="M632 112 L682 158 M682 112 L632 158"/>
+      <text x="654" y="208" text-anchor="middle">No cloud</text>
+    </svg>
+
+    <ol class="steps">
+      <li><h3>Have a computer at home</h3><p>A Mac or a Linux computer that stays on. 16&nbsp;GB of memory is best, 8&nbsp;GB works with a smaller AI.</p></li>
+      <li><h3>Install Yusri once</h3><p>You type a few commands. The first start downloads the AI, about 3&nbsp;GB.</p></li>
+      <li><h3>Open it everywhere</h3><p>On your home Wi-Fi, open Yusri on any phone or tablet and add your family. Access from outside is optional.</p></li>
+    </ol>
+    <p class="note">Windows starts too, but reading real receipts has not been tried there. Without a graphics chip, reading one receipt can take about 6 minutes.</p>
+    <div class="row"><a class="btn ghost" href="#">Read the install guide</a></div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <div class="center">
+      <h2>AI that stays at home</h2>
+      <p class="lead">A small model on your own computer or home server does the reading for you. Your photos and questions are never sent to an AI company.</p>
+    </div>
+    <div class="facts ai">
+      <div><h3>Reads your receipts</h3><p>Products, prices and counts from a photo, ready for you to check.</p></div>
+      <div><h3>Reads the booklet</h3><p>Check-up and vaccination dates from a photo of your child's health record.</p></div>
+      <div><h3>Understands questions</h3><p>Ask in plain words. The AI works out what you mean, and Yusri's own code counts the answer.</p></div>
+    </div>
+    <h3 class="center measured">How often is it right? We measured it, and we show the misses too.</h3>
+    <div class="proof">
+      <div>
+        <div class="big"><span data-count="137">137</span><small>of 145 lines</small></div>
+        <p>Product lines read correctly from 20 receipts. Each dot is one line; the empty ones were wrong.</p>
+        <div class="dots" data-n="145" data-f="137"></div>
       </div>
-      <div class="f">
-        <div class="txt"><div class="e">🛒</div><h3>A shopping list that writes itself</h3><p>From what you use and when you shop. One list for everyone.</p></div>
-        <div class="pic"><img src="img/shopping.jpg" alt="The shopping list on a phone"></div>
-      </div>
-      <div class="f">
-        <div class="txt"><div class="e">📦</div><h3>Know what is running out</h3><p>What is almost gone and what expires soon, so nothing is bought twice.</p></div>
-        <div class="pic"><img src="img/stock.jpg" alt="Stock on a phone"></div>
-      </div>
-      <div class="f">
-        <div class="txt"><div class="e">🩺</div><h3>Children's check-ups</h3><p>Counted from the birth date, with a reminder to book each one. A photo of the booklet fills them in.</p></div>
-        <div class="pic"><img src="img/children.jpg" alt="A child's check-ups on a phone"></div>
-      </div>
-      <div class="f">
-        <div class="txt"><div class="e">📅</div><h3>Calendar and tasks</h3><p>The family's dates. Each person's phone can subscribe to their own.</p></div>
-        <div class="pic w"><img src="img/calendar-week.jpg" alt="The week calendar on a wide screen"></div>
-      </div>
-      <div class="f">
-        <div class="txt"><div class="e">💬</div><h3>Ask Yusri</h3><p>Ask about your household in plain words, in English or German. The answer comes from your own data.</p></div>
-        <div class="pic w"><img src="img/purchases.jpg" alt="Purchases: every receipt line with date, shop and price"></div>
+      <div>
+        <div class="big"><span data-count="13">13</span><small>of 20 receipts</small></div>
+        <p>Receipts with every detail right. The other seven need a correction from you before saving.</p>
+        <div class="sq" data-n="20" data-f="13"></div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- STAYS AT HOME -->
-<section id="home" class="dark">
-  <div class="wrap">
-    <div class="eyebrow" style="color:#8fc0f0">Why it is different</div>
-    <h2>Your family's data stays in your family's house.</h2>
-    <p class="lead">For receipts, children's dates and medicines, an account on somebody else's computer is a steep price for tidiness.</p>
-    <div class="trio">
-      <div><h3>Everything stays at home</h3><p>One file on your own computer. Nothing is sent anywhere. No account, no cloud.</p></div>
-      <div><h3>Works unplugged</h3><p>Pull the internet cable and Yusri carries on. The few features that need the internet are listed in one place and stay off until you switch them on.</p></div>
-      <div><h3>The AI suggests, you confirm</h3><p>A small AI on your computer reads photos. Code computes every number. Nothing is saved until you tap.</p></div>
+    <p class="center check">Your receipts will differ. That is why you check every reading before it is saved.</p>
+    <details class="how">
+      <summary>How we tested</summary>
+    <div class="proof">
+      <div>
+        <div class="big"><span data-count="63">63</span><small>of 64 requests</small></div>
+        <p>Typed requests understood. On a set held back from tuning: 20 of 20.</p>
+      </div>
+      <div>
+        <div class="big">39<small>seconds</small></div>
+        <p>Typical time to read one receipt on a MacBook Pro M1 Pro. Older computers take several minutes.</p>
+      </div>
     </div>
-    <div class="missing" style="margin:30px 0 0;border-radius:12px;height:auto;padding:14px">Picture missing: the "Connected features" page, every feature that needs the internet, each switched off</div>
+    <div class="honest">
+      <h3>What these numbers don't show</h3>
+      <p>The tests were also used to improve Yusri, so none of them is completely new to it. Your receipts and your computer will differ. That is why you check every reading before it is saved.</p>
+    </div>
+    </details>
   </div>
 </section>
 
-<!-- COMPARE -->
-<section>
-  <div class="wrap">
-    <div class="eyebrow">Which one is for you</div>
-    <h2>Same Yusri, different doors.</h2>
-    <div class="scroll"><table>
-      <tr><th></th><th>Browser (free)</th><th>iPhone app</th><th>Android app</th></tr>
-      <tr><td>Everything Yusri does</td><td class="yes">✓</td><td class="later">Coming soon</td><td class="later">Coming soon</td></tr>
-      <tr><td>Needs a Yusri server at home</td><td>It is the server</td><td>Yes</td><td>Yes</td></tr>
-      <tr><td>Opens from the Home Screen</td><td>As a web shortcut</td><td class="later">As an app</td><td class="later">As an app</td></tr>
-      <tr><td><span style="background:#fff8d6;padding:1px 6px;border-radius:6px">Rows for what the paid app adds</span></td><td>—</td><td>to fill in</td><td>to fill in</td></tr>
-      <tr><td>Price</td><td class="yes">Free</td><td>To be announced</td><td>To be announced</td></tr>
-    </table></div>
-  </div>
-</section>
-
-<!-- WHO -->
-<section id="who" style="background:#fff;border-top:1px solid var(--line)">
+<section id="who">
   <div class="wrap who">
-    <div>
-      <div class="eyebrow">Who made it</div>
-      <h2>Made for one family first.</h2>
-      <p>Yusri was built by Abdulhadi Alswied with Claude Code. He is not a professional developer. He built it for his own family, wrote down what it had to do, and had every change tested and measured.</p>
-      <p>The server is free software under the AGPL-3.0-or-later licence: use it, change it, share it.</p>
-      <div class="row"><a class="btn ghost" href="#">See the source</a></div>
-    </div>
-    <div class="quote">“Your family's household helper, running on your own computer.”</div>
+    <h2>Made at home, for a real family</h2>
+    <p>Yusri was started in Germany by Hadi, who wanted one private place for the family's receipts, dates and to-dos. It runs in Hadi's own home.</p>
+    <p>Yusri is built with the help of AI tools and checked with about 1,500 automated tests and repeated security reviews. The AI inside Yusri runs on your own computer or home server.</p>
+    <p class="muted">The server is free and open source (AGPL-3.0-or-later). You may use it, change it and share it. If you share a changed version, or let others use it over a network, you must publish your changes under the same licence.</p>
+    <div class="row"><a class="btn ghost" href="#">See the source</a></div>
   </div>
 </section>
 
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>© Yusri · All pictures show a made-up household</span>
-    <span><a href="#">Source</a> · <a href="#">Privacy</a> · <a href="#">Contact</a></span>
-  </div>
-</footer>
+<footer><div class="wrap"><span>© 2026 Yusri. All pictures show a made-up household.</span><span><a href="#">Imprint</a> &nbsp; <a href="#">Privacy</a> &nbsp; <a href="#">Source</a></span></div></footer>
 
+<button class="notesbtn" type="button" aria-expanded="false">Review notes</button>
+<div class="notes" hidden>
+  <b>Open before going live</b>
+  <ul>
+    <li>Screens and video are from a made-up family, Burgundy look with the Botanical · Family decoration; the video uses the Sticker club theme. English only.</li>
+        <li>Say what the paid app adds over the browser.</li>
+    <li>Confirm how app sync works before final privacy wording (the app keeps a copy on the phone).</li>
+    <li>Re-run the accuracy numbers and test count on the release.</li>
+    <li>Germany: imprint (Impressum) and privacy page are likely required. Get this checked.</li>
+    <li>German version of the text.</li>
+  </ul>
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const all = (s, el = document) => [...el.querySelectorAll(s)];
+
+// review notes
+const nb = document.querySelector('.notesbtn'), np = document.querySelector('.notes');
+nb.onclick = () => { np.hidden = !np.hidden; nb.setAttribute('aria-expanded', !np.hidden); };
+
+// family: the phone follows the text
+const steps = all('.step'), shots = all('.stick img');
+const follow = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const i = +e.target.dataset.i;
+  steps.forEach((x, n) => x.classList.toggle('on', n === i));
+  shots.forEach((x, n) => x.classList.toggle('on', n === i));
+}), { rootMargin: '-45% 0px -45% 0px' });
+steps.forEach(s => follow.observe(s));
+
+// kids: the cards follow the recording
+const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.4 6.9.8-5.1 4.8 1.4 6.9L12 17.4 5.8 20.9l1.4-6.9L2.1 9.2 9 8.4z"/></svg>';
+const KIDS = [
+  { n: 'Emil', colour: '#f6d97b', first: 'Stay up later', at: 40, stars: 79, goal: 90, prize: 'Trip to the pool', jobs: ['Make bed', 'Pack school bag', 'Homework'] },
+  { n: 'Ida', colour: '#e58a9b', first: 'Soap bubbles', at: 45, stars: 68, goal: 70, prize: 'Trip to the playground', jobs: ['Wash face', 'Get dressed', 'Bedtime'] },
+  { n: 'Mia', colour: '#ffc38f', first: 'Go for ice cream', at: 63, stars: 70, goal: 80, prize: 'Trip to the zoo', jobs: ['Brush teeth', 'Reading time', 'Feed the pet'] }
+];
+// What happens in the recording: [second, child, routine, stars it earns]. Ida's first two are done before it starts.
+const TICKS = [[1.13, 2, 0, 1], [3.76, 0, 0, 1], [6.67, 1, 2, 2]];
+const DONE_BEFORE = [[], [0, 1], []];
+const board = document.querySelector('.board'), film = document.querySelector('#kids video');
+board.innerHTML = `<div class="wins-head"><span class="medal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M9 14l-2 7 5-3 5 3-2-7"/></svg></span><h3>Little wins</h3>
+<svg class="burst" viewBox="0 0 48 48"><path d="M24 13l3.4 7 7.6 1.1-5.5 5.3 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6-5.5-5.3 7.6-1.1z"/><path fill="none" stroke="#f5bf54" stroke-width="2.4" stroke-linecap="round" d="M24 3v5M39 9l-3.5 3.5M45 24h-5M39 39l-3.5-3.5M9 39l3.5-3.5M3 24h5M9 9l3.5 3.5"/></svg></div>` + KIDS.map(k => `<div class="kid"><div class="top"><span class="av" style="background:${k.colour}">${k.n[0]}</span><h3>${k.n}</h3><span class="count"><b></b>${STAR}</span></div>
+<ul>${k.jobs.map(j => `<li>${j}</li>`).join('')}</ul>
+<div class="prize"><span class="reached">${k.first} · ${k.at}<b>★</b></span><span class="goal">${k.prize} · ${k.goal}<b>★</b></span></div>
+<div class="meter" role="img"><i></i><u style="left:${k.at / k.goal * 100}%"></u></div><div class="cheer">Goal reached!</div></div>`).join('');
+const cards = all('.kid', board);
+let shown = -1;
+function draw(count) {
+  if (count === shown) return; shown = count;
+  cards.forEach((c, i) => {
+    const k = KIDS[i], now = TICKS.slice(0, count).filter(t => t[1] === i);
+    const v = k.stars + now.reduce((sum, t) => sum + t[3], 0);
+    const done = DONE_BEFORE[i].concat(now.map(t => t[2]));
+    all('li', c).forEach((l, j) => l.classList.toggle('done', done.includes(j)));
+    c.querySelector('b').textContent = v;
+    c.querySelector('.goal').classList.toggle('reached', v >= k.goal);
+    c.querySelector('.meter').setAttribute('aria-label', k.n + ': ' + v + ' of ' + k.goal + ' stars for ' + k.prize);
+    c.querySelector('.meter i').style.width = Math.min(100, v / k.goal * 100) + '%';
+    c.classList.toggle('win', v >= k.goal);
+  });
+}
+draw(0);
+const follow2 = () => { draw(TICKS.filter(t => film.currentTime >= t[0]).length); if (!film.paused) requestAnimationFrame(follow2); };
+film.addEventListener('play', follow2);
+film.addEventListener('seeked', follow2);
+film.addEventListener('timeupdate', () => draw(TICKS.filter(t => film.currentTime >= t[0]).length));
+let paused = false;
+film.onclick = () => { if (film.paused) { paused = false; film.play(); } else { paused = true; film.pause(); } };
+if (calm) { film.controls = true; film.onclick = null; }
+else new IntersectionObserver(es => { if (es[0].isIntersecting && !paused) film.play().catch(() => {}); else film.pause(); }, { threshold: .35 }).observe(film);
+
+// proof: dots fill and numbers count up once
+all('[data-n]').forEach(g => {
+  const n = +g.dataset.n, f = +g.dataset.f;
+  g.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'f' : ''}"></i>`).join('');
+});
+if (!calm) {
+  const once = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; once.unobserve(e.target);
+    const el = e.target;
+    if (el.dataset.count) {
+      const end = +el.dataset.count, t0 = performance.now();
+      (function tick(t) { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); el.textContent = Math.round(end * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(tick); })(t0);
+    } else {
+      const dots = all('i.f', el);
+      dots.forEach(d => d.classList.remove('f'));
+      dots.forEach((d, i) => setTimeout(() => d.classList.add('f'), i * 1000 / dots.length));
+    }
+  }), { threshold: .4 });
+  all('[data-count],[data-n]').forEach(el => once.observe(el));
+}
+
+// Apple-style transitions: everything follows the scroll position, in both directions
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const root = document.documentElement, hero = document.querySelector('#privacy'), peek = hero.querySelector('.peek'), kids = document.querySelector('#kids');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const rise = [];
+  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#family h2', '#kids h2', '#kids .stage', '#ways h2', '#ways .way', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
+    document.querySelectorAll(group).forEach((el, i) => { el.classList.add('rise'); rise.push([el, i]); });
+  root.classList.add('motion');
+  let queued = false;
+  const move = () => {
+    queued = false;
+    const vh = innerHeight, p = clamp(scrollY / (vh * .8));
+    hero.style.setProperty('--p', p.toFixed(3));
+    hero.style.setProperty('--lift', (p * Math.max(0, peek.offsetTop - 24)).toFixed(1));
+    hero.style.setProperty('--pan', (p * Math.max(0, peek.querySelector('img').offsetHeight - peek.offsetHeight) * .6).toFixed(1));
+    hero.style.visibility = innerWidth > 800 && scrollY > vh * 1.3 ? 'hidden' : '';
+    kids.style.setProperty('--q', clamp((vh - kids.getBoundingClientRect().top) / (vh * .75)).toFixed(3));
+    for (const [el, i] of rise) {
+      const top = el.getBoundingClientRect().top - (1 - (+el.style.getPropertyValue('--r') || 0)) * 48;
+      el.style.setProperty('--r', clamp((vh - top - i * 45) / (vh * .24)).toFixed(3));
+    }
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); addEventListener('load', ask); move();
+  // a stuck first screen counts as already in view, so the logo scrolls up by hand
+  document.querySelector('a.logo').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+</script>
 </body>
 </html>
