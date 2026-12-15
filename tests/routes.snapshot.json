@@ -529,9 +529,9 @@
  },
  {
   "methods": [
-   "GET"
+   "POST"
   ],
-  "path": "/api/feeds/{fid}/qr.svg",
+  "path": "/api/feeds/{fid}/renew",
   "body": null,
   "status": 200
  },

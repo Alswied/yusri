@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pytest
 from shared import *  # noqa: F403
 
-from household import calendar, db, feeds
+from household import calendar, db, feeds, pin
 
 
 def rfc5545_problems(text: str) -> list[str]:
@@ -156,11 +156,14 @@ def test_bins_plans_and_alerts_can_be_left_out(family):
     assert rfc5545_problems(bare) == []
 
 
-def test_a_qr_code_shows_the_link(family):
+def test_a_qr_code_comes_with_the_link_and_only_then(family):
+    """The QR code can only be drawn while the link itself is known, so it travels with it (migration 68)."""
     c, ids, _ = family
     made = link(c, ids["Hanna"], ids["Hanna"])
-    r = c.get(f"/api/feeds/{made['id']}/qr.svg")
-    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg") and "<svg" in r.text
+    same = zxingcpp.create_barcode(made["url"], zxingcpp.BarcodeFormat.QRCode).to_svg()
+    assert made["qr"].startswith("<?xml") or made["qr"].startswith("<svg")
+    assert made["qr"] == same  # the code in the answer is the code for this very link
+    assert [f for f in c.get("/api/feeds").json() if "url" in f or "qr" in f] == []  # never again afterwards
 
 
 def test_with_the_pin_on_links_need_it_but_the_phone_calendar_still_reads(family):
@@ -221,7 +224,7 @@ def test_bin_days_go_to_the_people_who_put_them_out_with_one_alert_for_all(famil
     assert not any(t.startswith("Müllabfuhr") for t in titles(read(c, link(c, ids["Omar"], ids["Hanna"])["url"])))
     # The reminder task is for both of them, as the calendar keeps several people.
     conn = db.connect(folder / "household.db")
-    assert conn.execute("SELECT person_id, for_ids FROM tasks WHERE title LIKE '%rausstellen%'").fetchone()[:] == (None, f",{min(ids['Hanna'], ids['Lena'])},{max(ids['Hanna'], ids['Lena'])},")
+    assert conn.execute("SELECT person_id, for_ids FROM tasks WHERE title LIKE '% raus (Abholung%'").fetchone()[:] == (None, f",{min(ids['Hanna'], ids['Lena'])},{max(ids['Hanna'], ids['Lena'])},")
     # Nobody chosen: every feed has the bin days again, ringing as the link says.
     s["person_ids"], s["alert"] = [], None
     c.put("/api/settings/waste?language=de", json=s)
@@ -248,3 +251,139 @@ def test_a_child_makes_their_own_link_holding_only_what_they_may_see(family):
     hanna.put(f"/api/people/{ids['Mia']}/may", json={"by": ids["Hanna"], "may": {"calendar": "hidden"}})
     assert titles(read(mia, own["url"])) == []  # a hidden Calendar empties the link too
     assert mia.get("/api/feeds").status_code == 403
+
+
+# Migration 68: the link is kept as its hash, like sessions, PIN devices and trusted devices. A backup is a plain copy
+# of the whole database, so a stored plaintext link was a working, never-expiring calendar for every person in the
+# house. These five prove what the change rests on.
+
+
+def feed_rows(path):
+    with sqlite3.connect(path) as raw:
+        raw.row_factory = sqlite3.Row
+        return [dict(r) for r in raw.execute("SELECT * FROM calendar_feeds")]
+
+
+def test_a_link_made_before_the_migration_still_works_after_it(tmp_path):
+    """The claim the whole fix rests on: hashing changes only how the token is stored, so a link already sitting in
+    somebody's phone keeps working and nothing is reissued."""
+    path = tmp_path / "household.db"
+    db.create(path)  # the newest structure, then wound back to the day before 68 with the old table
+    old = sqlite3.connect(path)
+    old.executescript("""
+      DROP TABLE calendar_feeds;
+      CREATE TABLE calendar_feeds (
+        id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES people(id), token TEXT NOT NULL UNIQUE,
+        bins INTEGER NOT NULL DEFAULT 1, plans INTEGER NOT NULL DEFAULT 1, alerts INTEGER NOT NULL DEFAULT 1,
+        created_by INTEGER REFERENCES people(id), created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT);
+      PRAGMA user_version = 67;""")
+    old.execute("INSERT INTO people (name, nickname, language, role, created_at) VALUES ('Hanna', 'Hanna', 'de', 'admin', '2026-01-01T00:00:00+00:00')")
+    phone_token = "a-link-already-on-a-phone"
+    old.execute("INSERT INTO calendar_feeds (person_id, token, created_at) VALUES (1, ?, '2026-01-01T00:00:00+00:00')", (phone_token,))
+    old.commit()
+    old.close()
+
+    db.create(path)  # migration 68 runs here
+    rows = feed_rows(path)
+    assert len(rows) == 1 and "token" not in rows[0]
+    assert rows[0]["token_hash"] == pin._token_hash(phone_token)
+    live = b"".join(f.read_bytes() for f in tmp_path.glob("household.db*"))  # the write-ahead log counts too
+    assert phone_token.encode() not in live  # gone from the files themselves, not only from the table
+
+    c = TestClient(create_app(tmp_path, FakeReader()), base_url="http://192.168.1.20:8080")
+    r = c.get(f"/cal/{phone_token}.ics")
+    assert r.status_code == 200, r.text  # the phone's own link, untouched, still reads
+    assert r.headers["content-type"].startswith("text/calendar")
+    assert c.get("/cal/a-link-already-on-a-phone-but-wrong.ics").status_code == 404
+
+
+def test_no_plaintext_link_survives_in_the_database_or_a_backup(family):
+    """The point of the change, proved on the raw bytes: not in the table, not in an index, not in a backup file."""
+    c, ids, tmp_path = family
+    made = link(c, ids["Hanna"], ids["Hanna"])
+    token = made["url"].rsplit("/cal/", 1)[1].removesuffix(".ics")
+    assert read(c, made["url"])  # it works, so this is a live link and not a dead string
+
+    path = tmp_path / "household.db"
+    with sqlite3.connect(path) as raw:
+        assert [r[0] for r in raw.execute("SELECT name FROM pragma_table_info('calendar_feeds')") if r[0] == "token"] == []
+        assert raw.execute("SELECT count(*) FROM pragma_index_list('calendar_feeds') i "
+                           "JOIN pragma_index_info(i.name) c WHERE c.name = 'token'").fetchone()[0] == 0
+    target = tmp_path / "copy.db"
+    db.backup(path, target)
+    assert token.encode() not in target.read_bytes()
+    assert pin._token_hash(token).encode() in target.read_bytes()  # the check can see the token when it is there
+    for extra in (path, path.with_name(path.name + "-wal")):
+        if extra.exists():
+            assert token.encode() not in extra.read_bytes(), extra.name
+
+
+def test_a_backup_made_after_the_migration_restores_a_working_calendar(family, tmp_path):
+    """Hashing's advantage over simply stripping the tokens out of backups: the restored home still has the calendars."""
+    c, ids, source = family
+    made = link(c, ids["Hanna"], ids["Hanna"])
+    token = made["url"].rsplit("/cal/", 1)[1].removesuffix(".ics")
+    before = read(c, made["url"])
+
+    home = tmp_path / "restored"
+    home.mkdir()
+    db.backup(source / "household.db", home / "household.db")
+    restored = TestClient(create_app(home, FakeReader()), base_url="http://192.168.1.20:8080")
+    r = restored.get(f"/cal/{token}.ics")
+    assert r.status_code == 200, r.text
+    assert titles(r.text) == titles(before)
+
+
+def test_a_childs_feed_still_shows_only_what_a_parent_allowed(family):
+    """pin.reaches is what keeps a child's link narrow; the hashed look-up must not lose it."""
+    c, ids, _ = family
+    made = link(c, ids["Mia"], ids["Hanna"])
+    assert "Turnen Mia" in read(c, made["url"])
+    assert c.put(f"/api/people/{ids['Mia']}/may", json={"by": ids["Hanna"], "may": {"calendar": "hidden"}}).status_code == 200
+    assert "Turnen Mia" not in read(c, made["url"])  # the parent closed her Calendar, so the link holds nothing of it
+
+
+def test_an_admin_issues_a_fresh_link_and_the_old_one_stops(family):
+    """Because the server cannot show a link again, somebody who needs one for a second phone, or lost theirs, gets a
+    new one. The old link must die the moment the new one is made."""
+    c, ids, _ = family
+    made = link(c, ids["Hanna"], ids["Hanna"])
+    again = c.post(f"/api/feeds/{made['id']}/renew?by={ids['Hanna']}")
+    assert again.status_code == 200, again.text
+    fresh = again.json()
+    assert fresh["id"] == made["id"] and fresh["url"] != made["url"] and "<svg" in fresh["qr"] or fresh["qr"].startswith("<?xml")
+    assert read(c, fresh["url"])  # the new link reads
+    assert c.get(made["url"].replace("http://192.168.1.20:8080", "")).status_code == 404  # the old one is dead
+    assert fresh["bins"] == made["bins"] and fresh["plans"] == made["plans"]  # the person's choices are kept
+    assert c.post(f"/api/feeds/{made['id']}/renew?by={ids['Lena']}").json()["detail"] == "admin_only"
+
+
+def test_the_migration_leaves_the_database_clean_whatever_the_safety_copy_holds(tmp_path):
+    """What must be true: after the migration no live database file holds a plain link. That is asserted.
+
+    What is only recorded: `db.create` saves a copy of the database before it migrates, and that copy is from before
+    68, so today it still holds the plain links; it goes into data/backups and rotation never removes it. That is
+    reported below, not required. If the copy is ever deleted or scrubbed - Hadi's call, not the code's - this test
+    must keep passing, because fewer plaintext copies is the direction this change goes in. Never turn the report
+    back into an assertion that the leak exists."""
+    path = tmp_path / "household.db"
+    db.create(path)
+    old = sqlite3.connect(path)
+    old.executescript("""
+      DROP TABLE calendar_feeds;
+      CREATE TABLE calendar_feeds (
+        id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES people(id), token TEXT NOT NULL UNIQUE,
+        bins INTEGER NOT NULL DEFAULT 1, plans INTEGER NOT NULL DEFAULT 1, alerts INTEGER NOT NULL DEFAULT 1,
+        created_by INTEGER REFERENCES people(id), created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT);
+      PRAGMA user_version = 67;""")
+    old.execute("INSERT INTO people (name, nickname, language, role, created_at) VALUES ('Hanna', 'Hanna', 'de', 'admin', '2026-01-01T00:00:00+00:00')")
+    old.execute("INSERT INTO calendar_feeds (person_id, token, created_at) VALUES (1, 'plain-link-abc', '2026-01-01T00:00:00+00:00')")
+    old.commit()
+    old.close()
+    saved = db.create(path)
+    assert b"plain-link-abc" not in b"".join(f.read_bytes() for f in tmp_path.glob("household.db*"))  # the claim
+
+    # The safety copy, reported either way. `still_holds_them` is where this stands today; a False here means the
+    # copy no longer carries the old links, which is better and not a failure.
+    still_holds_them = saved is not None and saved.exists() and b"plain-link-abc" in saved.read_bytes()
+    print(f"pre-migration safety copy: {'still holds the old links' if still_holds_them else 'holds none'}")

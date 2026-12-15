@@ -846,7 +846,7 @@ html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; 
 .ui-reward-marker.is-reached { background:var(--wins-gold); box-shadow:0 0 4px #ffd47655; }
 @media (max-width:540px) {
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card {
-    flex-direction:row; justify-content:flex-start; gap:4px; min-height:44px; padding:6px 5px; text-align:start; overflow:hidden;
+    flex-direction:row; justify-content:flex-start; gap:4px; min-height:44px; padding:6px 4px; text-align:start; overflow:hidden;
   }
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip { flex:0 0 22px; width:22px; height:22px; }
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip .ico { width:13px; height:13px; }

@@ -3,7 +3,7 @@
 > For developers. Every table in the database, with its columns, keys and checks, and an entity diagram per area. Written from the database itself by `scripts/schema_docs.py`, so it cannot drift from the real schema. [Back to the developer guide](README.md) · [Architecture](../ARCHITECTURE.md)
 
 <!-- generated: scripts/schema_docs.py writes everything below; don't edit it by hand -->
-The database is one SQLite file, `data/household.db`, at **schema version 67** with **54 tables**. Every change to it is one entry in `MIGRATIONS` in `household/db.py`, which runs once and in order; nothing else creates or alters a table.
+The database is one SQLite file, `data/household.db`, at **schema version 68** with **54 tables**. Every change to it is one entry in `MIGRATIONS` in `household/db.py`, which runs once and in order; nothing else creates or alters a table.
 
 ## Contents
 
@@ -669,7 +669,7 @@ erDiagram
   calendar_feeds {
     INTEGER id PK
     INTEGER person_id FK
-    TEXT token
+    TEXT token_hash
     INTEGER bins
     INTEGER plans
     INTEGER alerts
@@ -852,7 +852,7 @@ Indexes: `events_day`, `uuid_events`
 |---|---|---|
 | `id` | INTEGER | primary key |
 | `person_id` | INTEGER | → people.id; required |
-| `token` | TEXT | required |
+| `token_hash` | TEXT | required |
 | `bins` | INTEGER | required; default 1 |
 | `plans` | INTEGER | required; default 1 |
 | `alerts` | INTEGER | required; default 1 |

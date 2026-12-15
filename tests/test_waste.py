@@ -38,8 +38,8 @@ def test_a_calendar_becomes_reminders_the_evening_before_for_the_chosen_bins(cli
     tasks = lambda: {r["due_on"]: (r["title"], r["person_id"]) for r in conn.execute("SELECT * FROM tasks WHERE status = 'open'")}  # noqa: E731
     assert sorted(tasks()) == [f"{NEXT}-01-06", f"{NEXT}-01-13", f"{NEXT}-05-03"]  # the day before each, chosen bins only
     assert all(person == dad for _, person in tasks().values())
-    assert tasks()[f"{NEXT}-01-06"][0] == f"Gelbe Tonne rausstellen (Abholung {waste.WEEKDAY_NAMES['de'][date(NEXT, 1, 7).weekday()]} 7.1.)"
-    assert tasks()[f"{NEXT}-05-03"][0].startswith("Gelbe Tonne und Biotonne rausstellen")  # one task for the evening
+    assert tasks()[f"{NEXT}-01-06"][0] == f"Gelbe Tonne raus (Abholung {waste.WEEKDAY_NAMES['de'][date(NEXT, 1, 7).weekday()]} 7.1.)"
+    assert tasks()[f"{NEXT}-05-03"][0].startswith("Gelbe Tonne und Biotonne raus")  # one task for the evening
     assert f"{NEXT}-05-30" not in tasks()  # paper isn't chosen
     # Everyone sees them on the calendar, the chosen person on Home.
     assert any(t["title"].startswith("Gelbe Tonne und Biotonne") for t in c.get(f"/api/agenda?first={NEXT}-05-03&last={NEXT}-05-03").json()["days"][0]["tasks"])
@@ -160,12 +160,12 @@ def test_bin_reminders_speak_the_readers_language(client):
     c.put("/api/settings/waste?language=de", json=settings)
     c.post("/api/waste/pickups", json={"rows": [{"day": f"{NEXT}-01-14", "bin": "bio"}], "source": "pdf", "language": "de"})
     span = f"first={NEXT}-01-13&last={NEXT}-01-13"
-    assert c.get(f"/api/agenda?{span}").json()["days"][0]["tasks"][0]["title"].startswith("Biotonne rausstellen")  # nobody signed in: as saved
+    assert c.get(f"/api/agenda?{span}").json()["days"][0]["tasks"][0]["title"].startswith("Biotonne raus")  # nobody signed in: as saved
     c.post("/api/session", json={"person_id": anna})
     assert c.get(f"/api/agenda?{span}").json()["days"][0]["tasks"][0]["title"].startswith("Put out Organic")
     conn = db.connect(folder / "household.db")
     tid = conn.execute("SELECT id FROM tasks WHERE status = 'open'").fetchone()[0]
-    assert worded.in_language(conn, [{"id": tid, "title": "x"}], "de")[0]["title"].startswith("Biotonne rausstellen")
+    assert worded.in_language(conn, [{"id": tid, "title": "x"}], "de")[0]["title"].startswith("Biotonne raus")
 
 
 def test_check_up_reminders_speak_the_readers_language_too(client):

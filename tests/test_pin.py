@@ -491,29 +491,73 @@ def test_a_plan_found_by_its_number_keeps_the_same_boundary_as_the_lists(home):
 
 
 # Measured on 9 December 2026 for T-1: 58 of the 265 route-and-method pairs are named by no rule in pin.py, and the
-# audit assumed each one was a gap. It is not: who_guard holds a child back by default (child_not_allowed), so an
-# unnamed route is shut, not open. Five are reached, each on purpose. This test is the guard for that answer: a new
-# route a child can reach has to be looked at and added here, with a reason, or it fails.
+# audit assumed each one was a gap. Most are not, but not for the reason first written here. This comment used to say
+# "who_guard holds a child back by default (child_not_allowed), so an unnamed route is shut, not open". That was
+# wrong, and it mattered: who_guard calls the same pin.member_may, whose last line read
+#     return not child or method in ("GET", "HEAD")
+# so an unnamed read was OPEN, not shut, and this test was the only thing guarding it.
+#
+# Since 15 December 2026 the default really does refuse: member_may ends in `_match(CHILD_READS, method, path)`, and
+# pin.CHILD_READS names the reads a child may have, each with the reason beside it. So this list is no longer the
+# protection, and the two are not copies of each other: CHILD_READS says what is ALLOWED, this says what actually
+# ANSWERS when a page asks the way a page asks. Those come apart - a route can be allowed and still answer 422 for a
+# missing parameter, or answer for a reason no list can see - which is why both are worth keeping.
+#
+# What this test guarantees, whatever the default becomes: the set below is EXACTLY what a child reaches, and it
+# fails in BOTH directions. A route newly opened to a child fails it, and so does a line left here for a route the
+# server has begun refusing. Read which of the two happened before touching the set: a route a child can reach has to
+# be looked at and added here with the reason it is safe, or given a level in pin.py, and a route no longer reached
+# has to lose its line rather than keep a reason that has stopped being true.
+#
+# Five lines went when the default flipped. Four because the server now refuses them - GET /api/push,
+# /api/settings/board-color, /api/settings/deposit and /api/settings/warning-days - and none has a child's screen:
+# the three settings are reached only from More -> Household and the phone settings only from More -> Add-ons, both
+# drawn for admins alone. /api/imports/sources went for the opposite reason: it is named by a rule now
+# (Calendar >= see), so this probe skips it.
 CHILD_MAY_REACH = {
     # Their own day, and what a parent left visible.
     ("GET", "/api/today"), ("GET", "/api/home"), ("GET", "/api/home-start"), ("GET", "/api/routines/today"),
     # Money-shaped, and each one checked inside the route: drafts answer [] unless a parent let the child scan.
     ("GET", "/api/drafts"),
     # Nothing personal: expiring products, the EN/DE product words every page needs, the family's own category words.
-    ("GET", "/api/reminders"), ("GET", "/api/names"), ("GET", "/api/categories"), ("GET", "/api/imports/sources"),
+    ("GET", "/api/reminders"), ("GET", "/api/names"), ("GET", "/api/categories"),
     # The page itself and its pictures.
     ("GET", "/"), ("GET", "/index.html"), ("GET", "/icons/{size}.png"),
-    # Facts about the app, not about the family: version, licences, counts, and how this page should look.
-    ("GET", "/api/version"), ("GET", "/api/about"), ("GET", "/api/changes"), ("GET", "/api/push"),
-    ("GET", "/api/settings/board-color"), ("GET", "/api/settings/deposit"), ("GET", "/api/settings/warning-days"),
+    # Facts about the app, not about the family: version, licences and counts.
+    ("GET", "/api/version"), ("GET", "/api/about"), ("GET", "/api/changes"),
     # Which tables this phone syncs and the one sentence that settles a clash: the list is already narrowed to what
     # this child may see (household/sync.py tables_for), and the sentence is about the rule, not about the family.
     ("GET", "/api/sync/tables"),
+    # A child's own Home as stickers, when a parent switched the kids' view on. It needs ?person_id, and the route
+    # puts that through pin.own, so a child asking for another child's id is handed their own data and never the
+    # other child's. Added 15 December 2026: it was reachable all along, but the probe below asked without the
+    # parameter, got 422, and counted it as unreachable, so nobody had ever looked at it.
+    ("GET", "/api/kids-view"),
 }
 
 
+def test_the_api_map_is_not_served_to_anybody(home):
+    """The interactive docs were off (docs_url, redoc_url) but FastAPI still served the machine-readable schema at
+    /openapi.json, and that address does not begin with /api/, so who_guard never saw it. Measured 15 December 2026:
+    200, 199 KB, all 213 routes and 115 request shapes - in a home with PINs set, to a signed-out phone that every
+    /api/ call refused with 401. No family data and nothing secret, and the host guard keeps it to the home network,
+    but it is the whole map of what to try, handed over before anybody signs in."""
+    app, hanna, _, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    for address in ("/openapi.json", "/docs", "/redoc"):
+        assert hanna.get(address).status_code == 404, f"{address} describes every route to anyone on the Wi-Fi"
+        assert selim.get(address).status_code == 404, f"{address} is served to a child"
+    assert hanna.get("/api/home").status_code == 200          # the app itself is untouched
+    assert hanna.get("/").status_code == 200
+
+
 def test_a_route_no_rule_names_is_shut_for_a_child(home):
-    """pin.py names no level for 58 route-and-method pairs. None of them may answer a child except the five above."""
+    """pin.py names no level for 58 route-and-method pairs. None of them may answer a child except those listed above.
+
+    Since the default refuses (15 December 2026) this is the second of two checks, not the only one: pin.CHILD_READS
+    decides, and tests/test_permission_default.py pins that set. This one asks a real signed-in child over HTTP, so it
+    catches a route that answers for a reason no list can see."""
     import os
     import sys
     sys.path.insert(0, os.path.dirname(__file__))
@@ -532,17 +576,33 @@ def test_a_route_no_rule_names_is_shut_for_a_child(home):
                                    or any(pin._match(rules, method, path)
                                           for page in pin.PAGE_ROUTES.values() for _level, rules in page))
 
+    # Asked bare, a route that needs a query parameter answers 422, which is not a refusal: it means "ask again
+    # properly". Until 15 December 2026 the probe only asked bare and counted that 422 as unreachable, so
+    # /api/kids-view sat outside this test for as long as it existed. So ask twice: bare, then with the names routes
+    # here actually take, and with ANOTHER person's id, so a route that hands back somebody else's data is seen.
+    # The id used is the admin's, and it is passed as `by` too, which is the name routes take for "who is acting":
+    # a GET that trusted it from the query would let a child act as an admin, so this also proves none does.
+    asking_for_someone_else = (f"?person_id={ids['Hanna']}&pid={ids['Hanna']}&id={ids['Hanna']}"
+                               f"&by={ids['Hanna']}&person={ids['Hanna']}&q=a&days=7&name=a")
     reached = set()
     for route in api_routes(app):
         for method in route.methods:
             if method not in {"GET"} or stated(method, real(route.path)):
                 continue                                            # only GET: a write needs a body to say anything
-            if selim.request(method, real(route.path)).status_code < 400:
+            here = real(route.path)
+            if any(selim.request(method, here + q).status_code < 400 for q in ("", asking_for_someone_else)):
                 reached.add((method, route.path))
 
-    assert reached <= CHILD_MAY_REACH, (
+    # Measured 15 December 2026: reached and CHILD_MAY_REACH are the same 21 pairs, with nothing listed that is not
+    # reached, so this can be an equality and not a subset. It used to be `reached <= CHILD_MAY_REACH`, which catches
+    # a route newly OPENED to a child and is blind to one newly CLOSED: an entry here could go stale and the suite
+    # would stay green, leaving a reason written beside a route the server already refuses. Both directions now fail,
+    # because a wrong reason in this list is the thing that misleads the next person.
+    assert reached == CHILD_MAY_REACH, (
         f"a child reaches a route no rule in pin.py names: {sorted(reached - CHILD_MAY_REACH)}. "
-        "Give it a level in pin.py, or add it above with the reason it is safe.")
+        "Give it a level in pin.py, or add it above with the reason it is safe.\n"
+        f"listed here but no longer reached: {sorted(CHILD_MAY_REACH - reached)}. "
+        "A route the server now refuses needs its line taken out, not left with a reason that no longer applies.")
 
 
 def test_an_admin_reaches_every_account_and_a_grown_up_only_what_was_set(home):

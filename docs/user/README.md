@@ -406,6 +406,11 @@ Each person can have Yusri's calendar inside their phone's own calendar app, wit
 - Alerts ring in the phone's calendar app, never from Yusri itself. An entry's own **Phone alert** counts first: when it starts, 15 minutes, 1 hour or 1 day before for an event with a time; that morning at 08:00, the evening before at 18:00, or two days before for a whole day or a task. **Own time** picks the day (up to 7 days before) and the clock time. **No alert** leaves it silent. **Standard** follows the link's **Alerts** setting: an hour before an entry with a time, and at 18:00 the evening before a whole day.
 - A child's link holds only what a parent lets them see: no entries when their Calendar is hidden, no bin days when Bins is hidden. A child makes their own link under **Calendar → Yusri's calendar on my phone**.
 - It's one way: entries made on the phone don't come back to Yusri. The phone reads the link about once an hour while it's on the home Wi-Fi, and keeps what it last read when it's away.
+- **The link and its QR code are shown only once**, right after you tap **Make**. Yusri keeps no copy of the link,
+  only a fingerprint of it, so a backup of your data carries no working calendar link. Add it to the phone while it
+  is on the screen; afterwards the list only says *Shown once, when it was made*.
+- **New link** gives a person a fresh one — for a second phone, or a link nobody has any more. The old one stops
+  working at that moment, so the phone that used it needs the new one.
 - **Take back** ends a link: the phone gets no more updates.
 
 | Phone | How to add the link |
@@ -573,7 +578,7 @@ You see every collection found, by month, with its date and bin. Untick a wrong 
 
 **Next year:** read the new calendar with **Replace coming collections in the same months** ticked, and it takes over the coming days.
 
-**Reminders:** each collection day with a chosen bin gets one task the day before, such as "Gelbe Tonne und Biotonne rausstellen (Abholung Do 3.12.)". It shows on **Home** and in the **Calendar**. Ticking it marks it done. Choosing other bins or another person updates the coming reminders, and a reminder you ticked stays done.
+**Reminders:** each collection day with a chosen bin gets one task the day before, such as "Gelbe Tonne und Biotonne raus (Abholung Do 3.12.)". It shows on **Home** and in the **Calendar**. Ticking it marks it done. Choosing other bins or another person updates the coming reminders, and a reminder you ticked stays done.
 
 **Change it later:** on the **Bin** page, ✎ changes a collection's date or bin and ✕ removes it, with its reminder. **Add a collection** adds one by hand, such as a bulky-waste pickup.
 

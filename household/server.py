@@ -712,7 +712,12 @@ def cache_rule(request, response) -> str:
 
 
 def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
-    app = FastAPI(title="Yusri Household", docs_url=None, redoc_url=None)
+    # openapi_url=None as well as the two pages: with only docs_url and redoc_url off, FastAPI still served
+    # /openapi.json - 199 KB naming all 213 routes and the shape of all 115 requests. That address does not begin
+    # with /api/, so the who_guard middleware never looked at it, and a home with PINs set handed the whole map to a
+    # signed-out phone that every /api/ call refused. docs/dev/API.md is built by scripts/api_docs.py from
+    # app.routes in process, so nothing the family or the project uses goes through this address.
+    app = FastAPI(title="Yusri Household", docs_url=None, redoc_url=None, openapi_url=None)
     path = data_dir / "household.db"
     first_start = not path.exists()
     before_migration = db.create(path)
