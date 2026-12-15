@@ -300,7 +300,7 @@ What they take:
 | DELETE | `/api/shopping/{sid}` | signed in | shopping ≥ all | Off the list for now. An Always keep product comes back the next time the list is made, if it's still needed. |
 | POST | `/api/shopping/{sid}/never` | signed in | shopping ≥ all | "I won't need this again": it leaves the list and isn't suggested any more, until someone says otherwise. |
 | POST | `/api/shopping/to-stock` | signed in | shopping ≥ all | No receipt: ticked items go into stock, with a labelled estimate where one is possible. A medicine needs its expiry date, so it stays ticked for someone to add properly. |
-| GET | `/api/settings/deposit` | signed in | yes | The bottle-deposit words and whether deposit counts as spending. |
+| GET | `/api/settings/deposit` | signed in | never | The bottle-deposit words and whether deposit counts as spending. |
 | PUT | `/api/settings/deposit` | admin | never | Changes the bottle-deposit settings. |
 | GET | `/api/settings/shopping` | signed in | shopping ≥ see | How the shopping list is made: days ahead, buffer and method. |
 | PUT | `/api/settings/shopping` | admin | never | Changes how the shopping list is made. |
@@ -380,21 +380,22 @@ What they take:
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | GET | `/api/feeds` | signed in | calendar ≥ see | The calendar links made for the phones. |
-| POST | `/api/feeds` | signed in | calendar ≥ see | Makes a calendar link for one person's phone. |
+| POST | `/api/feeds` | signed in | calendar ≥ see | Makes a calendar link for one person's phone. The link and its QR code come back only here. |
 | DELETE | `/api/feeds/{fid}` | signed in | calendar ≥ see | Stops a calendar link at once. |
-| GET | `/api/feeds/{fid}/qr.svg` | signed in | calendar ≥ see | A calendar link as a QR code to scan with the phone. |
+| POST | `/api/feeds/{fid}/renew` | signed in | calendar ≥ see | Issues a fresh link for a person who needs one again - a second phone, or a lost link. The old one stops working at once, and the new link and its QR code come back only here. |
 | GET | `/cal/{token}.ics` | anyone at home | yes | What the phone's calendar app reads, every hour or so. A link taken back answers 404. |
 
 What they take:
 
 - `POST /api/feeds`: body [FeedIn](#feedin); answers 201.
 - `DELETE /api/feeds/{fid}`: query `by` (number); answers 200.
+- `POST /api/feeds/{fid}/renew`: query `by` (number); answers 200.
 
 ### Importing plans
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
-| GET | `/api/imports/sources` | signed in | yes | Plans imported before, with their people, to import again. |
+| GET | `/api/imports/sources` | signed in | calendar ≥ see | Plans imported before, with their people, to import again. |
 | POST | `/api/imports/read` | signed in | never | Rows from the file or files, each with its preset choice, marked new, changed or same against the last import from the same source, and what the file no longer has. Entries that ended more than a month ago are left out, or more than a year ago with `past=year`. Nothing is saved here. |
 | POST | `/api/imports/pages` | signed in | never | How many pages a PDF or photo has, and which have text, so the page can read them one by one and show "page 2 of 4". Nothing is kept. |
 | POST | `/api/imports/page` | signed in | never | One page as rows. A page with text: code finds the dates and the AI turns the page into rows, each checked by code; without the AI, one row per date. A scanned page or a photo: the AI reads it, flagged as a photo. The year of a date without one comes from the whole document. |
@@ -661,13 +662,13 @@ What they take:
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
-| GET | `/api/settings/board-color` | signed in | yes | The signed-in household's shared-entry board color. |
+| GET | `/api/settings/board-color` | signed in | never | The signed-in household's shared-entry board color. |
 | PUT | `/api/settings/board-color` | signed in | never | Sets a distinct color for shared Everyone entries; admins only. |
 | GET | `/api/settings/currency` | anyone at home, no sign-in | yes | The home's currency. |
 | PUT | `/api/settings/country` | admin | never | Sets the home's country: the currency and the language receipts are read in. |
 | PUT | `/api/settings/currency` | admin | never | Sets the home's currency. |
 | PUT | `/api/settings/week-start` | admin | never | Sets the first day of the week. |
-| GET | `/api/settings/warning-days` | signed in | yes | How many days before expiry a product turns amber. |
+| GET | `/api/settings/warning-days` | signed in | never | How many days before expiry a product turns amber. |
 | PUT | `/api/settings/warning-days` | admin | never | Changes how many days before expiry a product turns amber. |
 
 What they take:
@@ -736,7 +737,7 @@ What they take:
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
-| GET | `/api/push` | signed in | yes | `this_phone`: whether Yusri still knows the phone asking. A phone keeps its own subscription after the extra was switched off (which forgets every phone), so the page must not trust the phone's word alone. |
+| GET | `/api/push` | signed in | never | `this_phone`: whether Yusri still knows the phone asking. A phone keeps its own subscription after the extra was switched off (which forgets every phone), so the page must not trust the phone's word alone. |
 | PUT | `/api/push/kinds` | signed in | never | What sends this phone a push. At least one: to stop them all, the phone uses Stop on this phone. |
 | PUT | `/api/push/mode` | admin | never | An admin chooses: messages with no content, or the reminder text encrypted for the phone. |
 | POST | `/api/push/subscribe` | signed in | always | This phone, for this person. Only a push service's address is taken. |

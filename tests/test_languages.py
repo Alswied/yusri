@@ -24,7 +24,7 @@ def test_a_french_person_reads_the_local_slot(client):
 
 def test_reminders_are_worded_in_each_language():
     day = date(2026, 12, 15)  # a Tuesday
-    assert waste.task_title(["Restmüll"], day, "de") == "Restmüll rausstellen (Abholung Di 15.12.)"
+    assert waste.task_title(["Restmüll"], day, "de") == "Restmüll raus (Abholung Di 15.12.)"
     assert waste.task_title(["Bin"], day, "en") == "Put out Bin (collected Tue 15/12)"
     assert waste.task_title(["Poubelle", "Verre"], day, "fr") == "Sortir Poubelle et Verre (collecte mar. 15/12)"
     assert waste.task_title(["Basura"], day, "es") == "Sacar Basura (recogida mar 15/12)"

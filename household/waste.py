@@ -328,7 +328,7 @@ WEEKDAY_NAMES = {"de": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"), "en": ("Mon",
                  "fr": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."), "es": ("lun", "mar", "mié", "jue", "vie", "sáb", "dom"),
                  "ar": ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")}
 # Each language's reminder: the sentence, the "and", and how the day is written. A language with no entry reads English.
-TITLES = {"de": ("{j} rausstellen (Abholung {w})", " und ", "{d}.{m}."), "en": ("Put out {j} (collected {w})", " and ", "{d}/{m}"),
+TITLES = {"de": ("{j} raus (Abholung {w})", " und ", "{d}.{m}."), "en": ("Put out {j} (collected {w})", " and ", "{d}/{m}"),
           "fr": ("Sortir {j} (collecte {w})", " et ", "{d}/{m}"), "es": ("Sacar {j} (recogida {w})", " y ", "{d}/{m}"),
           "ar": ("إخراج {j} (موعد الجمع {w})", " و ", "{d}/{m}")}
 OPENINGS = {"Put out": "en", "Sortir": "fr", "Sacar": "es", "إخراج": "ar"}  # how a saved title shows the language it was made in; the rest is German

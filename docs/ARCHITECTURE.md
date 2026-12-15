@@ -336,7 +336,7 @@ flowchart LR
 | Boundary | Code | Rule |
 |---|---|---|
 | Host check | `hosts.allowed` in `home_host` | Only localhost, private addresses, `*.local`, the computer's own name and `HOUSEHOLD_HOSTS`. Stops DNS rebinding |
-| Sign-in and personal PINs | `pin.ADMIN`, `pin.PAGE_ROUTES`, `who_guard` | Choosing a person signs the device in. Once anyone has a PIN, a device that isn't signed in gets nothing; admin pages need an admin, a child gets one level per page from a parent, and a profile without a PIN is chosen only on a trusted device. Five wrong PINs mean a minute's wait, doubling with each further five up to an hour. Over HTTPS the cookies are marked Secure |
+| Sign-in and personal PINs | `pin.ADMIN`, `pin.PAGE_ROUTES`, `pin.CHILD_READS`, `who_guard` | Choosing a person signs the device in. Once anyone has a PIN, a device that isn't signed in gets nothing; admin pages need an admin, a child gets one level per page from a parent, a route that belongs to no page is refused to a child unless `CHILD_READS` names it, and a profile without a PIN is chosen only on a trusted device. Five wrong PINs mean a minute's wait, doubling with each further five up to an hour. Over HTTPS the cookies are marked Secure |
 | Same origin | `same_origin` | A write from another website a family member visits is refused |
 | Upload size | `body_size` | An upload bigger than any Yusri takes (`MAX_BODY`) is refused before it arrives, and a restore once the home has data, so nobody on the Wi-Fi can fill the disk |
 | Private network | `hosts.is_home_address`, `place.check` | The AI server must be an address in the home. Photos cross the home network unencrypted, so only a trusted network |

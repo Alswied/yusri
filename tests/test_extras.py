@@ -171,6 +171,35 @@ def test_a_child_sees_stickers_with_a_streak_and_a_grown_up_doesnt(home):
     assert c.get(f"/api/kids-view?person_id={member}").json() == {"on": False}  # a grown-up keeps the usual Home
 
 
+def test_one_child_never_sees_another_childs_stickers(home):
+    """The kids' view takes ?person_id from the page, so a child could ask for a sibling. The route puts it through
+    pin.own, which hands a signed-in child their own id whatever they asked for. Nothing tested that until 15
+    December 2026, when the route turned out to be reachable by a child and listed nowhere: the guard in
+    tests/test_pin.py asked without the parameter, got 422 and counted it unreachable. pin.own is the whole of what
+    keeps one child out of another's Home, so it is tested here on its own."""
+    c, admin, _ = home
+    yara = c.post("/api/kids", json={"name": "Yara", "born_on": "2018-03-01", "kinds": []}).json()["id"]
+    heidi = c.post("/api/kids", json={"name": "Heidi", "born_on": "2019-05-02", "kinds": []}).json()["id"]
+    for who, what in ((yara, "Brush teeth"), (heidi, "Feed the cat")):
+        c.post("/api/routines", json={"name": what, "days": list(range(7)), "person_id": who})
+    switch_on(c, admin, "kids_view")
+
+    # Yara's phone: signed in as Yara, on a device a parent trusted.
+    parent = TestClient(c.app)
+    parent.post("/api/session", json={"person_id": admin})
+    parent.put(f"/api/people/{admin}/pin", json={"by": admin, "pin": "2468"})
+    parent.post("/api/device/trust", json={"by": admin})
+    hers = TestClient(c.app)
+    hers.cookies.update({k: v for k, v in parent.cookies.items() if k == "yusri_device"})
+    assert hers.post("/api/session", json={"person_id": yara}).status_code == 200
+
+    own = hers.get(f"/api/kids-view?person_id={yara}").json()
+    assert [r["name"] for r in own["routines"]] == ["Brush teeth"]
+    asked_for_her_sister = hers.get(f"/api/kids-view?person_id={heidi}").json()
+    assert [r["name"] for r in asked_for_her_sister["routines"]] == ["Brush teeth"]  # her own, never Heidi's
+    assert "Feed the cat" not in str(asked_for_her_sister)
+
+
 def test_home_assistant_is_given_the_home_address_never_localhost(home, monkeypatch):
     c, admin, _ = home
     monkeypatch.setenv("HOUSEHOLD_ADDRESS", "192.168.1.20")

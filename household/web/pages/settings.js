@@ -92,8 +92,23 @@ function feedsCard(everybody) {
     const who = el("select", { "aria-label": t("feed_for") }, ...mine.map((p) => el("option", { value: p.id, selected: p.id === person.id }, p.name)));
     const option = (key) => { const box = el("input", { type: "checkbox", checked: true }); return [box, el("label", { class: "tick mk-opt" }, box, el("span", {}, t("feed_" + key)))]; };
     const [bins, binsRow] = option("bins"), [plans, plansRow] = option("plans"), [alerts, alertsRow] = option("alerts");
+    // The link comes back once, from the call that made or renewed it: only its hash is stored, so nothing can show it
+    // again. It is put on the screen here, where the person is standing with the phone, and the list says so afterwards.
+    const showOnce = (made) => {
+      const box = el("textarea", { class: "cmd", readonly: true, rows: 2, spellcheck: "false", "aria-label": t("feed_link") }, made.url);
+      const panel = el("div", { class: "feed" }, el("h3", {}, t("feed_once_title")), el("p", { class: "small" }, t("feed_once_hint")),
+        // the code as a picture, never as markup: an <img> cannot run anything the SVG might carry
+        el("img", { src: "data:image/svg+xml," + encodeURIComponent(made.qr), alt: t("feed_qr"), class: "feed-qr" }), box,
+        el("div", { class: "row gap" }, el("button", { class: "secondary grow", type: "button", onclick: () => toast(t(copyText(box) ? "setup_copied" : "setup_select")) }, icon("copy"), t("setup_copy")),
+          el("button", { class: "primary grow", type: "button", onclick: open }, t("feed_once_done"))));
+      body.replaceChildren(panel);
+    };
     const make = async () => {
-      try { await post("/api/feeds", { person_id: +who.value, by: person.id, bins: bins.checked, plans: plans.checked, alerts: alerts.checked }); toast(t("feed_made")); open(); } catch (e) { problem(e); }
+      try { showOnce(await post("/api/feeds", { person_id: +who.value, by: person.id, bins: bins.checked, plans: plans.checked, alerts: alerts.checked })); toast(t("feed_made")); } catch (e) { problem(e); }
+    };
+    const renew = async (f) => {
+      if (!(await sure(t("feed_renew_sure", { n: names.get(f.person_id) || "?" })))) return;
+      try { showOnce(await post(`/api/feeds/${f.id}/renew?by=${person.id}`, {})); } catch (e) { problem(e); }
     };
     const remove = async (f) => {
       if (!(await sure(t("feed_remove_sure", { n: names.get(f.person_id) || "?" })))) return;
@@ -101,13 +116,12 @@ function feedsCard(everybody) {
     };
     const shown = list.filter((f) => isAdmin() || f.person_id === person.id);
     body.replaceChildren(...[...shown.map((f) => {
-      const box = el("textarea", { class: "cmd", readonly: true, rows: 2, spellcheck: "false", "aria-label": t("feed_link") }, f.url);
       const parts = [f.bins && t("feed_bins_short"), f.plans && t("feed_plans_short"), f.alerts && t("feed_alerts_short")].filter(Boolean).join(" · ");
       return el("div", { class: "feed" }, el("div", { class: "row between" }, el("span", { class: "bold" }, names.get(f.person_id) || "?"),
         el("span", { class: "tag" }, f.last_used_at ? t("feed_used", { d: niceWhen(f.last_used_at) }) : t("feed_unused"))),
       parts && el("p", { class: "small" }, parts),
-      el("img", { src: `/api/feeds/${f.id}/qr.svg`, alt: t("feed_qr"), class: "feed-qr" }), box,
-      el("div", { class: "row gap" }, el("button", { class: "secondary grow", type: "button", onclick: () => toast(t(copyText(box) ? "setup_copied" : "setup_select")) }, icon("copy"), t("setup_copy")),
+      el("p", { class: "small" }, t("feed_hidden")),  // the link itself is not stored, so there is nothing to show here
+      el("div", { class: "row gap" }, el("button", { class: "secondary grow", type: "button", onclick: () => renew(f) }, icon("calendar"), t("feed_renew")),
         el("button", { class: "danger grow", type: "button", onclick: () => remove(f) }, icon("trash"), t("feed_remove"))));
     }), shown.length === 0 ? el("p", { class: "small" }, t("feed_none")) : null,
     el("h3", {}, t("feed_new")), mine.length > 1 ? el("label", {}, t("feed_for"), who) : null, binsRow, plansRow, alertsRow,

@@ -84,7 +84,10 @@ def who(method: str, path: str) -> tuple[str, str]:
         for needed, rules in steps:
             if pin._match(rules, method, real):
                 return caller, f"{page} ≥ {needed}"
-    return caller, "yes" if method in ("GET", "HEAD") else "never"
+    # Nothing else is a child's: only the reads pin.CHILD_READS names on purpose (14 December 2026). This line used to
+    # read `"yes" if method in ("GET", "HEAD")`, its own copy of the old default, which would now tell the page the
+    # opposite of what the server does. tests/test_permission_default.py holds the two together.
+    return caller, "yes" if pin._match(pin.CHILD_READS, method, real) else "never"
 
 
 def type_name(t) -> str:
