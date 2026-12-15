@@ -19,6 +19,10 @@ from datetime import datetime, timezone
 # commits, so a rebuild that loses a row somebody points at is rolled back instead of saved.
 REBUILD = "-- rebuilds a table\n"
 
+# The migration that replaced the plain calendar links with their hashes. `create` vacuums the file once it has run,
+# so the dropped column's pages do not linger in the raw bytes.
+HASHED_FEEDS = 68
+
 MIGRATIONS = [
     # 1: the first schema.
     """
@@ -425,7 +429,7 @@ MIGRATIONS = [
     CREATE TABLE pin_devices (token_hash TEXT PRIMARY KEY, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);
     """,
     # 29: calendar links for the phones (F4). One per person and phone, off until made, taken back by marking it. The
-    # token is kept so the link can be shown again; whoever holds the database has the calendar anyway.
+    # token was kept in plain text here so the link could be shown again; migration 68 replaces it with its hash.
     """
     CREATE TABLE calendar_feeds (
       id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES people(id), token TEXT NOT NULL UNIQUE,
@@ -1045,6 +1049,22 @@ MIGRATIONS = [
       VALUES ('tasks', OLD.uuid, 'delete', OLD.changed_at, OLD.changed_by, strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now'));
     END;
     """,
+    # 68: calendar links are kept hashed, like every other token (pin_devices, sessions, trusted_devices). Migration 29
+    # kept the plaintext so the link could be shown again; a backup is a plain copy of the whole database, so anybody
+    # holding one held a working, never-expiring calendar link for every person. Hashing changes only how the token is
+    # stored, so a link already in somebody's phone keeps working; it can no longer be shown again, so the page shows
+    # it once when it is made and an admin issues a fresh one when somebody needs it again.
+    REBUILD + """
+    CREATE TABLE calendar_feeds_new (
+      id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES people(id), token_hash TEXT NOT NULL UNIQUE,
+      bins INTEGER NOT NULL DEFAULT 1, plans INTEGER NOT NULL DEFAULT 1, alerts INTEGER NOT NULL DEFAULT 1,
+      created_by INTEGER REFERENCES people(id), created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT);
+    INSERT INTO calendar_feeds_new (id, person_id, token_hash, bins, plans, alerts, created_by, created_at, last_used_at, revoked_at)
+      SELECT id, person_id, yusri_token_hash(token), bins, plans, alerts, created_by, created_at, last_used_at, revoked_at
+      FROM calendar_feeds;
+    DROP TABLE calendar_feeds;
+    ALTER TABLE calendar_feeds_new RENAME TO calendar_feeds;
+    """,
 ]
 
 
@@ -1098,6 +1118,10 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
     that already has data, it saves a copy, backups/before-migration-v<old>-to-v<new>-<time>.db, which rotation never
     removes. Returns that copy, or None when nothing was migrated."""
     db = connect(path)
+    # Migration 68 hashes the calendar links in place, and SQLite has no hash of its own. It is the one hashing path
+    # the server has (household/pin.py), imported here rather than at the top: pin imports db, not the other way round.
+    from .pin import _token_hash
+    db.create_function("yusri_token_hash", 1, _token_hash)
     version = db.execute("PRAGMA user_version").fetchone()[0]
     saved = None
     if 0 < version < len(MIGRATIONS):
@@ -1126,6 +1150,13 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
             db.close()
             raise
         db.execute("PRAGMA foreign_keys=ON")
+    if version < HASHED_FEEDS <= len(MIGRATIONS):
+        # Migration 68 drops the column that held the calendar links in plain text, and SQLite leaves a dropped
+        # table's pages lying in the file until something reuses them: the old links would still be readable in the
+        # raw bytes of data/household.db. VACUUM rewrites the file, so they are gone from the computer as well. It
+        # cannot run inside a transaction, which is why it is here and not in the migration.
+        db.execute("VACUUM")
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the vacuumed pages sit in the write-ahead log until this
     db.close()
     return saved
 

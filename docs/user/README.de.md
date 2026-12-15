@@ -410,6 +410,12 @@ Jede Person kann Yusris Kalender in der eigenen Kalender-App ihres Handys haben,
 - Erinnerungen klingeln in der Kalender-App des Handys, nie aus Yusri selbst. Zuerst zählt die eigene **Erinnerung am Handy** eines Eintrags: zum Beginn, 15 Minuten, 1 Stunde oder 1 Tag vorher bei einem Termin mit Uhrzeit; am Morgen um 8 Uhr, am Abend davor um 18 Uhr oder zwei Tage vorher bei einem ganzen Tag oder einer Aufgabe. **Eigene Zeit** wählt den Tag (bis zu 7 Tage vorher) und die Uhrzeit. **Keine Erinnerung** lässt ihn still. **Standard** folgt **Erinnerungen** des Links: eine Stunde vor einem Eintrag mit Uhrzeit und um 18 Uhr am Abend vor einem ganzen Tag.
 - Der Link eines Kindes enthält nur, was Eltern es sehen lassen: keine Einträge, wenn sein Kalender versteckt ist, keine Abholtage, wenn Müll versteckt ist. Ein Kind erstellt seinen Link selbst unter **Kalender → Yusris Kalender auf meinem Handy**.
 - Nur in eine Richtung: Was auf dem Handy eingetragen wird, kommt nicht zu Yusri zurück. Das Handy liest den Link etwa einmal pro Stunde, solange es im WLAN zu Hause ist, und behält unterwegs, was es zuletzt gelesen hat.
+- **Der Link und sein QR-Code werden nur einmal gezeigt**, direkt nach dem Tippen auf **Erstellen**. Yusri speichert
+  keine Kopie des Links, nur einen Fingerabdruck davon, deshalb enthält eine Sicherung eurer Daten keinen
+  funktionierenden Kalender-Link. Füge ihn dem Handy hinzu, solange er auf dem Bildschirm steht; danach steht in der
+  Liste nur noch *Einmal gezeigt, beim Erstellen*.
+- **Neuer Link** gibt einer Person einen frischen — für ein zweites Handy oder einen Link, den niemand mehr hat. Der
+  alte funktioniert ab diesem Moment nicht mehr, das Handy davor braucht also den neuen.
 - **Widerrufen** beendet einen Link: Das Handy bekommt keine Änderungen mehr.
 
 | Handy | So fügst du den Link hinzu |
@@ -577,7 +583,7 @@ Du siehst jede gefundene Abholung nach Monaten, mit Datum und Tonne. Nimm den Ha
 
 **Nächstes Jahr:** Lies den neuen Kalender mit **Kommende Abholungen in denselben Monaten ersetzen**, dann übernimmt er die kommenden Tage.
 
-**Erinnerungen:** Jeder Abholtag mit einer gewählten Tonne bekommt eine Aufgabe am Tag davor, etwa „Gelbe Tonne und Biotonne rausstellen (Abholung Do 3.12.)“. Sie steht auf **Start** und im **Kalender**. Abhaken macht sie erledigt. Wählst du andere Tonnen oder eine andere Person, ändern sich die kommenden Erinnerungen, und eine abgehakte bleibt erledigt.
+**Erinnerungen:** Jeder Abholtag mit einer gewählten Tonne bekommt eine Aufgabe am Tag davor, etwa „Gelbe Tonne und Biotonne raus (Abholung Do 3.12.)“. Sie steht auf **Start** und im **Kalender**. Abhaken macht sie erledigt. Wählst du andere Tonnen oder eine andere Person, ändern sich die kommenden Erinnerungen, und eine abgehakte bleibt erledigt.
 
 **Später ändern:** Auf der Seite **Müllabfuhr** ändert ✎ Datum oder Tonne einer Abholung, und ✕ entfernt sie mit ihrer Erinnerung. **Abholung hinzufügen** trägt eine selbst ein, etwa eine Sperrmüllabholung.
 

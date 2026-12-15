@@ -300,6 +300,9 @@ lines came from in `people.checks_country`, so a family that moves on keeps read
 - **Everything stays on this computer** unless someone downloads a backup or CSV, a phone reads its calendar link on the home network (F4), or an admin chooses another computer for the AI (below), or links Home Assistant on the home network (H1: it reads a short summary with a token; no prices, medicine names or notes), or switches on a connected feature (P4: Tailscale access, Web Push), each listed under More → Connected features with what it sends.
 - **Offline shopping list (P3):** over HTTPS, the phone's service worker keeps its last copy of `/api/shopping` and the few answers the list needs to open (`KEEP` in `web/sw.js`), only on that phone. A tick made without a connection waits in the phone's storage with a random id and is sent later; `done_ops` keeps each id so a tick sent twice counts once. Files shared to Yusri stay in the phone's cache until the page takes them as a receipt or a plan.
 - **Web Push (P3, a connected feature):** each phone's subscription (`push_subscriptions`: the push service's address, the phone's public keys and `kinds`, what sends it a push), this home's VAPID key pair in `settings` (`webpush`), and which reminders went out (`push_sent`, kept 3 days). With *No content* a message carries nothing; with *With reminder text* the title is encrypted for that phone (RFC 8291) before it leaves. Switching the extra off deletes every subscription.
+- **Calendar links (F4):** only the SHA-256 of each link's token, in `calendar_feeds` (migration 68). A backup therefore
+  carries no working calendar link. The copy `db.create` saves before it migrates is from before that change and still
+  holds the old links in plain text; it is a file in `data/backups`, kept on this computer, and is the one place they remain.
 - **Sign-in and personal PINs (P1):** each signed-in device as the SHA-256 of its token in `sessions`, with an end date 30 days on; the token itself only lives in the device's HttpOnly cookie. A personal PIN is an scrypt hash with its salt on `people.pin`, and what a child may change a list on `people.may`. Backups carry all of it, so a restored home keeps its PINs. It guards against curious guests and children on the home Wi-Fi, not attackers: plain HTTP can be read on the network.
 
 ### What goes where: the AI server
@@ -386,7 +389,7 @@ flowchart LR
 
 #### Calendar on the phones (F4)
 
-`calendar_feeds` (migration 29) holds one row per link: person, token, whether bins, imported plans and alerts go in, who made it, when it was last read, and `revoked_at`. `feeds.build` makes the `.ics` fresh on each read:
+`calendar_feeds` (migration 29, hashed by 68) holds one row per link: person, the SHA-256 of the token, whether bins, imported plans and alerts go in, who made it, when it was last read, and `revoked_at`. The token itself is kept nowhere, the same way sessions and trusted devices are kept, because a backup is a plain copy of the whole database: it is shown once when the link is made and an admin issues a fresh one for whoever needs it again. `feeds.build` makes the `.ics` fresh on each read:
 
 | Part | Rule |
 |---|---|

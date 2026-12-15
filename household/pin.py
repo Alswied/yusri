@@ -120,8 +120,8 @@ CHILD_DEFAULT = {"calendar": "see", "routines": "tick", "shopping": "add", "stoc
 # admin's alone until now, and stays so until an admin opens it (Hadi, 4 Dec 2026).
 ADULT_DEFAULT = {"pricecheck": "hidden"}
 PAGE_ROUTES = {  # page: [(level it needs, routes)]
-    "calendar": [("see", _routes([({"GET"}, r"/api/next-up|/api/agenda(/search)?|/api/tasks/\d+|/api/feeds(/\d+/qr\.svg)?"),
-                                  ({"POST"}, r"/api/feeds"), ({"DELETE"}, r"/api/feeds/\d+")])),  # their own calendar link
+    "calendar": [("see", _routes([({"GET"}, r"/api/next-up|/api/agenda(/search)?|/api/tasks/\d+|/api/feeds|/api/imports/sources"),
+                                  ({"POST"}, r"/api/feeds(/\d+/renew)?"), ({"DELETE"}, r"/api/feeds/\d+")])),  # their own calendar link
                  ("tick", _routes([({"POST"}, r"/api/tasks/\d+/(done|booked|undo)")])),
                  ("add", _routes([({"POST"}, r"/api/events|/api/tasks|/api/calendar/import|/api/imports/(read|pages|page|review|save)")])),
                  ("all", _routes([({"PUT", "DELETE"}, r"/api/events/\d+|/api/tasks/\d+")]))],
@@ -161,6 +161,23 @@ PAGE_ROUTES = {  # page: [(level it needs, routes)]
 # whether it may write them, and never money or the Children pages for a child (tests/test_sync.py).
 CHILD_ALWAYS = _routes([({"POST", "DELETE"}, r"/api/session"), ({"POST"}, r"/api/push/(un)?subscribe"), ({"PUT"}, r"/api/people/\d+/(?:look|prefs)"),
                        ({"PATCH"}, r"/api/people/\d+"), ({"POST"}, r"/api/sync"), ({"GET"}, r"/api/sync/tables")])
+
+# The only reads a child reaches that belong to no page: the app shell, the two word tables every list needs, and
+# Home's own pieces. Everything else is refused (Hadi, 14 Dec 2026). Until now the last line of `member_may` let a
+# child read ANY route that no table named, so each of the 21 iPhone screens still to be built would have added
+# child-readable routes silently. A forgotten route is now a visible 403 instead. Every line here is a decision, not
+# a list: a new read goes in only when a child's own screen needs it, with the reason beside it.
+CHILD_READS = _routes([
+    ({"GET"}, r"/|/index\.html|/icons/[^/]+\.png|/icons/[^/]+/[^/]+\.png|/manifest/[^/]+\.webmanifest"),  # the app shell: the page itself can't need a sign-in to load
+    ({"GET"}, r"/cal/[^/]+\.ics"),                    # a calendar link carries its own token and checks pin.reaches itself (routes/feeds.py)
+    ({"GET"}, r"/api/version|/api/changes"),           # the file list a phone keeps, and the counter that tells a page to refresh. No data.
+    ({"GET"}, r"/api/names|/api/categories"),          # the two word tables: every list on every page shows its words from these
+    ({"GET"}, r"/api/about"),                          # More → About is in everybody's menu, a child's too
+    ({"GET"}, r"/api/people/\d+/prefs"),                # their own view choices, read on every sign-in. This check sees only the
+    #                                                      path, so `own_prefs` in routes/pin.py is what holds it to their own person.
+    ({"GET"}, r"/api/home-start"),                     # Home's one answer; it runs each piece through this same check (routes/home.py)
+    ({"GET"}, r"/api/home|/api/today|/api/routines/today|/api/reminders|/api/drafts|/api/kids-view"),  # Home's pieces, each refusing on its own: child_sees("calendar"), child_may_scan(), pin.own()
+])
 
 
 def own(person_id: int | None) -> int | None:
@@ -266,7 +283,8 @@ def admin_only(method: str, path: str) -> bool:
 
 def member_may(method: str, path: str, may: dict, child: bool) -> bool:
     """A child never reaches money, the Children pages or admin pages. Within a page, the level a parent chose decides;
-    a read that belongs to no page stays open, a change that belongs to no page is refused."""
+    anything that belongs to no page is refused unless `CHILD_READS` names it. A grown-up member is not limited here:
+    only `ADMIN` holds them back."""
     if admin_only(method, path) or (child and _match(CHILD_NEVER, method, path)):
         return False
     if _match(CHILD_ALWAYS, method, path):
@@ -275,7 +293,7 @@ def member_may(method: str, path: str, may: dict, child: bool) -> bool:
         for needed, rules in steps:
             if _match(rules, method, path):
                 return reaches(may, page, needed)
-    return not child or method in ("GET", "HEAD")
+    return not child or _match(CHILD_READS, method, path)
 
 
 def child_may(method: str, path: str, may: dict) -> bool:
