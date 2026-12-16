@@ -84,12 +84,45 @@ nav a:hover{color:var(--wine)}
 .how summary::after{content:" +"}.how[open] summary::after{content:" −"}
 .how .proof,.how .honest{text-align:start}
 /* the first section fills the window, so the next one only shows on scrolling; the app fills what height is left */
+#privacy{display:flex;flex-direction:column;align-items:center;height:calc(100vh - 59px);height:calc(100svh - 59px);min-height:560px;padding:clamp(16px,4.5svh,56px) 0 0;overflow:hidden}
+#privacy .wrap{width:100%;flex:none}
+#privacy h1{font-size:clamp(2.4rem,min(6.4vw,8.6svh),4.6rem)}
+#privacy .lead{max-width:56ch;margin-top:clamp(10px,2svh,20px)}
+#privacy .row{margin-top:clamp(12px,2.6svh,24px)}
+#privacy{border-bottom:10px solid var(--plum);padding-bottom:clamp(14px,3svh,32px)}
+.fit{flex:1;min-height:200px;width:min(1040px,calc(100% - 32px));margin-top:clamp(16px,3svh,32px);container-type:size;display:flex;justify-content:center;align-items:flex-start}
+.pad.peek{width:min(100cqw,calc((100cqh - 22px)*1.44 + 22px));padding:11px;border-radius:26px;box-shadow:0 18px 40px -22px rgba(42,13,23,.55)}
+.pad.peek img{display:block;width:100%;height:auto;aspect-ratio:2408/1673;border-radius:16px}
+@media(max-width:800px){#privacy{height:auto;min-height:calc(100svh - 59px);justify-content:center}.fit{flex:none;container-type:normal;min-height:0}.pad.peek{width:100%;padding:7px;border-radius:18px}.pad.peek img{border-radius:12px}}
+#private .house{margin-top:36px}
+
+
 /* ---------- tablet ---------- */
 .pad{width:100%;background:var(--plum);border-radius:30px;padding:12px;box-shadow:0 34px 70px -26px rgba(42,13,23,.5)}
 .pad .glass{position:relative;border-radius:19px;overflow:hidden;aspect-ratio:1180/820;background:var(--blush)}
 .pad .glass>img,.pad video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
-#kids .wrap{max-width:1280px}
+/* ---------- 2. family: the iPad stays, the page changes ---------- */
+#family{background:var(--blush)}
+#family .wrap,#kids .wrap{max-width:1280px}
+.story{display:grid;grid-template-columns:minmax(230px,1fr) 2.6fr;gap:48px;margin-top:40px}
+.step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;transition:opacity .4s}
+.step p{color:var(--muted);margin-top:12px;max-width:34ch}
+.step .pad{display:none}
+.stick{position:sticky;top:80px;height:calc(100vh - 100px);display:flex;align-items:center;justify-content:center}
+.stick .pad{width:min(100%,calc((100vh - 140px)*1.42))}
+.stick img{opacity:0;transition:opacity .5s}
+.stick img.on{opacity:1}
+.js .step{opacity:.28}.js .step.on{opacity:1}
+@media(max-width:900px){
+  .story{grid-template-columns:1fr;gap:0}
+  .stick{display:none}
+  .step{min-height:0;padding:40px 0;text-align:center;align-items:center}
+  .js .step{opacity:1}
+  .step .pad{display:block;margin-top:24px;padding:7px;border-radius:20px}
+  .step .pad .glass{border-radius:14px}
+}
+
 /* ---------- 3. kids: the cards follow the recording ---------- */
 #kids{background:var(--plum);color:#fff;overflow:hidden}
 #kids .lead{color:#dcc3cb}
@@ -166,6 +199,30 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   *{animation:none!important;transition:none!important}
 }
 
+/* scroll transitions (only when the visitor has not asked for less motion) */
+section,footer{background-color:var(--paper)}
+.motion .rise{opacity:var(--r,0);transform:translateY(calc((1 - var(--r,0)) * 48px))}
+.motion #kids{clip-path:inset(0 calc((1 - var(--q,0)) * 5%) round calc((1 - var(--q,0)) * 44px))}
+@media(min-width:801px){
+  .motion #privacy{position:sticky;top:59px;z-index:0}
+  .motion main>section:not(#privacy),.motion footer{position:relative;z-index:1}
+  .motion #private{border-radius:36px 36px 0 0;box-shadow:0 -24px 60px -12px rgba(42,13,23,calc(var(--p,0) * .9))}
+  .motion #privacy .wrap{opacity:calc(1 - var(--p,0) * 2.8);transform:translateY(calc(var(--p,0) * -70px))}
+  .motion .pad.peek{transform:translateY(calc(var(--lift,0) * -1px)) scale(calc(1 + var(--p,0) * .06));transform-origin:top center}
+}
+/* short windows: tighter text, so the tablet stays large */
+@media(min-width:801px) and (max-height:820px){#privacy{padding-top:18px}#privacy h1{font-size:2.6rem}#privacy .lead{max-width:78ch;font-size:1rem;margin-top:8px}#privacy .row{margin-top:12px}#privacy .row .btn{padding-block:9px}.fit{margin-top:16px}}
+
+/* family: heading and iPad stay together while the text scrolls */
+@media(min-width:901px){
+  #family{--head:clamp(132px,19vh,176px);--screen:calc(100vh - 59px - var(--head) - 16px)}
+  #family .head{position:sticky;top:59px;z-index:3;height:var(--head);margin-bottom:var(--screen);background:var(--blush);display:flex;flex-direction:column;justify-content:center}
+  #family .head h2{font-size:clamp(2rem,min(4vw,6vh),3rem)}
+  #family .head .lead{margin-top:6px}
+  #family .story{margin-top:calc(-1 * var(--screen))}
+  #family .stick{top:calc(59px + var(--head));height:var(--screen)}
+  #family .stick .pad{width:min(100%,calc((var(--screen) - 30px)*1.42))}
+}
 /* kids: the live routines board */
 #kids .stage{margin-top:36px}
 #kids .pad .glass{aspect-ratio:auto;height:clamp(440px,calc(100vh - 190px),610px);background:#fbf1ee}
@@ -205,6 +262,16 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 .tabs{display:none}
 /* ---------- phones: phone-shaped screens, one child at a time ---------- */
 @media(max-width:700px){
+  #privacy{padding-top:22px}
+  #privacy h1{font-size:clamp(2rem,9.4vw,2.7rem);text-wrap:balance}
+  #privacy .lead{font-size:1rem;margin-top:12px}
+  #privacy .row{margin-top:16px}
+  .fit{margin-top:22px}
+  .pad.peek{width:clamp(190px,calc((100svh - 465px) * .557),270px);padding:8px;border-radius:34px}
+  .pad.peek img{aspect-ratio:390/700;border-radius:26px}
+  .step{padding:34px 0}
+  .step .pad{width:min(290px,80vw);padding:8px;border-radius:38px;margin-inline:auto}
+  .step .pad .glass{aspect-ratio:390/700;border-radius:30px}
   #kids .stage{display:flex;flex-direction:column;gap:14px;margin-top:24px}
   #kids .board{order:-1;width:100%}
   #kids .stage .pad{order:0;width:min(350px,100%);margin-inline:auto;padding:8px;border-radius:36px}
@@ -228,6 +295,34 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 }
 
 .pad .glass picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.captions{display:none}
+/* narrow screens: like the wide one, the heading and the screen stay put and only the caption and picture change */
+@media(max-width:900px){
+  .js #family{--head:84px;--screen:calc(100svh - 59px - var(--head))}
+  .js #family .head{position:sticky;top:59px;z-index:3;height:var(--head);margin-bottom:var(--screen);background:var(--blush);display:flex;flex-direction:column;justify-content:center}
+  .js #family .head h2{font-size:clamp(1.5rem,6.6vw,2.2rem)}
+  .js #family .head .lead{font-size:.95rem;margin-top:2px}
+  .js #family .story{margin-top:calc(-1 * var(--screen));grid-template-columns:minmax(0,1fr)}
+  .js #family .story>div{grid-area:1/1;min-width:0}
+  .js #family .step{opacity:0;min-height:70svh;padding:0;pointer-events:none}
+  .js #family .step .pad{display:none}
+  .js #family .stick{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;align-self:start;top:calc(59px + var(--head));height:var(--screen);padding-bottom:14px}
+  .js #family .captions{display:grid;width:100%;text-align:center}
+  .js #family .caption{grid-area:1/1;opacity:0;transition:opacity .4s}
+  .js #family .caption.on{opacity:1}
+  .js #family .caption h3{font-size:1.18rem}
+  .js #family .caption p{color:var(--muted);font-size:.95rem;line-height:1.45;margin:6px auto 0;max-width:40ch}
+  .js #family .stick>.pad{width:min(100%,560px);padding:7px;border-radius:20px}
+  .js #family .stick>.pad .glass{border-radius:14px}
+}
+@media(max-width:700px){
+  .js #family .stick{container-type:size}
+  .js #family .stick>.pad{width:min(100%,310px,calc((100cqh - 150px) * .557 + 6px));margin-block:auto;padding:8px;border-radius:36px}
+  .js #family .stick>.pad .glass{aspect-ratio:390/700;border-radius:28px}
+}
+/* the last one stays long enough to be read before the section moves on */
+@media(max-width:900px){.js #family .step:last-child{min-height:105svh}}
+@media(min-width:701px) and (max-width:900px){.js #family .stick{justify-content:center;gap:22px}}
 #private .stays{display:block;width:min(820px,100%);height:auto;aspect-ratio:16/9;margin:36px auto 8px;border-radius:24px}
 </style>
 <meta name="description" content="Share plans, shopping lists and kids’ routines. Let Yusri read receipts on your own computer while you stay in control of what gets saved.">
@@ -239,33 +334,40 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 <header>
   <div class="wrap bar">
     <a class="logo" href="#privacy"><img src="img/logo.svg" alt="">Yusri</a>
-    <nav><div id="sections">
+    <nav>
       <a href="#family">Family</a>
       <a href="#kids">Kids</a>
       <a href="#proof">The AI</a>
-      <a href="#private">Privacy</a></div><a class="keep" href="#need">Get Yusri</a><select class="lang" aria-label="Language" onchange="location.href=this.value"><option value="index.html" lang="en" selected>English</option><option value="de.html" lang="de">Deutsch</option><option value="fr.html" lang="fr">Français</option><option value="es.html" lang="es">Español</option><option value="ar.html" lang="ar">العربية</option></select><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="sections">☰</button>
+      <a class="keep" href="#need">Get Yusri</a><select class="lang" aria-label="Language" onchange="location.href=this.value"><option value="index.html" lang="en" selected>English</option><option value="de.html" lang="de">Deutsch</option><option value="fr.html" lang="fr">Français</option><option value="es.html" lang="es">Español</option><option value="ar.html" lang="ar">العربية</option></select>
     </nav>
   </div>
 </header>
 
 <main>
 
-<section id="privacy">
-  <div class="opening">
-    <div>
-      <p class="eyebrow">One home. Every device.</p>
-      <h1>The family organiser <em>that stays at home.</em></h1>
-      <p class="lead">Share plans, shopping lists and kids’ routines. Let Yusri read receipts on your own computer while you stay in control of what gets saved.</p>
-      <div class="row"><a class="btn" href="#family">Explore Yusri ↓</a><a class="btn ghost" href="#need">Check setup</a></div>
-      <p class="hint">Free to self-host on an always-on Mac or Linux computer.</p>
-    </div>
-    <div class="devices">
-      <button class="preview"><img src="tablet/home.jpg" alt="The family organiser"></button>
-      <button class="preview mobile"><img src="phone/home.jpg" alt="Home screen on a phone"></button>
+<section id="privacy" class="center">
+  <div class="wrap">
+    <h1>The family organiser<br>that stays at home.</h1>
+    <p class="lead">Share plans, shopping lists and kids’ routines. Let Yusri read receipts on your own computer while you stay in control of what gets saved.</p>
+      <div class="row"><a class="btn" href="#family">Explore Yusri</a><a class="btn ghost" href="#need">Check setup</a></div>
+
+  </div>
+  <div class="fit"><div class="pad peek"><picture><source media="(max-width:700px)" srcset="phone/home.jpg"><img src="tablet/home.jpg?v=2" width="2408" height="1673" alt="Yusri's home screen: the next appointment, the three children's routines and stars, and today's plan"></picture></div></div>
+</section>
+
+<section id="private" class="center">
+  <div class="wrap">
+    <h2>Your family's data stays yours.</h2>
+    <p class="lead">No account and no cloud. Yusri lives in your own home.</p>
+    <video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="A receipt is photographed, the computer at home reads it, and the result appears on the family tablet and phone. Everything stays inside the house."><source src="img/home-stays.mp4" type="video/mp4"></video>
+
+    <div class="facts" style="text-align:start">
+      <div><h3>Nothing is uploaded</h3><p>Your data lives on your own computer or server at home. We have no server that could receive it.</p></div>
+      <div><h3>Works unplugged</h3><p>Pull the internet cable and Yusri carries on. The few extras that need the internet stay off until you switch them on.</p></div>
+      <div><h3>You have the last word</h3><p>A small AI on your computer or server reads your photos. Nothing it reads is saved until you tap.</p></div>
     </div>
   </div>
 </section>
-<dialog aria-label="Enlarge"><button autofocus>Close ×</button><div><img alt=""></div></dialog>
 
 <section id="family">
   <div class="wrap">
@@ -273,13 +375,21 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       <h2>A calmer family week</h2>
       <p class="lead">One place for who, what and when.</p>
     </div>
-    <div class="filters" role="group" aria-label="Explore Yusri"><button aria-pressed="true">Calendar</button><button aria-pressed="false">Check-ups</button><button aria-pressed="false">Receipts</button><button aria-pressed="false">Shopping</button><button aria-pressed="false">Spending</button><button aria-pressed="false">Ask Yusri</button></div>
-    <div class="panels" aria-live="polite"><article><div><h3>The whole week for everyone</h3><p>One calendar for the family, each person in their own colour.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/calendar.jpg"><img src="tablet/calendar.jpg" alt="The week calendar"></picture><span>Enlarge ↗</span></button></article>
-<article><div><h3>No forgotten check-ups</h3><p>Yusri counts each one from the birth date and reminds you to book it.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/children.jpg"><img src="tablet/children.jpg" alt="A child's check-ups" loading="lazy"></picture><span>Enlarge ↗</span></button></article>
-<article><div><h3>The AI reads your receipts</h3><p>Photograph one, check what was read, and each line is saved with its price.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/purchases.jpg"><img src="tablet/purchases.jpg" alt="Purchases from receipts" loading="lazy"></picture><span>Enlarge ↗</span></button></article>
-<article><div><h3>One tap fills the shopping list</h3><p>Press "Fill my list" and Yusri adds what has run out or will run out before your next shopping day.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/shop.jpg"><img src="tablet/shop.jpg" alt="The shopping list after one tap on Fill my list" loading="lazy"></picture><span>Enlarge ↗</span></button></article>
-<article><div><h3>See where the money goes</h3><p>Spending, shops, categories and what was thrown away, all counted from your receipts at home.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/statistics.jpg"><img src="tablet/statistics.jpg" alt="Statistics for a year of made-up receipts" loading="lazy"></picture><span>Enlarge ↗</span></button></article>
-<article><div><h3>Just ask</h3><p>Type "What's in stock?" and Yusri answers from your own data.</p><a href="#kids">Try the kids’ demo ↓</a></div><button class="preview"><picture><source media="(max-width:700px)" srcset="phone/ask.jpg"><img src="tablet/ask.jpg" alt="Ask Yusri answering a question" loading="lazy"></picture><span>Enlarge ↗</span></button></article></div>
+    <div class="story">
+      <div>
+        <div class="step on" data-i="0"><h3>The whole week for everyone</h3><p>One calendar for the family, each person in their own colour.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/calendar.jpg"><img src="tablet/calendar.jpg" alt="The week calendar"></picture></div></div></div>
+        <div class="step" data-i="1"><h3>No forgotten check-ups</h3><p>Yusri counts each one from the birth date and reminds you to book it.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/children.jpg"><img src="tablet/children.jpg" alt="A child's check-ups" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="2"><h3>The AI reads your receipts</h3><p>Photograph one, check what was read, and each line is saved with its price.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/purchases.jpg"><img src="tablet/purchases.jpg" alt="Purchases from receipts" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="3"><h3>One tap fills the shopping list</h3><p>Press "Fill my list" and Yusri adds what has run out or will run out before your next shopping day.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/shop.jpg"><img src="tablet/shop.jpg" alt="The shopping list after one tap on Fill my list" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="4"><h3>See where the money goes</h3><p>Spending, shops, categories and what was thrown away, all counted from your receipts at home.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/statistics.jpg"><img src="tablet/statistics.jpg" alt="Statistics for a year of made-up receipts" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="5"><h3>Just ask</h3><p>Type "What's in stock?" and Yusri answers from your own data.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/ask.jpg"><img src="tablet/ask.jpg" alt="Ask Yusri answering a question" loading="lazy"></picture></div></div></div>
+      </div>
+      <div class="stick" aria-hidden="true">
+        <div class="pad"><div class="glass">
+          <picture><source media="(max-width:700px)" srcset="phone/calendar.jpg"><img class="on" src="tablet/calendar.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/children.jpg"><img src="tablet/children.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/purchases.jpg"><img src="tablet/purchases.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/shop.jpg"><img src="tablet/shop.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/statistics.jpg"><img src="tablet/statistics.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/ask.jpg"><img src="tablet/ask.jpg" alt=""></picture>
+        </div></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -331,20 +441,6 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   </div>
 </section>
 
-<section id="private" class="center">
-  <div class="wrap">
-    <h2>Your family's data stays yours.</h2>
-    <p class="lead">No account and no cloud. Yusri lives in your own home.</p>
-    <video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="A receipt is photographed, the computer at home reads it, and the result appears on the family tablet and phone. Everything stays inside the house."><source src="img/home-stays.mp4" type="video/mp4"></video>
-
-    <div class="facts" style="text-align:start">
-      <div><h3>Nothing is uploaded</h3><p>Your data lives on your own computer or server at home. We have no server that could receive it.</p></div>
-      <div><h3>Works unplugged</h3><p>Pull the internet cable and Yusri carries on. The few extras that need the internet stay off until you switch them on.</p></div>
-      <div><h3>You have the last word</h3><p>A small AI on your computer or server reads your photos. Nothing it reads is saved until you tap.</p></div>
-    </div>
-  </div>
-</section>
-
 <section id="proof">
   <div class="wrap">
     <div class="center">
@@ -378,7 +474,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
         <p>Typed requests understood. On a set held back from tuning: 20 of 20.</p>
       </div>
       <div>
-        <div class="big">39<small>seconds</small></div>
+        <div class="big"><span data-count="39">39</span><small>seconds</small></div>
         <p>Typical time to read one receipt on a MacBook Pro M1 Pro. Older computers take several minutes.</p>
       </div>
     </div>
@@ -408,6 +504,12 @@ document.documentElement.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const all = (s, el = document) => [...el.querySelectorAll(s)];
 
+// family: the phone follows the text
+const steps = all('.step'), shots = all('.stick img');
+const captions = document.createElement('div'); captions.className = 'captions';
+captions.innerHTML = steps.map((s, n) => `<div class="caption${n ? '' : ' on'}">${s.querySelector('h3').outerHTML}${s.querySelector('p').outerHTML}</div>`).join('');
+document.querySelector('.stick').prepend(captions);
+const caps = [...captions.children];
 // kids: a live demo, the routines on the right fill the Little wins cards on the left
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.4 6.9.8-5.1 4.8 1.4 6.9L12 17.4 5.8 20.9l1.4-6.9L2.1 9.2 9 8.4z"/></svg>';
 const KIDS = [
@@ -476,27 +578,32 @@ const show = new IntersectionObserver(es => {
 }, { threshold: .7 });
 show.observe(live);
 
-// proof: dots fill and numbers count up once
-all('[data-n]').forEach(g => {
-  const n = +g.dataset.n, f = +g.dataset.f;
-  g.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'f' : ''}"></i>`).join('');
-});
-if (!calm) {
-  const once = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return; once.unobserve(e.target);
-    const el = e.target;
-    if (el.dataset.count) {
-      const end = +el.dataset.count, t0 = performance.now();
-      (function tick(t) { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); el.textContent = Math.round(end * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(tick); })(t0);
-    } else {
-      const dots = all('i.f', el);
-      dots.forEach(d => d.classList.remove('f'));
-      dots.forEach((d, i) => setTimeout(() => d.classList.add('f'), i * 1000 / dots.length));
+// Apple-style transitions: everything follows the scroll position, in both directions
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const root = document.documentElement, hero = document.querySelector('#privacy'), peek = hero.querySelector('.peek'), kids = document.querySelector('#kids');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const rise = [];
+  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#family h2', '#kids h2', '#kids .stage', '#ways h2', '#ways .way', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
+    document.querySelectorAll(group).forEach((el, i) => { el.classList.add('rise'); rise.push([el, i]); });
+  root.classList.add('motion');
+  let queued = false;
+  const move = () => {
+    queued = false;
+    const vh = innerHeight, p = clamp(scrollY / (vh * .8));
+    hero.style.setProperty('--p', p.toFixed(3)); document.querySelector('#private').style.setProperty('--p', p.toFixed(3));
+    hero.style.setProperty('--lift', (p * Math.max(0, peek.parentElement.offsetTop - 24)).toFixed(1));
+    hero.style.visibility = innerWidth > 800 && scrollY > vh * 1.3 ? 'hidden' : '';
+    kids.style.setProperty('--q', clamp((vh - kids.getBoundingClientRect().top) / (vh * .75)).toFixed(3));
+    for (const [el, i] of rise) {
+      const top = el.getBoundingClientRect().top - (1 - (+el.style.getPropertyValue('--r') || 0)) * 48;
+      el.style.setProperty('--r', clamp((vh - top - i * 45) / (vh * .24)).toFixed(3));
     }
-  }), { threshold: .4 });
-  all('[data-count],[data-n]').forEach(el => once.observe(el));
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); addEventListener('load', ask); move();
+  // a stuck first screen counts as already in view, so the logo scrolls up by hand
+  document.querySelector('a.logo').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
 }
-
 </script>
 <script>(()=>{const v=document.querySelector(".stays");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){v.play().catch(()=>{});o.disconnect()}},{threshold:.6}).observe(v)})()</script>
 </body>
