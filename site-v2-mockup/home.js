@@ -57,17 +57,46 @@ function select(i) {
     screens[n].style.setProperty('--offset', (n-i)*direction);
   });
 }
+// A manual choice anchors the scroll mapping where the reader already is.
+// The remaining chapters share the remaining runway in either direction.
+let anchor = null;
 function go(i) {
   const target = clampIndex(i);
+  if (target === selected) return;
   select(target);
-  // Only the pinned section changes its page position. Never animate through
-  // intervening chapters when selecting a distant one.
-  if (stride) window.scrollTo({top:startY + stride * (target + .5), behavior:'instant'});
+  anchor = { y: scrollY, chapter: target + .5 };
 }
 function readScroll() {
-  if (stride) select(clampIndex(Math.floor((scrollY-startY)/stride)));
+  if (!stride) return;
+  const end = startY + stride * steps.length;
+  let chapter = (scrollY - startY) / stride;
+  if (anchor) {
+    if (Math.abs(scrollY - anchor.y) < 1) return;
+    if (scrollY < startY || scrollY > end) {
+      // Keep the chosen slide while the section is still entering the viewport.
+      if ((anchor.y < startY && scrollY < startY && scrollY > startY - innerHeight) ||
+          (anchor.y > end && scrollY > end && scrollY < end + innerHeight)) return;
+      anchor = null;
+    } else {
+      const pivot = Math.max(startY, Math.min(end, anchor.y));
+      const delta = scrollY - pivot;
+      chapter = delta < 0
+        ? anchor.chapter * (scrollY - startY) / (pivot - startY)
+        : anchor.chapter + (steps.length - anchor.chapter) * delta / Math.max(1, end - pivot);
+    }
+  }
+  select(clampIndex(Math.floor(chapter)));
 }
 function measure() {
+  // Reserve the tallest description even while the accordion is changing.
+  if (innerWidth > 900) {
+    const descriptions = steps.map(step => step.querySelector('p'));
+    const titles = steps.reduce((total,step) => total + step.querySelector('h3').offsetHeight + 1, 0);
+    const heights = descriptions.map(p => p.scrollHeight);
+    const tallest = Math.max(...heights);
+    descriptions.forEach((p,i) => p.style.setProperty('--expanded', heights[i] + 'px'));
+    rail.style.minHeight = (titles + tallest + demo.offsetHeight + 42) + 'px';
+  } else rail.style.minHeight = '';
   const room = innerHeight - 59;
   const pin = !calm && room >= 475 && stage.scrollHeight <= room + 2;
   family.classList.toggle('pinned',pin);
@@ -167,3 +196,37 @@ function syncReward() {
 }
 live.addEventListener('click', syncReward);
 syncReward();
+
+// Retain native controls until the custom button is available.
+const film = document.querySelector('.film');
+const clip = film.querySelector('video');
+const labels = film.dataset.labels.split(',');
+const playback = document.createElement('button');
+playback.type = 'button';
+const symbols = [
+  '<path fill="currentColor" d="M7 4v16l13-8z"/>',
+  '<path fill="currentColor" d="M6 4h4v16H6zm8 0h4v16h-4z"/>',
+  '<path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.1 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+];
+function showPlayback() {
+  const state = clip.ended ? 2 : clip.paused ? 0 : 1;
+  playback.setAttribute('aria-label', labels[state]);
+  playback.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">' + symbols[state] + '</svg>';
+}
+function togglePlayback() {
+  if (clip.paused || clip.ended) clip.play().catch(showPlayback);
+  else clip.pause();
+}
+film.append(playback);
+clip.controls = false;
+showPlayback();
+for (const event of ['play','pause','ended']) clip.addEventListener(event, showPlayback);
+playback.onclick = clip.onclick = togglePlayback;
+if (!calm) {
+  const once = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .55) return;
+    once.disconnect();
+    if (!clip.currentTime && clip.paused) clip.play().catch(showPlayback);
+  }, {threshold:.55});
+  once.observe(clip);
+}

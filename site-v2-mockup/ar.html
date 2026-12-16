@@ -135,7 +135,7 @@ nav a:hover{color:var(--wine)}
 .kid.win{box-shadow:0 0 0 4px var(--amber);background:#fff}
 .cheer{position:absolute;inset-inline-end:52px;top:-12px;background:var(--amber);color:var(--plum);font:700 .85rem var(--round);padding:5px 13px;border-radius:999px;opacity:0;transform:scale(.6);transition:.35s;z-index:1}
 .kid.win .cheer{opacity:1;transform:none}
-@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:-1;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
+@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:0;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
 .fine{font-size:.85rem;color:#b898a2;margin-top:22px}
 
 /* ---------- 4. ways ---------- */
@@ -302,7 +302,7 @@ section,footer{background-color:var(--paper)}
   <div class="wrap">
     <h2>بيانات عائلتكم تبقى لكم.</h2>
     <p class="lead">بلا حساب وبلا سحابة. يُسري يعيش في بيتكم.</p>
-    <video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="يُصوَّر إيصال، فيقرؤه الحاسوب في البيت، وتظهر النتيجة على الجهاز اللوحي والهاتف لدى العائلة. كل شيء يبقى داخل البيت."><source src="img/home-stays.mp4" type="video/mp4"></video>
+    <div class="film" data-labels="تشغيل,إيقاف مؤقت,إعادة التشغيل"><video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="يُصوَّر إيصال، فيقرؤه الحاسوب في البيت، وتظهر النتيجة على الجهاز اللوحي والهاتف لدى العائلة. كل شيء يبقى داخل البيت."><source src="img/home-stays.mp4" type="video/mp4"></video></div>
 
     <div class="facts" style="text-align:start">
       <div><h3>لا يُرفع أي شيء</h3><p>بياناتكم على حاسوبكم أو خادمكم في البيت. ليس لدينا خادم يمكنه استقبالها.</p></div>
@@ -390,7 +390,7 @@ section,footer{background-color:var(--paper)}
     <h2>صُنع في البيت لعائلة حقيقية</h2>
     <p>بدأ هادي مشروع يُسري في ألمانيا، رغبةً في مكان خاص واحد لإيصالات العائلة ومواعيدها ومهامها. وهو يعمل في بيت هادي.</p>
     <p>بُنيَ يُسري بمساعدة أدوات الذكاء الاصطناعي، وفُحص بنحو 1500 اختبار آلي ومراجعات أمنية متكررة. الذكاء الاصطناعي داخل يُسري يعمل على حاسوبكم أو خادمكم المنزلي.</p>
-    <div class="row"><a class="btn ghost" href="#need">متطلبات التشغيل</a></div>
+    <div class="row"><a class="btn ghost" href="https://github.com/Alswied/yusri">اطّلع على الشيفرة المصدرية</a></div>
   </div>
 </section>
 
@@ -426,13 +426,13 @@ section,footer{background-color:var(--paper)}
       <details><summary>هل نحتاج إلى تطبيق مدفوع؟</summary><p>لا. يمكنكم إضافة يُسري إلى الشاشة الرئيسية من المتصفح. نخطّط لتوفير تطبيقات مدفوعة اختيارية.</p></details>
       <details><summary>هل كل البيانات مرفقة؟</summary><p>بعض مجموعات البيانات الاختيارية متاحة بشكل منفصل. عند الحاجة نزّلوها من مزوّديها مباشرة وراجعوا شروط الاستخدام.</p></details>
     </div>
-    <p class="status">معاينة خاصة · التنزيل العام غير متاح بعد.</p>
+    <div class="row download"><a class="btn" href="https://github.com/Alswied/yusri">احصل على الخادم</a><a class="btn ghost" href="https://github.com/Alswied/yusri#-quick-start">دليل التثبيت (بالإنجليزية)</a></div>
   </div>
 </section>
 
 </main>
 
-<footer><div class="wrap"><span>© 2026 يُسري. كل الصور لأسرة متخيَّلة.</span><span><a href="imprint-ar.html">بيانات الناشر</a> &nbsp; <a href="privacy-ar.html">الخصوصية</a></span></div></footer>
+<footer><div class="wrap"><span>© 2026 يُسري. كل الصور لأسرة متخيَّلة.</span><span><a href="imprint-ar.html">بيانات الناشر</a> &nbsp; <a href="privacy-ar.html">الخصوصية</a> &nbsp; <a href="https://github.com/Alswied/yusri">المصدر</a></span></div></footer>
 
 <script>
 document.documentElement.classList.add('js');
@@ -512,7 +512,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const root = document.documentElement, hero = document.querySelector('#privacy'), peek = hero.querySelector('.peek'), kids = document.querySelector('#kids');
   const clamp = v => Math.max(0, Math.min(1, v));
   const rise = [];
-  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#family h2', '#kids h2', '#kids .stage', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
+  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#kids h2', '#kids .stage', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
     document.querySelectorAll(group).forEach((el, i) => { el.classList.add('rise'); rise.push([el, i]); });
   root.classList.add('motion');
   let queued = false;
@@ -535,6 +535,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.querySelector('a.logo').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 </script>
-<script>(()=>{const v=document.querySelector(".stays");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){v.play().catch(()=>{});o.disconnect()}},{threshold:.6}).observe(v)})()</script>
+
 </body>
 </html>
