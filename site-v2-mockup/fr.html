@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7b1e3a">
+<title>Yusri. L’organiseur familial qui reste à la maison.</title>
+<link rel="icon" href="img/logo.svg">
+<style>
+/* One palette, taken from the logo: burgundy, its tints, and amber only for stars. */
+:root{
+  --plum:#2a0d17; --wine:#7b1e3a; --rose:#b4546e; --blush:#f5e9ec; --paper:#fdfafa; --white:#fff;
+  --ink:#2a0d17; --muted:#6e535c; --line:#ecdade; --amber:#f2a33a;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:18px/1.55 var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--wine)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+section{padding:clamp(72px,11vw,140px) 0}
+h1,h2,h3{font-family:var(--round);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.6rem,7.6vw,5rem);font-weight:700}
+h2{font-size:clamp(2rem,5vw,3.3rem);font-weight:700}
+h3{font-size:1.3rem;font-weight:650}
+p{margin:0;text-wrap:pretty}
+.lead{font-size:clamp(1.12rem,1.8vw,1.35rem);color:var(--muted);max-width:40ch;margin-top:20px}
+.center{text-align:center}.center .lead{margin-inline:auto}
+
+body>header{position:sticky;top:0;z-index:20;background:rgba(253,250,250,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;height:58px;gap:14px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font:700 1.2rem var(--round)}
+.logo img{width:30px;height:30px}
+nav{margin-inline-start:auto;display:flex;gap:24px;align-items:center}
+nav .lang{font:inherit;font-size:.88rem;color:var(--muted);background:var(--white);border:1px solid #e4cdd3;border-radius:999px;padding:3px 8px;cursor:pointer}
+[lang="ar"] *{letter-spacing:0!important}
+[dir="rtl"] .meter u{transform:translate(50%,-50%)!important}
+@media(max-width:360px){nav .lang{max-width:92px}}
+nav a{text-decoration:none;color:var(--muted);font-size:.92rem}
+nav a:hover{color:var(--wine)}
+@media(max-width:700px){nav a{display:none}nav a.keep{display:inline}}
+
+.btn{display:inline-block;padding:13px 26px;border-radius:999px;background:var(--wine);color:#fff;text-decoration:none;font-weight:600;font-size:1rem;border:1.5px solid var(--wine)}
+.btn.ghost{background:transparent;color:var(--wine)}
+.btn.off{background:transparent;color:var(--muted);border-color:var(--line)}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.center .row{justify-content:center}
+
+/* ---------- 1. privacy: the house nothing leaves ---------- */
+#privacy{padding:clamp(40px,5vw,64px) 0 clamp(64px,8vw,100px)}
+#privacy .row{margin-top:24px}
+.house{display:block;width:min(430px,88%);height:auto;margin:28px auto 0;overflow:visible}
+.house .wall{fill:var(--blush);stroke:var(--wine);stroke-width:5;stroke-linejoin:round}
+.house .wire{stroke:var(--rose);stroke-width:2.5;fill:none;stroke-dasharray:2 12;stroke-linecap:round;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.house .dev{fill:var(--white);stroke:var(--wine);stroke-width:3}
+.house .screen{fill:var(--blush)}
+.house text{font:600 22px var(--sans);fill:var(--ink)}
+.house .cloud{fill:none;stroke:var(--rose);stroke-width:3;stroke-dasharray:6 7;opacity:.75}
+.house .cross{stroke:var(--wine);stroke-width:5;stroke-linecap:round}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:36px}
+.facts div{border-top:2px solid var(--wine);padding-top:18px}
+.facts p{color:var(--muted);margin-top:8px;font-size:1rem}
+@media(max-width:800px){.facts{grid-template-columns:1fr;gap:28px}.house text{font-size:24px}}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;text-align:start;counter-reset:s}
+.steps li{counter-increment:s;border-top:2px solid var(--wine);padding-top:18px}
+.steps h3::before{content:counter(s) ". ";color:var(--wine)}
+.steps p,.note,.mix,.check{color:var(--muted)}
+.steps p{margin-top:8px;font-size:1rem}
+#need{background:var(--white)}
+#need .house{margin-top:36px}
+.note{font-size:.95rem;max-width:62ch;margin:28px auto 0}
+#need .row{margin-top:20px}
+#ways .ways{grid-template-columns:repeat(2,1fr);max-width:760px;margin-inline:auto}
+@media(max-width:860px){.steps,#ways .ways{grid-template-columns:1fr}}
+.mix{margin-top:28px;max-width:56ch;margin-inline:auto}
+.check{margin-top:36px}
+.how{margin-top:28px;text-align:center}
+.how summary{display:inline-block;cursor:pointer;border:1.5px solid var(--wine);border-radius:999px;padding:11px 24px;color:var(--wine);font-weight:600;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:" +"}.how[open] summary::after{content:" −"}
+.how .proof,.how .honest{text-align:start}
+/* the first section fills the window, so the next one only shows on scrolling; the app fills what height is left */
+#privacy{display:flex;flex-direction:column;align-items:center;height:calc(100vh - 59px);height:calc(100svh - 59px);min-height:560px;padding:clamp(16px,4.5svh,56px) 0 0;overflow:hidden}
+#privacy .wrap{width:100%;flex:none}
+#privacy h1{font-size:clamp(2.4rem,min(6.4vw,8.6svh),4.6rem)}
+#privacy .lead{max-width:56ch;margin-top:clamp(10px,2svh,20px)}
+#privacy .row{margin-top:clamp(12px,2.6svh,24px)}
+#privacy{border-bottom:10px solid var(--plum);padding-bottom:clamp(14px,3svh,32px)}
+.fit{flex:1;min-height:200px;width:min(1040px,calc(100% - 32px));margin-top:clamp(16px,3svh,32px);container-type:size;display:flex;justify-content:center;align-items:flex-start}
+.pad.peek{width:min(100cqw,calc((100cqh - 22px)*1.44 + 22px));padding:11px;border-radius:26px;box-shadow:0 18px 40px -22px rgba(42,13,23,.55)}
+.pad.peek img{display:block;width:100%;height:auto;aspect-ratio:2408/1673;border-radius:16px}
+@media(max-width:800px){#privacy{height:auto;min-height:calc(100svh - 59px);justify-content:center}.fit{flex:none;container-type:normal;min-height:0}.pad.peek{width:100%;padding:7px;border-radius:18px}.pad.peek img{border-radius:12px}}
+#private .house{margin-top:36px}
+
+
+/* ---------- tablet ---------- */
+.pad{width:100%;background:var(--plum);border-radius:30px;padding:12px;box-shadow:0 34px 70px -26px rgba(42,13,23,.5)}
+.pad .glass{position:relative;border-radius:19px;overflow:hidden;aspect-ratio:1180/820;background:var(--blush)}
+.pad .glass>img,.pad video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---------- 2. family: the iPad stays, the page changes ---------- */
+#family{background:var(--blush)}
+#family .wrap,#kids .wrap{max-width:1280px}
+.story{display:grid;grid-template-columns:minmax(230px,1fr) 2.6fr;gap:48px;margin-top:40px}
+.step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;transition:opacity .4s}
+.step p{color:var(--muted);margin-top:12px;max-width:34ch}
+.step .pad{display:none}
+.stick{position:sticky;top:80px;height:calc(100vh - 100px);display:flex;align-items:center;justify-content:center}
+.stick .pad{width:min(100%,calc((100vh - 140px)*1.42))}
+.stick img{opacity:0;transition:opacity .5s}
+.stick img.on{opacity:1}
+.js .step{opacity:.28}.js .step.on{opacity:1}
+@media(max-width:900px){
+  .story{grid-template-columns:1fr;gap:0}
+  .stick{display:none}
+  .step{min-height:0;padding:40px 0;text-align:center;align-items:center}
+  .js .step{opacity:1}
+  .step .pad{display:block;margin-top:24px;padding:7px;border-radius:20px}
+  .step .pad .glass{border-radius:14px}
+}
+
+/* ---------- 3. kids: the cards follow the recording ---------- */
+#kids{background:var(--plum);color:#fff;overflow:hidden}
+#kids .lead{color:#dcc3cb}
+.stage{display:grid;grid-template-columns:minmax(260px,1fr) 2.3fr;gap:32px;margin-top:56px;align-items:center;text-align:start}
+#kids .pad{background:#000;box-shadow:0 34px 80px -20px rgba(0,0,0,.6)}
+#kids .pad .glass{aspect-ratio:1416/984}
+#kids video{cursor:pointer}
+.board{background:#fff9f5;color:#34251f;border:1px solid rgba(238,208,203,.75);border-radius:17px;padding:14px 12px 10px;font-family:Georgia,"Times New Roman",serif}
+.wins-head{display:flex;align-items:center;gap:10px;margin:0 4px 8px}
+.wins-head .medal{width:36px;height:36px;border-radius:50%;background:#f7e3e3;border:1px solid #eed0cb;display:grid;place-items:center;color:#a63249}
+.wins-head h3{font:400 1.25rem Georgia,serif;color:#a63249}
+.wins-head .burst{margin-inline-start:auto;width:42px;height:42px;fill:#f5bf54;filter:drop-shadow(0 1px 4px #ffd47666)}
+.kid{position:relative;padding:11px 8px;border-radius:14px;transition:box-shadow .3s,background .3s}
+.kid+.kid{margin-top:8px}
+.kid .top{display:flex;align-items:center;gap:8px}
+.kid h3{font:400 1rem Georgia,serif}
+.av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#34251f}
+.kid .count{margin-inline-start:auto;display:flex;align-items:center;gap:4px;font-size:1.2rem;color:#a63249;font-variant-numeric:tabular-nums}
+.star{width:17px;height:17px;fill:#986008}
+.kid ul{list-style:none;padding:0;margin:9px 0 10px;display:flex;flex-wrap:wrap;gap:5px}
+.kid li{font-size:.76rem;padding:2px 9px;border-radius:999px;border:1.5px solid #eed0cb;color:#7a6258;transition:background .25s,color .25s,border-color .25s}
+.kid li.done{background:var(--wine);border-color:var(--wine);color:#fff}
+.prize{display:flex;justify-content:space-between;gap:8px;font-size:.74rem;color:#7a6258;margin-bottom:5px}
+.prize b{font-weight:400;color:#986008}
+.prize .reached{color:#34251f}
+.prize span:last-child{text-align:right}
+.meter{position:relative;height:10px;margin-inline:3px;border-radius:999px;background:#fdeed5;box-shadow:inset 0 0 0 1px #f5bf5436}
+.meter i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(110deg,#f5bf54,#ffe8a0 47%,#ffd06a 63%,#f5bf54);box-shadow:0 0 5px #ffd47655;transition:width .5s cubic-bezier(.3,1.3,.5,1)}
+.meter u{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:#f5bf54;border:1px solid #d99a2b}
+.kid.win{box-shadow:0 0 0 4px var(--amber);background:#fff}
+.cheer{position:absolute;inset-inline-end:52px;top:-12px;background:var(--amber);color:var(--plum);font:700 .85rem var(--round);padding:5px 13px;border-radius:999px;opacity:0;transform:scale(.6);transition:.35s;z-index:1}
+.kid.win .cheer{opacity:1;transform:none}
+@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:-1;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
+.fine{font-size:.85rem;color:#b898a2;margin-top:22px}
+
+/* ---------- 4. ways ---------- */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px;text-align:start}
+@media(max-width:860px){.ways{grid-template-columns:1fr}}
+.way{border:1px solid var(--line);background:var(--white);border-radius:28px;padding:30px;display:flex;flex-direction:column;gap:14px}
+.way.hi{background:var(--blush);border-color:var(--wine)}
+.way .price{font:700 1.7rem var(--round);color:var(--wine)}
+.way p{color:var(--muted);font-size:1rem}
+.way ul{margin:0;padding-inline-start:18px;font-size:.97rem}
+.way .end{margin-top:auto;padding-top:10px}
+
+/* ---------- 5. proof ---------- */
+#proof{background:var(--blush)}
+.proof{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:44px}
+@media(max-width:800px){.proof{grid-template-columns:1fr}}
+.facts.ai{margin-top:56px}
+.measured{margin-top:80px;text-wrap:balance}
+.big{font:700 clamp(3rem,7vw,4.6rem)/1 var(--round);color:var(--wine);font-variant-numeric:tabular-nums}
+.big small{font-size:.38em;color:var(--muted);margin-inline-start:8px;letter-spacing:0}
+.proof p{color:var(--muted);margin-top:10px;font-size:1rem}
+.dots{display:grid;grid-template-columns:repeat(29,1fr);gap:4px;margin-top:22px}
+.dots i,.sq i{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--wine);transition:background .2s}
+.sq{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:22px}
+.sq i{border-radius:7px;border-width:2px}
+.dots i.f,.sq i.f{background:var(--wine)}
+.honest{margin-top:56px;background:var(--white);border-radius:28px;padding:30px;max-width:760px;margin-inline:auto}
+.honest p{color:var(--muted);margin-top:10px;font-size:1rem}
+
+/* ---------- 6. who ---------- */
+.who{max-width:720px}
+.who p{margin-top:20px}
+.who .muted{color:var(--muted);font-size:1rem}
+
+footer{border-top:1px solid var(--line);padding:34px 0 90px;font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+}
+
+/* scroll transitions (only when the visitor has not asked for less motion) */
+section,footer{background-color:var(--paper)}
+.motion .rise{opacity:var(--r,0);transform:translateY(calc((1 - var(--r,0)) * 48px))}
+.motion #kids{clip-path:inset(0 calc((1 - var(--q,0)) * 5%) round calc((1 - var(--q,0)) * 44px))}
+@media(min-width:801px){
+  .motion #privacy{position:sticky;top:59px;z-index:0}
+  .motion main>section:not(#privacy),.motion footer{position:relative;z-index:1}
+  .motion #private{border-radius:36px 36px 0 0;box-shadow:0 -24px 60px -12px rgba(42,13,23,calc(var(--p,0) * .9))}
+  .motion #privacy .wrap{opacity:calc(1 - var(--p,0) * 2.8);transform:translateY(calc(var(--p,0) * -70px))}
+  .motion .pad.peek{transform:translateY(calc(var(--lift,0) * -1px)) scale(calc(1 + var(--p,0) * .06));transform-origin:top center}
+}
+/* short windows: tighter text, so the tablet stays large */
+@media(min-width:801px) and (max-height:820px){#privacy{padding-top:18px}#privacy h1{font-size:2.6rem}#privacy .lead{max-width:78ch;font-size:1rem;margin-top:8px}#privacy .row{margin-top:12px}#privacy .row .btn{padding-block:9px}.fit{margin-top:16px}}
+
+/* family: heading and iPad stay together while the text scrolls */
+@media(min-width:901px){
+  #family{--head:clamp(132px,19vh,176px);--screen:calc(100vh - 59px - var(--head) - 16px)}
+  #family .head{position:sticky;top:59px;z-index:3;height:var(--head);margin-bottom:var(--screen);background:var(--blush);display:flex;flex-direction:column;justify-content:center}
+  #family .head h2{font-size:clamp(2rem,min(4vw,6vh),3rem)}
+  #family .head .lead{margin-top:6px}
+  #family .story{margin-top:calc(-1 * var(--screen))}
+  #family .stick{top:calc(59px + var(--head));height:var(--screen)}
+  #family .stick .pad{width:min(100%,calc((var(--screen) - 30px)*1.42))}
+}
+/* kids: the live routines board */
+#kids .stage{margin-top:36px}
+#kids .pad .glass{aspect-ratio:auto;height:clamp(440px,calc(100vh - 190px),610px);background:#fbf1ee}
+.live{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr;color:#34251f;font-family:Georgia,"Times New Roman",serif;text-align:center}
+.live header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px}
+.live header h3{font:400 1.3rem Georgia,serif;color:#a63249}
+.live header button{font:inherit;font-size:.82rem;border:1px solid #eed0cb;background:#fff9f5;color:#a63249;border-radius:999px;padding:5px 14px;cursor:pointer}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 12px 12px;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;background:#fff9f5;border:1px solid #eed0cb;border-radius:16px;overflow:hidden}
+.col h4{display:flex;align-items:center;justify-content:center;gap:7px;font:400 1rem Georgia,serif;padding:9px 4px 7px}
+.col h4 .av{width:26px;height:26px;font:700 .78rem var(--round)}
+.col .list{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 40px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+.job{position:relative;display:block;width:100%;margin-bottom:8px;padding:8px 4px 7px;border-radius:14px;border:1.5px solid #eed0cb;background:#fff;font:inherit;font-size:.82rem;color:inherit;cursor:pointer;transition:background .25s,border-color .25s,transform .1s}
+.job:active{transform:scale(.97)}
+.job img{display:block;width:min(92px,80%);aspect-ratio:1;object-fit:contain;margin:0 auto 2px}
+.job .tick{position:absolute;top:7px;inset-inline-end:7px;width:22px;height:22px;border-radius:50%;border:1.5px solid #d9aeb0;background:#fff;color:transparent;display:grid;place-items:center;font:700 .8rem var(--round)}
+.job[aria-pressed="true"]{background:#f7e3e3;border-color:var(--wine)}
+.job[aria-pressed="true"] .tick{background:var(--wine);border-color:var(--wine);color:#fff}
+.fx{position:absolute;pointer-events:none;z-index:5;line-height:1;animation:fx var(--t,1.8s) ease-out forwards}
+@keyframes fx{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--rot)) scale(1);opacity:0}}
+.kid li{font-size:.7rem;padding:1px 7px}
+.kid ul{gap:4px;margin:8px 0}
+@media(max-width:900px){#kids .pad .glass{height:520px}}
+@media(max-width:520px){.cols{gap:6px;padding:0 6px 6px}.col .list{padding:2px 4px 30px}.job{font-size:.68rem}.job .tick{width:18px;height:18px;top:4px;inset-inline-end:4px;font-size:.65rem}.col h4{font-size:.85rem;gap:4px}.col h4 .av{width:22px;height:22px}}
+.col h4{margin:0}
+/* phone: names are on the pictures already, so the cards stay short and both fit */
+@media(max-width:900px){#kids .pad .glass{height:430px}#kids .stage{gap:12px}#kids .board{padding:8px 10px}#kids .kid{padding:6px 6px}#kids .kid+.kid{margin-top:4px}#kids .kid ul{display:none}#kids .kid .top{margin-bottom:4px}#kids .wins-head{margin-bottom:2px}.col h4{padding:7px 2px 5px}}
+/* numbers: fixed-size marks that wrap, so the two blocks can never run into each other */
+#proof .proof{grid-template-columns:repeat(2,minmax(0,1fr))}
+#proof .proof>div{min-width:0}
+#proof .dots{display:flex;flex-wrap:wrap;gap:4px}
+#proof .dots i{width:11px;height:11px;flex:none}
+#proof .sq{display:grid;grid-template-columns:repeat(10,minmax(0,34px));gap:clamp(4px,1vw,8px)}
+#proof .sq i{width:100%;height:auto;min-width:0}
+@media(max-width:1000px){#proof .proof{grid-template-columns:minmax(0,1fr);max-width:520px;margin-inline:auto}}
+
+.tabs{display:none}
+/* ---------- phones: phone-shaped screens, one child at a time ---------- */
+@media(max-width:700px){
+  #privacy{padding-top:22px}
+  #privacy h1{font-size:clamp(2rem,9.4vw,2.7rem);text-wrap:balance}
+  #privacy .lead{font-size:1rem;margin-top:12px}
+  #privacy .row{margin-top:16px}
+  .fit{margin-top:22px}
+  .pad.peek{width:clamp(190px,calc((100svh - 465px) * .557),270px);padding:8px;border-radius:34px}
+  .pad.peek img{aspect-ratio:390/700;border-radius:26px}
+  .step{padding:34px 0}
+  .step .pad{width:min(290px,80vw);padding:8px;border-radius:38px;margin-inline:auto}
+  .step .pad .glass{aspect-ratio:390/700;border-radius:30px}
+  #kids .stage{display:flex;flex-direction:column;gap:14px;margin-top:24px}
+  #kids .board{order:-1;width:100%}
+  #kids .stage .pad{order:0;width:min(350px,100%);margin-inline:auto;padding:8px;border-radius:36px}
+  #kids .pad .glass{height:500px;border-radius:28px}
+  #kids .prize{display:none}
+  #kids .kid .top{margin-bottom:6px}
+  .live{grid-template-rows:auto auto 1fr}
+  .live header{padding:12px 16px 6px}
+  .tabs{display:flex;gap:6px;padding:0 12px 10px}
+  .tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;font:inherit;font-size:.95rem;color:#34251f;border:1.5px solid #eed0cb;background:#fff9f5;border-radius:999px;cursor:pointer}
+  .tabs button[aria-pressed="true"]{border-color:var(--wine);background:#f7e3e3}
+  .tabs .av{width:24px;height:24px;font:700 .72rem var(--round)}
+  .cols{display:block;min-height:0;padding:0 10px 10px}
+  .col{display:none;height:100%}
+  .col.on{display:flex}
+  .col h4{display:none}
+  .col .list{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;padding:8px 8px 36px}
+  .job{margin:0;font-size:.82rem}
+  .job img{width:84px}
+  .job .tick{width:22px;height:22px;top:7px;inset-inline-end:7px;font-size:.8rem}
+}
+
+.pad .glass picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.captions{display:none}
+/* narrow screens: like the wide one, the heading and the screen stay put and only the caption and picture change */
+@media(max-width:900px){
+  .js #family{--head:84px;--screen:calc(100svh - 59px - var(--head))}
+  .js #family .head{position:sticky;top:59px;z-index:3;height:var(--head);margin-bottom:var(--screen);background:var(--blush);display:flex;flex-direction:column;justify-content:center}
+  .js #family .head h2{font-size:clamp(1.5rem,6.6vw,2.2rem)}
+  .js #family .head .lead{font-size:.95rem;margin-top:2px}
+  .js #family .story{margin-top:calc(-1 * var(--screen));grid-template-columns:minmax(0,1fr)}
+  .js #family .story>div{grid-area:1/1;min-width:0}
+  .js #family .step{opacity:0;min-height:70svh;padding:0;pointer-events:none}
+  .js #family .step .pad{display:none}
+  .js #family .stick{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;align-self:start;top:calc(59px + var(--head));height:var(--screen);padding-bottom:14px}
+  .js #family .captions{display:grid;width:100%;text-align:center}
+  .js #family .caption{grid-area:1/1;opacity:0;transition:opacity .4s}
+  .js #family .caption.on{opacity:1}
+  .js #family .caption h3{font-size:1.18rem}
+  .js #family .caption p{color:var(--muted);font-size:.95rem;line-height:1.45;margin:6px auto 0;max-width:40ch}
+  .js #family .stick>.pad{width:min(100%,560px);padding:7px;border-radius:20px}
+  .js #family .stick>.pad .glass{border-radius:14px}
+}
+@media(max-width:700px){
+  .js #family .stick{container-type:size}
+  .js #family .stick>.pad{width:min(100%,310px,calc((100cqh - 150px) * .557 + 6px));margin-block:auto;padding:8px;border-radius:36px}
+  .js #family .stick>.pad .glass{aspect-ratio:390/700;border-radius:28px}
+}
+/* the last one stays long enough to be read before the section moves on */
+@media(max-width:900px){.js #family .step:last-child{min-height:105svh}}
+@media(min-width:701px) and (max-width:900px){.js #family .stick{justify-content:center;gap:22px}}
+#private .stays{display:block;width:min(820px,100%);height:auto;aspect-ratio:16/9;margin:36px auto 8px;border-radius:24px}
+.notesbtn,.notes{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#privacy"><img src="img/logo.svg" alt="">Yusri</a>
+    <nav>
+      <a href="#family">Famille</a>
+      <a href="#kids">Enfants</a>
+      <a href="#proof">L’IA</a>
+      <a class="keep" href="#ways">Obtenir Yusri</a><select class="lang" aria-label="Language" onchange="location.href=this.value"><option value="index.html" lang="en">English</option><option value="de.html" lang="de">Deutsch</option><option value="fr.html" lang="fr" selected>Français</option><option value="es.html" lang="es">Español</option><option value="ar.html" lang="ar">العربية</option></select>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section id="privacy" class="center">
+  <div class="wrap">
+    <h1>L’organiseur familial<br>qui reste à la maison.</h1>
+    <p class="lead">Agenda, tâches, courses et visites de santé des enfants pour toute la famille. Une IA privée lit vos tickets de caisse et répond à vos questions, le tout sur votre ordinateur ou serveur à la maison.</p>
+    <div class="row">
+      <a class="btn" href="#ways">L’avoir gratuitement</a>
+      <a class="btn ghost" href="#family">Voir ce qu’il fait</a>
+    </div>
+  </div>
+  <div class="fit"><div class="pad peek"><picture><source media="(max-width:700px)" srcset="phone/fr/home.jpg"><img src="tablet/fr/home.jpg" width="2408" height="1673" alt="Écran d’accueil de Yusri : le prochain rendez-vous, les routines et étoiles des trois enfants et le programme du jour"></picture></div></div>
+</section>
+
+<section id="private" class="center">
+  <div class="wrap">
+    <h2>Les données de votre famille restent les vôtres.</h2>
+    <p class="lead">Pas de compte, pas de cloud. Yusri vit chez vous.</p>
+    <video class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="Un ticket est photographié, l’ordinateur à la maison le lit, et le résultat apparaît sur la tablette et le téléphone de la famille. Tout reste à la maison."><source src="img/home-stays.mp4" type="video/mp4"></video>
+
+    <div class="facts" style="text-align:start">
+      <div><h3>Rien n’est envoyé</h3><p>Vos données sont sur votre ordinateur ou serveur à la maison. Nous n’avons aucun serveur qui pourrait les recevoir.</p></div>
+      <div><h3>Fonctionne sans internet</h3><p>Débranchez le câble internet, Yusri continue. Les quelques options qui ont besoin d’internet restent désactivées tant que vous ne les activez pas.</p></div>
+      <div><h3>Vous avez le dernier mot</h3><p>Une petite IA sur votre ordinateur ou serveur lit vos photos. Rien n’est enregistré avant que vous appuyiez.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="family">
+  <div class="wrap">
+    <div class="center head">
+      <h2>Une semaine familiale plus calme</h2>
+      <p class="lead">Un seul endroit pour qui, quoi et quand.</p>
+    </div>
+    <div class="story">
+      <div>
+        <div class="step on" data-i="0"><h3>Toute la semaine pour tous</h3><p>Un agenda pour la famille, chacun dans sa couleur.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/calendar.jpg"><img src="tablet/fr/calendar.jpg" alt="L’agenda de la semaine"></picture></div></div></div>
+        <div class="step" data-i="1"><h3>Aucune visite oubliée</h3><p>Yusri calcule chaque visite à partir de la date de naissance et vous rappelle de prendre rendez-vous.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/children.jpg"><img src="tablet/fr/children.jpg" alt="Les visites de santé d’un enfant" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="2"><h3>L’IA lit vos tickets</h3><p>Photographiez-en un, vérifiez la lecture, et chaque ligne est enregistrée avec son prix.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/purchases.jpg"><img src="tablet/fr/purchases.jpg" alt="Achats tirés des tickets" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="3"><h3>Un appui remplit la liste de courses</h3><p>Appuyez sur « Remplir ma liste » et Yusri ajoute ce qui est épuisé ou le sera avant vos prochaines courses.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/shop.jpg"><img src="tablet/fr/shop.jpg" alt="La liste de courses après un appui sur Remplir ma liste" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="4"><h3>Voyez où part l’argent</h3><p>Dépenses, magasins, catégories et produits jetés, calculés chez vous à partir de vos tickets.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/statistics.jpg"><img src="tablet/fr/statistics.jpg" alt="Statistiques d’une année de tickets inventés" loading="lazy"></picture></div></div></div>
+        <div class="step" data-i="5"><h3>Demandez, tout simplement</h3><p>Écrivez « Qu’y a-t-il en stock ? » et Yusri répond à partir de vos données.</p><div class="pad"><div class="glass"><picture><source media="(max-width:700px)" srcset="phone/fr/ask.jpg"><img src="tablet/fr/ask.jpg" alt="Yusri répond à une question" loading="lazy"></picture></div></div></div>
+      </div>
+      <div class="stick" aria-hidden="true">
+        <div class="pad"><div class="glass">
+          <picture><source media="(max-width:700px)" srcset="phone/fr/calendar.jpg"><img class="on" src="tablet/fr/calendar.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/fr/children.jpg"><img src="tablet/fr/children.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/fr/purchases.jpg"><img src="tablet/fr/purchases.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/fr/shop.jpg"><img src="tablet/fr/shop.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/fr/statistics.jpg"><img src="tablet/fr/statistics.jpg" alt=""></picture><picture><source media="(max-width:700px)" srcset="phone/fr/ask.jpg"><img src="tablet/fr/ask.jpg" alt=""></picture>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kids" class="center">
+  <div class="wrap">
+    <h2>Des tâches qui finissent en fête</h2>
+    <p class="lead">Les enfants cochent leurs routines, gagnent des étoiles et voient leur récompense approcher.</p>
+    <div class="stage">
+      <div class="board"></div>
+      <div class="pad"><div class="glass"><div class="live"></div></div></div>
+    </div>
+    <p class="fine">Essayez : faites défiler les routines et touchez-en une. Une démo sur cette page avec une famille inventée et les images de Yusri.</p>
+  </div>
+</section>
+
+<section id="ways" class="center">
+  <div class="wrap">
+    <h2>Commencez gratuitement.<br>Ajoutez l’application si vous voulez.</h2>
+    <p class="lead">Un seul Yusri à la maison. Chacun choisit comment l’ouvrir.</p>
+    <div class="ways">
+      <div class="way">
+        <h3>Serveur et navigateur</h3>
+        <div class="price">Gratuit</div>
+        <p>Ouvrez Yusri sur iPhone, Android, iPad, tablette ou ordinateur. Ajoutez-le à l’écran d’accueil et il s’ouvre comme une application.</p>
+        <ul><li>Tout ce que fait Yusri</li><li>Sans compte</li><li>Code ouvert</li></ul>
+        <div class="end"><a class="btn" href="https://github.com/Alswied/yusri">Obtenir le serveur</a></div>
+      </div>
+      <div class="way">
+        <h3>Serveur et application native</h3>
+        <div class="price">Application payante</div>
+        <p>Le même serveur à la maison, plus Yusri en vraie application iPhone ou Android. Le prix viendra plus tard.</p>
+        <ul><li>Conçue pour le téléphone</li><li>Parle à votre serveur</li><li>Aucun cloud Yusri entre les deux</li></ul>
+        <div class="end"><span class="btn off">Bientôt</span></div>
+      </div>
+    </div>
+    <p class="mix">Pas besoin de choisir pour tout le monde. Un parent peut utiliser l’application et un grand-parent l’iPad. C’est le même Yusri.</p>
+  </div>
+</section>
+
+<section id="need" class="center">
+  <div class="wrap">
+    <h2>Ce qu’il vous faut</h2>
+    <p class="lead">Un ordinateur qui reste allumé à la maison. Rien à installer sur les téléphones et tablettes.</p>
+
+    <svg class="house" viewBox="0 0 760 430" role="img" aria-label="Une maison avec le serveur Yusri, un téléphone, une tablette et un ordinateur, tous reliés. Un nuage à l’extérieur est barré.">
+      <path class="wall" d="M60 190 L300 40 L540 190 V400 Q540 412 528 412 H72 Q60 412 60 400 Z"/>
+      <path class="wire" d="M300 250 L150 320 M300 250 L300 340 M300 250 L450 320"/>
+      <!-- server -->
+      <rect class="dev" x="262" y="190" width="76" height="92" rx="14"/>
+      <path d="M278 214h44M278 232h44" stroke="#7b1e3a" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="300" cy="258" r="7" fill="#f2a33a"/>
+      <text x="300" y="172" text-anchor="middle">Yusri</text>
+      <!-- phone, tablet, laptop -->
+      <rect class="dev" x="126" y="290" width="48" height="84" rx="12"/><rect class="screen" x="134" y="300" width="32" height="60" rx="5"/>
+      <rect class="dev" x="264" y="312" width="72" height="70" rx="10"/><rect class="screen" x="273" y="321" width="54" height="52" rx="4"/>
+      <rect class="dev" x="408" y="300" width="84" height="56" rx="8"/><rect class="screen" x="416" y="308" width="68" height="40" rx="3"/><path d="M396 364h108" stroke="#7b1e3a" stroke-width="7" stroke-linecap="round"/>
+      <!-- the cloud that isn't there -->
+      <path class="cloud" d="M615 170 h80 a32 32 0 0 0 4 -64 a46 46 0 0 0 -88 -8 a37 37 0 0 0 4 72 Z"/>
+      <path class="cross" d="M632 112 L682 158 M682 112 L632 158"/>
+      <text x="654" y="208" text-anchor="middle">Sans cloud</text>
+    </svg>
+
+    <ol class="steps">
+      <li><h3>Un ordinateur à la maison</h3><p>Un Mac ou un ordinateur Linux qui reste allumé. 16&nbsp;Go de mémoire, c’est l’idéal ; 8&nbsp;Go suffisent avec une IA plus petite.</p></li>
+      <li><h3>Installez Yusri une fois</h3><p>Quelques commandes à taper. Au premier démarrage, l’IA est téléchargée, environ 3&nbsp;Go.</p></li>
+      <li><h3>Ouvrez-le partout</h3><p>Sur le Wi-Fi de la maison, ouvrez Yusri sur n’importe quel téléphone ou tablette et ajoutez votre famille. L’accès de l’extérieur est facultatif.</p></li>
+    </ol>
+    <p class="note">Windows démarre aussi, mais la lecture de vrais tickets n’y a pas été essayée. Sans carte graphique, lire un ticket peut prendre environ 6 minutes.</p>
+    <div class="row"><a class="btn ghost" href="https://github.com/Alswied/yusri#-quick-start">Guide d’installation (en anglais)</a></div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <div class="center">
+      <h2>Une IA qui reste à la maison</h2>
+      <p class="lead">Un petit modèle sur votre ordinateur ou serveur fait la lecture pour vous. Vos photos et questions ne sont jamais envoyées à une entreprise d’IA.</p>
+    </div>
+    <div class="facts ai">
+      <div><h3>Lit vos tickets</h3><p>Produits, prix et quantités à partir d’une photo, prêts à vérifier.</p></div>
+      <div><h3>Lit le carnet de santé</h3><p>Dates des visites et vaccins à partir d’une photo du carnet de santé de votre enfant.</p></div>
+      <div><h3>Comprend les questions</h3><p>Demandez avec des mots simples. L’IA comprend ce que vous voulez dire, et le code de Yusri calcule la réponse.</p></div>
+    </div>
+    <h3 class="center measured">A-t-elle souvent raison ? Nous l’avons mesuré, et nous montrons aussi les erreurs.</h3>
+    <div class="proof">
+      <div>
+        <div class="big"><span data-count="137">137</span><small>sur 145 lignes</small></div>
+        <p>Lignes de produits bien lues sur 20 tickets. Chaque point est une ligne ; les vides étaient fausses.</p>
+        <div class="dots" data-n="145" data-f="137"></div>
+      </div>
+      <div>
+        <div class="big"><span data-count="13">13</span><small>sur 20 tickets</small></div>
+        <p>Tickets justes dans tous les détails. Les sept autres demandent une correction de votre part avant l’enregistrement.</p>
+        <div class="sq" data-n="20" data-f="13"></div>
+      </div>
+    </div>
+    <p class="center check">Vos tickets seront différents. C’est pourquoi vous vérifiez chaque lecture avant de l’enregistrer.</p>
+    <details class="how">
+      <summary>Comment nous avons testé</summary>
+    <div class="proof">
+      <div>
+        <div class="big"><span data-count="63">63</span><small>sur 64 demandes</small></div>
+        <p>Demandes écrites comprises. Sur un jeu mis de côté : 20 sur 20.</p>
+      </div>
+      <div>
+        <div class="big">39<small>secondes</small></div>
+        <p>Temps habituel pour lire un ticket sur un MacBook Pro M1 Pro. Les ordinateurs plus anciens mettent plusieurs minutes.</p>
+      </div>
+    </div>
+    <div class="honest">
+      <h3>Ce que ces chiffres ne montrent pas</h3>
+      <p>Les tests ont aussi servi à améliorer Yusri, aucun n’est donc totalement nouveau pour lui. Vos tickets et votre ordinateur seront différents. C’est pourquoi vous vérifiez chaque lecture.</p>
+    </div>
+    </details>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap who">
+    <h2>Fait maison, pour une vraie famille</h2>
+    <p>Yusri a été lancé en Allemagne par Hadi, qui voulait un endroit privé pour les tickets, les dates et les tâches de la famille. Il tourne chez Hadi.</p>
+    <p>Yusri est construit avec l’aide d’outils d’IA et vérifié par environ 1 500 tests automatiques et des contrôles de sécurité répétés. L’IA de Yusri tourne sur votre ordinateur ou serveur à la maison.</p>
+    <p class="muted">Le serveur est gratuit et à code ouvert (AGPL-3.0-or-later). Vous pouvez l’utiliser, le modifier et le partager. Si vous partagez une version modifiée, ou laissez d’autres l’utiliser par un réseau, vous devez publier vos modifications sous la même licence.</p>
+    <div class="row"><a class="btn ghost" href="https://github.com/Alswied/yusri">Voir le code source</a></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap"><span>© 2026 Yusri. Toutes les images montrent un foyer inventé.</span><span><a href="imprint-fr.html">Mentions légales</a> &nbsp; <a href="privacy-fr.html">Confidentialité</a> &nbsp; <a href="https://github.com/Alswied/yusri">Source</a></span></div></footer>
+
+<script>
+document.documentElement.classList.add('js');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const all = (s, el = document) => [...el.querySelectorAll(s)];
+
+// family: the phone follows the text
+const steps = all('.step'), shots = all('.stick img');
+const captions = document.createElement('div'); captions.className = 'captions';
+captions.innerHTML = steps.map((s, n) => `<div class="caption${n ? '' : ' on'}">${s.querySelector('h3').outerHTML}${s.querySelector('p').outerHTML}</div>`).join('');
+document.querySelector('.stick').prepend(captions);
+const caps = [...captions.children];
+const follow = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const i = +e.target.dataset.i;
+  steps.forEach((x, n) => x.classList.toggle('on', n === i));
+  shots.forEach((x, n) => x.classList.toggle('on', n === i));
+  caps.forEach((x, n) => x.classList.toggle('on', n === i));
+}), { rootMargin: '-45% 0px -45% 0px' });
+steps.forEach(s => follow.observe(s));
+
+// kids: a live demo, the routines on the right fill the Little wins cards on the left
+const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.4 6.9.8-5.1 4.8 1.4 6.9L12 17.4 5.8 20.9l1.4-6.9L2.1 9.2 9 8.4z"/></svg>';
+const KIDS = [
+  { n: 'Emil', colour: '#f6d97b', first: 'Se coucher plus tard', at: 40, stars: 79, goal: 90, prize: 'Sortie à la piscine', set: 'blue', jobs: [["make_bed","Faire le lit",1],["pack_bag","Préparer le sac",1],["homework","Devoirs",2],["brush_teeth","Se brosser les dents",1],["get_dressed","S’habiller",1],["tidy_toys","Ranger les jouets",2],["feed_pet","Nourrir l’animal",2],["bedtime","Heure du coucher",2]] },
+  { n: 'Ida', colour: '#e58a9b', first: 'Bulles de savon', at: 45, stars: 68, goal: 70, prize: 'Sortie au parc de jeux', set: 'pink', jobs: [["wash_face","Se laver le visage",1],["get_dressed","S’habiller",1],["bedtime","Heure du coucher",2],["brush_teeth","Se brosser les dents",1],["make_bed","Faire le lit",1],["tidy_toys","Ranger les jouets",2],["read","Lire",2],["pajamas","Pyjama",1]] },
+  { n: 'Mia', colour: '#ffc38f', first: 'Aller manger une glace', at: 63, stars: 70, goal: 80, prize: 'Sortie au zoo', set: 'pink', jobs: [["brush_teeth","Se brosser les dents",1],["read","Lire",2],["feed_pet","Nourrir l’animal",2],["make_bed","Faire le lit",1],["wash_face","Se laver le visage",1],["snack","Collation",1],["pack_bag","Préparer le sac",1],["pajamas","Pyjama",1]] }
+];
+const board = document.querySelector('.board'), live = document.querySelector('.live');
+board.innerHTML = `<div class="wins-head"><span class="medal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M9 14l-2 7 5-3 5 3-2-7"/></svg></span><h3>Petites victoires</h3>
+<svg class="burst" viewBox="0 0 48 48"><path d="M24 13l3.4 7 7.6 1.1-5.5 5.3 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6-5.5-5.3 7.6-1.1z"/><path fill="none" stroke="#f5bf54" stroke-width="2.4" stroke-linecap="round" d="M24 3v5M39 9l-3.5 3.5M45 24h-5M39 39l-3.5-3.5M9 39l3.5-3.5M3 24h5M9 9l3.5 3.5"/></svg></div>` + KIDS.map(k => `<div class="kid"><div class="top"><span class="av" style="background:${k.colour}">${k.n[0]}</span><h3>${k.n}</h3><span class="count"><b></b>${STAR}</span></div>
+<ul>${k.jobs.map(j => `<li>${j[1]}</li>`).join('')}</ul>
+<div class="prize"><span class="reached">${k.first} · ${k.at}<b>★</b></span><span class="goal">${k.prize} · ${k.goal}<b>★</b></span></div>
+<div class="meter" role="img"><i></i><u style="inset-inline-start:${k.at / k.goal * 100}%"></u></div><div class="cheer">Objectif atteint !</div></div>`).join('');
+const cards = all('.kid', board);
+live.innerHTML = `<header><h3>Routines</h3><button type="button" class="again">Recommencer</button></header><div class="tabs" role="group" aria-label="Enfant">${KIDS.map((k, i) => `<button type="button" data-tab="${i}" aria-pressed="${i === 1}"><span class="av" style="background:${k.colour}">${k.n[0]}</span>${k.n}</button>`).join('')}</div><div class="cols">${KIDS.map((k, i) => `<div class="col${i === 1 ? ' on' : ''}"><h4><span class="av" style="background:${k.colour}">${k.n[0]}</span>${k.n}</h4><div class="list" tabindex="0" aria-label="Routines de ${k.n}">${k.jobs.map((j, n) => `<button type="button" class="job" data-k="${i}" data-j="${n}" aria-pressed="false"><img src="tablet/icons/${j[0]}_${k.set}.webp" alt="" loading="lazy">${j[1]}<span class="tick">✓</span></button>`).join('')}</div></div>`).join('')}</div>`;
+const START = [[], [0, 1], []];
+let done, touched = false;
+function draw() {
+  cards.forEach((c, i) => {
+    const k = KIDS[i], v = k.stars + [...done[i]].filter(n => !START[i].includes(n)).reduce((sum, n) => sum + k.jobs[n][2], 0)
+      - START[i].filter(n => !done[i].has(n)).reduce((sum, n) => sum + k.jobs[n][2], 0);
+    all('li', c).forEach((l, n) => l.classList.toggle('done', done[i].has(n)));
+    all(`.job[data-k="${i}"]`, live).forEach((j, n) => j.setAttribute('aria-pressed', done[i].has(n)));
+    c.querySelector('b').textContent = v;
+    c.querySelector('.goal').classList.toggle('reached', v >= k.goal);
+    c.querySelector('.meter').setAttribute('aria-label', k.n + ': ' + v + ' sur ' + k.goal + ' étoiles pour ' + k.prize);
+    c.querySelector('.meter i').style.width = Math.min(100, v / k.goal * 100) + '%';
+    c.classList.toggle('win', v >= k.goal);
+  });
+}
+// three different celebrations: balloons for Emil, petals for Ida, stars for Mia
+const PARTY = [['🎈', 18, -1], ['🌸', 30, 1], ['⭐', 24, 1]];
+function burst(mark, count, way, from, big) {
+  if (calm) return;
+  const box = live.getBoundingClientRect(), r = from.getBoundingClientRect();
+  for (let n = 0; n < count; n++) {
+    const s = document.createElement('span'); s.className = 'fx'; s.textContent = mark; s.setAttribute('aria-hidden', 'true');
+    const x = big ? Math.random() * box.width : r.left - box.left + r.width / 2;
+    const y = big ? (way < 0 ? box.height - 20 : Math.random() * 60) : r.top - box.top + r.height / 2;
+    s.style.cssText = `left:${x}px;top:${y}px;font-size:${14 + Math.random() * (big ? 26 : 12)}px;--x:${(Math.random() - .5) * (big ? 120 : 130)}px;--y:${big ? way * box.height * (.45 + Math.random() * .5) : -20 - Math.random() * 90}px;--rot:${(Math.random() - .5) * 220}deg;--t:${big ? 1.6 + Math.random() * 1.2 : .9}s;animation-delay:${big ? Math.random() * .4 : 0}s`;
+    live.appendChild(s); s.addEventListener('animationend', () => s.remove());
+  }
+}
+function tap(job) {
+  const i = +job.dataset.k, n = +job.dataset.j, k = KIDS[i], was = cards[i].classList.contains('win');
+  done[i].has(n) ? done[i].delete(n) : done[i].add(n);
+  draw();
+  if (!done[i].has(n)) return;
+  if (!was && cards[i].classList.contains('win')) burst(...PARTY[i], job, true);
+  else burst('⭐', 6, 1, job, false);
+}
+function reset() { done = START.map(a => new Set(a)); draw(); }
+reset();
+live.addEventListener('click', e => {
+  touched = true;
+  if (e.target.closest('.again')) { reset(); all('.list', live).forEach(l => l.scrollTop = 0); return; }
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { all('[data-tab]', live).forEach(t => t.setAttribute('aria-pressed', t === tab)); all('.col', live).forEach((c, i) => c.classList.toggle('on', i === +tab.dataset.tab)); return; }
+  const job = e.target.closest('.job'); if (job) tap(job);
+});
+for (const ev of ['pointerdown', 'wheel', 'keydown']) live.addEventListener(ev, () => touched = true, { passive: true });
+// if nobody has touched it yet, tick Ida's bedtime once, to show what happens
+const show = new IntersectionObserver(es => {
+  if (!es[0].isIntersecting) return; show.disconnect();
+  setTimeout(() => { if (!touched && !calm) tap(live.querySelector('.job[data-k="1"][data-j="2"]')); }, 1800);
+}, { threshold: .7 });
+show.observe(live);
+
+// proof: dots fill and numbers count up once
+all('[data-n]').forEach(g => {
+  const n = +g.dataset.n, f = +g.dataset.f;
+  g.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'f' : ''}"></i>`).join('');
+});
+if (!calm) {
+  const once = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; once.unobserve(e.target);
+    const el = e.target;
+    if (el.dataset.count) {
+      const end = +el.dataset.count, t0 = performance.now();
+      (function tick(t) { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); el.textContent = Math.round(end * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(tick); })(t0);
+    } else {
+      const dots = all('i.f', el);
+      dots.forEach(d => d.classList.remove('f'));
+      dots.forEach((d, i) => setTimeout(() => d.classList.add('f'), i * 1000 / dots.length));
+    }
+  }), { threshold: .4 });
+  all('[data-count],[data-n]').forEach(el => once.observe(el));
+}
+
+// Apple-style transitions: everything follows the scroll position, in both directions
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const root = document.documentElement, hero = document.querySelector('#privacy'), peek = hero.querySelector('.peek'), kids = document.querySelector('#kids');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const rise = [];
+  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#family h2', '#kids h2', '#kids .stage', '#ways h2', '#ways .way', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
+    document.querySelectorAll(group).forEach((el, i) => { el.classList.add('rise'); rise.push([el, i]); });
+  root.classList.add('motion');
+  let queued = false;
+  const move = () => {
+    queued = false;
+    const vh = innerHeight, p = clamp(scrollY / (vh * .8));
+    hero.style.setProperty('--p', p.toFixed(3)); document.querySelector('#private').style.setProperty('--p', p.toFixed(3));
+    hero.style.setProperty('--lift', (p * Math.max(0, peek.parentElement.offsetTop - 24)).toFixed(1));
+    hero.style.visibility = innerWidth > 800 && scrollY > vh * 1.3 ? 'hidden' : '';
+    kids.style.setProperty('--q', clamp((vh - kids.getBoundingClientRect().top) / (vh * .75)).toFixed(3));
+    for (const [el, i] of rise) {
+      const top = el.getBoundingClientRect().top - (1 - (+el.style.getPropertyValue('--r') || 0)) * 48;
+      el.style.setProperty('--r', clamp((vh - top - i * 45) / (vh * .24)).toFixed(3));
+    }
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); addEventListener('load', ask); move();
+  // a stuck first screen counts as already in view, so the logo scrolls up by hand
+  document.querySelector('a.logo').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+</script>
+<script>(()=>{const v=document.querySelector(".stays");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){v.play().catch(()=>{});o.disconnect()}},{threshold:.6}).observe(v)})()</script>
+</body>
+</html>
