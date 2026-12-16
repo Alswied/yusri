@@ -84,7 +84,6 @@ html{scroll-padding-top:59px}
 #proof [data-n] i.f{animation:bloom .32s ease-out}
 @keyframes bloom{from{transform:scale(.66)}60%{transform:scale(1.09)}}
 #who{background:var(--blush);text-align:center}
-#who .row{justify-content:center}
 #need .house{width:min(320px,80%)}
 .ready .step{padding:0}
 #proof .dots{grid-template-columns:repeat(29,minmax(0,1fr))}
