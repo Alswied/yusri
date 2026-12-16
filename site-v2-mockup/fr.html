@@ -135,7 +135,7 @@ nav a:hover{color:var(--wine)}
 .kid.win{box-shadow:0 0 0 4px var(--amber);background:#fff}
 .cheer{position:absolute;inset-inline-end:52px;top:-12px;background:var(--amber);color:var(--plum);font:700 .85rem var(--round);padding:5px 13px;border-radius:999px;opacity:0;transform:scale(.6);transition:.35s;z-index:1}
 .kid.win .cheer{opacity:1;transform:none}
-@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:-1;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
+@media(max-width:900px){.stage{grid-template-columns:1fr;gap:24px}.stage .pad{order:0;padding:7px;border-radius:20px}.stage .pad .glass{border-radius:14px}.board{max-width:460px;width:100%;margin-inline:auto}}
 .fine{font-size:.85rem;color:#b898a2;margin-top:22px}
 
 /* ---------- 4. ways ---------- */
@@ -302,7 +302,7 @@ section,footer{background-color:var(--paper)}
   <div class="wrap">
     <h2>Les données de votre famille restent les vôtres.</h2>
     <p class="lead">Pas de compte, pas de cloud. Yusri vit chez vous.</p>
-    <video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="Un ticket est photographié, l’ordinateur à la maison le lit, et le résultat apparaît sur la tablette et le téléphone de la famille. Tout reste à la maison."><source src="img/home-stays.mp4" type="video/mp4"></video>
+    <div class="film" data-labels="Lire,Mettre en pause,Revoir"><video controls class="stays" muted playsinline preload="auto" poster="img/home-stays.jpg" aria-label="Un ticket est photographié, l’ordinateur à la maison le lit, et le résultat apparaît sur la tablette et le téléphone de la famille. Tout reste à la maison."><source src="img/home-stays.mp4" type="video/mp4"></video></div>
 
     <div class="facts" style="text-align:start">
       <div><h3>Rien n’est envoyé</h3><p>Vos données sont sur votre ordinateur ou serveur à la maison. Nous n’avons aucun serveur qui pourrait les recevoir.</p></div>
@@ -390,7 +390,7 @@ section,footer{background-color:var(--paper)}
     <h2>Fait maison, pour une vraie famille</h2>
     <p>Yusri a été lancé en Allemagne par Hadi, qui voulait un endroit privé pour les tickets, les dates et les tâches de la famille. Il tourne chez Hadi.</p>
     <p>Yusri est construit avec l’aide d’outils d’IA et vérifié par environ 1 500 tests automatiques et des contrôles de sécurité répétés. L’IA de Yusri tourne sur votre ordinateur ou serveur à la maison.</p>
-    <div class="row"><a class="btn ghost" href="#need">Prérequis</a></div>
+    <div class="row"><a class="btn ghost" href="https://github.com/Alswied/yusri">Voir le code source</a></div>
   </div>
 </section>
 
@@ -426,13 +426,13 @@ section,footer{background-color:var(--paper)}
       <details><summary>Faut-il une application payante ?</summary><p>Non. Ajoutez Yusri à votre écran d’accueil depuis le navigateur. Des applications natives payantes sont prévues en option.</p></details>
       <details><summary>Toutes les données sont-elles incluses ?</summary><p>Certains jeux de données facultatifs sont distribués séparément. Si nécessaire, téléchargez-les auprès des fournisseurs et consultez leurs conditions.</p></details>
     </div>
-    <p class="status">Aperçu privé · Le téléchargement public n’est pas encore disponible.</p>
+    <div class="row download"><a class="btn" href="https://github.com/Alswied/yusri">Obtenir le serveur</a><a class="btn ghost" href="https://github.com/Alswied/yusri#-quick-start">Guide d’installation (en anglais)</a></div>
   </div>
 </section>
 
 </main>
 
-<footer><div class="wrap"><span>© 2026 Yusri. Toutes les images montrent un foyer inventé.</span><span><a href="imprint-fr.html">Mentions légales</a> &nbsp; <a href="privacy-fr.html">Confidentialité</a></span></div></footer>
+<footer><div class="wrap"><span>© 2026 Yusri. Toutes les images montrent un foyer inventé.</span><span><a href="imprint-fr.html">Mentions légales</a> &nbsp; <a href="privacy-fr.html">Confidentialité</a> &nbsp; <a href="https://github.com/Alswied/yusri">Source</a></span></div></footer>
 
 <script>
 document.documentElement.classList.add('js');
@@ -512,7 +512,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const root = document.documentElement, hero = document.querySelector('#privacy'), peek = hero.querySelector('.peek'), kids = document.querySelector('#kids');
   const clamp = v => Math.max(0, Math.min(1, v));
   const rise = [];
-  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#family h2', '#kids h2', '#kids .stage', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
+  for (const group of ['#private h2', '#private .lead', '#private .facts>div', '#kids h2', '#kids .stage', '#need h2', '#need .steps li', '#proof h2', '#proof .facts>div', '#who h2'])
     document.querySelectorAll(group).forEach((el, i) => { el.classList.add('rise'); rise.push([el, i]); });
   root.classList.add('motion');
   let queued = false;
@@ -535,6 +535,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.querySelector('a.logo').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 </script>
-<script>(()=>{const v=document.querySelector(".stays");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){v.play().catch(()=>{});o.disconnect()}},{threshold:.6}).observe(v)})()</script>
+
 </body>
 </html>
