@@ -144,3 +144,11 @@ html{scroll-padding-top:59px}
 @media(min-width:901px) and (max-height:760px){
  #family.ready .wrap{padding-top:22px;gap:26px}
 }
+
+#apps{max-width:680px;margin:36px auto 0;border-top:1px solid var(--line);padding-top:38px;scroll-margin-block-start:18px}
+#apps h3{font-size:clamp(1.45rem,3vw,2rem)}
+#apps p{margin:12px auto 0;max-width:52ch;color:var(--muted);font-size:1rem;text-wrap:balance}
+.stores [data-store]{display:grid;place-items:center;gap:3px;flex:0 1 158px;padding:10px 12px;border:1px solid #d6c5cb;border-radius:16px;background:#f6f1f3;color:#644b54;font:600 1rem/1.2 var(--sans);text-decoration:none}
+.stores small{font-size:.77rem;font-weight:400}
+.stores button:disabled{opacity:1;cursor:not-allowed}
+@media(max-width:390px){.stores [data-store]{flex-basis:calc(50% - 6px);padding-inline:4px}}
