@@ -20,6 +20,7 @@ import json
 import re
 import secrets
 import time
+import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from . import db
@@ -28,7 +29,7 @@ COOKIE = "yusri_who"
 DAYS = 30
 TRIES, WAIT = 5, 60  # wrong tries before waiting, and the first wait in seconds
 LONGEST_WAIT = 3600  # each further 5 wrong tries doubles the wait, up to an hour, until a right PIN
-PIN = re.compile(r"\d{4,8}")
+PIN = re.compile(r"[0-9]{4,8}")
 
 # The person signed in on the request being answered, set by the who_guard middleware for the routes to check.
 signed_in: contextvars.ContextVar[dict | None] = contextvars.ContextVar("signed_in", default=None)
@@ -300,6 +301,14 @@ def child_may(method: str, path: str, may: dict) -> bool:
     return member_may(method, path, may, child=True)
 
 
+def latin_digits(text: str) -> str:
+    """Every decimal digit of any script as 0-9, so a PIN typed on an Arabic keyboard is the same PIN as on a Latin one."""
+    return "".join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in text)
+
+
+_OLD_SCRIPTS = (str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"), str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))  # Arabic-Indic, Persian
+
+
 def _hash(pin: str, salt: bytes) -> bytes:
     return hashlib.scrypt(pin.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
 
@@ -314,8 +323,10 @@ def _token_hash(token: str) -> str:
 
 def set_pin(conn, pid: int, pin: str | None) -> None:
     """A person's new PIN, or None to remove it. Either way every device signed in as them has to sign in again."""
-    if pin is not None and not PIN.fullmatch(pin):
-        raise ValueError("bad_pin")
+    if pin is not None:
+        pin = latin_digits(pin)
+        if not PIN.fullmatch(pin):
+            raise ValueError("bad_pin")
     salt = secrets.token_bytes(16)
     conn.execute("UPDATE people SET pin = ? WHERE id = ?",
                  (json.dumps({"salt": salt.hex(), "hash": _hash(pin, salt).hex()}) if pin else None, pid))
@@ -332,10 +343,17 @@ def any_pin(conn) -> bool:
 
 def matches(conn, pid: int, pin: str) -> bool:
     row = conn.execute("SELECT pin FROM people WHERE id = ?", (pid,)).fetchone()
-    if not row or not row[0] or not isinstance(pin, str) or not PIN.fullmatch(pin):
+    if not row or not row[0] or not isinstance(pin, str):
+        return False
+    latin = latin_digits(pin)
+    if not PIN.fullmatch(latin):
         return False
     saved = json.loads(row[0])
-    return hmac.compare_digest(_hash(pin, bytes.fromhex(saved["salt"])).hex(), saved["hash"])
+    salt = bytes.fromhex(saved["salt"])
+    # Until 1.0.8 a PIN typed in Arabic digits was saved as the hash of those very characters. Such a PIN is found
+    # whichever digits are typed now, so the same five-wrong-tries wait still covers every candidate.
+    return any(hmac.compare_digest(_hash(t, salt).hex(), saved["hash"])
+               for t in dict.fromkeys((latin, pin, *(latin.translate(m) for m in _OLD_SCRIPTS))))
 
 
 SHORT_HOURS = 12  # signed in without "Stay signed in": until the browser closes, and at most this long
