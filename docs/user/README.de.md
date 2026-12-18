@@ -85,6 +85,17 @@ Das Startskript bleibt der Hauptweg. Läuft auf dem Computer schon Docker, zum B
 weiterer Container laufen. Mehr braucht es nicht: Die KI ist das Ollama des Computers, ein zweiter Container oder ein
 KI-Server im Netzwerk.
 
+**Vor dem ersten Start, wenn Docker neu für dich ist:**
+
+1. **Installiere zuerst Docker**: [Docker Desktop](https://docs.docker.com/desktop/) auf Mac oder Windows, unter Linux die Docker Engine ([Installationsschritte](https://docs.docker.com/engine/install/)). `docker compose version` sollte dann eine Version ausgeben.
+2. **Unter Linux setze `sudo` vor `docker`**, also `sudo docker compose up -d`, außer dein Benutzer gehört zur Gruppe `docker`. Diese Gruppe gibt Rechte wie root über den ganzen Computer, darum ist `sudo` zum Ausprobieren die sicherere Wahl.
+3. **Einstellungen:** `cp .env.example .env`, dann trage mindestens `HOUSEHOLD_ADDRESS` ein, die Adresse dieses Computers im Heimnetz. Ein eigener Port ist `HOUSEHOLD_PORT` (zum Beispiel 8097); die Startmeldung und jede Adresse, die Yusri zeigt, nennen dann ihn.
+4. **Lege den Datenordner vor dem ersten Start selbst an:** `mkdir -p data`. Yusri läuft im Container als Benutzer Nummer 1000. Legt stattdessen Docker den Ordner an (als root, das passiert unter `sudo`), kann Yusri dort nichts schreiben und startet immer wieder neu mit „unable to open database file“. Ist dein eigener Benutzer nicht die Nummer 1000 (`id -u` zeigt sie), führe `sudo chown 1000:1000 data` aus.
+5. **Firewall:** Der Port des Containers ist für das ganze Netzwerk offen. Ist eine Firewall an, erlaube ihn nur für dein Heimnetz, so wie „Linux mit Firewall“ oben es für das Startskript zeigt, zum Beispiel `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp` (die echte Größe deines Netzes steht in diesem Absatz).
+6. **Wähle eine KI, nicht zwei.**
+   - **Ollama ist schon auf diesem Computer** (du hast das Startskript benutzt oder es installiert): nimm es. Unter Linux starte mit `-f compose.yaml -f compose.host.yaml`, wie unten gezeigt, und füge **kein** `--profile ai` hinzu. Die Modelle, die es schon hat, erscheinen sofort auf der Seite KI-Modell, also wird nichts doppelt geladen. Auf Mac oder Windows genügt `docker compose up -d`.
+   - **Noch kein Ollama:** `--profile ai` startet eines in einem zweiten Container. Es hat zuerst kein Modell. Öffne **Mehr → KI-Modell** und tippe unter dem Modell, das Yusri für deinen Speicher empfiehlt, auf **Installieren** (die Seite zeigt die Größe, etwa 3 GB, und den Fortschritt). Von Hand: `docker compose exec ollama ollama pull <Modell>`, mit dem Namen des Modells von dieser Seite.
+
 ```bash
 docker compose up -d                                              # nur Yusri, mit dem Ollama dieses Computers
 OLLAMA_URL=http://ollama:11434 docker compose --profile ai up -d  # mit Ollama in einem zweiten Container
@@ -733,7 +744,7 @@ So werden die Zahlen berechnet, alle von Code:
 | Daten und Backup | Einkäufe herunterladen (CSV), Backup, das letzte automatische Backup, ein Ordner für die zweite Kopie, Kalenderdateien und Datenqualität |
 | Preisvergleich | Deine Produkte neben den Marktdaten: wo sie woanders günstiger sind und was das im Jahr sparen könnte (Admins, wie Marktdaten). Siehe [Marktdaten importieren](#marktdaten-importieren) |
 | Auf dem Handy öffnen | Die Adresse zum Eintippen |
-| Über Yusri | Die Version und wie viel Platz Yusri auf dem Computer braucht, Teil für Teil: deine Daten, Marktdaten, Backups, mitgebrachte Dateien, Exporte und die App selbst. Dazu der freie Platz auf der Festplatte und die Größe des KI-Modells, die Lizenz, die Open-Source-Pakete, mit denen Yusri gebaut ist, und **Doku öffnen** (auf GitHub, braucht also Internet) |
+| Über Yusri | Die Version und wie viel Platz Yusri auf dem Computer braucht, Teil für Teil: deine Daten, Marktdaten, Backups, mitgebrachte Dateien, Exporte und die App selbst. Dazu der freie Platz auf der Festplatte und die Größe des KI-Modells, die Lizenz, die Open-Source-Pakete, mit denen Yusri gebaut ist, und **Doku öffnen** (auf GitHub, braucht also Internet). Den Ordner, in dem eure Daten auf dem Computer liegen, und wie viele Kassenbons, Produkte, Personen und Marktpreise ihr habt, sieht nur ein Admin |
 
 ### Personen und der Admin
 

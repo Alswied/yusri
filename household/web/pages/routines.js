@@ -412,8 +412,7 @@ export function routineColumnsCard(list, members, redraw) {
         el("span", {class:"ui-home-routine-name"}, name), sub && el("span", {class:"ui-home-routine-slot"}, sub));
       return button;
     }))))));
-    if(!visible.length) columns.replaceChildren(el("div",{class:"ui-home-routine-empty"},el("p",{class:"small"},selected.size===0?t("routine_filter_none_selected"):groups.length?t("routine_person_empty"):t("routine_columns_empty")),
-      !groups.length&&childMay("routines","all")&&el("button",{type:"button",class:"link",onclick:()=>openPage("routines",viewRoutines)},t("routine_presets"),icon("forward"))));
+    if(!visible.length) columns.replaceChildren(el("div",{class:"ui-home-routine-empty"},el("p",{class:"small"},selected.size===0?t("routine_filter_none_selected"):groups.length?t("routine_person_empty"):t("routine_columns_empty"))));
   };
   const board = el("section", {class:"card ui-home-routine-board", "aria-label":t("routines")});
   const expand = el("button", {type:"button",class:"ui-routine-expand", "aria-label":t("ui_expand_routine_card"),title:t("ui_expand_routine_card"),onclick:() => expandRoutineBoard(board,expand)}, icon("fullscreen"));

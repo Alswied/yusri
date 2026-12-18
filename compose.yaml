@@ -21,6 +21,7 @@ services:
       HOUSEHOLD_TAILSCALE_NAME: ${HOUSEHOLD_TAILSCALE_NAME:-}  # with Tailscale Serve on this computer: its name, machine.tailnet.ts.net
       HOUSEHOLD_DATA_HOST: ${HOUSEHOLD_DATA:-}  # the data folder as this computer names it, for Data and backup's ⓘ (only a full path is used)
       TZ: ${TZ:-Europe/Berlin}  # the family's time zone: today, bin nights and calendar files from other zones
+      HOUSEHOLD_PUBLIC_PORT: ${HOUSEHOLD_PORT:-8080}  # the port the computer opens; inside, Yusri always listens on 8080
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # Limits, so Yusri can never starve other containers on the same machine (it needs about 300 MB).

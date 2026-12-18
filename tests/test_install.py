@@ -246,3 +246,19 @@ def test_the_models_page_knows_when_yusri_is_in_docker(monkeypatch):
     assert not models.in_container()
     for lang in ("en", "de"):
         assert "runtime_off_docker" in (ROOT / "household" / "web" / "i18n" / f"{lang}.js").read_text()
+
+
+def test_the_start_message_names_the_port_the_computer_opens_not_the_one_inside_docker(monkeypatch):
+    """Found 18 Dec 2026 on a new Docker install with HOUSEHOLD_PORT=8097: Yusri listens on 8080 inside its container,
+    and its start message told people to open :8080. compose.yaml now hands the published port over as
+    HOUSEHOLD_PUBLIC_PORT, and every address Yusri shows uses it."""
+    from household import hosts
+    monkeypatch.delenv("HOUSEHOLD_PUBLIC_PORT", raising=False)
+    monkeypatch.delenv("HOUSEHOLD_PORT", raising=False)
+    assert hosts.public_port() == 8080
+    monkeypatch.setenv("HOUSEHOLD_PORT", "8091")
+    assert hosts.public_port() == 8091  # no Docker: what it listens on is what people open
+    monkeypatch.setenv("HOUSEHOLD_PUBLIC_PORT", "8097")
+    assert hosts.public_port() == 8097  # Docker with a port of your own
+    for name in ("compose.yaml", "compose.staging.yaml"):
+        assert "HOUSEHOLD_PUBLIC_PORT: ${HOUSEHOLD_PORT" in (ROOT / name).read_text(), name

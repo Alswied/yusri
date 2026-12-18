@@ -4,13 +4,12 @@
 create_app in household/server.py; see household/routes/__init__.py. The choice takes effect at the next start, when
 start.sh or start.bat starts Caddy or Tailscale Serve beside plain HTTP (household/secure.py)."""
 
-import os
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from .. import db, online, secure
+from .. import db, hosts, online, secure
 from ..server import own_address
 
 
@@ -29,7 +28,7 @@ def register(app, ctx):
         root_ready = secure.root_certificate(ctx.data_dir) is not None
         # In Docker, Caddy runs in its own container and Tailscale on the computer: a made certificate, or a given
         # Tailscale name, says they're there although this container can't see the programs.
-        return {"mode": secure.mode(c), "port": secure.PORT, "address": own_address(), "http_port": int(os.environ.get("HOUSEHOLD_PORT", "8080")),
+        return {"mode": secure.mode(c), "port": secure.PORT, "address": own_address(), "http_port": hosts.public_port(),
                 "caddy_found": secure.found("caddy") or root_ready, "root_ready": root_ready,
                 "tailscale_on": tailscale, "tailscale_found": secure.found("tailscale") or bool(secure.given_tailnet_name()),
                 "tailnet_name": name[0] if name and tailscale else None, "in_docker": secure.in_docker()}

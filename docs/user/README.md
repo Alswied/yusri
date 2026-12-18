@@ -85,6 +85,17 @@ The start script stays the main way. If the computer already runs containers, fo
 as one more. It needs nothing else: the AI is the computer's own Ollama, a second container, or an AI server on your
 network.
 
+**Before the first start, if Docker is new to you:**
+
+1. **Install Docker first**: [Docker Desktop](https://docs.docker.com/desktop/) on a Mac or Windows, Docker Engine on Linux ([install steps](https://docs.docker.com/engine/install/)). `docker compose version` should then print a version.
+2. **On Linux, put `sudo` in front of `docker`**, as in `sudo docker compose up -d`, unless your user is in the `docker` group. That group gives rights as wide as root over the whole computer, so for a try-out `sudo` is the safer choice.
+3. **Settings:** `cp .env.example .env`, then set at least `HOUSEHOLD_ADDRESS` to this computer's address on the home network. A port of your own is `HOUSEHOLD_PORT` (for example 8097); the start message and every address Yusri shows then use it.
+4. **Make the data folder yourself, before the first start:** `mkdir -p data`. Yusri runs inside the container as user number 1000. If Docker creates the folder instead (as root, which happens under `sudo`), Yusri cannot write in it and restarts again and again with "unable to open database file". If your own user is not number 1000 (`id -u` shows it), run `sudo chown 1000:1000 data`.
+5. **Firewall:** the container's port is open to the whole network. With a firewall on, allow it for your home network only, the way "Linux with a firewall" above shows for the start script, for example `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp` (your network's real size: see that paragraph).
+6. **Pick one AI, not two.**
+   - **Ollama is already on this computer** (you ran the start script before, or installed it): use it. On Linux start with `-f compose.yaml -f compose.host.yaml`, as shown below, and do **not** add `--profile ai`. The models it already has show on the AI model page at once, so nothing is downloaded twice. On a Mac or Windows plain `docker compose up -d` is enough.
+   - **No Ollama yet:** `--profile ai` starts one in a second container. It holds no model at first. Open **More → AI model** and tap **Install** under the model Yusri recommends for your memory (the page shows its size, about 3 GB, and the progress). By hand it is `docker compose exec ollama ollama pull <model>`, with the model's name from that page.
+
 ```bash
 docker compose up -d                                              # Yusri alone, using this computer's Ollama
 OLLAMA_URL=http://ollama:11434 docker compose --profile ai up -d  # with Ollama in a second container
@@ -728,7 +739,7 @@ How the figures are worked out, all by code:
 | Data and backup | Download purchases (CSV), make a backup, the last automatic backup, a second copy folder, calendar files and data health |
 | Price check | Your products against the market data: where they are cheaper elsewhere and what that could save a year (admins, as Market data). See [Import market data](#import-market-data) |
 | Open on your phone | The address to type in |
-| About Yusri | The version, and how much room Yusri takes on the computer, part by part: your data, market data, backups, files you brought, exports and the app itself. It also shows the free space on the disk and the size of the AI model, the licence, the open-source packages Yusri is built with, and **Open the docs** (on GitHub, so it needs the internet) |
+| About Yusri | The version, and how much room Yusri takes on the computer, part by part: your data, market data, backups, files you brought, exports and the app itself. It also shows the free space on the disk and the size of the AI model, the licence, the open-source packages Yusri is built with, and **Open the docs** (on GitHub, so it needs the internet). The folder your data sits in on the computer, and how many receipts, products, people and market prices you have, are shown to an admin only |
 
 ### People and the admin
 

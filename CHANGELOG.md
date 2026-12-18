@@ -4,6 +4,28 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-19
+
+### Security
+
+- **Only an admin is told where your data sits and how much of it there is.** About showed everyone signed in the
+  folder on the computer and how many receipts, products, people and market prices the home has. Ask Yusri always
+  refused that to everyone but an admin; About now does the same. The version, how much room Yusri takes, the free
+  space, the licence and the credits are unchanged for everybody.
+
+### Fixed
+
+- The AI model page's Install button now accepts the model Yusri itself recommends for a computer: on 8 GB it said "too big" for the model the page called a fit.
+- Home's Routines card, with nothing due today, no longer shows a second "Yusri's routines" link under its text.
+- Choosing Other for a market in the shop now asks in Yusri's own box, not the browser's.
+- With Docker and a port of your own, the start message and the addresses Yusri shows name that port, not 8080.
+- `.env.example` is in the public repository again, as the Docker steps say.
+
+### Documentation
+
+- The Docker steps are written for someone new to Docker: install it, `sudo` on Linux, the `.env` file, making the `data`
+  folder yourself, the firewall, and choosing one AI (the computer's own Ollama or a second container).
+
 ## [1.0.8] - 2026-12-17
 
 ### Fixed
