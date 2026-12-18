@@ -631,3 +631,41 @@ def test_an_admin_reaches_every_account_and_a_grown_up_only_what_was_set(home):
     assert names(lena) == ["Yoga"] and names(lena, person_id=ids["Hanna"]) == []
     assert lena.put(f"/api/people/{ids['Lena']}/may-see", json={"by": ids["Lena"], "people": [ids["Hanna"]]}).status_code == 403
     assert names(lena) == ["Yoga"]
+
+
+ARABIC = "٢٤٦٨"  # 2468 in Arabic-Indic digits, what an Arabic keyboard types
+
+
+def test_a_pin_set_with_arabic_digits_signs_in_with_latin_ones_and_the_other_way_round(home):
+    app, hanna, lena, _, ids, tmp_path = home
+    sign_in(hanna, ids["Hanna"])
+    assert hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": ARABIC}).status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "2468").status_code == 200  # set as ٢٤٦٨, typed as 2468
+    assert sign_in(TestClient(app), ids["Hanna"], ARABIC).status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "2469").json()["detail"] == "wrong_pin"
+    changed = hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "1357", "current": ARABIC})
+    assert changed.status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "١٣٥٧").status_code == 200  # set as 1357, typed as ١٣٥٧
+    assert sign_in(TestClient(app), ids["Hanna"], "1357").status_code == 200
+
+
+def test_what_is_not_a_four_to_eight_digit_pin_is_refused_in_any_script(home):
+    _, hanna, _, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    for odd in ("²⁴⁶⁸", "٢٤٦", "24 68", "٢٤٦٨٠٠٠٠٠", "٢٤٦٨a"):  # superscripts, too short, a space, too long, a letter
+        assert hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": odd}).status_code == 422
+
+
+def test_a_pin_saved_before_the_fix_in_arabic_digits_still_signs_in(home):
+    """A PIN stored as the hash of ٢٤٦٨ itself, the way it was saved until 1.0.8, works typed in Arabic, Persian or Latin digits."""
+    app, hanna, _, _, ids, tmp_path = home
+    salt = b"s" * 16
+    old = json.dumps({"salt": salt.hex(), "hash": pin._hash(ARABIC, salt).hex()})
+    conn = sqlite3.connect(tmp_path / "household.db")
+    conn.execute("UPDATE people SET pin = ? WHERE id = ?", (old, ids["Hanna"]))
+    conn.commit()
+    conn.close()
+    assert sign_in(TestClient(app), ids["Hanna"], ARABIC).status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "2468").status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "۲۴۶۸").status_code == 200
+    assert sign_in(TestClient(app), ids["Hanna"], "2469").json()["detail"] == "wrong_pin"
