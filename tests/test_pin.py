@@ -155,7 +155,15 @@ def test_a_pin_is_stored_hashed_and_forgotten_ones_are_reset_on_the_computer(hom
     sign_in(hanna, ids["Hanna"])
     hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
     stored = sqlite3.connect(tmp_path / "household.db").execute("SELECT pin FROM people WHERE id = ?", (ids["Hanna"],)).fetchone()[0]
-    assert "2468" not in stored and set(json.loads(stored)) == {"salt", "hash"}
+    # Checked against the scrypt of the known PIN, not by looking for "2468" in the text. The stored value is hex, and
+    # 2, 4, 6 and 8 are all hex digits, so a perfectly correct digest contains the PIN by chance about once in 740
+    # runs (measured 15 December 2026 over 20,000 salts; it failed a real run that day on a salt holding d24683).
+    # This says the same thing exactly: the column holds the salt and the scrypt of this PIN under it, and nothing
+    # else, which leaves no room for the PIN itself.
+    kept = json.loads(stored)
+    assert set(kept) == {"salt", "hash"}
+    assert bytes.fromhex(kept["hash"]) == pin._hash("2468", bytes.fromhex(kept["salt"]))
+    assert kept["hash"] != pin._hash("1357", bytes.fromhex(kept["salt"])).hex()   # a different PIN gives a different hash
     assert reset_pin(tmp_path).startswith("Removed 1")
     assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False}
 
