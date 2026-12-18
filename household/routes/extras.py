@@ -3,14 +3,13 @@
 """Extras at home (H1–H5): each off until an admin switches it on under More → Extras, and the app works the same
 without it. Registered by create_app in household/server.py; see household/routes/__init__.py. The list is household/extras.py."""
 
-import os
 import time
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from .. import extras, names, pin
+from .. import extras, hosts, names, pin
 from ..receipts import ReaderError
 from ..server import date, db, due_reminders, home_currency, own_address
 
@@ -49,7 +48,7 @@ def register(app, ctx):
             out["ha"] = {"read": link.get("read"), "made": link.get("made"), "token": link.get("token") if admin else None,
                          # what HA reads: plain HTTP on the home address, never localhost (HA in Docker is its own localhost) or
                          # Caddy's HTTPS (its local certificate is one HA doesn't trust)
-                         "url": f"http://{own_address()}:{os.environ.get('HOUSEHOLD_PORT', '8080')}/api/ha/summary"}
+                         "url": f"http://{own_address()}:{hosts.public_port()}/api/ha/summary"}
         return out
 
     @router.get("/api/extras")

@@ -1167,7 +1167,7 @@ TEXT.es = {
     err_not_yourself:"No puedes eliminar tu propio perfil.",
     about_title:"Sobre Yusri",
     menu_about:"Versión y espacio que ocupa",
-    about_about:"Qué es Yusri, qué versión se está ejecutando, cuánto espacio ocupan sus datos en el ordenador, por partes, su licencia y créditos, quién lo hizo y dónde están la documentación y el código fuente.",
+    about_about:"Qué es Yusri, qué versión se está ejecutando, cuánto espacio ocupan sus datos en el ordenador, por partes, su licencia y créditos, quién lo hizo y dónde están la documentación y el código fuente. La carpeta en el ordenador y cuánto hay guardado los ve un admin.",
     about_line:"Tu asistente del hogar familiar, ejecutándose en tu propio ordenador.",
     about_version:"Versión",
     about_newer:"La versión {v} está lista en el ordenador; este teléfono aún ejecuta esta.",

@@ -3,7 +3,6 @@
 """The AI model and where it runs: this computer or an AI server, and setting one up. Registered by create_app in household/server.py; see household/routes/__init__.py."""
 
 import json
-import os
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -115,7 +114,7 @@ def register(app, ctx):
     def install_model(body: ModelIn):
         """Downloads an AI model through Ollama."""
         entry = listed(body.id)  # a model the catalogue doesn't know: its size shows once Ollama has it
-        if entry and body.where == "here" and fit(entry["size_gb"], hardware()["budget_gb"]) == "too_big":
+        if entry and body.where == "here" and fit(entry["size_gb"], hardware()["budget_gb"], entry.get("held_gb")) == "too_big":
             raise HTTPException(409, "too_big")  # the AI server's memory isn't known here: Ollama there decides
         return models_at(body.where).install(body.id)
 
@@ -302,7 +301,7 @@ def register(app, ctx):
         if url.scheme == "http" and not local:
             port = url.port or 80
         else:
-            port = listening or int(os.environ.get("HOUSEHOLD_PORT", "8080"))
+            port = listening or hosts.public_port()
         return f"http://{address}:{port}"
 
     @router.get("/api/ai-server/steps")

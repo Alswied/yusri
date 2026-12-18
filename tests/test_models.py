@@ -46,6 +46,17 @@ def test_too_big_models_cant_be_installed(client, ollama, monkeypatch):
     assert r.status_code == 409 and r.json()["detail"] == "too_big"
 
 
+def test_the_model_yusri_picks_for_an_8_gb_computer_can_be_installed(client, ollama, monkeypatch):
+    # Found on a new Docker install, 18 Dec 2026: 7.6 GB gives a 3.8 GB budget. The page said qwen3.5:2b needs 3.4 GB
+    # ("Fits, but tight", from the measured held_gb) while Install checked a rough 3.9 GB and refused it.
+    c, _ = client
+    monkeypatch.setattr(server, "hardware", lambda: {"budget_gb": 3.8})
+    m = models.entry("qwen3.5:2b")
+    assert models.fit(m["size_gb"], 3.8, m.get("held_gb")) == "tight"  # what the page shows
+    r = c.post("/api/models/install", json={"id": "qwen3.5:2b"})
+    assert r.status_code != 409, r.text  # the same answer from the button
+
+
 def test_free_memory_and_remove(client, ollama):
     c, _ = client
     c.post("/api/models/use", json={"id": "qwen3.5:4b"})

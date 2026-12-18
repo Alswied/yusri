@@ -13,6 +13,13 @@ HOME_NETWORKS = [ipaddress.ip_network(n) for n in (
     "::1/128", "fc00::/7", "fe80::/10")]
 
 
+def public_port() -> int:
+    """The port people open, not the one Yusri listens on. They are the same, except in Docker with a port of your own:
+    Yusri still listens on 8080 inside its container while the computer publishes, say, 8097, and the start message and
+    the addresses Yusri shows must name 8097. compose.yaml hands it over as HOUSEHOLD_PUBLIC_PORT."""
+    return int(os.environ.get("HOUSEHOLD_PUBLIC_PORT") or os.environ.get("HOUSEHOLD_PORT") or 8080)
+
+
 def prefix_in(text: str, address: str) -> int | None:
     """How wide this computer's network is, read out of what `ifconfig` (a Mac) or `ip -4 -o addr` (Linux) printed:
     the number after the slash on Linux, the hexadecimal mask on a Mac. None if that address is not in there.
