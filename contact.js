@@ -59,13 +59,11 @@
   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   script.onerror = () => {status.textContent = error;};
   script.onload = () => {
-    window.turnstile.ready(()=>{
-      widget = window.turnstile.render(challenge,{
-        sitekey:'0x4AAAAAAG07jkkmTCmxrucN', action:'yusri_contact',language,size:'flexible',
-        callback:value=>{token=value;button.disabled=pending;},
-        'expired-callback':invalidate,
-        'error-callback':()=>{invalidate();status.textContent=error;}
-      });
+    widget = window.turnstile.render(challenge,{
+      sitekey:'0x4AAAAAAG07jkkmTCmxrucN', action:'yusri_contact',language,size:'flexible',
+      callback:value=>{token=value;button.disabled=pending;},
+      'expired-callback':invalidate,
+      'error-callback':()=>{invalidate();status.textContent=error;}
     });
   };
   document.head.append(script);
