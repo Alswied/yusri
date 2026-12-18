@@ -1,0 +1,11 @@
+main{max-width:620px}
+h1{margin-top:clamp(36px,7vh,72px);font-size:clamp(2rem,7vw,3rem)}
+form{margin:32px 0}
+label{display:block;font-weight:600;margin-bottom:20px}
+input,textarea{margin-top:6px;display:block;width:100%;box-sizing:border-box;padding:12px 15px;font:inherit;font-weight:400;color:inherit;border:1px solid #bca3ab;border-radius:14px;background:white}
+textarea{resize:vertical;min-height:120px}
+button{border:none;background:#7b1e3a;color:white;padding:13px 24px;border-radius:40px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.68;cursor:default}
+:focus-visible{outline:3px solid #9a4366;outline-offset:3px}
+[role=status]:empty{display:none}
+@media(max-width:480px){button{width:100%}}

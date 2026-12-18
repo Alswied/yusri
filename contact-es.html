@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escríbenos · Yusri</title>
+<link rel="icon" href="img/logo.svg">
+<style>
+body{margin:0;background:#fdfafa;color:#2a0d17;font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 22px 80px}
+a{color:#7b1e3a}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem}
+nav .home{margin-inline-end:auto}
+nav b{font-weight:600}
+h1{font-size:2rem;line-height:1.2;margin:28px 0 6px}
+h2{font-size:1.15rem;margin:30px 0 4px}
+.note{color:#6e535c;font-size:.92rem}
+</style>
+<link rel="stylesheet" href="contact.css">
+</head>
+<body>
+<main>
+<nav><a class="home" href="es.html">← Yusri</a>
+<a href="contact-de.html" lang="de">Deutsch</a>
+<a href="contact.html" lang="en">English</a>
+<a href="contact-fr.html" lang="fr">Français</a>
+<b lang="es">Español</b>
+<a href="contact-ar.html" lang="ar">العربية</a></nav>
+<h1>Escríbenos</h1>
+<p><a dir="ltr" href="mailto:yusri@alswied.de">yusri@alswied.de</a></p>
+<template id="contact-template">
+<form method="post">
+<label>Tu correo electrónico<input dir="ltr" type="email" name="email" autocomplete="email" maxlength="254" required></label>
+<label>Mensaje<textarea name="message" rows="6" dir="auto" maxlength="4000" required></textarea></label>
+<div hidden><input name="company" tabindex="-1" autocomplete="off"></div>
+<button disabled>Enviar mensaje</button>
+<p role="status"></p>
+</form>
+</template>
+<p class="note">Solo usamos tus datos para responderte. <a href="privacy-es.html">Política de privacidad</a></p>
+<a href="imprint-es.html">Aviso legal</a>
+</main>
+<script src="contact.js"></script>
+</body>
+</html>
