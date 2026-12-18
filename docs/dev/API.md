@@ -793,7 +793,7 @@ What they take:
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
-| GET | `/api/about` | signed in | yes | What this is, and how much room it takes on this computer, part by part (household/storage.py). |
+| GET | `/api/about` | signed in | yes | What this is, and how much room it takes on this computer, part by part (household/storage.py). The folder on the computer and how much the family has saved up are an admin's to see: Ask Yusri has refused them to everybody else since it was written (household/ask.py storage_query - "paths on the computer belong to whoever looks after it"), and this route, which takes no `by` and asked nobody, was the door that did not. The keys are left out rather than emptied, so the page draws no blank row where they would have been. |
 
 ### Home-screen app
 

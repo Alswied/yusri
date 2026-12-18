@@ -297,8 +297,11 @@ export async function viewAbout() {
         el("div", { class: "bars", style: "margin-top:10px" }, parts.map((p) => el("div", { class: "bar-row" }, el("div", { class: "row between" }, el("span", {}, t("about_p_" + p.key)), el("span", { class: "bold nowrap" }, bytes(p.bytes))),
           el("div", { class: "bar-track" }, el("div", { class: "bar-fill", style: `width:${Math.max(p.bytes / top * 100, 1)}%` }))))),
         a.model_bytes && el("p", { class: "small", style: "margin-top:10px" }, t("about_model", { m: a.model, s: bytes(a.model_bytes) })),
-        el("p", { class: "tag mk-path" }, a.data_dir)),
-      el("div", { class: "card" }, el("h3", {}, t("about_holds")),
+        // Only an admin is told the folder and the counts (household/routes/about.py), so both are drawn only when
+        // they came: without the guard the path leaves an empty tag, and a.counts[k] below would throw and take the
+        // whole page with it.
+        a.data_dir && el("p", { class: "tag mk-path" }, a.data_dir)),
+      a.counts && el("div", { class: "card" }, el("h3", {}, t("about_holds")),
         [["receipts", "about_c_receipts"], ["products", "about_c_products"], ["people", "about_c_people"], ["market_products", "about_c_market"], ["market_prices", "about_c_prices"]].map(([k, text]) =>
           el("div", { class: "item" }, el("span", {}, t(text)), el("span", { class: "bold" }, num(a.counts[k]))))),
       a.credits && el("div", { class: "card" }, el("h3", {}, t("about_credits")),  // W1: the licence and the credits, read from NOTICE

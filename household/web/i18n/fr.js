@@ -1167,7 +1167,7 @@ TEXT.fr = {
     err_not_yourself:"Vous ne pouvez pas supprimer votre propre profil.",
     about_title:"À propos de Yusri",
     menu_about:"Version et espace requis",
-    about_about:"Ce qu'est Yusri, quelle version tourne, quelle place ses données prennent sur l'ordinateur, pièce par pièce, sa licence et ses crédits, qui l'a créé, et où se trouvent la documentation et le code source.",
+    about_about:"Ce qu'est Yusri, quelle version tourne, quelle place ses données prennent sur l'ordinateur, pièce par pièce, sa licence et ses crédits, qui l'a créé, et où se trouvent la documentation et le code source. Le dossier sur l'ordinateur et ce qui est enregistré sont montrés à un admin.",
     about_line:"L'assistant de la maison de votre famille, qui tourne sur votre propre ordinateur.",
     about_version:"Version",
     about_newer:"La version {v} est prête sur l'ordinateur ; ce téléphone utilise encore celle-ci.",

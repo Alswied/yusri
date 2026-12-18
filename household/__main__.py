@@ -78,9 +78,10 @@ elif __name__ == "__main__" and sys.argv[1:] == ["https"]:
     print(https_plan(DATA))
 elif __name__ == "__main__":
     address = own_address()
-    print(f"\n  Yusri is running.\n  On this computer:      http://localhost:{PORT}\n"
-          f"  On phones and tablets: http://{address}:{PORT}\n", flush=True)
-    blocked = firewall.note(address, PORT)
+    shown = hosts.public_port()
+    print(f"\n  Yusri is running.\n  On this computer:      http://localhost:{shown}\n"
+          f"  On phones and tablets: http://{address}:{shown}\n", flush=True)
+    blocked = firewall.note(address, shown)
     if blocked:
         print(blocked, flush=True)
     app = create_app(DATA)

@@ -14,6 +14,7 @@ services:
       HOUSEHOLD_ADDRESS: ${HOUSEHOLD_ADDRESS:-}
       HOUSEHOLD_HOSTS: ${HOUSEHOLD_HOSTS:-}
       TZ: ${TZ:-Europe/Berlin}
+      HOUSEHOLD_PUBLIC_PORT: ${HOUSEHOLD_PORT:-8091}  # what the start message and the shown addresses name
     extra_hosts:
       - "host.docker.internal:host-gateway"
     mem_limit: ${YUSRI_MEMORY:-1g}

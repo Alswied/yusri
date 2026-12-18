@@ -613,6 +613,37 @@ def test_a_route_no_rule_names_is_shut_for_a_child(home):
         "A route the server now refuses needs its line taken out, not left with a reason that no longer applies.")
 
 
+def test_only_an_admin_is_told_the_data_folder_and_the_counts(home):
+    """Hadi, 15 December 2026: "Hide them". About handed every signed-in person the full path of the family's data
+    folder on the computer and how many receipts, products, people and market prices they have. Ask Yusri has refused
+    exactly that to everybody but an admin since it was written - "paths on the computer belong to whoever looks after
+    it" (ask.py storage_query) - so About was the one door with no check: `def about(c: Db)` took no `by` and asked
+    nobody. The keys are left out rather than emptied, so the page draws no blank row. The storage figures, total and
+    free are deliberately NOT hidden: Hadi named the path and the counts, and widening that is his to do."""
+    from household.server import WEB
+    app, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    assert lena.get("/api/session").json()["person"]["role"] == "member", "Lena must be a member, or this proves nothing"
+    assert selim.get("/api/session").json()["person"]["child"] is True
+
+    boss = hanna.get("/api/about").json()
+    assert boss["data_dir"] and set(boss["counts"]) == {"receipts", "products", "people", "market_products", "market_prices"}
+    for who, c in (("a grown-up member", lena), ("a child", selim)):
+        got = c.get("/api/about").json()
+        assert "data_dir" not in got, f"{who} is told the folder on the computer"
+        assert "counts" not in got, f"{who} is told how much the family has saved up"
+        assert {"version", "storage", "total", "free"} <= set(got), f"{who} lost the rest of About as well"
+
+    # The page must not draw a row for what it was not given: without these guards the path leaves an empty tag, and
+    # a.counts[k] throws, which would take the whole of About down for everybody who is not an admin.
+    page = (WEB / "pages" / "settings.js").read_text("utf-8")
+    assert "a.data_dir && el(" in page, "About draws the folder row even when it was not given one"
+    assert "a.counts && el(" in page, "About reads a.counts[k] even when it was not given counts"
+
+
 def test_an_admin_reaches_every_account_and_a_grown_up_only_what_was_set(home):
     """Hadi, 10 Dec 2026: an admin had no access to Heidi's routines, because with no list stored an admin was held to a
     grown-up's starting rule (their own and the children's). An admin is never limited: nobody picked is the whole

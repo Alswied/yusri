@@ -81,7 +81,19 @@ async function pickMarket(i, markets, done) {
   if (i.market && !markets.some((m) => m.toLowerCase() === i.market.toLowerCase())) sel.prepend(el("option", { value: i.market, selected: true }, i.market));
   sel.onchange = async () => {
     let m = sel.value;
-    if (m === NO_MARKET) { m = (prompt(t("market_name_q")) || "").trim().slice(0, 60); if (!m) { done(); return; } }
+    if (m === NO_MARKET) {
+      // The app's own box, not the browser's built-in one: that one wears the address in its title and offers to stop all boxes.
+      m = await modal((finish) => {
+        const input = el("input", { maxlength: 60, "aria-label": t("market_name_q") });
+        const ok = () => finish(input.value.trim().slice(0, 60));
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
+        return [el("label", {}, t("market_name_q"), input), el("div", { class: "row gap" },
+          el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")),
+          el("button", { class: "primary grow", onclick: ok }, t("save")))];
+      });
+      m = (m || "").trim().slice(0, 60);
+      if (!m) { done(); return; }
+    }
     try { await api(`/api/shopping/${i.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ market: m }) }); } catch (e) { problem(e); }
     done();
   };
