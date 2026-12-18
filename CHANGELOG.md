@@ -4,6 +4,13 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-17
+
+### Fixed
+
+- A PIN typed with Arabic digits is now the same PIN as with Latin digits, whichever keyboard sets it or types it. A
+  PIN saved earlier keeps working.
+
 ## [1.0.7] - 2026-12-15
 
 ### Security
