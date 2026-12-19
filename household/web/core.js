@@ -18,7 +18,7 @@ import { photoSaverStop } from "./screensaver.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.1.1";
+export const APP_VERSION = "1.2.0";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -393,14 +393,16 @@ export const RTL_LANGS = ["ar"];
 export const LANG_NAMES = { en: "English", de: "Deutsch", fr: "Français", es: "Español", ar: "العربية" };
 // The two languages of this home: its main one (the country's) and the second one names are translated into, both fixed
 // when the home is created. otherLang is the one this person isn't reading now.
-export const homeLanguages = () => (home.main_language ? [home.main_language, home.second_language] : ["en", "de"]);
-export const otherLang = () => (lang === homeLanguages()[0] ? homeLanguages()[1] : homeLanguages()[0]);
+// A home that chose "None" has one language: no second box, no translation, no Names page.
+export const oneLanguage = () => !!home.one_language;
+export const homeLanguages = () => (home.main_language ? (home.one_language ? [home.main_language] : [home.main_language, home.second_language]) : ["en", "de"]);
+export const otherLang = () => (oneLanguage() || lang === homeLanguages()[1] ? homeLanguages()[0] : homeLanguages()[1]);
 // Fixed texts such as bin names keep two slots: English and "the other language".
 export const slotOf = (l) => (l === "en" ? "en" : "de");
 // A stored name has two slots too, and the home says which language each holds: with English in the home it keeps `en`.
 export const nameSlot = (l) => (home.slot_languages?.en === l ? "en" : home.slot_languages?.de === l ? "de" : slotOf(l));
 // The home's other language: the second for the main one, else the main one.
-export const otherOf = (l) => (l === homeLanguages()[0] ? homeLanguages()[1] : homeLanguages()[0]);
+export const otherOf = (l) => (oneLanguage() ? l : l === homeLanguages()[0] ? homeLanguages()[1] : homeLanguages()[0]);
 const otherSlot = (l) => (nameSlot(l) === "de" ? "en" : "de");
 export const nameKey = () => "name_" + slotOf(lang);
 export const localeTag = () => LOCALES[lang] || "en-GB";

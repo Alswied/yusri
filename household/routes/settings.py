@@ -7,7 +7,7 @@ import json
 from fastapi import APIRouter, HTTPException
 
 from .. import board_colors, db, pin
-from ..details import COUNTRIES, CURRENCIES, LANGS, exponent_of, home_languages, pair_after, slot_languages
+from ..details import COUNTRIES, CURRENCIES, LANGS, exponent_of, home_languages, one_language, pair_after, slot_languages
 from ..receipts import CATEGORIES
 from ..schemas import BoardColorIn, CountryIn, CurrencyIn, WeekStartIn
 from ..server import currency_is_fixed, custom_categories, home_country, home_currency, language_is_fixed, warning_days, week_start
@@ -39,7 +39,8 @@ def register(app, ctx):
         main, second = home_languages(c)
         held = slot_languages(c)
         return {"code": home_currency(c), "fixed": currency_is_fixed(c), "week_start": week_start(c), "country": home_country(c),
-                "main_language": main, "second_language": second, "slot_languages": held, "languages": list(LANGS),
+                "main_language": main, "second_language": "none" if one_language(c) else second, "one_language": one_language(c),
+                "slot_languages": held, "languages": list(LANGS),
                 "language_fixed": language_is_fixed(c),
                 "language": held["de"], "slot_language": held["de"],  # older phones: the language besides English
                 "exponent": exponent_of(home_currency(c)),
@@ -56,17 +57,20 @@ def register(app, ctx):
         if code != home_currency(c) and currency_is_fixed(c):
             raise HTTPException(409, "currency_fixed")
         main_now, second_now = home_languages(c)
+        shown_second = "none" if one_language(c) else second_now
         main = COUNTRIES[body.code][1] if body.code in COUNTRIES else "en"
         if language_is_fixed(c):
-            if main != main_now or (body.second_language and body.second_language != second_now):
+            if main != main_now or (body.second_language and body.second_language != shown_second):
                 raise HTTPException(409, "language_fixed")  # names are stored in these languages
-            main, second = main_now, second_now
+            main, second, none = main_now, second_now, shown_second == "none"
         else:
-            main, second = pair_after(main, body.second_language or second_now)
+            want = body.second_language or shown_second
+            none = want == "none"
+            main, second = pair_after(main, None if none else want)
         held = {"en": "en", "de": second if main == "en" else main} if "en" in (main, second) else {"en": second, "de": main}
         at = db.now()
         with db.tx(c):
-            for key, value in (("country", body.code), ("currency", code), ("main_language", main), ("second_language", second),
+            for key, value in (("country", body.code), ("currency", code), ("main_language", main), ("second_language", "none" if none else second),
                                ("local_language", held["de"]), ("slot_language", held["de"])):
                 c.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
                           "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", (key, value, at))

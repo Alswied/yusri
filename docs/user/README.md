@@ -107,6 +107,10 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 You should see `The AI model ... is ready on http://192.168.1.50:11434`. Nothing is downloaded here. Both can be combined: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. On Windows, `start.bat` still looks for Ollama on this computer: set `OLLAMA_URL` first and ignore its Ollama warning.
 
+The AI model page (More, AI model) does not know about `OLLAMA_URL`: it still says "This computer" and shows this computer's memory, although the work goes to the other computer. If you would rather see the real server and its model there, leave `OLLAMA_URL` out and tap **Find AI servers** on that page: it lists the AI servers on your home network and keeps your choice.
+
+A small model cannot translate everything. Translating names into French or Arabic needs the larger `qwen3.5:4b` (about 3.4 GB of memory); with the small `qwen3.5:2b` Yusri says "The AI copied the name instead of translating it" and you type the translation yourself. An AI server with the larger model fixes it.
+
 **4. Docker, with the computer's own Ollama** (Linux; on a Mac or Windows use plain `docker compose up -d`):
 
 ```bash
@@ -378,7 +382,7 @@ Yusri never gives medical advice. **Short follow-ups work:** after *What's on to
 
 ## Two languages
 
-A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. Both are fixed the moment the home is created, so stored words never show up under the wrong language. To start over, see [Starting over](#starting-over) below: nothing in the app deletes a home.
+A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. If you want one name per product and no translation at all, pick **None (one language)**: there is then no second box, no translating and no Names page. Both choices are fixed the moment the home is created, so stored words never show up under the wrong language. To start over, see [Starting over](#starting-over) below: nothing in the app deletes a home.
 
 Everyone sees product names in their own language, set under **More → My profile**. One person can see "milk" while another sees "Milch" on the same list. You can type in either language, and Yusri finds the same product.
 
