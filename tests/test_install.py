@@ -262,3 +262,11 @@ def test_the_start_message_names_the_port_the_computer_opens_not_the_one_inside_
     assert hosts.public_port() == 8097  # Docker with a port of your own
     for name in ("compose.yaml", "compose.staging.yaml"):
         assert "HOUSEHOLD_PUBLIC_PORT: ${HOUSEHOLD_PORT" in (ROOT / name).read_text(), name
+
+
+def test_the_docker_settings_example_leaves_the_ai_address_to_the_compose_files():
+    """Found 19 Dec 2026 on a new install: a copied .env.example set OLLAMA_URL to host.docker.internal, which the Linux
+    host-network file cannot resolve, so the AI model page said it got no answer. The line stays a comment."""
+    lines = [x.strip() for x in (ROOT / ".env.example").read_text().splitlines()]
+    assert not [x for x in lines if x.startswith("OLLAMA_URL=")], "OLLAMA_URL must not be set in the example"
+    assert "# OLLAMA_URL=http://host.docker.internal:11434" in lines

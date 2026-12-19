@@ -3,7 +3,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Starts everything with one command: ./start.sh
 cd "$(dirname "$0")" || exit 1
-running() { curl -s -m 2 http://127.0.0.1:11434/api/version >/dev/null; }
+# Where the AI runs: this computer's Ollama, or another computer's when OLLAMA_URL says so, as in
+# OLLAMA_URL=http://192.168.1.50:11434 ./start.sh (the app reads the same setting).
+OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
+OLLAMA_URL="${OLLAMA_URL%/}"
+export OLLAMA_URL
+case "$OLLAMA_URL" in http://127.0.0.1:*|http://localhost:*) OWN_OLLAMA=1 ;; *) OWN_OLLAMA=0 ;; esac
+running() { curl -s -m 2 "$OLLAMA_URL/api/version" >/dev/null; }
 missing() {
   printf '\n  Yusri needs %s, and it is not installed on this computer.\n  %s\n  Then open a new Terminal and run ./start.sh again.\n\n' "$1" "$2"
   exit 1
@@ -16,7 +22,7 @@ step() { printf '\n%s %s\n' "$1" "$2"; }  # every slow part says what it is doin
 
 step "1/4" "Checking what Yusri needs..."
 command -v curl >/dev/null 2>&1 || missing curl "Install it with your system's package manager."
-command -v ollama >/dev/null 2>&1 || missing Ollama "$OLLAMA_HOW"
+[ "$OWN_OLLAMA" = 1 ] && { command -v ollama >/dev/null 2>&1 || missing Ollama "$OLLAMA_HOW"; }  # another computer's Ollama needs none here
 
 # Runs on the first start, and again when an update changes what the app depends on.
 if ! cmp -s pyproject.toml .venv/.installed; then
@@ -31,13 +37,16 @@ fi
 # The family's model, or for a new home the one that fits this computer's memory (the app picks the same).
 MODEL="$(.venv/bin/python -m household.models 2>/dev/null || echo qwen3.5:4b)"
 step "3/4" "Starting the AI (Ollama)..."
-if ! running; then
+if ! running && [ "$OWN_OLLAMA" = 1 ]; then
   open -a Ollama 2>/dev/null || (ollama serve >/dev/null 2>&1 &)
   for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 1; running && break; done
 fi
 if ! running; then
-  step "4/4" "No AI model check: Ollama isn't running."
-  echo "Ollama didn't start. Yusri will open, but receipts and Ask won't work until Ollama is running."
+  step "4/4" "No AI model check: Ollama isn't running at $OLLAMA_URL."
+  echo "Yusri will open, but receipts and Ask won't work until Ollama is running there."
+elif [ "$OWN_OLLAMA" = 0 ]; then
+  if curl -s -m 5 "$OLLAMA_URL/api/tags" | grep -q "\"$MODEL\""; then step "4/4" "The AI model $MODEL is ready on $OLLAMA_URL."
+  else step "4/4" "$MODEL isn't on $OLLAMA_URL yet."; echo "Open More → AI model in Yusri and install a model there, or run ollama pull $MODEL on that computer."; fi
 elif ! ollama list 2>/dev/null | grep -q "$MODEL"; then
   step "4/4" "Downloading the AI model $MODEL, about 3 GB. This happens once; the progress is shown below."
   ollama pull "$MODEL" || echo "The download didn't finish. Yusri will open, but receipts and Ask won't work until it does. Run ./start.sh to try again."

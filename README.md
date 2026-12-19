@@ -60,6 +60,8 @@ cd yusri
 
 On Windows, run `.\start.bat` instead of `./start.sh`.
 
+A port of your own, when 8080 is taken: `HOUSEHOLD_PORT=8097 ./start.sh`. The AI on another computer: `OLLAMA_URL=http://192.168.1.50:11434 ./start.sh`. Docker, Ollama shared or your own, and every case with its command: [Ready commands](docs/user/README.md#ready-commands-pick-your-way).
+
 The first start installs the app and downloads the AI model that fits the computer's memory, about 3 GB. If Ollama or uv is missing, the script says how to get it. Then open the address it prints, on any device on your home Wi-Fi.
 
 | System | Status |
