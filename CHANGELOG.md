@@ -4,6 +4,40 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
+### Fixed
+
+- **A new person starts with the normal look.** No seasonal theme, burgundy, light or dark as the device says, and the
+  last typeface in the list, the playful one that suits children. "Default" in the typeface list still gives the plain
+  app font, and a look someone already saved is not touched. A new home also forgets the looks and layouts a browser
+  remembered from an earlier home.
+- **A menu no longer vanishes when you choose.** Choosing a typeface, device mode, decoration, motion or white in the
+  appearance card threw the whole card away and drew it again, so the open menu disappeared and came back. These menus
+  now apply the choice where they stand. The country, money and second-language menus on the sign-in page and in
+  Household still redraw the sentences around them, but the menu you used keeps its value and the focus.
+- **`OLLAMA_URL` for another computer is now the AI server.** Started with `OLLAMA_URL=http://192.168.1.20:11434
+  ./start.sh`, the AI model page still said "This computer" and kept the small model picked for this computer's memory,
+  which cannot translate into Spanish, French or Arabic, while every call went to the other computer. Yusri now takes
+  the address as its saved AI server the first time, when nothing was chosen yet on the page, and picks the best model
+  installed there. A choice made on the page always stands; this computer's own addresses and non-home addresses are
+  not taken.
+- **A new home speaks its country's language.** Country and second language are now the first things on the sign-in
+  page. Choosing a country switches the page to that country's language (Arabic with right-to-left for Saudi Arabia),
+  and a language a browser remembered from an earlier home no longer carries over: a German and Spanish home was shown
+  in Arabic, and its first person was saved with Arabic, so My profile offered three languages. The first person now
+  gets a language the home uses.
+- **The shop's market list no longer vanishes while you choose.** The shop refreshed itself every 8 seconds and redrew
+  the whole list even when nothing had changed, which closes an open dropdown. The timer now redraws only when
+  something really changed and never while a dropdown has the focus.
+- **The language box locks as soon as the first person is added.** The page kept the settings it read before the
+  person existed, so More, Household and My profile still let you pick another second language; the server then refused
+  and showed the old one. The settings are read again right after the person is created.
+- **The second-language hint says exactly when it becomes fixed** ("as soon as the first person is added") in all five
+  languages, and what **None** means.
+- **Arabic, shop:** "No market yet" now reads "لا يوجد مركز تسوق بعد", and the market box and its question use "مركز
+  التسوق" (the old wording meant a street market).
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

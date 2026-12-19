@@ -487,3 +487,29 @@ def test_the_scan_screen_says_what_this_home_measured_not_another_computers_figu
     con.close()
     assert c.get("/api/status").json()["reading"] == {"where": "here", "model": "qwen3.5:2b", "away": False, "seconds": 45}
     assert c.get("/api/scan/status").json()["reading"]["seconds"] == 45
+
+
+# --- started with OLLAMA_URL for another computer (Hadi, 19 Dec 2026) --------------------------------------------------
+
+def test_ollama_url_for_another_computer_is_the_ai_server_until_the_page_says_otherwise(tmp_path, monkeypatch, ollama):
+    """`OLLAMA_URL=http://192.168.1.20:11434 ./start.sh` used to leave the AI model page on "This computer" with the model
+    picked for this computer's memory, while every call went to the other one: the small model, which cannot translate
+    into Spanish. It is now the saved choice, like Find AI servers would have made it, unless something was chosen."""
+    monkeypatch.setattr(server, "hardware", lambda: M1_16GB)
+    ollama.hosts[OTHER] = {"tags": ["qwen3.5:4b"], "loaded": {}, "vision": True, "version": "0.35.0"}
+    monkeypatch.setenv("OLLAMA_URL", "http://192.168.1.20:11434")
+    c = TestClient(create_app(tmp_path))
+    view = c.get("/api/ai-place").json()
+    assert view["where"] == "other" and view["other"] == "http://" + OTHER
+    # the family's own choice on the page always stands over the variable
+    admin = c.post("/api/people", json={"name": "Hanna"}).json()["id"]
+    assert c.put("/api/ai-place", json={"by": admin, "where": "here"}).json()["where"] == "here"
+    assert TestClient(create_app(tmp_path)).get("/api/ai-place").json()["where"] == "here"
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:11434", "http://localhost:11434", "http://host.docker.internal:11434",
+                                 "http://ollama:11434", "http://203.0.113.9:11434"])
+def test_ollama_url_for_this_computer_or_outside_the_home_is_not_another_computer(tmp_path, monkeypatch, ollama, url):
+    monkeypatch.setattr(server, "hardware", lambda: M1_16GB)
+    monkeypatch.setenv("OLLAMA_URL", url)
+    assert TestClient(create_app(tmp_path)).get("/api/ai-place").json()["where"] == "here"

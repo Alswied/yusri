@@ -107,7 +107,7 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 Du solltest `The AI model ... is ready on http://192.168.1.50:11434` sehen. Hier wird nichts heruntergeladen. Beides lässt sich verbinden: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. Unter Windows sucht `start.bat` Ollama weiter auf diesem Computer: Setze zuerst `OLLAMA_URL` und ignoriere seine Ollama-Warnung.
 
-Die Seite KI-Modell (Mehr, KI-Modell) kennt `OLLAMA_URL` nicht: Sie sagt weiter „Dieser Computer“ und zeigt dessen Speicher, obwohl die Arbeit auf dem anderen Computer läuft. Willst du dort den echten Server und sein Modell sehen, lass `OLLAMA_URL` weg und tippe auf dieser Seite auf **KI-Server suchen**: Sie listet die KI-Server in deinem Heimnetz auf und merkt sich deine Wahl.
+Yusri übernimmt diese Adresse beim ersten Start als KI-Server, solange auf der Seite KI-Modell (Mehr, KI-Modell) noch nichts gewählt wurde: Die Seite zeigt dann den anderen Computer und wählt das beste dort installierte Modell. Was du später auf dieser Seite wählst, gilt immer vor `OLLAMA_URL`. Die Adresse muss eine aus deinem Heimnetz sein, und `127.0.0.1`, `localhost`, `host.docker.internal` und `ollama` zählen als dieser Computer.
 
 Ein kleines Modell kann nicht alles übersetzen. Für Namen auf Französisch oder Arabisch braucht es das größere `qwen3.5:4b` (etwa 3,4 GB Speicher); mit dem kleinen `qwen3.5:2b` sagt Yusri „Die KI hat den Namen nur abgeschrieben, nicht übersetzt“ und du schreibst die Übersetzung selbst. Ein KI-Server mit dem größeren Modell löst das.
 

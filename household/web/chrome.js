@@ -3,7 +3,7 @@
 // The frame around every page: titles, the top bar, the ⓘ, the menu bar, go(), live updates and choosing who you are.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { $, LEGENDS, api, backSpot, el, home, icon, infoTip, lang, loadCurrency, modal, navSeq, offlineSince, person, personColour, personMark, post, problem, putJson, review, setBackSpot, setNavSeq, setReview, setTab, shopTimer, show, shownKey, store, t, tab, titleRow, toast, LANG_NAMES, RTL_LANGS } from "./core.js";
+import { $, LEGENDS, api, backSpot, el, home, homeLanguages, icon, infoTip, lang, loadCurrency, modal, navSeq, offlineSince, person, personColour, personMark, post, problem, putJson, review, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, store, t, tab, titleRow, toast, LANG_NAMES, RTL_LANGS } from "./core.js";
 import { calFindOpen, calMode, calSearch, calendarFullView, people, setCalFindOpen, setCalMode, setCalSearch, setCalendarFullView, viewCalendar } from "./pages/calendar.js";
 import { viewContracts } from "./pages/contracts.js";
 import { storagePlaces } from "./pages/data.js";
@@ -424,7 +424,12 @@ export async function choosePerson() {
     e.preventDefault();
     if (!name.value.trim()) return say("err_empty_name");
     if (!nickname.value.trim()) return say("err_nickname_length");
-    try { await pick(await post("/api/people", { name: name.value, nickname: nickname.value, language: lang })); loginDraft.name = loginDraft.nickname = ""; }
+    try { const made = await post("/api/people", { name: name.value, nickname: nickname.value, language: homeLanguages().includes(lang) ? lang : home.main_language || lang });
+      // This browser may remember looks and layouts from an earlier home, whose first person had the same number: a
+      // new home starts from the default look (normal theme, burgundy, the device's light or dark) (Hadi, 19 Dec 2026).
+      for (const k of ["appearance.v1", ...["appearance.v1.user.", "homeHidden:", "homeOrder:", "homeRoutineColumnsV2:"].map((p) => p + made.id)]) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+      await loadCurrency();  // the home is fixed from this person on: the page must know, or the language box stays open (Hadi, 19 Dec 2026)
+      await pick(made); loginDraft.name = loginDraft.nickname = ""; }
     catch (err) { say(LOGIN_ERRORS.includes(err.message) ? "err_" + err.message : "err_other"); }
   } }, el("label", {}, titleRow("span", t("person_full_name"), infoTip(t("person_full_name"), () => [el("p", { class: "small" }, t("person_identity_info"))])), name),
     el("label", {}, titleRow("span", t("person_nickname"), infoTip(t("person_nickname"), () => [el("p", { class: "small" }, t("person_identity_info"))])), nickname),
@@ -441,7 +446,7 @@ export async function choosePerson() {
         el("span", { class: "grow" }, p.name, closed(p) && el("span", { class: "tag block" }, t("trust_needed"))), p.has_pin && el("span", { class: "login-pin", "aria-label": t("role_pin") }, icon("lock")),
         p.child && el("span", { class: "login-child" }, t("login_child")), icon("forward"))),
       open),
-    add, !people.length && !home.fixed && countryCard("login-currency", choosePerson),
+    !people.length && !home.fixed && countryCard("login-currency", choosePerson), add,
     !people.length && el("div", { class: "card login-restore" }, el("p", { class: "small" }, t("restore_hint")),
       el("label", { class: "secondary wide filebtn" }, t("restore_start"), el("input", { type: "file", accept: ".db,application/octet-stream", hidden: true, onchange: restoreBackup }))),
     person && el("button", { class: "secondary wide login-signout", onclick: signOut }, icon("lock"), t("sign_out")),  // #12: easy to find on a strange device
@@ -492,17 +497,23 @@ export function countryCard(extra = "", redraw = viewHousehold) {
   const chosen = offered.find((x) => x.code === home.country);
   const sign = chosen?.currency ? (home.choices || []).find((x) => x.code === chosen.currency)?.symbol || home.symbol : home.symbol;
   const isOther = home.country === "other";
-  const save = async (body) => { try { await putJson("/api/settings/country", body); await loadCurrency(); toast(t("days_saved")); redraw(); } catch (err) { problem(err); } };
-  const country = el("select", { onchange: (e) => save({ code: e.target.value }) },
+  // The sentences around the menus depend on the choice, so the card is drawn again; the menu just used is found again
+  // and keeps the focus, so it no longer seems to vanish and come back (Hadi, 19 Dec 2026).
+  const save = async (body, followCountry = false, control = "") => { try { await putJson("/api/settings/country", body); await loadCurrency();
+    // While the home is new, the page speaks the language of the country just chosen (Hadi, 19 Dec 2026).
+    if (followCountry && !home.language_fixed && home.main_language) { setLang(home.main_language); store.set("lang", home.main_language); drawChrome(); }
+    toast(t("days_saved")); await redraw();
+    if (control) document.querySelector(`[data-country-control="${control}"]`)?.focus({ preventScroll: true }); } catch (err) { problem(err); } };
+  const country = el("select", { "data-country-control": "country", onchange: (e) => save({ code: e.target.value }, true, "country") },
     ...offered.map((x) => el("option", { value: x.code, selected: x.code === home.country }, countryName(x))),
     ...(!home.language_fixed || home.main_language === "en" || isOther ? [el("option", { value: "other", selected: isOther }, t("country_other"))] : []));
   // "Another country": English is the main language, receipts are read as printed, and the money is the person's choice.
-  const money = isOther && el("label", {}, t("currency"), el("select", { disabled: home.fixed, onchange: (e) => save({ code: "other", currency: e.target.value }) },
+  const money = isOther && el("label", {}, t("currency"), el("select", { disabled: home.fixed, "data-country-control": "money", onchange: (e) => save({ code: "other", currency: e.target.value }, false, "money") },
     ...(home.choices || []).map((x) => el("option", { value: x.code, selected: x.code === home.code }, currencyLabel(x)))));
   // The country sets the main language; the second one is chosen here, from the other four, and is fixed from the moment
   // the home is created (Hadi, 19 Dec 2026): changing it again and again is what broke stored names.
   const main = home.main_language || "en";
-  const second = el("label", {}, t("second_language"), el("select", { disabled: !!home.language_fixed, onchange: (e) => save({ code: home.country, currency: isOther ? home.code : undefined, second_language: e.target.value }) },
+  const second = el("label", {}, t("second_language"), el("select", { disabled: !!home.language_fixed, "data-country-control": "second", onchange: (e) => save({ code: home.country, currency: isOther ? home.code : undefined, second_language: e.target.value }, false, "second") },
     ...(home.languages || []).filter((l) => l !== main).map((l) => el("option", { value: l, selected: l === home.second_language }, LANG_NAMES[l] || l)),
     el("option", { value: "none", selected: !!home.one_language }, t("second_none"))));
   return el("div", { class: ("card " + extra).trim() }, el("label", {}, t("country"), country), money,

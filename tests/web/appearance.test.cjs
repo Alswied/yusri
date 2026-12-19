@@ -59,7 +59,7 @@ test('retired Plain preferences migrate to Family while preserving the chosen pa
 test('Family palette, mode, decoration and motion round-trip through device storage', () => {
   const h = harness(); h.ctx.setAppearance({ appearance:'dark',decoration:'botanical',motion:'reduced' });
   const next = harness(Object.fromEntries(h.storage)); next.ctx.applyAppearance();
-  assert.deepEqual(plain(next.ctx.appearancePreference()), { version:1,style:'family',appearance:'dark',canvas:'rosewood',decoration:'botanical',motion:'reduced',textSize:100 });
+  assert.deepEqual(plain(next.ctx.appearancePreference()), { version:1,style:'family',appearance:'dark',canvas:'rosewood',typography:'playful',decoration:'botanical',motion:'reduced',textSize:100 });
   next.ctx.setAppearance({ scheme:'rose' }); assert.equal(next.root.dataset.uiDecoration,'botanical');
   assert.equal(next.ctx.appearancePreference().decoration,'botanical');
   assert.equal(next.tokens.get('--bg'),'#291E22');
@@ -105,7 +105,7 @@ test('OS appearance updates auto mode; explicit light ignores dark OS; reduced m
 test('explicit reset restores defaults without erasing legacy identity choices', () => {
   const h = harness({theme:'blue',mode:'dark'}); h.ctx.setAppearance({decoration:'atmosphere'});
   h.ctx.setAppearance({},true);
-  assert.deepEqual(plain(h.ctx.appearancePreference()), {version:1,style:'family',appearance:'auto',canvas:'rosewood',decoration:'botanical',motion:'standard',textSize:100});
+  assert.deepEqual(plain(h.ctx.appearancePreference()), {version:1,style:'family',appearance:'auto',canvas:'rosewood',typography:'playful',decoration:'botanical',motion:'standard',textSize:100});
   assert.equal(h.storage.get('theme'),'blue'); assert.equal(h.storage.get('mode'),'dark');
 });
 
@@ -484,4 +484,11 @@ test("A theme that paints the top-bar buttons paints the phone's inner circle, n
     assert.match(block, /#who \{ border-color:transparent; background:none; box-shadow:none; \}/, `${theme}: the person's button bare on a phone`);
     assert.match(block, /:is\(#back,#help,#who\)::before \{ background:/, `${theme}: its look goes on the 32px circle`);
   }
+});
+
+test('a new person starts with the normal look, burgundy, the device light or dark, and the playful typeface', () => {
+  // Hadi, 19 Dec 2026: normal theme (none), burgundy (no scheme), appearance by device, last typeface in the list.
+  const h = harness(); const p = plain(h.ctx.appearancePreference());
+  assert.equal(p.appearance, 'auto'); assert.equal(p.typography, 'playful');
+  assert.ok(!('theme' in p) && !('scheme' in p), 'no seasonal theme and no palette other than burgundy');
 });
