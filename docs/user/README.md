@@ -4,10 +4,6 @@
 
 Yusri keeps track of what your family buys and has at home. It runs on one computer in your home, and nothing leaves it unless you switch on a [connected feature](#connected-features).
 
-<p align="center"><img src="../images/walkthrough.gif" alt="Walkthrough of Yusri in 13 steps: Home, choosing Home's cards, Ask Yusri with a follow-up, Stock and its Filter, Shopping list, Calendar, Children, Statistics with its section menu, Purchases per receipt, price comparison, 17 colours, 145 profile icons and the side menu on a computer" width="760"></p>
-
-<sub>A walkthrough with a made-up household, in the Burgundy colour, light mode.</sub>
-
 ```mermaid
 flowchart LR
   A["📷 Photograph a receipt"] --> B["Yusri reads it"] --> C["✏️ You check it"] --> D["💾 Save"] --> E["📦 Stock and purchases"]
@@ -78,6 +74,85 @@ The first start sets everything up and downloads the AI model that fits this com
 The first time phones connect, your computer may ask about incoming connections. Allow them for private or home networks.
 
 **Linux with a firewall:** if ufw or firewalld is on and keeps phones out, Yusri prints the one command that lets in only your home network when it starts, for example `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp comment 'Yusri'`. It uses your network's real size: many mesh routers hand out a `/22` (192.168.8.0 to 192.168.11.255), and a `/24` rule there shuts out every phone that gets a .69, .70 or .71 address, so Yusri seems to stop working now and then. `ip -4 addr` on the computer shows the size after its address, such as `192.168.8.64/22`. Yusri never changes the firewall itself.
+
+### Ready commands: pick your way
+
+Pick the line that fits, copy its block, and check what you should see. Run everything in Yusri's own folder (the `yusri` folder you cloned). Phones then open the address Yusri prints.
+
+**1. The start script, the usual way** (Mac or Linux; `start.bat` on Windows):
+
+```bash
+./start.sh
+```
+
+You should see `Yusri is running.` and two addresses, one ending in `:8080`. Stop it with Ctrl+C.
+
+**2. The start script on a port of your own** (when 8080 is taken, for example by another Yusri):
+
+```bash
+HOUSEHOLD_PORT=8097 ./start.sh
+```
+
+You should see the addresses end in `:8097`. With a firewall on, let in your home network only, in your network's real size:
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 8097 proto tcp comment 'Yusri'
+```
+
+**3. The start script with the AI on another computer** (that computer runs Ollama with `OLLAMA_HOST=0.0.0.0 ollama serve`):
+
+```bash
+OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
+```
+
+You should see `The AI model ... is ready on http://192.168.1.50:11434`. Nothing is downloaded here. Both can be combined: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. On Windows, `start.bat` still looks for Ollama on this computer: set `OLLAMA_URL` first and ignore its Ollama warning.
+
+**4. Docker, with the computer's own Ollama** (Linux; on a Mac or Windows use plain `docker compose up -d`):
+
+```bash
+cp .env.example .env
+nano .env
+mkdir -p data
+sudo docker compose -f compose.yaml -f compose.host.yaml up -d
+```
+
+In `.env`, set at least `HOUSEHOLD_ADDRESS` to this computer's address, and `HOUSEHOLD_PORT` for a port of your own. Then check:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
+```
+
+You should see `200` (use your own port). If the container restarts again and again with "unable to open database file", the data folder belongs to root: `sudo chown 1000:1000 data`.
+
+**5. Docker, with Ollama in a second container** (no Ollama on the computer yet):
+
+```bash
+cp .env.example .env
+echo 'OLLAMA_URL=http://ollama:11434' >> .env
+mkdir -p data
+sudo docker compose --profile ai up -d
+sudo docker compose exec ollama ollama pull qwen3.5:2b
+```
+
+Use the model that **More → AI model** recommends for your memory instead of `qwen3.5:2b` if it differs.
+
+**One Ollama, shared, is the normal case.** If Ollama already runs on the computer, every Yusri you start there uses it, and the models it already has are not downloaded again. Two things follow: all of them share the same memory, and **Remove** on the AI model page deletes a model for everyone using that Ollama. To check what is loaded in memory right now:
+
+```bash
+ollama ps
+```
+
+**Your own Ollama just for this Yusri** is your choice, and it only makes sense if your computer can hold two models in memory at once. Start a second one on another port, in a second terminal, and point Yusri at it:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11435 ollama serve
+```
+
+```bash
+OLLAMA_URL=http://127.0.0.1:11435 ./start.sh
+```
+
+It keeps its models in the same folder as the first, so nothing is downloaded twice. To start a home from nothing, see [Starting over](#starting-over).
 
 ### With Docker (optional)
 
@@ -303,7 +378,7 @@ Yusri never gives medical advice. **Short follow-ups work:** after *What's on to
 
 ## Two languages
 
-A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. Both are fixed the moment the home is created, so stored words never show up under the wrong language. To change them, start a new home or reset the data (More, backup and reset).
+A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. Both are fixed the moment the home is created, so stored words never show up under the wrong language. To start over, see [Starting over](#starting-over) below: nothing in the app deletes a home.
 
 Everyone sees product names in their own language, set under **More → My profile**. One person can see "milk" while another sees "Milch" on the same list. You can type in either language, and Yusri finds the same product.
 
@@ -321,6 +396,28 @@ Everyone sees product names in their own language, set under **More → My profi
 Under **More > Products > Names**, tap ✕ to remove an entry. If a product still uses the name, Yusri translates it again, and entries nothing uses are marked.
 
 Event and task titles aren't translated.
+
+### Starting over
+
+Nothing in the app deletes a home, so no tap can do it by mistake. To start over, do it on the computer where Yusri runs: stop Yusri, move the data folder aside, and start Yusri again. It makes a new, empty home, and your old data stays in the moved folder (move it back to use it again). Nothing is deleted. Run these in Yusri's own folder; the folder is `data` unless you set `HOUSEHOLD_DATA`.
+
+With the start script (stop it first with Ctrl+C):
+
+```bash
+mv data data-old
+./start.sh
+```
+
+With Docker (on Linux put `sudo` in front of `docker`):
+
+```bash
+docker compose down
+mv data data-old
+mkdir -p data
+docker compose up -d
+```
+
+An admin sees where the data folder is under **More → About Yusri**.
 
 ## Reminders
 

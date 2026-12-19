@@ -1849,7 +1849,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `home_not_empty` | 409 | This home already has people, so a backup can't replace it here. |
 | `keep_choice` | 422 | Choose 3, 5, 10, 20 or 30. |
 | `kid_taken` | 409 | This name is already a child or a parent here. Type the child's own name. |
-| `language_fixed` | 409 | The main and second language are fixed once the home is created. To change them, start a new home or reset the data. |
+| `language_fixed` | 409 | The main and second language are fixed once the home is created. To start over, tap ⓘ on the Household page. |
 | `last_admin` | 409 | There must be one admin. Make someone else an admin first. |
 | `length_needed` | 411 | The upload didn't say how big it is. Try again from the app. |
 | `market_no_file` | 404 | The file is no longer there. Choose it again. |

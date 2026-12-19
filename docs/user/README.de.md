@@ -4,10 +4,6 @@
 
 Yusri behält im Blick, was deine Familie kauft und zu Hause hat. Es läuft auf einem Computer bei dir zu Hause, und nichts verlässt ihn, außer du schaltest eine [Online-Funktion](#online-funktionen) ein.
 
-<p align="center"><img src="../images/walkthrough.de.gif" alt="Rundgang durch Yusri in 13 Schritten: Start, Karten auf Start wählen, Frag Yusri mit Nachfrage, Vorrat und sein Filter, Einkaufsliste, Kalender, Kinder, Statistik mit Bereichsmenü, Einkäufe pro Kassenbon, Preisvergleich, 17 Farben, 145 Profil-Symbole und das Seitenmenü am Computer" width="760"></p>
-
-<sub>Rundgang mit einem erfundenen Haushalt, in der Farbe Bordeaux, hell.</sub>
-
 ```mermaid
 flowchart LR
   A["📷 Kassenbon fotografieren"] --> B["Yusri liest ihn"] --> C["✏️ Du prüfst"] --> D["💾 Speichern"] --> E["📦 Vorrat und Einkäufe"]
@@ -78,6 +74,85 @@ Der erste Start richtet alles ein und lädt das KI-Modell, das zum Arbeitsspeich
 Wenn sich zum ersten Mal Handys verbinden, fragt dein Computer vielleicht nach eingehenden Verbindungen. Erlaube sie für private oder Heimnetzwerke.
 
 **Linux mit Firewall:** Ist ufw oder firewalld an und lässt die Handys nicht herein, zeigt Yusri beim Start den einen Befehl, der nur dein Heimnetz hereinlässt, etwa `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp comment 'Yusri'`. Er nimmt die echte Größe deines Netzes: Viele Mesh-Router vergeben ein `/22` (192.168.8.0 bis 192.168.11.255), und eine `/24`-Regel sperrt dort jedes Handy aus, das eine Adresse mit .69, .70 oder .71 bekommt, sodass Yusri ab und zu nicht mehr zu gehen scheint. `ip -4 addr` auf dem Computer zeigt die Größe hinter seiner Adresse, etwa `192.168.8.64/22`. Yusri ändert die Firewall nie selbst.
+
+### Fertige Befehle: such dir deinen Weg aus
+
+Such die passende Zeile aus, kopiere ihren Block und prüfe, was du sehen solltest. Führe alles in Yusris eigenem Ordner aus (dem Ordner `yusri`, den du geklont hast). Handys öffnen dann die Adresse, die Yusri ausgibt.
+
+**1. Das Startskript, der übliche Weg** (Mac oder Linux; unter Windows `start.bat`):
+
+```bash
+./start.sh
+```
+
+Du solltest `Yusri is running.` und zwei Adressen sehen, eine davon mit `:8080` am Ende. Mit Strg+C stoppst du es.
+
+**2. Das Startskript auf einem eigenen Port** (wenn 8080 belegt ist, zum Beispiel von einem anderen Yusri):
+
+```bash
+HOUSEHOLD_PORT=8097 ./start.sh
+```
+
+Die Adressen sollten auf `:8097` enden. Mit Firewall lass nur dein Heimnetz herein, in der echten Größe deines Netzes:
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 8097 proto tcp comment 'Yusri'
+```
+
+**3. Das Startskript mit der KI auf einem anderen Computer** (dort läuft Ollama mit `OLLAMA_HOST=0.0.0.0 ollama serve`):
+
+```bash
+OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
+```
+
+Du solltest `The AI model ... is ready on http://192.168.1.50:11434` sehen. Hier wird nichts heruntergeladen. Beides lässt sich verbinden: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. Unter Windows sucht `start.bat` Ollama weiter auf diesem Computer: Setze zuerst `OLLAMA_URL` und ignoriere seine Ollama-Warnung.
+
+**4. Docker, mit dem Ollama des Computers** (Linux; auf Mac oder Windows genügt `docker compose up -d`):
+
+```bash
+cp .env.example .env
+nano .env
+mkdir -p data
+sudo docker compose -f compose.yaml -f compose.host.yaml up -d
+```
+
+Setze in `.env` mindestens `HOUSEHOLD_ADDRESS` auf die Adresse dieses Computers und `HOUSEHOLD_PORT` für einen eigenen Port. Dann prüfe:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
+```
+
+Du solltest `200` sehen (mit deinem Port). Startet der Container immer wieder neu mit „unable to open database file“, gehört der Datenordner root: `sudo chown 1000:1000 data`.
+
+**5. Docker, mit Ollama in einem zweiten Container** (noch kein Ollama auf dem Computer):
+
+```bash
+cp .env.example .env
+echo 'OLLAMA_URL=http://ollama:11434' >> .env
+mkdir -p data
+sudo docker compose --profile ai up -d
+sudo docker compose exec ollama ollama pull qwen3.5:2b
+```
+
+Nimm statt `qwen3.5:2b` das Modell, das **Mehr → KI-Modell** für deinen Speicher empfiehlt, wenn es abweicht.
+
+**Ein gemeinsames Ollama ist der Normalfall.** Läuft Ollama schon auf dem Computer, nutzt jedes Yusri dort es mit, und seine Modelle werden nicht noch einmal geladen. Daraus folgt: Alle teilen sich den Speicher, und **Entfernen** auf der KI-Modell-Seite löscht ein Modell für alle, die dieses Ollama nutzen. Was gerade im Speicher geladen ist:
+
+```bash
+ollama ps
+```
+
+**Ein eigenes Ollama nur für dieses Yusri** ist deine Wahl und lohnt nur, wenn dein Computer zwei Modelle gleichzeitig im Speicher hält. Starte ein zweites auf einem anderen Port, in einem zweiten Terminal, und richte Yusri darauf aus:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11435 ollama serve
+```
+
+```bash
+OLLAMA_URL=http://127.0.0.1:11435 ./start.sh
+```
+
+Es nutzt denselben Modellordner wie das erste, also wird nichts doppelt geladen. Um von Null zu beginnen, siehe [Neu beginnen](#neu-beginnen).
 
 ### Mit Docker (optional)
 
@@ -307,7 +382,7 @@ Yusri gibt nie medizinische Ratschläge. **Kurze Nachfragen gehen:** Nach *Was s
 
 ## Zwei Sprachen
 
-Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Beide sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Ändern lege einen neuen Haushalt an oder setze die Daten zurück (Mehr, Backup und Zurücksetzen).
+Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Beide sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Neubeginnen siehe [Neu beginnen](#neu-beginnen) weiter unten: In der App lässt sich kein Haushalt löschen.
 
 Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → Mein Profil**. Eine Person sieht „Milch“, eine andere auf derselben Liste „milk“. Du kannst in beiden Sprachen schreiben, und Yusri findet dasselbe Produkt.
 
@@ -325,6 +400,28 @@ Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → M
 Unter **Mehr → Produkte → Namen** entfernst du einen Eintrag mit ✕. Verwendet ein Produkt den Namen noch, übersetzt Yusri ihn neu. Einträge, die nichts verwendet, sind markiert.
 
 Titel von Terminen und Aufgaben werden nicht übersetzt.
+
+### Neu beginnen
+
+In der App lässt sich kein Haushalt löschen, also kann es auch kein Tipp aus Versehen tun. Zum Neubeginnen machst du es auf dem Computer, auf dem Yusri läuft: Yusri stoppen, den Datenordner beiseiteschieben und Yusri neu starten. Es legt einen neuen, leeren Haushalt an, und deine alten Daten bleiben im verschobenen Ordner (schiebe ihn zurück, um sie wieder zu nutzen). Nichts wird gelöscht. Führe das in Yusris eigenem Ordner aus; der Ordner heißt `data`, außer du hast `HOUSEHOLD_DATA` gesetzt.
+
+Mit dem Startskript (vorher mit Strg+C stoppen):
+
+```bash
+mv data data-old
+./start.sh
+```
+
+Mit Docker (unter Linux `sudo` vor `docker`):
+
+```bash
+docker compose down
+mv data data-old
+mkdir -p data
+docker compose up -d
+```
+
+Ein Admin sieht unter **Mehr → Über Yusri**, wo der Datenordner liegt.
 
 ## Erinnerungen
 

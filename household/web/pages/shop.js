@@ -74,6 +74,25 @@ function marketGroups(items, only) {
   // One market chosen: its lines, then those with no market yet, so nothing is forgotten
   return order.filter((k) => !only || k === only.toLowerCase() || k === NO_MARKET).map((k) => by.get(k));
 }
+// A select is as wide as its longest option; this one is as wide as the market it shows (Hadi, 19 Dec 2026: "Lidl" and
+// "Bizim" sat in a box made for a long name). The box's own max-width in style.css still holds a long name in.
+function fitToChosen(sel) {
+  // Measured with a real span in the page, not a canvas: the canvas knew neither the app's font once it had loaded nor
+  // the letter spacing, so "ROSSMANN" came out as "ROSSMANI" (Hadi, 19 Dec 2026). The room for the box's own padding,
+  // border and drop-down arrow (a padding of its own) is added on top, and the measuring runs again when the fonts have arrived.
+  const fit = () => {
+    const css = getComputedStyle(sel);
+    const probe = el("span", { "aria-hidden": "true" }, sel.options[sel.selectedIndex]?.text || "");
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${css.font};letter-spacing:${css.letterSpacing};text-transform:${css.textTransform}`;
+    document.body.append(probe);
+    const text = probe.getBoundingClientRect().width;
+    probe.remove();
+    const room = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+    sel.style.width = Math.ceil(text + room + 6) + "px";  // room already holds the arrow's padding; 6px of air
+  };
+  fit();
+  document.fonts?.ready.then(fit);
+}
 async function pickMarket(i, markets, done) {
   const sel = el("select", { class: "market-pick", "aria-label": t("market") }, el("option", { value: "" }, t("market_none")),
     ...markets.map((m) => el("option", { value: m, selected: i.market && m.toLowerCase() === i.market.toLowerCase() }, m)),
@@ -153,7 +172,7 @@ export async function viewShop() {
   }
   function marketPicker(i) {  // drawn at once, filled in place: a select is quick, and a refresh redraws it
     const box = el("span", { class: "market-at" });
-    pickMarket(i, markets, () => refresh()).then((sel) => box.append(sel));
+    pickMarket(i, markets, () => refresh()).then((sel) => { box.append(sel); fitToChosen(sel); });
     return box;
   }
   function row(i) {

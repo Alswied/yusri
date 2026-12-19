@@ -4,6 +4,39 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-19
+
+### Fixed
+
+- **Typed names survive on the first sign-in page.** Changing the country or the second language redrew the page and
+  emptied the Full name and Nickname boxes. They now keep what you typed.
+- **The shop's market box fits the market.** It had a fixed width of 8.5 characters, so "Lidl" sat in a box made for a
+  long name. It now follows the chosen market, measured in the page with room for its own padding and arrow, so a name
+  is never cut short ("ROSSMANN" once showed as "ROSSMANI" on a phone) and is measured again when the fonts have loaded.
+- **"Reset the data" is no longer promised where no reset exists.** The Household card and the language error said to
+  "start a new home or reset the data", but nothing in the app deletes a home, on purpose. They now say "To start
+  over, tap ⓘ", and the ⓘ names the data folder and the exact steps on the computer (stop Yusri, rename the folder,
+  start again; nothing is deleted).
+- **`./start.sh` honours `OLLAMA_URL`.** It always looked for Ollama on this computer, so a computer using another
+  one's AI was told to install Ollama or got a second one started. With `OLLAMA_URL=http://192.168.1.50:11434
+  ./start.sh` it checks that address, needs no Ollama here, and says if the model is missing there.
+- **A copied `.env.example` no longer breaks Docker on Linux.** It set `OLLAMA_URL` to `host.docker.internal`, which
+  the host-network file cannot resolve, so the AI model page got no answer. The line is a comment now.
+
+### Removed
+
+- **The old walkthrough animation** (two GIFs of about 1 MB each) is gone from both user guides and the story page, and
+  the files are deleted. It showed an earlier look of Yusri; the website has the current film and every screen.
+
+### Documentation
+
+- **Ready commands for every way to start**, in the user guide (English and German), the Ask Yusri help and the README:
+  the start script, on a port of your own, with the AI on another computer, Docker with the computer's own Ollama,
+  Docker with a second Ollama, and a separate Ollama only for Yusri. Each block says what you should see.
+- **Starting over** is a new short section in both user guides, with the commands for the start script and Docker.
+- The sharing of one Ollama between several Yusri copies is explained, including that **Remove** on the AI model page
+  removes the model for everyone using that Ollama.
+
 ## [1.1.0] - 2026-12-19
 
 ### Changed
