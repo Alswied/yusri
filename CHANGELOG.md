@@ -4,6 +4,18 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-19
+
+### Changed
+
+- **The Docker part of the user guide is easier to follow.** Both guides now show it as seven numbered steps with a copy
+  box for every command, split into Part 1 (install) and Part 2 (afterwards: the family's one computer, updating,
+  stopping and starting, settings, Dockge, trying a new version). An "On this page" list at the top links to every step
+  and topic, and what goes wrong is shown as warning boxes with what you see and what to do, not a table.
+- **Docker start commands now end in `--build`**, so Yusri is built from the folder you are in and an image left from an
+  earlier try is never reused. A test on a server that had tried Yusri before ran version 1.0.8 for that reason. The
+  in-app help says the same.
+
 ## [1.2.1] - 2026-12-19
 
 ### Fixed
