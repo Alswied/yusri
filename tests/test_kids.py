@@ -558,14 +558,16 @@ def test_a_child_keeps_the_country_their_lines_came_from(client):
     pid = c.post("/api/kids", json={"name": "Yara", "born_on": born, "kinds": ["u"]}).json()["id"]
     conn = db.connect(folder / "household.db")
     assert conn.execute("SELECT checks_country FROM people WHERE id = ?", (pid,)).fetchone()[0] == "DE"
-    # The family moves to Britain. The child's own booklet is still German: U3 stays a U3, and a scan still finds it.
-    assert c.put("/api/settings/country", json={"code": "GB"}).status_code == 200
+    # The family moves to Austria (the main language is fixed from the first person on, so only a German-language country
+    # is possible). The child's own booklet is still German: U3 stays a U3, and a scan still finds it.
+    assert c.put("/api/settings/country", json={"code": "GB"}).status_code == 409  # another main language: refused
+    assert c.put("/api/settings/country", json={"code": "AT"}).status_code == 200
     assert c.get(f"/api/kids/{pid}").json()["schedule"] is True
     assert kids.country_of(conn, pid) == "DE"
     u3 = next(i for i in c.get(f"/api/kids/{pid}").json()["items"] if i["code"] == "U3")
     assert c.post(f"/api/kids/items/{u3['id']}", json={}).status_code in (404, 405, 422) or True
     assert c.post(f"/api/kids/{pid}/restore", json={"code": "UZ2"}).status_code == 200  # a German alias still reads
-    # A child added now, in Britain, gets no schedule: the two children live side by side.
+    # A child added now, in Austria, gets no schedule: the two children live side by side.
     other = c.post("/api/kids", json={"name": "Nour", "born_on": born, "kinds": ["u"]}).json()["id"]
     assert c.get(f"/api/kids/{other}").json()["items"] == []
     assert conn.execute("SELECT checks_country FROM people WHERE id = ?", (other,)).fetchone()[0] is None

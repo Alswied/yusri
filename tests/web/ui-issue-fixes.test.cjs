@@ -338,7 +338,7 @@ test("Home routine columns are independently shown and Home loading has a placeh
   assert.match(read("style.css"),/#back \{ position:relative; top:0; \}/);
   // Changed on purpose (Hadi, 11 December 2026, 0.1.247): the picker offered Germany alone from 0.1.127; he tried the
   // countries on a demo and kept them, so it now takes the server's whole list. tests/test_country.py holds the rule.
-  assert.match(read("chrome.js"),/const all = home\.countries \|\| \[\];\n  const offered = home\.fixed \?/);
+  assert.match(read("chrome.js"),/const all = home\.countries \|\| \[\];\n[^\n]*\n  const offered = \(home\.fixed \?/);  // 19 Dec 2026: a line sits between, and a fixed home also keeps its main language
   assert.match(css,/\.ui-routine-filter-tools \{ display:flex; box-sizing:border-box; flex:0 0 auto;[^}]*height:44px/);
   assert.match(css,/\.ui-routine-page-kind-toggle \{ flex:0 0 34px; \}/);
   assert.doesNotMatch(css, /\.ui-home-loading/);  // the loading card went in 0.1.168, and its styles with it

@@ -307,7 +307,7 @@ Yusri gibt nie medizinische Ratschläge. **Kurze Nachfragen gehen:** Nach *Was s
 
 ## Zwei Sprachen
 
-Ein Haushalt nutzt zwei Sprachen: Englisch und eine örtliche Sprache, nämlich Deutsch, Französisch, Spanisch oder Arabisch (von rechts nach links geschrieben). Sobald Namen in der örtlichen Sprache gespeichert sind, lässt sie sich nicht mehr ändern, damit deutsche Wörter nie als Arabisch erscheinen.
+Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Beide sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Ändern lege einen neuen Haushalt an oder setze die Daten zurück (Mehr, Backup und Zurücksetzen).
 
 Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → Mein Profil**. Eine Person sieht „Milch“, eine andere auf derselben Liste „milk“. Du kannst in beiden Sprachen schreiben, und Yusri findet dasselbe Produkt.
 
@@ -904,9 +904,9 @@ Wähle das **Land** deines Haushalts, wenn du die erste Person anlegst, oder sp�
 | Saudi-Arabien, VAE, Ägypten, Kuwait, Katar, Bahrain, Oman, Jordanien, Marokko, Tunesien, Libanon, Irak | Arabisch (von rechts nach links) | jeweils eigene |
 | Anderes Land | wie gedruckt | du wählst |
 
-Land später ändern: Die Währung ist gesperrt, sobald ein Preis gespeichert ist, und die Landessprache, sobald Namen oder Übersetzungen darin gespeichert sind (nur Englisch geht immer). Die Länderkarte sagt es dazu.
+Land später ändern: Die Währung ist gesperrt, sobald ein Preis gespeichert ist, und Haupt- und zweite Sprache sind ab dem Anlegen des Haushalts fest. Nur ein Land mit derselben Hauptsprache (Österreich oder die Schweiz für einen deutschen Haushalt) lässt sich danach noch wählen. Die Länderkarte sagt es dazu.
 
-**Anderes Land** deckt jeden Ort ab, der nicht auf der Liste steht: nur Englisch, Kassenbons wie gedruckt (Monat zuerst im Datum), kein Vorsorgeplan vorausgefüllt, und die Währung wählst du aus der ganzen Liste (rund 150, auch Yen ohne Nachkommastellen und Dinar mit dreien). Beträge werden genau in der kleinsten Einheit der Währung gespeichert; Yusri wurde auf Kassenbons in diesen Währungen noch nicht gemessen, prüfe also jeden Betrag vor dem Speichern. Unter **Lokale Sprache** wählst du die eine Sprache neben Englisch, in der Namen, Erinnerungen und Seiten erscheinen: Deutsch, Französisch oder Spanisch (Frankreich und Spanien schlagen ihre eigene vor). Mehr als diese zwei hat ein Haushalt nie. Die französischen und spanischen Seiten sind maschinell entworfen und so gekennzeichnet, bis jemand mit dieser Muttersprache sie gelesen hat; wo ein Text fehlt, liest du Englisch.
+**Anderes Land** deckt jeden Ort ab, der nicht auf der Liste steht: Englisch als Hauptsprache, Kassenbons wie gedruckt (Monat zuerst im Datum), kein Vorsorgeplan vorausgefüllt, und die Währung wählst du aus der ganzen Liste (rund 150, auch Yen ohne Nachkommastellen und Dinar mit dreien). Beträge werden genau in der kleinsten Einheit der Währung gespeichert; Yusri wurde auf Kassenbons in diesen Währungen noch nicht gemessen, prüfe also jeden Betrag vor dem Speichern. Unter **Zweite Sprache** wählst du die Sprache, in die Namen übersetzt werden. Mehr als zwei Sprachen hat ein Haushalt nie. Die französischen und spanischen Seiten sind maschinell entworfen und so gekennzeichnet, bis jemand mit dieser Muttersprache sie gelesen hat; wo ein Text fehlt, liest du Englisch.
 
 Alle sehen das Land unter **Mehr → Mein Profil**. Sobald ein Preis gespeichert ist, steht die Währung fest, damit alte Beträge ihre Bedeutung behalten: Dann stehen nur Länder mit derselben Währung zur Wahl. Yusri rechnet nichts um, trage einen ausländischen Kassenbon also in deiner Haushaltswährung ein.
 
@@ -1092,7 +1092,9 @@ Deine Daten liegen auf diesem Computer, bewahre also eine aktuelle Kopie woander
 2. [Installiere Yusri](#yusri-installieren) auf dem neuen Computer und starte es (mit dem Startskript oder Docker).
 3. Tippe dort auf der ersten Seite auf **Mit einem Backup beginnen** und wähle diese Datei. Das geht nur, solange der
    neue Haushalt noch leer ist, damit nichts verloren geht, was dort eingetippt wurde. Ein älteres Backup wird von
-   selbst auf die neue Version gebracht.
+   selbst auf die neue Version gebracht. Land, Hauptsprache, zweite Sprache und Geld kommen genau so zurück, wie sie
+   waren, und bleiben festgelegt: für andere beginne einen neuen Haushalt. Dasselbe gilt für einen Haushalt, der in der
+   Handy-App begann und auf den Computer umzieht, und umgekehrt.
 4. Alles ist zurück, denn das Backup ist die ganze Datenbank: Vorrat, Produkte und Namen, Kassenbons und Ausgaben, die Einkaufsliste, Kalender und Aufgaben, Routinen und ihre Haken, die Listen der Kinder, die Müllabfuhr-Termine und ihre Erinnerungen, die Personen und alle Einstellungen der Familie.
 
 Ein Backup reicht: Du musst nichts Seite für Seite sichern. Nicht darin ist:

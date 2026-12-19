@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go } from "../chrome.js";
-import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
+import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, nameSlot, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
 import { dateField } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { pick } from "./home.js";
@@ -240,11 +240,10 @@ async function liveScan(done) {
     busy = false;
   }, 700);
 }
-// The receipt's language, when it is English or German: then each line has two name boxes, that one first (Hadi,
-// 10 Dec 2026). Another country's receipts keep one box in the reader's language, as before.
+// The receipt's language: each line has two name boxes, that one first (Hadi, 10 Dec 2026). It is the home's main
+// language, which the country sets; another country's receipts are read as printed and shown in the main language.
 export function receiptLanguage() {
-  const language = (home.countries || []).find((k) => k.code === home.country)?.language;
-  return language === "en" || language === "de" ? language : null;
+  return home.main_language || null;
 }
 // Product in the receipt's language and in the other one. Typing in one box translates into the other, live, until
 // that other box has been typed in by hand: a person's own wording is never overwritten. A box emptied by hand is
@@ -254,12 +253,12 @@ function twinNames(l) {
     const printed = receiptLanguage();
     Object.assign(l, { name: printed ? inLanguage(p.name, printed) : shown(p.name), category: p.category, unit: l.unit || p.unit, brand: l.brand || p.brand,
       barcode: l.barcode || p.barcode, similar: [], known: true, typed: {} });
-    if (printed) l.other_name = inLanguage(p.name, printed === "de" ? "en" : "de");
+    if (printed) l.other_name = inLanguage(p.name, otherOf(printed));
     redrawReview();
   };
   const printed = receiptLanguage();
   if (!printed) return nameField(l, { value: l.name, maxlength: 200, required: true }, pick);
-  const other = printed === "de" ? "en" : "de";
+  const other = otherOf(printed);
   l.typed ||= {};
   const [main, box] = nameField(l, { value: l.name, maxlength: 200, required: true }, pick);
   main.firstChild.textContent = t("name_in", { l: t("receipt_lang_" + printed) });
@@ -271,8 +270,10 @@ function twinNames(l) {
     l.typed.name = !!mainInput.value.trim();  // emptied to write it again: the other box may fill it (Hadi, 10 Dec 2026)
     followName(l, mainInput.value, other, () => l.typed.other, (text) => { l.other_name = text; secondInput.value = text; });
   });
+  const failed = el("p", { class: "small problem", role: "status", hidden: true }, t("translate_failed", { l: t("receipt_lang_" + other) }));
+  l.translateFailed = (bad) => { failed.hidden = !bad; };
   l.fillOther = (text) => { if (!l.typed.other && secondInput.isConnected) { l.other_name = text; secondInput.value = text; } };
-  return [main, box, second];
+  return [main, box, second, failed];
 }
 // One translation at a time, after a short pause in typing; an answer that came too late (more was typed since, or
 // the box it's for was typed in by hand) is dropped. With the AI off the box simply stays as it is.
@@ -285,9 +286,9 @@ function followName(l, text, to, handTyped, put) {
     nameTurn = nameTurn.then(async () => {
       if (asked !== l.asked || handTyped()) return;
       try {
-        const r = await post("/api/scan/translate", { name: text.trim(), to });
-        if (asked === l.asked && !handTyped()) put(r.name);
-      } catch { /* the AI is off or busy: the other box keeps what it had */ }
+        const r = await post("/api/scan/translate", { name: text.trim(), to: nameSlot(to) });
+        if (asked === l.asked && !handTyped()) { put(r.name); l.translateFailed?.(false); }
+      } catch { if (asked === l.asked) l.translateFailed?.(true); /* the AI is off, busy or gave nothing: the box keeps what it had, and the line says so */ }
     });
   }, 700);
 }
@@ -295,11 +296,11 @@ function followName(l, text, to, handTyped, put) {
 export function fillOtherNames() {
   const printed = receiptLanguage();
   if (!printed) return;
-  const to = printed === "de" ? "en" : "de";
+  const to = otherOf(printed);
   for (const l of review.lines.filter((x) => !x.other_name && x.name)) {
     nameTurn = nameTurn.then(async () => {
       if (l.typed?.other || l.other_name || !review?.lines.includes(l)) return;
-      try { l.fillOther?.((await post("/api/scan/translate", { name: l.name, to })).name); } catch { /* stays empty: filled in after saving */ }
+      try { l.fillOther?.((await post("/api/scan/translate", { name: l.name, to: nameSlot(to) })).name); l.translateFailed?.(false); } catch { l.translateFailed?.(true); /* stays empty, and the line says so */ }
     });
   }
 }

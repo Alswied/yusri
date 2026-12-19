@@ -18,7 +18,7 @@ import { photoSaverStop } from "./screensaver.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.0.9";
+export const APP_VERSION = "1.1.0";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -391,10 +391,17 @@ const LOCALES = { en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", ar: "ar-u-
 // Languages written right to left: the page sets dir=rtl for them, and the style sheet uses start/end, not left/right.
 export const RTL_LANGS = ["ar"];
 export const LANG_NAMES = { en: "English", de: "Deutsch", fr: "Français", es: "Español", ar: "العربية" };
-// The two languages of this home: English and its local one. otherLang is the one this person isn't reading now.
-export const homeLanguages = () => ["en", ...(home.language && home.language !== "en" ? [home.language] : [])];
-export const otherLang = () => (lang === "en" ? homeLanguages()[1] || "de" : "en");
+// The two languages of this home: its main one (the country's) and the second one names are translated into, both fixed
+// when the home is created. otherLang is the one this person isn't reading now.
+export const homeLanguages = () => (home.main_language ? [home.main_language, home.second_language] : ["en", "de"]);
+export const otherLang = () => (lang === homeLanguages()[0] ? homeLanguages()[1] : homeLanguages()[0]);
+// Fixed texts such as bin names keep two slots: English and "the other language".
 export const slotOf = (l) => (l === "en" ? "en" : "de");
+// A stored name has two slots too, and the home says which language each holds: with English in the home it keeps `en`.
+export const nameSlot = (l) => (home.slot_languages?.en === l ? "en" : home.slot_languages?.de === l ? "de" : slotOf(l));
+// The home's other language: the second for the main one, else the main one.
+export const otherOf = (l) => (l === homeLanguages()[0] ? homeLanguages()[1] : homeLanguages()[0]);
+const otherSlot = (l) => (nameSlot(l) === "de" ? "en" : "de");
 export const nameKey = () => "name_" + slotOf(lang);
 export const localeTag = () => LOCALES[lang] || "en-GB";
 export const decimalMark = () => (COMMA_LANGS.includes(lang) ? "," : ".");
@@ -405,23 +412,23 @@ export const dec = (n) => (typeof n === "number" && !Number.isInteger(n) ? n.toL
 export function t(key, vars = {}) { return (TEXT[lang]?.[key] || TEXT.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => (k === "c" ? home.symbol : dec(vars[k]))); }
 // Each person sees a name in their language. It's a change of display only: what's stored stays as typed or printed.
 export function shown(name) {
-  const key = String(name ?? "").toLowerCase(), mine = slotOf(lang) === "de" ? namesDe : namesEn, other = slotOf(lang) === "de" ? namesEn : namesDe;
-  return mine.get(key)?.[slotOf(lang)] ?? other.get(key)?.[slotOf(lang)] ?? name;
+  const key = String(name ?? "").toLowerCase(), side = nameSlot(lang), mine = side === "de" ? namesDe : namesEn, other = side === "de" ? namesEn : namesDe;
+  return mine.get(key)?.[side] ?? other.get(key)?.[side] ?? name;
 }
 // How a name is written in one language: a receipt's names stay in the receipt's language, whatever the reader's.
 export function inLanguage(name, language) {
   const key = String(name ?? "").toLowerCase(), row = namesDe.get(key) || namesEn.get(key);
-  return row?.[language] ?? name;
+  return row?.[nameSlot(language)] ?? name;
 }
 // The saved spelling in one language, or nothing while the name has no translation yet.
 export function writtenIn(name, language) {
   const key = String(name ?? "").toLowerCase(), row = namesDe.get(key) || namesEn.get(key);
-  return row ? row[language] : "";
+  return row ? row[nameSlot(language)] : "";
 }
 // How a name is written in the language this person isn't using.
 export function writtenOther(name) {
-  const key = String(name ?? "").toLowerCase(), row = (slotOf(lang) === "de" ? namesDe : namesEn).get(key) || (slotOf(lang) === "de" ? namesEn : namesDe).get(key);
-  return row ? row[slotOf(lang) === "de" ? "en" : "de"] : "";
+  const key = String(name ?? "").toLowerCase(), row = (nameSlot(lang) === "de" ? namesDe : namesEn).get(key) || (nameSlot(lang) === "de" ? namesEn : namesDe).get(key);
+  return row ? row[otherSlot(lang)] : "";
 }
 export async function loadNames() {
   const rows = await api("/api/names");
@@ -435,7 +442,7 @@ export async function loadNames() {
 export async function loadCurrency() {
   const c = await api("/api/settings/currency");
   home = { ...c, ...c.choices.find((x) => x.code === c.code) };
-  if (!homeLanguages().includes(lang)) lang = "en"; // a language this home doesn't use: English
+  if (home.language_fixed && !homeLanguages().includes(lang)) lang = homeLanguages().includes("en") ? "en" : homeLanguages()[0]; // a language this home doesn't use: English if it has it, else its main one
 }
 export const putJson = (path, body) => api(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const NAMED = /^\/api\/(shopping$|additions$|ask\/confirm$|drafts\/)/;
