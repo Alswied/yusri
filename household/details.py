@@ -252,6 +252,16 @@ def pair_after(main: str, second: str | None) -> tuple[str, str]:
     return main, second
 
 
+NONE = "none"  # the second language a home chooses when it wants no translation: one name per product (Hadi, 19 Dec 2026)
+
+
+def one_language(conn) -> bool:
+    """True for a home that chose "None" as its second language: names stay as written, nothing is translated, and no
+    second box is shown. The pair below still has a second language, so the two stored slots keep working."""
+    row = conn.execute("SELECT value FROM settings WHERE key = 'second_language'").fetchone()  # _setting() only returns shipped languages
+    return bool(row) and row["value"] == NONE
+
+
 def home_languages(conn) -> tuple[str, str]:
     """(main, second): the language the home's country reads receipts in, and the one names are translated into.
     Stored once, when the home is created. A home from before this rule (13 Dec 2026) keeps what it has: the language
@@ -259,6 +269,8 @@ def home_languages(conn) -> tuple[str, str]:
     stored nor chosen anything follows its country (another country: English), with English second, or German when
     English is the main language."""
     main, second = _setting(conn, "main_language"), _setting(conn, "second_language")
+    if main and one_language(conn):
+        return pair_after(main, None)  # no translation, but the slots still need a partner: the first shipped language
     if main and second and main != second:
         return main, second
     old = _setting(conn, "slot_language")

@@ -1883,12 +1883,14 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `not_installed` | 409 | Install that model first. |
 | `not_loaded` | 409 | It isn't in memory. |
 | `not_theirs` | 422 | These routines don't all belong to this person. Reload and try again. |
+| `not_translated` | 503 | The AI copied the name instead of translating it. Type the translation yourself. |
 | `not_understood` | 503 | Sorry, I didn't understand that. Try saying it more simply. |
 | `not_you` | 403 | This phone is signed in as someone else. Sign out first. |
 | `not_yourself` | 409 | You can't remove your own profile. |
 | `nothing_found` | 422 | No purchases were found. Try a sharper photo. |
 | `nothing_left` | 422 | None of that is left in stock. |
 | `nothing_to_check` | 422 | This answer can't be checked. |
+| `one_language` | 409 | This home has one language, so nothing is translated. |
 | `online_extra_off` | 409 | This needs a connected feature that an admin hasn't switched on. |
 | `other` | 503 | Something went wrong. Please try again. |
 | `other_origin` | 403 | This request came from another website and was blocked. |

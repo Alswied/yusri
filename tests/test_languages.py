@@ -244,3 +244,102 @@ def test_a_failed_translation_is_shown_on_the_check_screen_not_swallowed():
     scan = (pathlib.Path(server.__file__).parent / "web" / "pages" / "scan.js").read_text()
     assert scan.count("l.translateFailed?.(true)") == 2 and scan.count("l.translateFailed?.(false)") == 2
     assert 'role: "status"' in scan and 't("translate_failed"' in scan
+
+
+# --- found 19 Dec 2026 with the real model, after the rework went live -------------------------------------------------
+
+def test_the_translate_fields_are_named_by_the_real_languages_not_en_and_de():
+    """A German and Arabic home sent the model a schema with fields `en` and `de`: the 4b model filled `en` with English
+    and the 2b model copied the German. The fields are named by the languages the slots hold, and the answer is put back
+    under the slots. German with English keeps its measured schema, unchanged."""
+    from household import receipts as R
+    assert R.pair_schema(R.TRANSLATE_SCHEMA, "de", "en") is R.TRANSLATE_SCHEMA
+    item = R.pair_schema(R.TRANSLATE_SCHEMA, "de", "ar")["properties"]["lines"]["items"]
+    assert set(item["properties"]) == {"number", "language", "ar", "de"} and item["required"] == ["number", "language", "ar", "de"]
+    assert item["properties"]["language"]["enum"] == ["ar", "de"]
+    back = R.slot_answer({"number": 0, "language": "de", "ar": "حليب", "de": "Milch"}, "de", "ar")
+    assert (back["en"], back["de"], back["language"]) == ("حليب", "Milch", "de")
+    swapped = R.pair_schema(R.SUGGEST_SCHEMA, "fr", "de")  # a French home with German second: the `en` slot holds German
+    assert set(swapped["properties"]) == {"de", "fr"}
+    assert R.slot_answer({"de": "Milch", "fr": "lait"}, "fr", "de") == {"en": "Milch", "de": "lait"}
+
+
+def test_the_reader_asks_with_the_real_languages_and_room_for_a_longer_answer():
+    """The model call itself, not a stand-in for it: the schema sent names the real languages, the answer comes back under
+    the slots, and a pair that isn't German and English gets more room (at 60 tokens a name the last of four was cut off
+    in French and Arabic, and the page got nothing)."""
+    import json as _json
+
+    from household import receipts as R
+    sent = []
+
+    def fake(body):
+        sent.append(body)
+        return {"message": {"content": _json.dumps({"lines": [{"number": 0, "language": "de", "fr": "lait", "de": "Milch"}]})}}
+    reader = R.Reader("http://nowhere", "m")
+    reader.send = fake
+    out = reader.translate(["Milch"], local="de", first="fr")
+    assert out[0]["en"] == "lait" and out[0]["de"] == "Milch" and out[0]["name"] == "Milch"
+    asked = sent[0]
+    assert set(asked["format"]["properties"]["lines"]["items"]["properties"]) == {"number", "language", "fr", "de"}
+    assert asked["options"]["num_predict"] == 280
+    reader.translate(["Milch"], local="de", first="en")
+    assert sent[1]["options"]["num_predict"] == 120 and "en" in sent[1]["format"]["properties"]["lines"]["items"]["properties"]
+
+
+def test_a_copied_name_is_not_an_answer_the_page_says_it_could_not_translate(tmp_path):
+    """qwen3.5:2b with German receipts and a French second language wrote the German name into the French box and gave
+    no error, so nothing told the person. A name of several words that comes back unchanged is a failed translation. One
+    word alone may be a brand that is the same in both languages."""
+    from shared import TestClient
+
+    from household.server import create_app
+
+    class Copying(Translating):
+        def translate(self, names, local="de", first="en"):
+            return [{"name": n, "language": "de", "en": n, "de": n} for n in names]
+    c = TestClient(create_app(tmp_path, Copying()))
+    c.put("/api/settings/country", json={"code": "DE", "second_language": "fr"})
+    assert c.post("/api/scan/translate", json={"name": "Basmati Reis 1kg", "to": "en"}).status_code == 503
+    assert c.post("/api/scan/translate", json={"name": "Nutella", "to": "en"}).json() == {"name": "Nutella", "by": "ai"}
+
+
+# --- "None" as the second language (Hadi, 19 Dec 2026) -------------------------------------------------------------------
+
+def test_a_home_can_choose_no_second_language_and_nothing_is_translated(tmp_path):
+    """A German home that doesn't want English: one name per product. The country sets the main language, the second one
+    is "none", the pair behind it still works (so the stored slots do), and every route that translates says so
+    instead of calling the model. The choice is fixed once a person exists, like the other one."""
+    from shared import TestClient
+
+    from household.server import create_app
+
+    class Boom(Translating):
+        def translate(self, names, local="de", first="en"):
+            raise AssertionError("the model must not be asked in a one-language home")
+
+        def suggest_name(self, *a, **k):
+            raise AssertionError("the model must not be asked in a one-language home")
+    c = TestClient(create_app(tmp_path, Boom()))
+    r = c.put("/api/settings/country", json={"code": "DE", "second_language": "none"}).json()
+    assert (r["main_language"], r["second_language"], r["one_language"]) == ("de", "none", True)
+    assert c.get("/api/settings/currency").json()["slot_languages"]["de"] == "de"  # slots keep working
+    assert c.post("/api/scan/translate", json={"name": "Basmati Reis 1kg", "to": "en"}).status_code == 409
+    assert c.post("/api/names/fill").json() == {"filled": 0}  # and the background filler never reaches the model
+    c.post("/api/people", json={"name": "Testa Beispiel", "nickname": "Testa"})
+    assert c.put("/api/settings/country", json={"code": "DE", "second_language": "fr"}).status_code == 409  # fixed now
+    assert c.put("/api/settings/country", json={"code": "DE", "second_language": "none"}).json()["one_language"] is True
+    assert c.put("/api/settings/country", json={"code": "FR"}).status_code == 409  # the main language is fixed too
+
+
+def test_a_home_with_a_second_language_is_not_a_one_language_home(tmp_path):
+    from shared import TestClient
+
+    from household.server import create_app
+    c = TestClient(create_app(tmp_path, Translating()))
+    r = c.put("/api/settings/country", json={"code": "DE", "second_language": "fr"}).json()
+    assert (r["second_language"], r["one_language"]) == ("fr", False)
+    r = c.put("/api/settings/country", json={"code": "DE", "second_language": "none"}).json()  # a new home may still change its mind
+    assert (r["second_language"], r["one_language"]) == ("none", True)
+    r = c.put("/api/settings/country", json={"code": "FR"}).json()  # and the country moves the main language, not the choice
+    assert (r["main_language"], r["second_language"]) == ("fr", "none")

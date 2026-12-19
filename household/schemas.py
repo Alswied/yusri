@@ -198,7 +198,7 @@ class CountryIn(BaseModel):
     @field_validator("second_language")
     @classmethod
     def known_language(cls, value: str | None) -> str | None:
-        if value is not None and value not in LANGS:
+        if value is not None and value != "none" and value not in LANGS:
             raise ValueError("bad_language")
         return value
 

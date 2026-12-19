@@ -401,6 +401,37 @@ usual name in {a} and in {l}. Keep brand names, sizes and numbers. If it is alre
 SUGGEST_PROMPT = SUGGEST_TEMPLATE.format(a="English", l="German", example=' ("Zwieblen" is\n"Zwiebeln")')
 
 
+def pair_schema(schema: dict, local: str, first: str) -> dict:
+    """The translate and suggest schemas name their two fields `en` and `de`. A model reads `en` as English whatever the
+    prompt says, so a home whose slots hold other languages gets fields named by the real languages ("ar" and "de"):
+    found 19 Dec 2026 with the real model, which wrote English into the Arabic field of a German and Arabic home. The
+    answer is renamed back to the slots by `slot_answer`. German with English keeps its measured schema."""
+    if (local, first) == ("de", "en"):
+        return schema
+    names = {"en": first, "de": local}
+
+    def walk(node):
+        if isinstance(node, dict):
+            return {(names.get(k, k) if k in ("properties",) else k): (
+                {names.get(n, n): walk(v) for n, v in node[k].items()} if k == "properties" else walk(v)) for k, v in node.items()
+                if k != "required"} | ({"required": [names.get(n, n) for n in node["required"]]} if "required" in node else {})
+        if isinstance(node, list):
+            return [names.get(x, x) if isinstance(x, str) else walk(x) for x in node]
+        return node
+    return walk(schema)
+
+
+def slot_answer(found: dict, local: str, first: str) -> dict:
+    """One answer from `pair_schema` put back under the slots: the `en` slot holds `first`, the `de` slot `local`."""
+    if (local, first) == ("de", "en"):
+        return found
+    out = {k: v for k, v in found.items() if k not in (first, local)}
+    out["en"], out["de"] = found.get(first, ""), found.get(local, "")
+    if "language" in found:
+        out["language"] = "en" if found["language"] == first else "de"
+    return out
+
+
 def local_kw(local: str, first: str = "en") -> dict:
     """What a caller adds for a home whose two slots aren't English and German: nothing for that pair, so its calls
     read as before. `first` is the language of the `en` slot, `local` the one of the `de` slot."""
@@ -505,13 +536,14 @@ class Reader:
         listing = "\n".join(f"{i}. {name}" for i, name in enumerate(names))
         with self.lock:
             try:
-                answer = self.ask(TRANSLATE_SCHEMA, [{"role": "system", "content": local_prompts(local, first)[0]}, {"role": "user", "content": listing}],
-                                  60 * max(2, len(names)))  # one name alone was cut off at 60: the answer's frame needs room too
+                answer = self.ask(pair_schema(TRANSLATE_SCHEMA, local, first), [{"role": "system", "content": local_prompts(local, first)[0]}, {"role": "user", "content": listing}],
+                                  (60 if (local, first) == ("de", "en") else 140) * max(2, len(names)))  # one name alone was cut off at 60: the answer's frame needs room too; Arabic and French answers run longer, and at 60 each the last name of four was cut off (19 Dec 2026)
             except ValueError as exc:
                 raise ReaderError("not_understood") from exc
             except (httpx.HTTPError, KeyError) as exc:
                 raise ReaderError("model_unavailable") from exc
-        return [r | {"name": names[r["number"]]} for r in answer.get("lines", []) if 0 <= r.get("number", -1) < len(names)]
+        return [slot_answer(r, local, first) | {"name": names[r["number"]]} for r in answer.get("lines", [])
+                if isinstance(r, dict) and 0 <= r.get("number", -1) < len(names)]
 
     def suggest_name(self, en: str, de: str, avoid: list[str] = (), again: bool = False, local: str = "de", first: str = "en") -> dict:
         """One saved name looked over for spelling and translation. Suggestions a person turned down are named, so the
@@ -519,7 +551,7 @@ class Reader:
         text = f"{en} | {de}" + (("\nNot any of these, which were turned down: " + "; ".join(avoid)) if avoid else "")
         with self.lock:
             try:
-                return self.ask(SUGGEST_SCHEMA, [{"role": "system", "content": local_prompts(local, first)[1]}, {"role": "user", "content": text}], 80, 0.7 if avoid or again else 0)
+                return slot_answer(self.ask(pair_schema(SUGGEST_SCHEMA, local, first), [{"role": "system", "content": local_prompts(local, first)[1]}, {"role": "user", "content": text}], 80, 0.7 if avoid or again else 0), local, first)
             except ValueError as exc:
                 raise ReaderError("not_understood") from exc
             except (httpx.HTTPError, KeyError) as exc:

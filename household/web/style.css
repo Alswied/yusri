@@ -651,6 +651,8 @@ select:not([multiple]):disabled { opacity:.6; }
 .needs-net { display:inline-block; font-size:calc((.72rem) * var(--ui-text-scale, 1)); font-weight:600; padding:1px 8px; border-radius:999px; margin-inline-start:6px; vertical-align:middle; background:var(--warn-bg); color:var(--warn); }
 .https-way.on { border-inline-start:3px solid var(--ok); padding-inline-start:10px; }
 .title-row { display:flex; align-items:center; gap:4px; } .title-row > .grow { margin:0; } .title-row .info-tip { width:34px; height:34px; margin-inline-end:-6px; }
+/* An info button that ends a sentence sits in the line, as the word's last letter would: it kept its own row and pushed the next block away (Hadi, 19 Dec 2026). */
+p .info-tip { vertical-align:middle; margin-block:-12px; margin-inline:2px -2px; }
 .https-way > .title-row + .small { margin-top:2px; }
 /* Extras at home (H1–H5): the Home Assistant snippet, the Use first ideas, and a child's stickers. */
 .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:calc((.78rem) * var(--ui-text-scale, 1)); white-space:pre; overflow-x:auto; }
@@ -1146,3 +1148,5 @@ html[data-ui-motion="reduced"] .routine-celebration { display:none; }
 [dir="rtl"] select:not([multiple]) { background-position:left 14px center; }
 [dir="rtl"] .order-small select:not([multiple]), [dir="rtl"] .bulk-cat select:not([multiple]) { background-position:left 12px center; }
 [dir="rtl"] input[type="number"], [dir="rtl"] input[type="time"], [dir="rtl"] input[type="date"], [dir="rtl"] input[type="email"], [dir="rtl"] input[type="tel"], [dir="rtl"] input[type="password"] { direction:ltr; text-align:end; }
+
+.nobreak { white-space:nowrap; }

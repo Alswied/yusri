@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go } from "../chrome.js";
-import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, nameSlot, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
+import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
 import { dateField } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { pick } from "./home.js";
@@ -257,7 +257,7 @@ function twinNames(l) {
     redrawReview();
   };
   const printed = receiptLanguage();
-  if (!printed) return nameField(l, { value: l.name, maxlength: 200, required: true }, pick);
+  if (!printed || oneLanguage()) return nameField(l, { value: l.name, maxlength: 200, required: true }, pick);  // one language: one box
   const other = otherOf(printed);
   l.typed ||= {};
   const [main, box] = nameField(l, { value: l.name, maxlength: 200, required: true }, pick);
@@ -295,7 +295,7 @@ function followName(l, text, to, handTyped, put) {
 // The second box of every line still empty when the check screen opens, filled one by one while the person reads.
 export function fillOtherNames() {
   const printed = receiptLanguage();
-  if (!printed) return;
+  if (!printed || oneLanguage()) return;
   const to = otherOf(printed);
   for (const l of review.lines.filter((x) => !x.other_name && x.name)) {
     nameTurn = nameTurn.then(async () => {
