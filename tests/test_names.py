@@ -17,7 +17,7 @@ def test_a_person_corrects_a_name_and_it_stays(named):
 def test_the_original_name_stays_word_for_word():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
-    conn.executescript(db.MIGRATIONS[9])
+    conn.executescript(db.MIGRATIONS[9] + "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT); CREATE TABLE child_checks (name_en TEXT, name_de TEXT);")
     names.remember(conn, "BIO VOLLM 1,5%", {"language": "de", "en": "organic whole milk 1.5%", "de": "Bio-Vollmilch 1,5%"}, "m")
     names.remember(conn, "Bread", {"language": "de", "en": "bread", "de": "Brot"}, "m")  # the model mislabelled the language
     assert names.remember(conn, "Salt", {"language": "en", "en": "", "de": "Salz"}, "m") is False
@@ -117,7 +117,7 @@ def test_both_names_written_are_kept_and_never_translated(tmp_path):
 def test_a_name_shows_with_its_row_spelling():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
-    conn.executescript(db.MIGRATIONS[9])
+    conn.executescript(db.MIGRATIONS[9] + "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT); CREATE TABLE child_checks (name_en TEXT, name_de TEXT);")
     conn.execute("INSERT INTO names (en, de, source, updated_at) VALUES ('Bread', 'Brot', 'model', 'x')")
     assert names.shown(conn, "brot", "de") == "Brot" and names.shown(conn, "brot", "en") == "Bread"
 

@@ -193,9 +193,9 @@ class CurrencyIn(BaseModel):
 class CountryIn(BaseModel):
     code: str
     currency: str | None = None  # only for "other": a country of its own keeps the currency chosen with it
-    language: str | None = None  # the home's local language ("en": English only); left out, it stays as it is
+    second_language: str | None = None  # the language names are translated into; left out, it stays as it is (a new home: English)
 
-    @field_validator("language")
+    @field_validator("second_language")
     @classmethod
     def known_language(cls, value: str | None) -> str | None:
         if value is not None and value not in LANGS:

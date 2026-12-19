@@ -13,10 +13,10 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import db, deposit, insights, names, pin, similar, training
 from ..learn import matcher
-from ..details import LANGS, home_exponent, local_language, slot
+from ..details import LANGS, home_exponent, home_languages, slot_pair
 from ..receipts import PROMPT_VERSION, ReaderError, local_kw
 from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn
-from ..server import already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
+from ..server import other_language, already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
 
 
 def register(app, ctx):
@@ -104,12 +104,12 @@ def register(app, ctx):
             raise HTTPException(422, "nothing_found")
         draft = insights.prefill_expiry(c, known_names(c, draft)) | {"currency": home_currency(c)}
         language = language if language in LANGS else "de"
-        printed = country["language"] or "de"  # another country's receipts are kept as printed, as before
+        printed = country["language"] or home_languages(c)[0]  # another country's receipts are kept as printed; the boxes follow the main language
         # Hadi, 10 Dec 2026: the check screen shows each name in the receipt's own language, whatever the reader's, so a
         # misread is corrected against the paper; the other language sits in a second box beside it. Here it comes only
         # from saved names, by code: the page asks for the rest while the person checks, so reading never waits for a
         # translation.
-        other = "de" if slot(printed) == "en" else "en"
+        other = other_language(c, printed)
         for x in draft["lines"]:
             x["name"] = names.shown(c, x["name"], printed)
             x["other_name"] = names.shown(c, x["name"], other) if names.rows_for(c, x["name"]) else None
@@ -147,9 +147,9 @@ def register(app, ctx):
         """One receipt line's name in the other language, while a person checks the receipt and types in one of its two
         boxes: a saved name first, else the AI. Nothing is stored here: the box only suggests until the receipt is saved."""
         if names.rows_for(c, body.name):
-            return {"name": names.shown(c, body.name, body.to), "by": "saved"}
+            return {"name": names.in_slot(c, body.name, body.to), "by": "saved"}
         try:
-            found = next(iter(reader.translate([body.name], **local_kw(local_language(c)))), None)
+            found = next(iter(reader.translate([body.name], **local_kw(*slot_pair(c)))), None)
         except ReaderError as exc:
             raise HTTPException(503, str(exc)) from exc
         text = str((found or {}).get(body.to) or "").strip()

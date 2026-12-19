@@ -7,10 +7,10 @@ import json
 from fastapi import APIRouter, HTTPException
 
 from .. import board_colors, db, pin
-from ..details import COUNTRIES, CURRENCIES, LANGS, exponent_of
+from ..details import COUNTRIES, CURRENCIES, LANGS, exponent_of, home_languages, pair_after, slot_languages
 from ..receipts import CATEGORIES
 from ..schemas import BoardColorIn, CountryIn, CurrencyIn, WeekStartIn
-from ..server import currency_is_fixed, custom_categories, home_country, home_currency, language_is_fixed, local_language, slot_language, warning_days, week_start
+from ..server import currency_is_fixed, custom_categories, home_country, home_currency, language_is_fixed, warning_days, week_start
 
 
 def register(app, ctx):
@@ -36,23 +36,38 @@ def register(app, ctx):
     @router.get("/api/settings/currency")
     def get_currency(c: Db):
         """The home's currency."""
-        return {"code": home_currency(c), "fixed": currency_is_fixed(c), "week_start": week_start(c), "country": home_country(c), "language": local_language(c), "languages": list(LANGS), "language_fixed": language_is_fixed(c), "slot_language": slot_language(c),
+        main, second = home_languages(c)
+        held = slot_languages(c)
+        return {"code": home_currency(c), "fixed": currency_is_fixed(c), "week_start": week_start(c), "country": home_country(c),
+                "main_language": main, "second_language": second, "slot_languages": held, "languages": list(LANGS),
+                "language_fixed": language_is_fixed(c),
+                "language": held["de"], "slot_language": held["de"],  # older phones: the language besides English
                 "exponent": exponent_of(home_currency(c)),
                 "choices": [{"code": k, "symbol": v[0], "before": v[1], "exponent": v[2]} for k, v in CURRENCIES.items()],
                 "countries": [{"code": k, "currency": v[0], "language": v[1], "en": v[3], "de": v[4]} for k, v in COUNTRIES.items()]}
 
     @router.put("/api/settings/country")
     def set_country(body: CountryIn, c: Db):
-        """Sets the home's country: the currency and the language receipts are read in."""
+        """Sets the home's country and second language while the home is new. The country sets the currency, the language
+        receipts are read in and so the main language (another country: English); the second language is the one names
+        are translated into, and can be any other shipped language. From the first person on, both are fixed: a
+        country that keeps the main language (Germany, Austria, Switzerland) is still fine."""
         code = COUNTRIES[body.code][0] if body.code in COUNTRIES else (body.currency or home_currency(c))
         if code != home_currency(c) and currency_is_fixed(c):
             raise HTTPException(409, "currency_fixed")
-        if body.language and body.language not in ("en", slot_language(c)) and language_is_fixed(c):
-            raise HTTPException(409, "language_fixed")  # names are stored in the old local language; English only stays possible
+        main_now, second_now = home_languages(c)
+        main = COUNTRIES[body.code][1] if body.code in COUNTRIES else "en"
+        if language_is_fixed(c):
+            if main != main_now or (body.second_language and body.second_language != second_now):
+                raise HTTPException(409, "language_fixed")  # names are stored in these languages
+            main, second = main_now, second_now
+        else:
+            main, second = pair_after(main, body.second_language or second_now)
+        held = {"en": "en", "de": second if main == "en" else main} if "en" in (main, second) else {"en": second, "de": main}
         at = db.now()
         with db.tx(c):
-            for key, value in (("country", body.code), ("currency", code), *((("local_language", body.language),) if body.language else ()),
-                               *((("slot_language", body.language),) if body.language and body.language != "en" else ())):
+            for key, value in (("country", body.code), ("currency", code), ("main_language", main), ("second_language", second),
+                               ("local_language", held["de"]), ("slot_language", held["de"])):
                 c.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
                           "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", (key, value, at))
         return get_currency(c)

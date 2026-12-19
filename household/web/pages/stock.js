@@ -67,8 +67,8 @@ export async function editStock(i, back = viewStock) {
       await loadNames(); toast(t("saved")); await home(); if (body.name) fillNames();
     } catch (err) { problem(err); }
   };
-  show(el("button", { class: "link", onclick: home }, icon("back"), t("stock")), el("h2", {}, t("edit_product")), el("form", { class: "card", onsubmit: save }, input(t("name_in", { l: t("lang_" + lang) }), "name", { maxlength: 200, required: true }),
-    input(t("name_in", { l: t("lang_" + otherLang()) }), "other", { maxlength: 200 }),
+  show(el("button", { class: "link", onclick: home }, icon("back"), t("stock")), el("h2", {}, t("edit_product")), el("form", { class: "card", onsubmit: save }, input(t("name_in", { l: t("receipt_lang_" + lang) }), "name", { maxlength: 200, required: true }),
+    input(t("name_in", { l: t("receipt_lang_" + otherLang()) }), "other", { maxlength: 200 }),
     (!otherWas || otherWas.toLowerCase() === was.toLowerCase()) && el("p", { class: "small" }, t("names_same")),
     soldAs(d), el("p", { class: "small" }, t("sold_hint")),
     categoryPicker(d, () => {}),
@@ -249,7 +249,7 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
       Object.assign(item, { name: shown(p.name), brand: p.brand, category: p.category, unit: p.unit, pack_amount: p.pack_amount ?? null, pack_unit: p.pack_unit ?? null, barcode: item.barcode || p.barcode, similar: [] });
       drawAdd(item, code, p, estimate, null, hints);
     }),
-    field(t("name_in_opt", { l: t("lang_" + otherLang()) }), { value: item.other_name || writtenOther(item.name) || "", maxlength: 200 }, (v) => { item.other_name = v; otherOnly(); }),
+    field(t("name_in_opt", { l: t("receipt_lang_" + otherLang()) }), { value: item.other_name || writtenOther(item.name) || "", maxlength: 200 }, (v) => { item.other_name = v; otherOnly(); }),
     categoryPicker(item, () => { const f = $("view").querySelector("form"); if (f) { expiryRule(f, item); f.dispatchEvent(new Event("change")); } }),
     soldAs(item, () => prices.sync()), el("p", { class: "small" }, t("sold_hint")),
     !isChild() && prices.box, !isChild() && priceHints(item, hints, prices),

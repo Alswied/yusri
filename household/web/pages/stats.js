@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { areaChip, backToMore, go, page } from "../chrome.js";
-import { $, api, catName, dec, el, filterBar, icon, inLanguage, lang, loadCategories, money, niceDate, person, photoUrl, pinLink, post, problem, review, setPhotoUrl, setReview, show, shown, store, t, writtenIn } from "../core.js";
+import { $, api, catName, dec, el, otherOf, filterBar, icon, inLanguage, lang, loadCategories, money, niceDate, person, photoUrl, pinLink, post, problem, review, setPhotoUrl, setReview, show, shown, store, t, writtenIn } from "../core.js";
 import { fromIso, isoDay, locale, plusDays } from "./calendar.js";
 import { barRows, chartTable, drawPrice, monthName, setStatProduct, statProduct } from "./charts.js";
 import { viewContracts } from "./contracts.js";
@@ -212,7 +212,7 @@ export async function correctReceipt(r, lineId = null) {
   const correcting = { correcting: r.id, store: r.store, branch: r.branch, currency: r.currency, date: r.purchased_on, total_cents: r.total_cents,
     lines: r.lines.map((l) => ({ ...l, purchase_id: l.id })) };
   const printed = receiptLanguage();  // a saved receipt is corrected in its own language too
-  if (printed) correcting.lines.forEach((l) => { l.name = inLanguage(l.name, printed); l.other_name = writtenIn(l.name, printed === "de" ? "en" : "de"); });
+  if (printed) correcting.lines.forEach((l) => { l.name = inLanguage(l.name, printed); l.other_name = writtenIn(l.name, otherOf(printed)); });
   setReview(correcting);
   drawReview();
   fillOtherNames();

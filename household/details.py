@@ -178,16 +178,12 @@ def home_currency(conn) -> str:
     return row["value"] if row else "EUR"
 
 
-def slot_language(conn) -> str:
-    """The language the local slot's names and translations were written in (German for a home that never chose)."""
-    row = conn.execute("SELECT value FROM settings WHERE key = 'slot_language'").fetchone()
-    return row["value"] if row and row["value"] in LANGS else "de"
-
-
 def language_is_fixed(conn) -> bool:
-    """True once a name, translation or check-up line is stored in the local slot, so the local language can no longer
-    change to another one (English only stays possible): the stored words would show up under the wrong language."""
-    return bool(conn.execute("SELECT EXISTS (SELECT 1 FROM names WHERE de != en) OR EXISTS (SELECT 1 FROM child_checks WHERE name_de != name_en)").fetchone()[0])
+    """True from the moment the home exists: as soon as a person has been added, or a name, translation or check-up
+    line is stored. The main and the second language can no longer change then (Hadi, 19 Dec 2026): stored words would
+    show up under the wrong language. A new home starts from scratch, or the data is reset."""
+    return bool(conn.execute("SELECT EXISTS (SELECT 1 FROM people) OR EXISTS (SELECT 1 FROM names WHERE de != en) "
+                             "OR EXISTS (SELECT 1 FROM child_checks WHERE name_de != name_en)").fetchone()[0])
 
 
 def home_exponent(conn) -> int:
@@ -236,16 +232,84 @@ LOCALE = {"en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "ar": "ar-
 DECIMAL_COMMA = {"de", "fr", "es"}
 
 
+def _setting(conn, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row and row["value"] in LANGS else None
+
+
+def country_language(conn) -> str | None:
+    """The language the home's country reads receipts in (None for another country, which is read as printed)."""
+    row = conn.execute("SELECT value FROM settings WHERE key = 'country'").fetchone()
+    code = row["value"] if row else ("DE" if home_currency(conn) == "EUR" else OTHER_COUNTRY)
+    return COUNTRIES[code][1] if code in COUNTRIES else None
+
+
+def pair_after(main: str, second: str | None) -> tuple[str, str]:
+    """A main and a second language that differ: the second is kept if it can be, else the first shipped language
+    that isn't the main one (English, or German for an English-speaking home)."""
+    if second not in LANGS or second == main:
+        second = next(x for x in LANGS if x != main)
+    return main, second
+
+
+def home_languages(conn) -> tuple[str, str]:
+    """(main, second): the language the home's country reads receipts in, and the one names are translated into.
+    Stored once, when the home is created. A home from before this rule (13 Dec 2026) keeps what it has: the language
+    its stored names are in is the main one and English the second, so nothing stored moves. A home with neither
+    stored nor chosen anything follows its country (another country: English), with English second, or German when
+    English is the main language."""
+    main, second = _setting(conn, "main_language"), _setting(conn, "second_language")
+    if main and second and main != second:
+        return main, second
+    old = _setting(conn, "slot_language")
+    if old and old != "en":
+        return old, "en"
+    if conn.execute("SELECT EXISTS (SELECT 1 FROM names WHERE de != en) OR EXISTS (SELECT 1 FROM child_checks "
+                    "WHERE name_de != name_en)").fetchone()[0]:  # words in the local slot, no language ever chosen: German, as every home had
+        return "de", "en"
+    return pair_after(country_language(conn) or "en", second or "en")  # another country: English is the main language
+
+
+def slot_languages(conn) -> dict:
+    """Which language each stored slot of a name holds. English keeps its own slot whenever the home uses it, so a home
+    with English reads like every earlier one; two homes without English put the second language in `en`."""
+    main, second = home_languages(conn)
+    if "en" in (main, second):
+        return {"en": "en", "de": second if main == "en" else main}
+    return {"en": second, "de": main}
+
+
+def slot_language(conn) -> str:
+    """The language in the local slot (`de`)."""
+    return slot_languages(conn)["de"]
+
+
+def slot_pair(conn) -> tuple[str, str]:
+    """(language of the `de` slot, language of the `en` slot): what the translation prompts name."""
+    held = slot_languages(conn)
+    return held["de"], held["en"]
+
+
 def local_language(conn) -> str:
-    """The home's local language, the one besides English that names and the page are read in. "en" means English
-    only. A home that never chose one keeps German, as every home did before (Hadi, 13 Dec 2026)."""
-    row = conn.execute("SELECT value FROM settings WHERE key = 'local_language'").fetchone()
-    return row["value"] if row and row["value"] in LANGS else "de"
+    """Kept for older readers: the language besides English, which is the one in the local slot."""
+    return slot_language(conn)
 
 
-def slot(lang: str) -> str:
-    """Which of a name's two stored slots a language reads: English its own, every other language the local one."""
+def slot(lang: str, conn=None) -> str:
+    """Which of a name's two stored slots a language reads. Without a home: English its own, every other language the
+    local one. With the home: the slot that holds that language, and for a language the home doesn't use that same rule."""
+    if conn is not None:
+        held = slot_languages(conn)
+        if held["en"] == lang:
+            return "en"
+        if held["de"] == lang:
+            return "de"
     return "en" if lang == "en" else "de"
+
+
+def other_slot(lang: str, conn=None) -> str:
+    """The slot of the other language."""
+    return "de" if slot(lang, conn) == "en" else "en"
 
 
 def country_name(code: str, lang: str) -> str:

@@ -30,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import calendar as cal
 from . import backups, db, deposit, hosts, names, routine_icons, routines
-from .details import COUNTRIES, LANGS, OTHER_COUNTRY, home_currency, home_exponent, language_is_fixed, local_language, slot, slot_language  # noqa: F401
+from .details import COUNTRIES, LANGS, OTHER_COUNTRY, home_currency, home_exponent, home_languages, language_is_fixed, local_language, other_slot, slot, slot_language, slot_languages  # noqa: F401
 from . import models as fitting
 from . import moving, online, pin, place, secure, training, worded
 from .learn import matcher
@@ -374,7 +374,7 @@ def save_receipt(conn, body: ConfirmIn, at: str, replaces: int | None = None) ->
                        "replaces) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                        (body.store, body.branch, home_currency(conn), body.date, body.total_cents,
                         sum(x.price_cents for x in body.lines), body.person_id, at, replaces)).lastrowid
-    printed = receipt_country(conn)["language"]
+    printed = receipt_country(conn)["language"] or home_languages(conn)[0]  # another country: the boxes follow the main language
     for line in body.lines:
         pid = product_id_for(conn, line, at)
         if line.other_name and line.other_name.strip() and printed in LANGS:
@@ -383,7 +383,7 @@ def save_receipt(conn, body: ConfirmIn, at: str, replaces: int | None = None) ->
             stored = conn.execute("SELECT name FROM products WHERE id = ?", (pid,)).fetchone()["name"]
             if names.rows_for(conn, stored) or stored.casefold() == line.name.casefold():
                 try:
-                    set_other_name(conn, stored, line.other_name.strip(), printed, "de" if printed == "en" else "en", at)
+                    set_other_name(conn, stored, line.other_name.strip(), printed, other_language(conn, printed), at)
                 except names.NameTaken:
                     pass  # another product goes by that name: the receipt is saved, this translation stays as it was
         for printed_as in dict.fromkeys(filter(None, (line.raw_name, line.read_as))):  # the misreading too, so it still matches
@@ -532,7 +532,7 @@ def price_history(conn, product_id: int) -> list[dict]:
 def rename_product(conn, product, name: str, lang: str, at: str) -> None:
     """The name someone sees may be a translation. Then only the translation changes, and what's stored stays. A changed
     stored name is a new name, so its old translation goes and the page asks for a new one."""
-    lang = slot(lang)
+    lang = slot(lang, conn)
     row = next(iter(names.rows_for(conn, product["name"])), None)
     if row and row[lang].casefold() != product["name"].casefold():
         names.change(conn, row, **({"en": row["en"], "de": row["de"]} | {lang: name}), at=at)
@@ -544,9 +544,14 @@ def rename_product(conn, product, name: str, lang: str, at: str) -> None:
         conn.execute("DELETE FROM names WHERE id = ?", (row["id"],))
 
 
+def other_language(conn, lang: str) -> str:
+    """The language held in the slot that `lang` does not read: a name typed in one box is saved with the other box's."""
+    return slot_languages(conn)[other_slot(lang, conn)]
+
+
 def set_other_name(conn, stored: str, name: str, lang: str, other: str, at: str) -> None:
     """A person's spelling for the other language, on the row for this product or on a new one."""
-    lang, other = slot(lang), slot(other)
+    lang, other = slot(lang, conn), slot(other, conn)
     row = next(iter(names.rows_for(conn, stored)), None)
     if row:
         names.change(conn, row, **({"en": row["en"], "de": row["de"]} | {other: name}), at=at)
@@ -560,7 +565,7 @@ def correct_stock(conn, product, body: StockEdit, at: str) -> None:
         rename_product(conn, product, body.name, body.language, at)
     if body.other_name:
         stored = conn.execute("SELECT name FROM products WHERE id = ?", (pid,)).fetchone()["name"]
-        set_other_name(conn, stored, body.other_name, body.language, "de" if body.language == "en" else "en", at)
+        set_other_name(conn, stored, body.other_name, body.language, other_language(conn, body.language), at)
     if body.category:
         item = SimpleNamespace(category=body.category)
         settle_category(conn, item, at)
@@ -640,7 +645,7 @@ def save_addition(conn, body: AdditionIn, at: str) -> tuple[int, int, int | None
                  (pid, added, body.quantity, body.person_id, at))
     if body.other_name and body.other_name.strip():
         stored = conn.execute("SELECT name FROM products WHERE id = ?", (pid,)).fetchone()["name"]
-        set_other_name(conn, stored, body.other_name.strip(), body.language, "de" if body.language == "en" else "en", at)
+        set_other_name(conn, stored, body.other_name.strip(), body.language, other_language(conn, body.language), at)
     return added, pid, estimate, basis
 
 

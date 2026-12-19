@@ -184,18 +184,18 @@ def test_the_picker_offers_every_country_the_server_knows(client):
     assert 'home.fixed ? all.filter((x) => x.currency === home.code || x.code === home.country) : all' in card
 
 
-def test_a_home_has_one_local_language_besides_english(client):
+def test_the_country_sets_the_main_language_and_the_second_is_chosen(client):
+    """Hadi, 19 Dec 2026: the country decides the main language (Another country: English); the second language is any
+    other shipped language. English is not special any more. A language Yusri doesn't ship is refused."""
     c, _ = client
-    """Hadi, 13 Dec 2026: at most two languages in a home's data. A home that never chose keeps German; France and
-    Spain suggest their own; "en" means English only. A language Yusri doesn't ship is refused."""
-    assert setting(c)["language"] == "de" and setting(c)["languages"] == ["en", "de", "fr", "es", "ar"]
-    r = c.put("/api/settings/country", json={"code": "FR", "language": "fr"}).json()
-    assert (r["country"], r["code"], r["language"]) == ("FR", "EUR", "fr")
+    assert (setting(c)["main_language"], setting(c)["second_language"], setting(c)["languages"]) == ("de", "en", ["en", "de", "fr", "es", "ar"])
+    r = c.put("/api/settings/country", json={"code": "FR", "second_language": "de"}).json()
+    assert (r["country"], r["code"], r["main_language"], r["second_language"]) == ("FR", "EUR", "fr", "de")
     r = c.put("/api/settings/country", json={"code": "ES"}).json()
-    assert (r["country"], r["language"]) == ("ES", "fr")  # left out: the language stays as it is
-    assert c.put("/api/settings/country", json={"code": "ES", "language": "es"}).json()["language"] == "es"
-    assert c.put("/api/settings/country", json={"code": "ES", "language": "tr"}).status_code == 422
-    assert c.put("/api/settings/country", json={"code": "other", "language": "en"}).json()["language"] == "en"
+    assert (r["main_language"], r["second_language"]) == ("es", "de")  # left out: the second stays
+    assert c.put("/api/settings/country", json={"code": "ES", "second_language": "tr"}).status_code == 422
+    r = c.put("/api/settings/country", json={"code": "other", "currency": "SEK"}).json()
+    assert (r["main_language"], r["second_language"]) == ("en", "de")  # another country: English is main, German stays second
 
 
 def test_the_two_stored_name_slots_follow_the_language():

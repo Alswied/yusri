@@ -387,31 +387,33 @@ TRANSLATE_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", 
 # The home's local language fills {l}; with German the words are exactly the measured ones. The second stored slot is
 # `de` in every home: it holds the local language, whichever it is.
 LOCAL_WORD = {"de": "German", "fr": "French", "es": "Spanish", "ar": "Arabic", "en": "English"}
-TRANSLATE_TEMPLATE = """These are product names from a family's shopping lists and receipts, in English or {l}. For each
-number give the language it's written in and the usual name in English and in {l}. Spell out receipt abbreviations
+TRANSLATE_TEMPLATE = """These are product names from a family's shopping lists and receipts, in {a} or {l}. For each
+number give the language it's written in and the usual name in {a} and in {l}. Spell out receipt abbreviations
 ("BIO VOLLM" is "organic whole milk"). Keep brand names and pack sizes unchanged. Answer every number."""
-TRANSLATE_PROMPT = TRANSLATE_TEMPLATE.format(l="German")
+TRANSLATE_PROMPT = TRANSLATE_TEMPLATE.format(a="English", l="German")
 
 CHECK_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
     "type": "object", "properties": {"number": {"type": "integer"}, "en": {"type": "string"}, "de": {"type": "string"}},
     "required": ["number", "en", "de"]}}}, "required": ["lines"]}
 SUGGEST_SCHEMA = {"type": "object", "properties": {"en": {"type": "string"}, "de": {"type": "string"}}, "required": ["en", "de"]}
-SUGGEST_TEMPLATE = """A family saved this product name in English and {l} as "English | {l}". It may be misspelled{example}, in the wrong language, or the same in both languages although each language has its own word. Give the correct
-usual name in English and in {l}. Keep brand names, sizes and numbers. If it is already right, give it back unchanged."""
-SUGGEST_PROMPT = SUGGEST_TEMPLATE.format(l="German", example=' ("Zwieblen" is\n"Zwiebeln")')
+SUGGEST_TEMPLATE = """A family saved this product name in {a} and {l} as "{a} | {l}". It may be misspelled{example}, in the wrong language, or the same in both languages although each language has its own word. Give the correct
+usual name in {a} and in {l}. Keep brand names, sizes and numbers. If it is already right, give it back unchanged."""
+SUGGEST_PROMPT = SUGGEST_TEMPLATE.format(a="English", l="German", example=' ("Zwieblen" is\n"Zwiebeln")')
 
 
-def local_kw(local: str) -> dict:
-    """What a caller adds for a home whose local language isn't German: nothing for German, so its calls read as before."""
-    return {} if local == "de" else {"local": local}
+def local_kw(local: str, first: str = "en") -> dict:
+    """What a caller adds for a home whose two slots aren't English and German: nothing for that pair, so its calls
+    read as before. `first` is the language of the `en` slot, `local` the one of the `de` slot."""
+    return {} if (local, first) == ("de", "en") else {"local": local, "first": first}
 
 
-def local_prompts(local: str) -> tuple[str, str]:
-    """The translate and suggest prompts for a home whose local language is `local`. German keeps its measured words."""
-    word = LOCAL_WORD.get(local, "German")
-    if word == "German":
+def local_prompts(local: str, first: str = "en") -> tuple[str, str]:
+    """The translate and suggest prompts for a home whose slots hold `first` (`en`) and `local` (`de`). English and
+    German keep their measured words."""
+    a, word = LOCAL_WORD.get(first, "English"), LOCAL_WORD.get(local, "German")
+    if (a, word) == ("English", "German"):
         return TRANSLATE_PROMPT, SUGGEST_PROMPT
-    return TRANSLATE_TEMPLATE.format(l=word), SUGGEST_TEMPLATE.format(l=word, example="")
+    return TRANSLATE_TEMPLATE.format(a=a, l=word), SUGGEST_TEMPLATE.format(a=a, l=word, example="")
 
 
 class Reader:
@@ -498,12 +500,12 @@ class Reader:
             except (httpx.HTTPError, KeyError) as exc:
                 raise ReaderError("model_unavailable") from exc
 
-    def translate(self, names: list[str], local: str = "de") -> list[dict]:
+    def translate(self, names: list[str], local: str = "de", first: str = "en") -> list[dict]:
         """A batch of names in both languages. Goes back to its name by number, so one skipped line can't shift the rest."""
         listing = "\n".join(f"{i}. {name}" for i, name in enumerate(names))
         with self.lock:
             try:
-                answer = self.ask(TRANSLATE_SCHEMA, [{"role": "system", "content": local_prompts(local)[0]}, {"role": "user", "content": listing}],
+                answer = self.ask(TRANSLATE_SCHEMA, [{"role": "system", "content": local_prompts(local, first)[0]}, {"role": "user", "content": listing}],
                                   60 * max(2, len(names)))  # one name alone was cut off at 60: the answer's frame needs room too
             except ValueError as exc:
                 raise ReaderError("not_understood") from exc
@@ -511,13 +513,13 @@ class Reader:
                 raise ReaderError("model_unavailable") from exc
         return [r | {"name": names[r["number"]]} for r in answer.get("lines", []) if 0 <= r.get("number", -1) < len(names)]
 
-    def suggest_name(self, en: str, de: str, avoid: list[str] = (), again: bool = False, local: str = "de") -> dict:
+    def suggest_name(self, en: str, de: str, avoid: list[str] = (), again: bool = False, local: str = "de", first: str = "en") -> dict:
         """One saved name looked over for spelling and translation. Suggestions a person turned down are named, so the
         next one differs; after the first, the model may vary. Only offered: a person decides."""
         text = f"{en} | {de}" + (("\nNot any of these, which were turned down: " + "; ".join(avoid)) if avoid else "")
         with self.lock:
             try:
-                return self.ask(SUGGEST_SCHEMA, [{"role": "system", "content": local_prompts(local)[1]}, {"role": "user", "content": text}], 80, 0.7 if avoid or again else 0)
+                return self.ask(SUGGEST_SCHEMA, [{"role": "system", "content": local_prompts(local, first)[1]}, {"role": "user", "content": text}], 80, 0.7 if avoid or again else 0)
             except ValueError as exc:
                 raise ReaderError("not_understood") from exc
             except (httpx.HTTPError, KeyError) as exc:

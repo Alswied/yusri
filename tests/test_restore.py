@@ -141,3 +141,44 @@ def test_the_restored_homes_own_choices_are_in_use_at_once(tmp_path):
     here = TestClient(create_app(tmp_path, reader))
     assert here.post("/api/restore", files={"file": ("yusri.db", made, "application/octet-stream")}).status_code == 200
     assert reader.model == "their-own-model", f"the reader still uses {reader.model!r} from before the restore"
+
+
+def the_home_made_from(folder, *, country=None, second=None, people=("Hanna",), drop=()):
+    """A backup of a home that chose a country and a second language before its first person (as the rework needs),
+    or, with `drop`, with those settings taken out again: a home made by Yusri 1.0.8 never had them."""
+    app = create_app(folder, FakeReader())
+    c = TestClient(app)
+    if country:
+        assert c.put("/api/settings/country", json={"code": country, "second_language": second}).status_code == 200
+    for name in people:
+        c.post("/api/people", json={"name": name, "language": "de"})
+    with sqlite3.connect(folder / "household.db") as conn:
+        for key in drop:
+            conn.execute("DELETE FROM settings WHERE key = ?", (key,))
+    assert c.post("/api/backup").status_code == 200
+    return c.get("/api/backup").content
+
+
+def test_a_restored_home_keeps_its_country_main_language_second_language_and_money(tmp_path):
+    """Hadi, 19 Dec 2026: a family that starts from a backup, or moves from the phone app to the server, must end
+    with the same languages and money as the old home, one to one. The settings travel inside the database, so the
+    restore must not run a fresh home's own defaults over them."""
+    made = the_home_made_from(tmp_path / "other", country="FR", second="es")
+    c = TestClient(create_app(tmp_path, FakeReader()))
+    assert c.get("/api/settings/currency").json()["main_language"] == "de", "the empty home starts on the default"
+    assert c.post("/api/restore", files={"file": ("yusri.db", made, "application/octet-stream")}).status_code == 200
+    got = c.get("/api/settings/currency").json()
+    assert (got["country"], got["code"], got["main_language"], got["second_language"]) == ("FR", "EUR", "fr", "es")
+    assert got["language_fixed"] is True, "a restored home has people: its two languages stay fixed"
+    again = c.put("/api/settings/country", json={"code": "FR", "second_language": "de"})
+    assert again.status_code == 409, "a restored home must refuse another second language, which would orphan its names"
+
+
+def test_a_home_from_before_the_rework_restores_as_german_with_english_second(tmp_path):
+    """A backup made by Yusri 1.0.8 carries no main or second language. Its names are German with English beside
+    them, so that is what it must be after the restore, as the migration test shows for a home opened in place."""
+    made = the_home_made_from(tmp_path / "other", people=("Hanna",), drop=("main_language", "second_language", "country"))
+    c = TestClient(create_app(tmp_path, FakeReader()))
+    assert c.post("/api/restore", files={"file": ("yusri.db", made, "application/octet-stream")}).status_code == 200
+    got = c.get("/api/settings/currency").json()
+    assert (got["main_language"], got["second_language"], got["code"]) == ("de", "en", "EUR")

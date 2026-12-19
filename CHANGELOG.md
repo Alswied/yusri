@@ -4,6 +4,19 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
+### Changed
+
+- The country sets the main language, the one receipts are read in, and you choose a second language from the other
+  four. "Local language" and "English only" are gone. Both languages are fixed once the first person is added. A home
+  that already exists keeps exactly what it has: nothing stored moves.
+
+### Fixed
+
+- A receipt name that cannot be translated now says so on the check screen, instead of saving the same text in both
+  name boxes without a word.
+
 ## [1.0.9] - 2026-12-19
 
 ### Security
