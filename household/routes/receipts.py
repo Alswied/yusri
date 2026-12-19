@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import db, deposit, insights, names, pin, similar, training
 from ..learn import matcher
-from ..details import LANGS, home_exponent, home_languages, slot_pair
+from ..details import LANGS, home_exponent, home_languages, one_language, slot_pair
 from ..receipts import PROMPT_VERSION, ReaderError, local_kw
 from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn
 from ..server import other_language, already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
@@ -146,6 +146,8 @@ def register(app, ctx):
     def translate_line(body: LineTranslateIn, c: Db):
         """One receipt line's name in the other language, while a person checks the receipt and types in one of its two
         boxes: a saved name first, else the AI. Nothing is stored here: the box only suggests until the receipt is saved."""
+        if one_language(c):
+            raise HTTPException(409, "one_language")  # a home with one language has no second box to fill
         if names.rows_for(c, body.name):
             return {"name": names.in_slot(c, body.name, body.to), "by": "saved"}
         try:
@@ -155,6 +157,11 @@ def register(app, ctx):
         text = str((found or {}).get(body.to) or "").strip()
         if not text or len(text) > 200:
             raise HTTPException(503, "not_understood")
+        if len(body.name.split()) > 1 and text.casefold() == " ".join(body.name.split()).casefold():
+            # A small model copies the name instead of translating it and calls that an answer (qwen3.5:2b with German
+            # receipts and a French second language, 19 Dec 2026): nothing is filled and the page says so. One word
+            # alone may be the same in both languages (a brand), so only a name of several words counts as copied.
+            raise HTTPException(503, "not_translated")
         return {"name": text, "by": "ai"}
 
     @router.get("/api/drafts")

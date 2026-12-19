@@ -4,6 +4,39 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+### Added
+
+- **"None (one language)" as the second language.** A home that wants one name per product and no translation (a
+  German family that doesn't want English, say) picks **None** under Second language, on the first sign-in page or
+  More, Household. Nothing is sent to the AI to translate, the second name box disappears from the receipt check and
+  from editing a product, the Names page is not offered, and a leftover request is refused with "This home has one
+  language, so nothing is translated". Like the other choice it is fixed once the home is created; a backup carries it.
+
+### Fixed
+
+- **Translating into French or Arabic.** The answer fields were named `en` and `de`, so the model wrote English into
+  the "Arabic" box of a German and Arabic home. They are now named by the real languages, and the answer is put back
+  under the home's two slots (German with English is unchanged). Tested with the real model: every one of English,
+  German, French, Spanish and Arabic into each of the other four, 60 of 60 names right on `qwen3.5:4b`.
+- **A longer answer is no longer cut off.** French and Arabic need more room than the measured German and English pair;
+  the last name of a batch used to be lost and the page got nothing.
+- **A copied name is not a translation.** The small `qwen3.5:2b` model often writes the German name into the French
+  box and calls it an answer, so nothing was filled and nothing said so. A name of several words that comes back
+  unchanged now shows "The AI copied the name instead of translating it. Type the translation yourself." A single
+  word stays quiet, since a brand can be the same in both languages.
+- **The info button on the Household card no longer sits on a row of its own.** The sentence ended with a typed ⓘ and
+  then the real button, so there were two and the button pushed the next line away. It now ends "To start over, tap"
+  and the one real button follows on the same line.
+
+### Documentation
+
+- The user guides (English and German) and the Ask Yusri help describe **None**.
+- The guides say why the AI model page still shows "This computer" when `OLLAMA_URL` points elsewhere (it does not know
+  that variable; **Find AI servers** on that page does), and that translating into French or Arabic needs the larger
+  `qwen3.5:4b`.
+
 ## [1.1.1] - 2026-12-19
 
 ### Fixed

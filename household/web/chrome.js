@@ -477,6 +477,12 @@ export function cantReach(e, again) {
 // with all of them). A country whose currency differs from one already in use is refused by the server with
 // currency_fixed, which is what the fixed line below says.
 // On the sign-in page it takes the page's narrower width, so it lines up with the cards above it.
+// The sentence ends in the info button ("... To start over, tap (i)"): the last word and the button never part, so the
+// button doesn't fall to a row of its own (Hadi, 19 Dec 2026).
+function fixedSentence(text, button) {
+  const at = text.lastIndexOf(" ") + 1;
+  return [text.slice(0, at), el("span", { class: "nobreak" }, text.slice(at), " ", button)];
+}
 export function countryCard(extra = "", redraw = viewHousehold) {
   // Once a price is saved the currency is fixed, so only countries that keep it are offered: the server would refuse
   // the others with currency_fixed, and both user guides promise this. The home's own country stays on the list.
@@ -497,13 +503,15 @@ export function countryCard(extra = "", redraw = viewHousehold) {
   // the home is created (Hadi, 19 Dec 2026): changing it again and again is what broke stored names.
   const main = home.main_language || "en";
   const second = el("label", {}, t("second_language"), el("select", { disabled: !!home.language_fixed, onchange: (e) => save({ code: home.country, currency: isOther ? home.code : undefined, second_language: e.target.value }) },
-    ...(home.languages || []).filter((l) => l !== main).map((l) => el("option", { value: l, selected: l === home.second_language }, LANG_NAMES[l] || l))));
+    ...(home.languages || []).filter((l) => l !== main).map((l) => el("option", { value: l, selected: l === home.second_language }, LANG_NAMES[l] || l)),
+    el("option", { value: "none", selected: !!home.one_language }, t("second_none"))));
   return el("div", { class: ("card " + extra).trim() }, el("label", {}, t("country"), country), money,
     el("p", { class: "small" }, isOther ? t("country_other_hint", { s: sign }) : t("country_hint", { l: t("receipt_lang_" + (chosen?.language || main)), s: sign }), " ", t("main_language_is", { l: t("receipt_lang_" + main) })),
     second,
     el("p", { class: "small" }, home.language_fixed
-      ? [t("second_language_fixed", { m: t("receipt_lang_" + main), s: t("receipt_lang_" + home.second_language) }), " ",
-         infoTip(t("start_over_title"), () => [el("p", { class: "small" }, t("start_over_info")), el("p", { class: "small" }, el("code", {}, "mv data data-old"))])]
+      ? fixedSentence(home.one_language ? t("one_language_fixed", { m: t("receipt_lang_" + main) })
+          : t("second_language_fixed", { m: t("receipt_lang_" + main), s: t("receipt_lang_" + home.second_language) }),
+          infoTip(t("start_over_title"), () => [el("p", { class: "small" }, t("start_over_info")), el("p", { class: "small" }, el("code", {}, "mv data data-old"))]))
       : t("second_language_hint", { m: t("receipt_lang_" + main) })),
     home.fixed && el("p", { class: "small" }, t("country_fixed", { s: sign })));
 }

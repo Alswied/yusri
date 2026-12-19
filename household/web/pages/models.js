@@ -5,7 +5,7 @@
 // from it is marked export. See docs/dev/README.md.
 import { appearanceCard } from "../appearance.js";
 import { MOST_TABS, TAB_AREAS, TAB_ICONS, TAB_LABELS, barTabs, countryCard, countryName, drawChrome, go, page, tabPlan } from "../chrome.js";
-import { $, api, dec, el, home, icon, iconCard, infoTip, lang, loadCurrency, lookCard, navSeq, person, post, problem, putJson, setLang, setTab, show, store, sure, t, tab, titleRow, toast, homeLanguages, LANG_NAMES } from "../core.js";
+import { $, api, dec, el, home, icon, iconCard, infoTip, lang, oneLanguage, loadCurrency, lookCard, navSeq, person, post, problem, putJson, setLang, setTab, show, store, sure, t, tab, titleRow, toast, homeLanguages, LANG_NAMES } from "../core.js";
 import { firstDay, locale } from "./calendar.js";
 import { viewContracts } from "./contracts.js";
 import { viewData, viewPhone } from "./data.js";
@@ -315,6 +315,7 @@ const CHILD_PAGES = { stock: "stock", shop: "shopping", calendar: "calendar", ro
   contracts: "contracts", statistics: "statistics", pricecheck: "pricecheck" };
 export const pageAllowed = (k) => {
   if (k === "photos") return isAdmin();
+  if (k === "names" && oneLanguage()) return false;  // nothing is translated in a one-language home
   if (isChild() && ["kids", "statistics", "purchases", "contracts", "pricecheck"].includes(k)) return false;
   return !CHILD_PAGES[k] || childMay(CHILD_PAGES[k], "see");
 };

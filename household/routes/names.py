@@ -7,7 +7,7 @@ import threading
 from fastapi import APIRouter, HTTPException
 
 from .. import categories, db, names
-from ..details import slot_pair
+from ..details import one_language, slot_pair
 from ..receipts import ReaderError, local_kw
 from ..schemas import CategoryNameIn, CategorySuggestIn, NameIn, SuggestIn, TextFixIn
 from ..server import NAMES_AT_ONCE
@@ -27,6 +27,8 @@ def register(app, ctx):
         c, done = db.connect(path), 0
         pair = slot_pair(c)
         try:
+            if one_language(c):
+                return 0  # one language: nothing to translate into
             for start in range(0, len(wanted), NAMES_AT_ONCE):
                 for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(*pair)):
                     done += names.remember(c, found["name"], found, reader.model)
@@ -62,6 +64,8 @@ def register(app, ctx):
         """A suggestion for one name, asked for with its translate button. First a near twin among the saved names
         ("Zwieblen" beside "Zwiebeln"), else the AI. Turned-down suggestions are sent back each time and avoided;
         nothing is stored, so a person can ask again as often as they like. Nothing changes until they take one."""
+        if one_language(c):
+            raise HTTPException(409, "one_language")
         saved = c.execute("SELECT id, en, de FROM names WHERE id = ?", (nid,)).fetchone()
         if not saved:
             raise HTTPException(404, "not_found")
@@ -114,6 +118,8 @@ def register(app, ctx):
         c, done = db.connect(path), 0
         pair = slot_pair(c)
         try:
+            if one_language(c):
+                return 0  # one language: nothing to translate into
             for start in range(0, len(wanted), NAMES_AT_ONCE):
                 for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(*pair)):
                     done += categories.remember(c, found["name"], found, reader.model)
@@ -125,6 +131,8 @@ def register(app, ctx):
     def suggest_category(body: CategorySuggestIn, c: Db):
         """A suggestion for one family-made category, asked for with its translate button. Same as for a product name:
         turned-down wordings are sent back each time and avoided, and nothing changes until a person takes one."""
+        if one_language(c):
+            raise HTTPException(409, "one_language")
         saved = categories.row_for(c, body.name)
         if not saved:
             raise HTTPException(404, "not_found")

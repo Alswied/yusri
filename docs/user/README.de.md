@@ -107,6 +107,10 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 Du solltest `The AI model ... is ready on http://192.168.1.50:11434` sehen. Hier wird nichts heruntergeladen. Beides lässt sich verbinden: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. Unter Windows sucht `start.bat` Ollama weiter auf diesem Computer: Setze zuerst `OLLAMA_URL` und ignoriere seine Ollama-Warnung.
 
+Die Seite KI-Modell (Mehr, KI-Modell) kennt `OLLAMA_URL` nicht: Sie sagt weiter „Dieser Computer“ und zeigt dessen Speicher, obwohl die Arbeit auf dem anderen Computer läuft. Willst du dort den echten Server und sein Modell sehen, lass `OLLAMA_URL` weg und tippe auf dieser Seite auf **KI-Server suchen**: Sie listet die KI-Server in deinem Heimnetz auf und merkt sich deine Wahl.
+
+Ein kleines Modell kann nicht alles übersetzen. Für Namen auf Französisch oder Arabisch braucht es das größere `qwen3.5:4b` (etwa 3,4 GB Speicher); mit dem kleinen `qwen3.5:2b` sagt Yusri „Die KI hat den Namen nur abgeschrieben, nicht übersetzt“ und du schreibst die Übersetzung selbst. Ein KI-Server mit dem größeren Modell löst das.
+
 **4. Docker, mit dem Ollama des Computers** (Linux; auf Mac oder Windows genügt `docker compose up -d`):
 
 ```bash
@@ -382,7 +386,7 @@ Yusri gibt nie medizinische Ratschläge. **Kurze Nachfragen gehen:** Nach *Was s
 
 ## Zwei Sprachen
 
-Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Beide sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Neubeginnen siehe [Neu beginnen](#neu-beginnen) weiter unten: In der App lässt sich kein Haushalt löschen.
+Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Willst du nur einen Namen pro Produkt und gar keine Übersetzung, wähle **Keine (nur eine Sprache)**: Dann gibt es kein zweites Feld, keine Übersetzung und keine Namen-Seite. Beide Entscheidungen sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Neubeginnen siehe [Neu beginnen](#neu-beginnen) weiter unten: In der App lässt sich kein Haushalt löschen.
 
 Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → Mein Profil**. Eine Person sieht „Milch“, eine andere auf derselben Liste „milk“. Du kannst in beiden Sprachen schreiben, und Yusri findet dasselbe Produkt.
 
