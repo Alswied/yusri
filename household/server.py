@@ -716,6 +716,10 @@ def cache_rule(request, response) -> str:
     return "no-cache"
 
 
+# Where "OLLAMA_URL" means this computer itself: not another one to hand the AI work to.
+THIS_COMPUTER = {"127.0.0.1", "localhost", "::1", "0.0.0.0", "host.docker.internal", "ollama"}
+
+
 def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     # openapi_url=None as well as the two pages: with only docs_url and redoc_url off, FastAPI still served
     # /openapi.json - 199 KB naming all 213 routes and the shape of all 115 requests. That address does not begin
@@ -845,6 +849,32 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
                 logging.getLogger("yusri").exception("AI server check failed")
             time.sleep(place.EVERY)
 
+    def adopt_ollama_url() -> None:
+        """Started with OLLAMA_URL pointing at another computer, and nothing chosen yet on the AI model page: that is the
+        choice. Without this the page said "This computer" and kept the model picked for this computer's memory (the
+        small 2b, which cannot translate into Spanish, French or Arabic) while every call went to the other one; only
+        Find AI servers fixed it (Hadi, 19 Dec 2026). The same check as Find then picks the best model installed there.
+        A choice made on the page always stands, and this computer's own Ollama (127.0.0.1, the Docker host, the
+        compose service) is not another computer. An address that isn't a home address is ignored."""
+        env = os.environ.get("OLLAMA_URL", "").strip()
+        if not env or setting("ai_where"):
+            return
+        if (urlparse(env if "://" in env else "http://" + env).hostname or "").lower() in THIS_COMPUTER:
+            return
+        try:
+            url = hosts.home_url(env)
+        except hosts.NotHome:
+            logging.getLogger("yusri").warning("OLLAMA_URL is not a home address, so it is not used as the AI server")
+            return
+        c = db.connect(path)
+        try:
+            with db.tx(c):
+                save_setting(c, "ai_where", "other")
+                save_setting(c, "ai_other", url)
+        finally:
+            c.close()
+
+    adopt_ollama_url()
     apply_place()
 
     def ai_used() -> dict | None:

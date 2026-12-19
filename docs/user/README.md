@@ -107,7 +107,7 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 You should see `The AI model ... is ready on http://192.168.1.50:11434`. Nothing is downloaded here. Both can be combined: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. On Windows, `start.bat` still looks for Ollama on this computer: set `OLLAMA_URL` first and ignore its Ollama warning.
 
-The AI model page (More, AI model) does not know about `OLLAMA_URL`: it still says "This computer" and shows this computer's memory, although the work goes to the other computer. If you would rather see the real server and its model there, leave `OLLAMA_URL` out and tap **Find AI servers** on that page: it lists the AI servers on your home network and keeps your choice.
+Yusri takes that address as its AI server the first time it starts, as long as nothing was chosen yet on the AI model page (More, AI model): the page then shows the other computer and picks the best model installed there. Whatever you choose on that page later always wins over `OLLAMA_URL`. The address must be one on your home network, and `127.0.0.1`, `localhost`, `host.docker.internal` and `ollama` count as this computer.
 
 A small model cannot translate everything. Translating names into French or Arabic needs the larger `qwen3.5:4b` (about 3.4 GB of memory); with the small `qwen3.5:2b` Yusri says "The AI copied the name instead of translating it" and you type the translation yourself. An AI server with the larger model fixes it.
 

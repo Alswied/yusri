@@ -21,3 +21,11 @@ test("the name and nickname survive the redraw that a country or language change
 test("a person who was added starts the next form empty", () => {
   assert.match(body, /loginDraft\.name = loginDraft\.nickname = "";/);
 });
+
+test("the home's settings are read again as soon as the first person exists, so the language box locks at once", () => {
+  // Hadi, 19 Dec 2026: after creating the home the Household and profile pages still let him change the second language,
+  // because the page kept the settings it read before the person existed. The server refused (409) and showed the old one.
+  const from = body.indexOf('post("/api/people"'), to = body.indexOf("await pick(made)");
+  assert.ok(from > 0 && to > from, "the person is created first and the home opened after it");
+  assert.match(body.slice(from, to), /await loadCurrency\(\)/, "the settings are read again between creating the person and opening the home");
+});

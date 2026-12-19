@@ -121,7 +121,7 @@ async function pickMarket(i, markets, done) {
 export async function viewShop() {
   page("shop");
   const list = el("div"), header = el("div"), panel = el("div"), offline = el("div"), findRow = el("div");
-  let current = [], markets = [];
+  let current = [], markets = [], drawn = "";
   let shopSearch = "";
   const matches = (i) => { const q = shopSearch.trim().toLowerCase(); return !q || [shown(i.name), i.name, i.note].some((v) => v && v.toLowerCase().includes(q)); };
   const change = async (fn) => { try { await fn(); refresh(); } catch (e) { problem(e); } };
@@ -193,6 +193,12 @@ export async function viewShop() {
     if (tab !== "shop" || (fromTimer === true && shopEditing !== null)) return;  // don't wipe a form someone is filling in
     try {
       const v = await api("/api/shopping"), waiting = waitingTicks();
+      // The 8-second refresh redrew the whole list even when nothing had changed, and a redraw closes an open dropdown:
+      // the market list vanished while Hadi was choosing (19 Dec 2026). From the timer, redraw only what really changed,
+      // and never while a select in the list has the focus. A tap of the person's own always redraws.
+      const seen = JSON.stringify([v, waiting, offlineSince, shopMarket, shopSearch]);
+      if (fromTimer === true && (seen === drawn || (list.contains(document.activeElement) && document.activeElement.matches("select")))) return;
+      drawn = seen;
       for (const q of waiting) { const i = v.items.find((x) => x.id === q.id); if (i) i.status = q.ticked ? "ticked" : "open"; }  // ticks still on this phone (P3)
       if (waiting.length) v.items.sort((a, b) => (a.status === "ticked") - (b.status === "ticked"));  // as Yusri orders them: ticked last
       if (waiting.length && !offlineSince) sendWaiting();  // home again: send what waited

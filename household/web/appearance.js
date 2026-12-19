@@ -77,7 +77,10 @@ const UI_TYPE_STYLES = {
   friendly_round:{heading:'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif', body:'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif'},
   playful:{heading:'"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", ui-rounded, cursive', body:'"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", ui-rounded, cursive'}
 };
-const UI_DEFAULTS = Object.freeze({ version:1, style:"family", appearance:"auto", canvas:"rosewood", decoration:"botanical", motion:"standard", textSize:100 });
+// A new person starts with the normal look (no seasonal theme), burgundy, light or dark as the device says, and the
+// last typeface in the list, the playful one that suits children (Hadi, 19 Dec 2026). Choosing "Default" in the list
+// still gives the plain app font, and a saved choice is never touched.
+const UI_DEFAULTS = Object.freeze({ version:1, style:"family", appearance:"auto", canvas:"rosewood", typography:"playful", decoration:"botanical", motion:"standard", textSize:100 });
 const UI_TEXT_SIZE_MIN = 90, UI_TEXT_SIZE_MAX = 125, UI_TEXT_SIZE_STEP = 5;
 export const uiColourQuery = matchMedia("(prefers-color-scheme: dark)"), uiMotionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 let uiAppliedTokens = [], uiSessionPreference = null;
@@ -183,7 +186,11 @@ export function appearanceCard() {
     const current = appearancePreference();
     const themeOn = Boolean(UI_THEMES[current.theme]);  // a seasonal theme sets these itself
     const themeLocked = (key) => themeOn && ["appearance","canvas","decoration","scheme"].includes(key);
-    const change = (patch, reset = false) => {
+    // A menu applies its choice where it stands. Redrawing the whole card threw the menu away and built a new one, so
+    // every choice made it vanish and come back (Hadi, 19 Dec 2026); the look itself, and the one control that depends
+    // on another (White is off in dark mode), are updated by applyLook.
+    const change = (patch, reset = false, inPlace = false) => {
+      if (inPlace) { const saved = setAppearance(patch); toast(t(saved ? "saved_auto" : "ui_saved_session")); return; }
       const active = document.activeElement;
       const control = card.contains(active) && active.dataset.appearanceControl;
       const saved = setAppearance(patch, reset); toast(t(saved ? "saved_auto" : "ui_saved_session")); draw();
@@ -203,7 +210,7 @@ export function appearanceCard() {
       return el("div",{class:"appearance-setting"},
         settingLabel(key),
         el("select", { disabled:(key === "canvas" && darkNow) || themeLocked(key), "aria-label":t("ui_"+key), "data-appearance-control":key,
-          onchange:(e) => change({ [key]:e.target.value }) }, ...options.map((value) => el("option", { value, selected:selected === value }, t("ui_" + key + "_" + value)))));
+          onchange:(e) => change({ [key]:e.target.value }, false, true) }, ...options.map((value) => el("option", { value, selected:selected === value }, t("ui_" + key + "_" + value)))));
     };
     const textSize = current.textSize ?? 100;
     const adjustTextSize = (delta) => change({textSize:Math.max(UI_TEXT_SIZE_MIN,Math.min(UI_TEXT_SIZE_MAX,textSize+delta))});

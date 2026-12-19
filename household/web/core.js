@@ -18,7 +18,7 @@ import { photoSaverStop } from "./screensaver.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -444,7 +444,10 @@ export async function loadNames() {
 export async function loadCurrency() {
   const c = await api("/api/settings/currency");
   home = { ...c, ...c.choices.find((x) => x.code === c.code) };
-  if (home.language_fixed && !homeLanguages().includes(lang)) lang = homeLanguages().includes("en") ? "en" : homeLanguages()[0]; // a language this home doesn't use: English if it has it, else its main one
+  // A language this home doesn't use: English if it has it, else its main one. A new home that isn't fixed yet has no
+  // history to keep, so it takes its main language: a browser that remembered Arabic from an earlier home no longer
+  // shows a German and Spanish home in Arabic (Hadi, 19 Dec 2026).
+  if (!homeLanguages().includes(lang)) lang = home.language_fixed && homeLanguages().includes("en") ? "en" : homeLanguages()[0];
 }
 export const putJson = (path, body) => api(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const NAMED = /^\/api\/(shopping$|additions$|ask\/confirm$|drafts\/)/;
