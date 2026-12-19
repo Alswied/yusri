@@ -665,7 +665,7 @@ What they take:
 | GET | `/api/settings/board-color` | signed in | never | The signed-in household's shared-entry board color. |
 | PUT | `/api/settings/board-color` | signed in | never | Sets a distinct color for shared Everyone entries; admins only. |
 | GET | `/api/settings/currency` | anyone at home, no sign-in | yes | The home's currency. |
-| PUT | `/api/settings/country` | admin | never | Sets the home's country: the currency and the language receipts are read in. |
+| PUT | `/api/settings/country` | admin | never | Sets the home's country and second language while the home is new. The country sets the currency, the language receipts are read in and so the main language (another country: English); the second language is the one names are translated into, and can be any other shipped language. From the first person on, both are fixed: a country that keeps the main language (Germany, Austria, Switzerland) is still fine. |
 | PUT | `/api/settings/currency` | admin | never | Sets the home's currency. |
 | PUT | `/api/settings/week-start` | admin | never | Sets the first day of the week. |
 | GET | `/api/settings/warning-days` | signed in | never | How many days before expiry a product turns amber. |
@@ -1059,7 +1059,7 @@ The second folder for backups: a USB drive, another disk, a synced folder. Empty
 |---|---|---|---|
 | `code` | text | yes |  |
 | `currency` | text or null | no |  |
-| `language` | text or null | no |  |
+| `second_language` | text or null | no |  |
 
 ### CurrencyIn
 
@@ -1849,7 +1849,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `home_not_empty` | 409 | This home already has people, so a backup can't replace it here. |
 | `keep_choice` | 422 | Choose 3, 5, 10, 20 or 30. |
 | `kid_taken` | 409 | This name is already a child or a parent here. Type the child's own name. |
-| `language_fixed` | 409 | The local language can't be changed once names or translations are stored in it. You can still choose English only. |
+| `language_fixed` | 409 | The main and second language are fixed once the home is created. To change them, start a new home or reset the data. |
 | `last_admin` | 409 | There must be one admin. Make someone else an admin first. |
 | `length_needed` | 411 | The upload didn't say how big it is. Try again from the app. |
 | `market_no_file` | 404 | The file is no longer there. Choose it again. |

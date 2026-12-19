@@ -476,28 +476,30 @@ export function countryCard(extra = "", redraw = viewHousehold) {
   // Once a price is saved the currency is fixed, so only countries that keep it are offered: the server would refuse
   // the others with currency_fixed, and both user guides promise this. The home's own country stays on the list.
   const all = home.countries || [];
-  const offered = home.fixed ? all.filter((x) => x.currency === home.code || x.code === home.country) : all;
+  const keepsLanguage = (x) => !home.language_fixed || x.language === home.main_language;
+  const offered = (home.fixed ? all.filter((x) => x.currency === home.code || x.code === home.country) : all).filter((x) => keepsLanguage(x) || x.code === home.country);
   const chosen = offered.find((x) => x.code === home.country);
   const sign = chosen?.currency ? (home.choices || []).find((x) => x.code === chosen.currency)?.symbol || home.symbol : home.symbol;
   const isOther = home.country === "other";
   const save = async (body) => { try { await putJson("/api/settings/country", body); await loadCurrency(); toast(t("days_saved")); redraw(); } catch (err) { problem(err); } };
-  // A country with a local language of its own suggests it (France: French); the others leave the choice as it is.
-  const suggest = (code) => { const k = all.find((x) => x.code === code); return k && k.language !== "en" && (!home.language_fixed || k.language === home.slot_language) ? { language: k.language } : {}; };
-  const country = el("select", { onchange: (e) => save({ code: e.target.value, ...suggest(e.target.value) }) },
+  const country = el("select", { onchange: (e) => save({ code: e.target.value }) },
     ...offered.map((x) => el("option", { value: x.code, selected: x.code === home.country }, countryName(x))),
-    el("option", { value: "other", selected: isOther }, t("country_other")));
-  // "Another country": English, receipts read as printed, and the money is the person's choice from the whole list.
+    ...(!home.language_fixed || home.main_language === "en" || isOther ? [el("option", { value: "other", selected: isOther }, t("country_other"))] : []));
+  // "Another country": English is the main language, receipts are read as printed, and the money is the person's choice.
   const money = isOther && el("label", {}, t("currency"), el("select", { disabled: home.fixed, onchange: (e) => save({ code: "other", currency: e.target.value }) },
     ...(home.choices || []).map((x) => el("option", { value: x.code, selected: x.code === home.code }, currencyLabel(x)))));
-  // At most two languages in a home's data: English and one local language (Hadi, 13 Dec 2026).
-  const local = el("label", {}, t("local_language"), el("select", { onchange: (e) => save({ code: home.country, language: e.target.value }) },
-    el("option", { value: "en", selected: home.language === "en" }, t("lang_en_only")),
-    ...(home.languages || []).filter((l) => l !== "en" && (!home.language_fixed || l === home.slot_language)).map((l) => el("option", { value: l, selected: l === home.language }, LANG_NAMES[l] || l))));
-  return el("div", { class: ("card " + extra).trim() }, el("label", {}, t("country"), country), money, local,
-    el("p", { class: "small" }, chosen ? t("country_hint", { l: t("receipt_lang_" + chosen.language), s: sign }) : countryHint()),
-    el("p", { class: "small" }, t("local_language_hint")),
-    home.fixed && el("p", { class: "small" }, t("country_fixed", { s: sign })),
-    home.language_fixed && el("p", { class: "small" }, t("language_fixed_hint", { l: LANG_NAMES[home.slot_language] || home.slot_language })));
+  // The country sets the main language; the second one is chosen here, from the other four, and is fixed from the moment
+  // the home is created (Hadi, 19 Dec 2026): changing it again and again is what broke stored names.
+  const main = home.main_language || "en";
+  const second = el("label", {}, t("second_language"), el("select", { disabled: !!home.language_fixed, onchange: (e) => save({ code: home.country, currency: isOther ? home.code : undefined, second_language: e.target.value }) },
+    ...(home.languages || []).filter((l) => l !== main).map((l) => el("option", { value: l, selected: l === home.second_language }, LANG_NAMES[l] || l))));
+  return el("div", { class: ("card " + extra).trim() }, el("label", {}, t("country"), country), money,
+    el("p", { class: "small" }, isOther ? t("country_other_hint", { s: sign }) : t("country_hint", { l: t("receipt_lang_" + (chosen?.language || main)), s: sign }), " ", t("main_language_is", { l: t("receipt_lang_" + main) })),
+    second,
+    el("p", { class: "small" }, home.language_fixed
+      ? t("second_language_fixed", { m: t("receipt_lang_" + main), s: t("receipt_lang_" + home.second_language) })
+      : t("second_language_hint", { m: t("receipt_lang_" + main) })),
+    home.fixed && el("p", { class: "small" }, t("country_fixed", { s: sign })));
 }
 // A currency as a person reads it: its code, its symbol when it has one, and its name in the page's language.
 const currencyLabel = (x) => {

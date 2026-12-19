@@ -29,7 +29,11 @@ def rows_for(conn, name: str | None) -> list:
 def shown(conn, name: str | None, lang: str) -> str | None:
     """The name in this person's language. A name already in that language stays as it is, and one with no
     translation yet shows as stored."""
-    lang = slot(lang)  # a language code reads its stored slot: English its own, any other the local one
+    return in_slot(conn, name, slot(lang, conn))  # a language code reads the slot that holds it in this home
+
+
+def in_slot(conn, name: str | None, lang: str) -> str | None:
+    """The same, for a stored slot (`en` or `de`) instead of a language."""
     rows = rows_for(conn, name)
     if not rows:
         return name

@@ -7,7 +7,7 @@ import threading
 from fastapi import APIRouter, HTTPException
 
 from .. import categories, db, names
-from ..details import local_language
+from ..details import slot_pair
 from ..receipts import ReaderError, local_kw
 from ..schemas import CategoryNameIn, CategorySuggestIn, NameIn, SuggestIn, TextFixIn
 from ..server import NAMES_AT_ONCE
@@ -25,10 +25,10 @@ def register(app, ctx):
         """Fills in the other language, a few names at a time. Stops if the model is off: the names stay as they are
         and are tried again later. Runs on its own connection, because it's called from worker threads."""
         c, done = db.connect(path), 0
-        local = local_language(c)
+        pair = slot_pair(c)
         try:
             for start in range(0, len(wanted), NAMES_AT_ONCE):
-                for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(local)):
+                for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(*pair)):
                     done += names.remember(c, found["name"], found, reader.model)
         finally:
             c.close()
@@ -72,7 +72,7 @@ def register(app, ctx):
         if twin and not seen(twin) and not body.again:
             return twin
         try:
-            found = reader.suggest_name(row["en"], row["de"], list(body.avoid), body.again, **local_kw(local_language(c)))
+            found = reader.suggest_name(row["en"], row["de"], list(body.avoid), body.again, **local_kw(*slot_pair(c)))
         except ReaderError as exc:
             raise HTTPException(503, str(exc)) from exc
         better = names.differs(row, found)
@@ -112,10 +112,10 @@ def register(app, ctx):
     def translate_categories(wanted: list[str]) -> int:
         """The same for the family's own categories. Their stored word never changes: only the sides a person reads."""
         c, done = db.connect(path), 0
-        local = local_language(c)
+        pair = slot_pair(c)
         try:
             for start in range(0, len(wanted), NAMES_AT_ONCE):
-                for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(local)):
+                for found in reader.translate(wanted[start:start + NAMES_AT_ONCE], **local_kw(*pair)):
                     done += categories.remember(c, found["name"], found, reader.model)
         finally:
             c.close()
@@ -131,7 +131,7 @@ def register(app, ctx):
         row = {"en": (body.en or saved["en"] or saved["name"]).strip(), "de": (body.de or saved["de"] or saved["name"]).strip()}
         avoid = {a.casefold() for a in body.avoid}
         try:
-            found = reader.suggest_name(row["en"], row["de"], list(body.avoid), body.again, **local_kw(local_language(c)))
+            found = reader.suggest_name(row["en"], row["de"], list(body.avoid), body.again, **local_kw(*slot_pair(c)))
         except ReaderError as exc:
             raise HTTPException(503, str(exc)) from exc
         better = names.differs(row, found)

@@ -303,7 +303,7 @@ Yusri never gives medical advice. **Short follow-ups work:** after *What's on to
 
 ## Two languages
 
-A home uses two languages: English and one local language, which can be German, French, Spanish or Arabic (written right to left). Once names are stored in the local language it can no longer be changed, so that German words never show up as Arabic.
+A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. Both are fixed the moment the home is created, so stored words never show up under the wrong language. To change them, start a new home or reset the data (More, backup and reset).
 
 Everyone sees product names in their own language, set under **More → My profile**. One person can see "milk" while another sees "Milch" on the same list. You can type in either language, and Yusri finds the same product.
 
@@ -897,9 +897,9 @@ Choose your home's **country** when you add the first person, or later under **M
 | Saudi Arabia, UAE, Egypt, Kuwait, Qatar, Bahrain, Oman, Jordan, Morocco, Tunisia, Lebanon, Iraq | Arabic (right to left) | their own |
 | Another country | as printed | you choose |
 
-Changing the country later: the currency is locked once any price is saved, and the local language is locked once names or translations are stored in it (English only always stays possible). The country card says so.
+Changing the country later: the currency is locked once any price is saved, and the main and second language are locked as soon as the home is created. Only a country that keeps the main language (Austria or Switzerland for a German home) can still be chosen. The country card says so.
 
-**Another country** covers every place not on the list: English only, receipts read as printed (month first in dates), no check-up schedule filled in, and the currency is your choice from the whole list (about 150, including yen with no decimals and dinars with three). Amounts are kept exactly in the currency's smallest unit; Yusri has not yet been measured on receipts in those currencies, so check every amount before saving. Under **Local language** you pick the one language besides English that names, reminders and pages come in: German, French or Spanish (France and Spain suggest their own). A home never has more than these two. French and Spanish pages are machine-drafted and marked as such until a native speaker has read them; where a text is missing you read English.
+**Another country** covers every place not on the list: English as the main language, receipts read as printed (month first in dates), no check-up schedule filled in, and the currency is your choice from the whole list (about 150, including yen with no decimals and dinars with three). Amounts are kept exactly in the currency's smallest unit; Yusri has not yet been measured on receipts in those currencies, so check every amount before saving. Under **Second language** you pick the one language names are translated into. A home never has more than two languages. French and Spanish pages are machine-drafted and marked as such until a native speaker has read them; where a text is missing you read English.
 
 Everyone sees the country on **More → My profile**. Once a price is saved the currency is fixed, so old amounts keep their meaning: then only countries with the same currency are offered. Yusri doesn't convert money, so enter a foreign receipt in your home currency.
 
@@ -1076,7 +1076,9 @@ Your data lives on this computer, so keep a recent copy somewhere else.
    one file with everything.
 2. On the new computer, [install Yusri](#install-yusri) and start it (with the start script or Docker).
 3. On its first page, tap **Start from a backup** and choose that file. This works only while the new home is still
-   empty, so nothing typed there is lost. An older backup is brought up to the new version by itself.
+   empty, so nothing typed there is lost. An older backup is brought up to the new version by itself. The country, the
+   main and second language and the money come back exactly as they were, and stay fixed: to use other ones, start a
+   new home. The same goes for a home that started on the phone app and moves to the computer, and the other way round.
 4. Everything is back, because the backup is the whole database: stock, products and names, receipts and spending, the shopping list, calendar and tasks, routines and their ticks, the children's lists, bin collection dates and their reminders, people and all settings shared by the family.
 
 One backup is enough: nothing needs to be saved page by page. What isn't in it:

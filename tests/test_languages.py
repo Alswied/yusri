@@ -8,6 +8,7 @@ from datetime import date
 
 from household import ask, db, kids, names, receipts, waste, worded
 from household.details import LANGS, slot
+from shared import Translating
 
 
 def test_a_language_reads_its_own_slot_or_the_local_one():
@@ -42,7 +43,8 @@ def test_a_check_up_reminder_takes_the_local_slot_for_every_local_language():
 def test_the_names_a_person_sees_follow_their_slot():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
-    conn.executescript(db.MIGRATIONS[9])
+    conn.executescript(db.MIGRATIONS[9] + "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT); CREATE TABLE child_checks (name_en TEXT, name_de TEXT);")
+    conn.execute("INSERT INTO settings VALUES ('main_language', 'fr', 'x'), ('second_language', 'en', 'x')")
     names.remember(conn, "lait", {"language": "de", "en": "milk", "de": "lait"}, "m")  # a French home: `de` holds French
     assert [names.shown(conn, "milk", x) for x in ("en", "de", "fr", "es")] == ["milk", "lait", "lait", "lait"]
     assert names.shown(conn, "lait", "fr") == "lait" and names.shown(conn, "unknown", "fr") == "unknown"
@@ -57,7 +59,10 @@ def test_the_local_languages_prompt_names_it_and_german_keeps_its_measured_words
     assert german == (receipts.TRANSLATE_PROMPT, receipts.SUGGEST_PROMPT) and "German" in german[0]
     french = receipts.local_prompts("fr")
     assert "French" in french[0] and "German" not in french[0] + french[1] and "Zwieblen" not in french[1]
-    assert receipts.local_kw("de") == {} and receipts.local_kw("fr") == {"local": "fr"}
+    assert receipts.local_kw("de") == {} and receipts.local_kw("fr") == {"local": "fr", "first": "en"}
+    pair = receipts.local_prompts("de", "fr")  # a home without English: French in the `en` slot, German in `de`
+    assert "French" in pair[0] and "German" in pair[0] and "English" not in pair[0] + pair[1] and "Zwieblen" not in pair[1]
+    assert receipts.local_kw("de", "fr") == {"local": "de", "first": "fr"}
     assert receipts.sort_prompt("fr") != receipts.sort_prompt("de") and "French" in receipts.sort_prompt("fr")
 
 
@@ -159,18 +164,83 @@ def test_the_side_menu_and_pictures_have_mirror_rules_for_right_to_left():
     assert 'const rtl = document.documentElement.dir === "rtl"' in chrome  # the header picture finds its gap mirrored too
 
 
-def test_the_local_language_is_fixed_once_names_are_stored_in_it_but_english_only_stays_possible(client):
+def test_the_second_language_is_fixed_from_the_moment_the_home_is_created(client):
+    """Hadi, 19 Dec 2026: no changes to the second language once the home exists, so it cannot be changed again and again."""
     c, _ = client
     first = c.get("/api/settings/currency").json()
-    assert first["language_fixed"] is False and first["slot_language"] == "de"
-    assert c.put("/api/settings/country", json={"code": "KW", "language": "ar"}).json()["slot_language"] == "ar"  # free while nothing is stored
-    body = {"name": "بصل", "other_name": "Onion", "language": "ar", "quantity": 1, "category": "food"}
-    assert c.post("/api/additions", json=body).status_code == 201  # both spellings are kept: a stored translation in the local slot
+    assert (first["language_fixed"], first["main_language"], first["second_language"]) == (False, "de", "en")
+    r = c.put("/api/settings/country", json={"code": "KW", "second_language": "fr"}).json()  # free while the home is new
+    assert (r["main_language"], r["second_language"], r["slot_languages"]) == ("ar", "fr", {"en": "fr", "de": "ar"})
+    assert c.put("/api/settings/country", json={"code": "KW", "second_language": "ar"}).json()["second_language"] == "en"  # = main: refused by itself
+    c.put("/api/settings/country", json={"code": "US", "second_language": "es"})
+    assert c.post("/api/people", json={"name": "Max", "language": "en"}).status_code in (200, 201)  # the home is created
     now = c.get("/api/settings/currency").json()
-    assert now["language_fixed"] is True and now["slot_language"] == "ar"
-    refused = c.put("/api/settings/country", json={"code": "FR", "language": "fr"})
-    assert refused.status_code == 409 and refused.json()["detail"] == "language_fixed"
-    assert c.put("/api/settings/country", json={"code": "KW", "language": "en"}).json()["language"] == "en"  # English only: nothing is lost
-    back = c.put("/api/settings/country", json={"code": "KW", "language": "ar"})  # and back to the language the names are in
-    assert back.status_code == 200 and back.json()["language"] == "ar"
+    assert (now["language_fixed"], now["main_language"], now["second_language"]) == (True, "en", "es")
+    for body in ({"code": "US", "second_language": "fr"}, {"code": "DE"}, {"code": "FR", "second_language": "es"}):
+        refused = c.put("/api/settings/country", json=body)
+        assert refused.status_code == 409 and refused.json()["detail"] == "language_fixed", body
+    assert c.put("/api/settings/country", json={"code": "GB"}).status_code == 200  # same main language: fine
+    assert c.get("/api/settings/currency").json()["second_language"] == "es"
 
+
+class Recording(Translating):
+    """Answers like the model and notes which languages the prompt was told to use."""
+    told: list
+
+    def translate(self, names, local="de", first="en"):
+        self.told = getattr(self, "told", []) + [(first, local)]
+        return [{"name": n, "language": "de", "en": "lait" if first == "fr" else "milk", "de": "Milch"} for n in names if n == "Milch"]
+
+
+def test_a_new_home_translates_from_the_main_into_the_second_language_whatever_the_pair(tmp_path):
+    """Germany with French second: no English in the home. French sits in the `en` slot, German (main) in `de`, and the
+    prompt names those two languages, never English. The old "English only" choice, which told the model
+    "English or English", is gone."""
+    from shared import TestClient
+
+    from household.server import create_app
+    reader = Recording()
+    c = TestClient(create_app(tmp_path, reader))
+    r = c.put("/api/settings/country", json={"code": "DE", "second_language": "fr"}).json()
+    assert (r["main_language"], r["second_language"], r["slot_languages"]) == ("de", "fr", {"en": "fr", "de": "de"})
+    assert c.post("/api/scan/translate", json={"name": "Milch", "to": "en"}).json() == {"name": "lait", "by": "ai"}  # the second language's box
+    assert reader.told == [("fr", "de")]
+    assert c.post("/api/scan/translate", json={"name": "Quark", "to": "en"}).status_code == 503  # nothing came back: the page says so
+    c.put("/api/settings/country", json={"code": "US", "second_language": "es"})
+    assert c.get("/api/settings/currency").json()["slot_languages"] == {"en": "en", "de": "es"}  # English keeps its own slot
+
+
+def test_a_home_from_before_the_rework_keeps_the_pair_its_names_are_in():
+    """The family's home: Germany, German in the `de` slot, English in `en`, nothing ever chosen. A French home keeps
+    French as main and English second. Neither is changed: the pair is read from what is stored."""
+    from household import db
+    from household.details import home_languages, slot_languages
+
+    def home(*rows):
+        conn = sqlite3.connect(":memory:")
+        conn.row_factory = sqlite3.Row
+        conn.executescript(db.MIGRATIONS[9] + "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT); "
+                           "CREATE TABLE child_checks (name_en TEXT, name_de TEXT);")
+        for sql in rows:
+            conn.execute(sql)
+        return conn
+    german = home("INSERT INTO names (en, de, source, updated_at) VALUES ('Bread', 'Brot', 'model', 'x')")
+    before = german.execute("SELECT * FROM names").fetchall()
+    assert home_languages(german) == ("de", "en") and slot_languages(german) == {"en": "en", "de": "de"}
+    assert [tuple(r) for r in german.execute("SELECT * FROM names")] == [tuple(r) for r in before]  # nothing was written
+    french = home("INSERT INTO settings VALUES ('local_language', 'fr', 'x'), ('slot_language', 'fr', 'x'), ('country', 'DE', 'x')")
+    assert home_languages(french) == ("fr", "en") and slot_languages(french) == {"en": "en", "de": "fr"}
+    english_only = home("INSERT INTO settings VALUES ('local_language', 'en', 'x'), ('country', 'GB', 'x')")
+    assert home_languages(english_only) == ("en", "de")  # English is the main language of a British home, German second
+
+
+def test_a_failed_translation_is_shown_on_the_check_screen_not_swallowed():
+    """The two calls to /api/scan/translate used to catch their error and do nothing, so a name the model could not
+    translate left the box empty or copied (Hadi saw it on a small model). Each now tells the line (checked by hand in a
+    browser against a server that refused the model with 503)."""
+    import pathlib
+
+    from household import server
+    scan = (pathlib.Path(server.__file__).parent / "web" / "pages" / "scan.js").read_text()
+    assert scan.count("l.translateFailed?.(true)") == 2 and scan.count("l.translateFailed?.(false)") == 2
+    assert 'role: "status"' in scan and 't("translate_failed"' in scan
