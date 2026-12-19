@@ -111,13 +111,13 @@ Yusri takes that address as its AI server the first time it starts, as long as n
 
 A small model cannot translate everything. Translating names into French or Arabic needs the larger `qwen3.5:4b` (about 3.4 GB of memory); with the small `qwen3.5:2b` Yusri says "The AI copied the name instead of translating it" and you type the translation yourself. An AI server with the larger model fixes it.
 
-**4. Docker, with the computer's own Ollama** (Linux; on a Mac or Windows use plain `docker compose up -d`):
+**4. Docker, with the computer's own Ollama** (Linux; on a Mac or Windows use plain `docker compose up -d --build`):
 
 ```bash
 cp .env.example .env
 nano .env
 mkdir -p data
-sudo docker compose -f compose.yaml -f compose.host.yaml up -d
+sudo docker compose -f compose.yaml -f compose.host.yaml up -d --build
 ```
 
 In `.env`, set at least `HOUSEHOLD_ADDRESS` to this computer's address, and `HOUSEHOLD_PORT` for a port of your own. Then check:
@@ -134,7 +134,7 @@ You should see `200` (use your own port). If the container restarts again and ag
 cp .env.example .env
 echo 'OLLAMA_URL=http://ollama:11434' >> .env
 mkdir -p data
-sudo docker compose --profile ai up -d
+sudo docker compose --profile ai up -d --build
 sudo docker compose exec ollama ollama pull qwen3.5:2b
 ```
 
@@ -160,50 +160,207 @@ It keeps its models in the same folder as the first, so nothing is downloaded tw
 
 ### With Docker (optional)
 
-The start script stays the main way. If the computer already runs containers, for example with Dockge, Yusri can run
-as one more. It needs nothing else: the AI is the computer's own Ollama, a second container, or an AI server on your
-network.
+The start script stays the main way. If your computer already runs containers (for example with Dockge), Yusri can run as one more, and Docker then starts it by itself after every restart. Follow the steps in order; every command has its own box to copy.
 
-**Before the first start, if Docker is new to you:**
+**What you need:** Docker, about 5 GB of free disk, and one AI: this computer's own Ollama, an Ollama in a second container, or an AI server on your network. On Linux, put `sudo` in front of `docker`, as the boxes below do, unless your user is in the `docker` group. That group gives rights as wide as root over the whole computer, so for a try-out `sudo` is the safer choice. On a Mac or Windows, leave `sudo` out.
 
-1. **Install Docker first**: [Docker Desktop](https://docs.docker.com/desktop/) on a Mac or Windows, Docker Engine on Linux ([install steps](https://docs.docker.com/engine/install/)). `docker compose version` should then print a version.
-2. **On Linux, put `sudo` in front of `docker`**, as in `sudo docker compose up -d`, unless your user is in the `docker` group. That group gives rights as wide as root over the whole computer, so for a try-out `sudo` is the safer choice.
-3. **Settings:** `cp .env.example .env`, then set at least `HOUSEHOLD_ADDRESS` to this computer's address on the home network. A port of your own is `HOUSEHOLD_PORT` (for example 8097); the start message and every address Yusri shows then use it.
-4. **Make the data folder yourself, before the first start:** `mkdir -p data`. Yusri runs inside the container as user number 1000. If Docker creates the folder instead (as root, which happens under `sudo`), Yusri cannot write in it and restarts again and again with "unable to open database file". If your own user is not number 1000 (`id -u` shows it), run `sudo chown 1000:1000 data`.
-5. **Firewall:** the container's port is open to the whole network. With a firewall on, allow it for your home network only, the way "Linux with a firewall" above shows for the start script, for example `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp` (your network's real size: see that paragraph).
-6. **Pick one AI, not two.**
-   - **Ollama is already on this computer** (you ran the start script before, or installed it): use it. On Linux start with `-f compose.yaml -f compose.host.yaml`, as shown below, and do **not** add `--profile ai`. The models it already has show on the AI model page at once, so nothing is downloaded twice. On a Mac or Windows plain `docker compose up -d` is enough.
-   - **No Ollama yet:** `--profile ai` starts one in a second container. It holds no model at first. Open **More → AI model** and tap **Install** under the model Yusri recommends for your memory (the page shows its size, about 3 GB, and the progress). By hand it is `docker compose exec ollama ollama pull <model>`, with the model's name from that page.
+**On this page**
 
-```bash
-docker compose up -d                                              # Yusri alone, using this computer's Ollama
-OLLAMA_URL=http://ollama:11434 docker compose --profile ai up -d  # with Ollama in a second container
-```
+- [Part 1. Install: seven steps](#part-1-install-seven-steps)
+  [1 Docker](#step-1-install-docker) · [2 Folder](#step-2-open-yusris-folder) · [3 Settings](#step-3-settings) · [4 Data folder](#step-4-make-the-data-folder-yourself) · [5 AI and start](#step-5-choose-where-the-ai-runs-and-start) · [6 Firewall](#step-6-let-phones-in-firewall) · [7 Check](#step-7-check-that-it-works) · [If it does not work](#if-the-install-does-not-work)
+- [Part 2. Afterwards (optional)](#part-2-afterwards-optional): [family's one computer](#run-it-as-the-familys-one-computer) · [update](#update-to-a-new-version) · [stop and start](#stop-it-or-start-it-again) · [settings](#docker-settings) · [Dockge](#use-it-in-dockge) · [try a new version](#try-a-new-version-first)
 
-**On Linux, with Ollama on the computer itself:** Ollama there lets in only the computer itself (`127.0.0.1`), and a
-container counts as another computer, so the Models page says it gets no answer. Start Yusri with the host network
-instead; Ollama stays private:
+---
+
+#### Part 1. Install: seven steps
+
+##### Step 1. Install Docker
+ [Docker Desktop](https://docs.docker.com/desktop/) on a Mac or Windows, Docker Engine on Linux ([install steps](https://docs.docker.com/engine/install/)). Then check it:
 
 ```bash
-docker compose -f compose.yaml -f compose.host.yaml up -d
+docker compose version
 ```
 
-Yusri's port then goes through the computer's firewall like any program: if phones can't open it, allow the port (for example `sudo ufw allow 8080/tcp`). On a Mac or Windows this isn't needed. Caddy for HTTPS (`--profile https`) then shares the computer's network as well and reaches Yusri directly, so its port 8443 goes through the firewall the same way.
+It prints a version number.
 
-**Yusri in Docker as the family's one computer (Linux, Ollama on the computer).** Docker starts Yusri, and Caddy for HTTPS, by itself after every restart; Ollama starts as its own service. Put this in a `.env` file in Yusri's folder:
+##### Step 2. Open Yusri's folder
+ The `yusri` folder you cloned in [Install Yusri](#install-yusri):
+
+```bash
+cd yusri
+```
+
+##### Step 3. Settings
+ Copy the example file and open it:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+nano .env
+```
+
+Set `HOUSEHOLD_ADDRESS` to this computer's address on your home network, such as `192.168.1.20`; Yusri shows it to phones. For a port of your own, set `HOUSEHOLD_PORT` (for example `8097`); the start message and every address Yusri shows then use it. Save with Ctrl+O, Enter, then leave with Ctrl+X. To find the address:
+
+```bash
+hostname -I
+```
+
+On a Mac it is `ipconfig getifaddr en0` instead.
+
+##### Step 4. Make the data folder yourself
+ Do it before the first start:
+
+```bash
+mkdir -p data
+```
+
+Yusri runs inside the container as user number 1000. If Docker creates the folder instead (as root, which happens under `sudo`), Yusri cannot write in it and restarts again and again with "unable to open database file". If your own user is not number 1000 (`id -u` shows it), or that message appears, give the folder to 1000:
+
+```bash
+sudo chown 1000:1000 data
+```
+
+##### Step 5. Choose where the AI runs, and start
+ Pick **one** case, not two. Each start command builds Yusri from this folder (`--build`), so you never run an old copy left from an earlier try. The first build takes a minute or two.
+
+**Case A. Linux, and Ollama is already on this computer** (you ran the start script before, or installed it). The models it already has show on the AI model page at once, so nothing is downloaded twice. Ollama there lets in only the computer itself, and a container counts as another computer, so Yusri uses the host's network and Ollama stays private:
+
+```bash
+sudo docker compose -f compose.yaml -f compose.host.yaml up -d --build
+```
+
+**Case B. Mac or Windows, and Ollama is on this computer:**
+
+```bash
+docker compose up -d --build
+```
+
+**Case C. No Ollama yet: start one in a second container.** It holds no model at first:
+
+```bash
+echo 'OLLAMA_URL=http://ollama:11434' >> .env
+```
+
+```bash
+sudo docker compose --profile ai up -d --build
+```
+
+Then open **More → AI model** and tap **Install** under the model Yusri recommends for your memory (the page shows its size, about 3 GB, and the progress). By hand it is this, with the model's name from that page:
+
+```bash
+sudo docker compose exec ollama ollama pull qwen3.5:2b
+```
+
+**Case D. The AI runs on another computer of your home network.** Put its address in `.env` first, then start as in case A or B:
+
+```bash
+echo 'OLLAMA_URL=http://192.168.1.50:11434' >> .env
+```
+
+##### Step 6. Let phones in (firewall)
+ The port is open to the whole network. With a firewall on, allow it for your home network only (your network's real size: see "Linux with a firewall" above). On Linux the port goes through the computer's firewall like any program; on a Mac or Windows this step is not needed:
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
+```
+
+Use your own port if you set one in step 3.
+
+##### Step 7. Check that it works
+
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
+```
+
+You should see `200` (use your own port). Then open `http://192.168.1.20:8080` on a phone, with your own address. **More → About** shows the version. If something is wrong, the last lines of Yusri's log say what:
+
+```bash
+sudo docker compose logs --tail 30 yusri
+```
+
+##### If the install does not work
+
+> [!WARNING]
+> **You see:** the container restarts again and again, and the log says "unable to open database file".
+>
+> **What to do:** the data folder belongs to root. Give it to user 1000, then start again (step 5):
+>
+> ```bash
+> sudo chown 1000:1000 data
+> ```
+
+> [!WARNING]
+> **You see:** the AI model page says it gets no answer (Linux).
+>
+> **What to do:** start with case A in step 5, the one with `compose.host.yaml`. The container could not reach the computer's own Ollama otherwise.
+
+> [!WARNING]
+> **You see:** phones can't open the address.
+>
+> **What to do:** allow the port in step 6, and check that `HOUSEHOLD_ADDRESS` in `.env` is this computer's address.
+
+> [!WARNING]
+> **You see:** More → About shows an older version than you expect.
+>
+> **What to do:** an image from an earlier try was reused. Start again with `up -d --build`, the line from step 5.
+
+> [!WARNING]
+> **You see:** the port is taken.
+>
+> **What to do:** another program uses 8080. Set `HOUSEHOLD_PORT` in `.env` (step 3) and start again.
+
+> [!TIP]
+> **Done.** If step 7 showed `200`, Yusri runs in Docker. Everything below is optional, for later.
+
+---
+
+#### Part 2. Afterwards (optional)
+
+##### Run it as the family's one computer
+
+Docker starts Yusri, and Caddy for HTTPS, by itself after every restart; Ollama starts as its own service (Linux, Ollama on the computer). Stop the start script first, so only one Yusri runs. Put this in the `.env` file:
 
 ```bash
 HOUSEHOLD_ADDRESS=192.168.1.20                  # this computer on the home network
 HOUSEHOLD_TAILSCALE_NAME=                       # with Remote access: this computer's name, such as yusri.tail1234.ts.net
 ```
 
-Then start it once; from then on it comes back by itself:
+Then start it once; from then on it comes back by itself. Caddy shares the computer's network and reaches Yusri directly, so its port 8443 goes through the firewall the same way:
 
 ```bash
-docker compose -f compose.yaml -f compose.host.yaml --profile https up -d
+sudo docker compose -f compose.yaml -f compose.host.yaml --profile https up -d --build
 ```
 
-Your data stays in the `data` folder, and Caddy keeps its certificates there, so phones that trust Yusri keep trusting it. Stop the start script first, so only one Yusri runs. A new version: `git pull`, `docker compose build`, and the same `up -d` line.
+Your data stays in the `data` folder, and Caddy keeps its certificates there, so phones that trust Yusri keep trusting it.
+
+##### Update to a new version
+
+Your data stays. Pull the new files, then start again with the same line you started with:
+
+```bash
+git pull
+```
+
+```bash
+sudo docker compose -f compose.yaml -f compose.host.yaml --profile https up -d --build
+```
+
+##### Stop it, or start it again
+
+Use the same `-f` and `--profile` words as when you started:
+
+```bash
+sudo docker compose down
+```
+
+```bash
+sudo docker compose up -d
+```
+
+##### Docker settings
 
 `compose.yaml` is in Yusri's folder. Set these in a `.env` file beside it, or in your container manager. `.env.example` lists every setting with its default: copy it to `.env` and change what you need. The main ones:
 
@@ -215,11 +372,15 @@ Your data stays in the `data` folder, and Caddy keeps its certificates there, so
 | `TZ` | The family's time zone, `Europe/Berlin` unless you change it. It decides what today is, and the time of entries from calendar files written in another zone |
 | `YUSRI_MEMORY`, `OLLAMA_MEMORY` | Memory limits (1 GB and 6 GB), so Yusri can never starve the other containers |
 
-**In Dockge:** create a new stack, paste the contents of `compose.yaml` and the settings above, and deploy. The image
+##### Use it in Dockge
+
+Create a new stack, paste the contents of `compose.yaml` and the settings above, and deploy. The image
 `ghcr.io/alswied/yusri` may not be published yet: if pulling it fails, build it from Yusri's
 folder with `docker compose build`.
 
-**Trying a new version first:** `compose.staging.yaml` runs a second Yusri on port 8091 with a copy of the data, so
+##### Try a new version first
+
+`compose.staging.yaml` runs a second Yusri on port 8091 with a copy of the data, so
 the real one stays untouched:
 
 ```bash
