@@ -708,8 +708,8 @@ html header #who { border-color:color-mix(in srgb, var(--brand) 45%, transparent
 
 /* Shopping by market: a header per market, and a small picker on each line. */
 .market-head { font-weight:600; margin:0 0 6px; display:flex; align-items:center; gap:6px; }
-.market-at { flex:0 1 8.5em; min-width:0; margin-inline-end:auto; }
-.market-pick { font-size:calc((13px) * var(--ui-text-scale, 1)); padding:4px 6px; min-height:36px; width:100%; min-width:0; border-radius:8px; }
+.market-at { flex:0 1 auto; max-width:11em; min-width:0; margin-inline-end:auto; }
+.market-pick { font-size:calc((13px) * var(--ui-text-scale, 1)); padding:4px 6px; min-height:36px; width:auto; max-width:100%; min-width:0; border-radius:8px; }
 
 /* Open on your phone: each address with a Copy button; "Use this one" above the best. */
 .phone-addr { gap:8px; align-items:center; margin:4px 0; } .phone-addr .addr { overflow-wrap:anywhere; min-width:0; }

@@ -402,6 +402,9 @@ export function go(name) {
 }
 
 // The sign-in page: each phone picks who uses it (with that person's PIN, if they have one) and remembers them until they switch or sign out.
+// What someone typed in the first sign-in page's two boxes. Changing the country or the second language redraws the whole
+// page, so the words are kept here and put back (Hadi, 19 Dec 2026: they were lost every time).
+const loginDraft = { name: "", nickname: "" };
 export async function choosePerson() {
   page("who");
   showMenu(false);
@@ -414,12 +417,14 @@ export async function choosePerson() {
   const nickname = el("input", { required: true, maxlength: 8, autocomplete: "nickname", "aria-label": t("person_nickname") });
   const error = el("p", { class: "form-error", role: "alert", hidden: true });
   const say = (key) => { error.textContent = key ? t(key) : ""; error.hidden = !key; };
-  name.oninput = () => say(null);
+  name.value = loginDraft.name; nickname.value = loginDraft.nickname;
+  name.oninput = () => { loginDraft.name = name.value; say(null); };
+  nickname.oninput = () => { loginDraft.nickname = nickname.value; say(null); };
   const add = el("form", { class: "card login-add", hidden: people.length > 0, onsubmit: async (e) => {
     e.preventDefault();
     if (!name.value.trim()) return say("err_empty_name");
     if (!nickname.value.trim()) return say("err_nickname_length");
-    try { await pick(await post("/api/people", { name: name.value, nickname: nickname.value, language: lang })); }
+    try { await pick(await post("/api/people", { name: name.value, nickname: nickname.value, language: lang })); loginDraft.name = loginDraft.nickname = ""; }
     catch (err) { say(LOGIN_ERRORS.includes(err.message) ? "err_" + err.message : "err_other"); }
   } }, el("label", {}, titleRow("span", t("person_full_name"), infoTip(t("person_full_name"), () => [el("p", { class: "small" }, t("person_identity_info"))])), name),
     el("label", {}, titleRow("span", t("person_nickname"), infoTip(t("person_nickname"), () => [el("p", { class: "small" }, t("person_identity_info"))])), nickname),
@@ -497,7 +502,8 @@ export function countryCard(extra = "", redraw = viewHousehold) {
     el("p", { class: "small" }, isOther ? t("country_other_hint", { s: sign }) : t("country_hint", { l: t("receipt_lang_" + (chosen?.language || main)), s: sign }), " ", t("main_language_is", { l: t("receipt_lang_" + main) })),
     second,
     el("p", { class: "small" }, home.language_fixed
-      ? t("second_language_fixed", { m: t("receipt_lang_" + main), s: t("receipt_lang_" + home.second_language) })
+      ? [t("second_language_fixed", { m: t("receipt_lang_" + main), s: t("receipt_lang_" + home.second_language) }), " ",
+         infoTip(t("start_over_title"), () => [el("p", { class: "small" }, t("start_over_info")), el("p", { class: "small" }, el("code", {}, "mv data data-old"))])]
       : t("second_language_hint", { m: t("receipt_lang_" + main) })),
     home.fixed && el("p", { class: "small" }, t("country_fixed", { s: sign })));
 }
