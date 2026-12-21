@@ -7,20 +7,20 @@
 Photograph a receipt and your stock, spending and shopping list update themselves.<br>
 No cloud, no accounts, no subscription. Anything that needs the internet is off until you switch it on.
 
-![Version 1.0](https://img.shields.io/badge/version-1.0-brightgreen)
+[![Latest version](https://img.shields.io/github/v/release/Alswied/yusri?label=version&color=brightgreen)](https://github.com/Alswied/yusri/releases/latest)
 ![Runs on Mac, Linux and Windows](https://img.shields.io/badge/runs_on-Mac_%7C_Linux_%7C_Windows-informational)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![AI: local with Ollama](https://img.shields.io/badge/AI-local_with_Ollama-1f6f5c)
 ![Offline first](https://img.shields.io/badge/offline-first-1f6f5c)
 ![Languages: English, German, French, Spanish, Arabic](https://img.shields.io/badge/languages-EN_%7C_DE_%7C_FR_%7C_ES_%7C_AR-lightgrey)
 ![License: AGPL v3](https://img.shields.io/badge/license-AGPL_3.0-green)
-[![Website](https://img.shields.io/badge/website-alswied.github.io%2Fyusri-8b1e3f)](https://alswied.github.io/yusri/)
+[![Website](https://img.shields.io/badge/website-yusri.alswied.de-8b1e3f)](https://yusri.alswied.de/)
 
-[🌐 Website](https://alswied.github.io/yusri) · [Quick start](#-quick-start) · [Features](#-features) · [How it works](#-how-it-works) · [Docs](#-documentation) · [User guide (Deutsch)](docs/user/README.de.md)
+[🌐 Website](https://yusri.alswied.de/) · [Quick start](#-quick-start) · [Features](#-features) · [How it works](#-how-it-works) · [Docs](#-documentation) · [User guide (Deutsch)](docs/user/README.de.md)
 
 <br>
 
-<a href="https://alswied.github.io/yusri/"><img src="docs/images/home.jpg" alt="Yusri's Home on a wide screen with a made-up family: the next appointment, receipts, today's agenda and the children's stars. Opens Yusri's website" width="760"></a>
+<a href="https://yusri.alswied.de/"><img src="docs/images/home.jpg" alt="Yusri's Home on a wide screen with a made-up family: the next appointment, receipts, today's agenda and the children's stars. Opens Yusri's website" width="760"></a>
 
 <sub>A made-up household. Tap the picture to visit the website, with a short film and every screen.</sub>
 
