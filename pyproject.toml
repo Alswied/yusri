@@ -1,7 +1,7 @@
 [project]
 name = "yusri-household"
 version = "1.2.2"
-description = "A private household manager with its own AI, running on one computer at home"
+description = "Your family’s local AI helper, at home"
 readme = "README.md"
 license = { text = "AGPL-3.0-or-later" }
 authors = [{ name = "Abdulhadi Alswied" }]

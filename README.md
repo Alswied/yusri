@@ -2,7 +2,7 @@
 
 # 🏡 Yusri Household
 
-**A private household manager with its own AI, running on one computer in your home.**
+**Your family’s local AI helper, at home.**
 
 Photograph a receipt and your stock, spending and shopping list update themselves.<br>
 No cloud, no accounts, no subscription. Anything that needs the internet is off until you switch it on.
