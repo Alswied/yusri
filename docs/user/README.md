@@ -158,6 +158,10 @@ OLLAMA_URL=http://127.0.0.1:11435 ./start.sh
 
 It keeps its models in the same folder as the first, so nothing is downloaded twice. To start a home from nothing, see [Starting over](#starting-over).
 
+### Update Yusri
+
+A new version is a new release on the project page. To get it: stop Yusri (press Ctrl+C in the window where it runs), open a terminal in Yusri's folder, run `git pull`, then start it again with `./start.sh` (`start.bat` on Windows). Your data stays in the `data` folder, and before an update that changes how data is stored Yusri saves a copy in `data/backups`. With Docker, see the next section.
+
 ### With Docker (optional)
 
 The start script stays the main way. If your computer already runs containers (for example with Dockge), Yusri can run as one more, and Docker then starts it by itself after every restart. Follow the steps in order; every command has its own box to copy.

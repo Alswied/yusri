@@ -16,7 +16,7 @@ No cloud, no accounts, no subscription. Anything that needs the internet is off 
 ![License: AGPL v3](https://img.shields.io/badge/license-AGPL_3.0-green)
 [![Website](https://img.shields.io/badge/website-yusri.alswied.de-8b1e3f)](https://yusri.alswied.de/)
 
-[🌐 Website](https://yusri.alswied.de/) · [Quick start](#-quick-start) · [Features](#-features) · [How it works](#-how-it-works) · [Docs](#-documentation) · [User guide (Deutsch)](docs/user/README.de.md)
+[🌐 Website](https://yusri.alswied.de/) · [Quick start](#-quick-start) · [Features](#-features) · [How it works](#-how-it-works) · [Docs](#-documentation) · [💛 Donate](#-donate) · [User guide (Deutsch)](docs/user/README.de.md)
 
 <br>
 
@@ -151,6 +151,14 @@ Changes to system-specific code also run a real first start on Linux and Windows
 Issues, pull requests, translations and tests on Linux or Windows are welcome. Start with [CONTRIBUTING](CONTRIBUTING.md) (no AI model or account needed to run the tests). Before a pull request is merged you agree to the short [contributor agreement](CLA.md); bug reports and small translation fixes need none. Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Changes are in the [CHANGELOG](CHANGELOG.md).
 
 **Support:** questions and bugs go to [issues](https://github.com/Alswied/yusri/issues/new/choose). Report security problems privately, as [SECURITY](SECURITY.md) explains.
+
+## 💛 Donate
+
+Yusri is free software, and it stays free. If it helps your family and you would like to support the work,
+you can [sponsor it on GitHub](https://github.com/sponsors/Alswied).
+
+A donation is voluntary. It does not unlock features, buy support or give a say over others, and it is usually
+not tax-deductible.
 
 ## 📄 License
 

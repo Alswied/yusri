@@ -109,6 +109,21 @@ test("no file assigns to a name it imported", () => {
     + "(it has a setX for each such name)");
 });
 
+// `[i, people] = await …` assigns to an imported name too, and the check above looks for `name =` alone. It kept every
+// contract from opening ("Something went wrong") until 23 Dec 2026. Only the names these lines declare themselves are free.
+test("no file assigns to a name it imported inside [a, b] = or ({ a, b } =", () => {
+  const wrong = [];
+  for (const f of files) {
+    const src = read(f), taken = imports(src, f), blank = bare(src);
+    for (const m of blank.matchAll(/(?:^|[;{(\n])[ \t]*(\[[^\[\]=;]*\]|\(\{[^{}=;]*\}) = /g)) {
+      const names = m[1].match(/[A-Za-z_$][\w$]*(?=\s*[,\]}])/g) || [];
+      const before = blank.slice(blank.lastIndexOf("\n}", m.index) + 1, m.index);  // the function it stands in, so far
+      for (const n of names) if (n in taken && !new RegExp(`\\b(?:let|var)\\s[^;]*\\b${n}\\b`).test(before)) wrong.push(`${f}: ${n}`);
+    }
+  }
+  assert.deepEqual(wrong, [], "ask the file that owns it instead (setPeople)");
+});
+
 test("the file that owns a name is the only one that declares it", () => {
   const twice = {};
   for (const f of files) for (const n of declared(bare(read(f)))) (twice[n] ||= []).push(f);

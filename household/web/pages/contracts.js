@@ -74,8 +74,9 @@ export async function viewContracts() {
 export async function contractPage(id) {
   page("contracts");
   lives(() => contractPage(id));
-  let i;
-  try { [i, people] = await Promise.all([api(`/api/contracts/${id}`), api("/api/people")]); } catch (e) { return problem(e); }
+  let i, family;
+  try { [i, family] = await Promise.all([api(`/api/contracts/${id}`), api("/api/people")]); } catch (e) { return problem(e); }
+  setPeople(family);
   const today = isoDay(new Date());
   const row = (label, value) => value != null && value !== "" && el("div", { class: "item" }, el("span", { class: "bold" }, t(label)), el("span", { class: "small right" }, value));
   let top;
