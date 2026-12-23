@@ -4,6 +4,20 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-23
+
+### Added
+
+- **A way to donate.** The README has a short Donate section and a Sponsor link to GitHub Sponsors. A donation is
+  voluntary and unlocks nothing.
+- **How to update.** The user guide, in English and German, says how to get a new version with the start script: stop
+  Yusri, `git pull`, start it again.
+
+### Fixed
+
+- **A contract, paper or warranty opens again.** Every tap on one ended in "Something went wrong". Nothing saved was
+  lost.
+
 ## [1.2.2] - 2026-12-19
 
 ### Changed

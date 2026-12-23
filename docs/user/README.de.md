@@ -158,6 +158,10 @@ OLLAMA_URL=http://127.0.0.1:11435 ./start.sh
 
 Es nutzt denselben Modellordner wie das erste, also wird nichts doppelt geladen. Um von Null zu beginnen, siehe [Neu beginnen](#neu-beginnen).
 
+### Yusri aktualisieren
+
+Eine neue Version erscheint als neues Release auf der Projektseite. So holst du sie: Beende Yusri (Strg+C in dem Fenster, in dem es läuft), öffne ein Terminal im Ordner von Yusri, führe `git pull` aus und starte es wieder mit `./start.sh` (unter Windows `start.bat`). Deine Daten bleiben im Ordner `data`, und vor einem Update, das die Speicherung der Daten ändert, legt Yusri eine Kopie in `data/backups` ab. Mit Docker siehe den nächsten Abschnitt.
+
 ### Mit Docker (optional)
 
 Das Startskript bleibt der Hauptweg. Läuft auf dem Computer schon Docker (zum Beispiel mit Dockge), kann Yusri als weiterer Container laufen, und Docker startet es dann nach jedem Neustart von selbst. Geh die Schritte der Reihe nach durch; jeder Befehl hat sein eigenes Feld zum Kopieren.
