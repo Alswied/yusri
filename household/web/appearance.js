@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { stopRoutineCelebration } from "./celebration.js";
+import { themeMotion } from "./theme-motion.js";
 import { drawChrome } from "./chrome.js";
 import { $, applyLook, el, infoTip, logoSvg, person, store, t, toast } from "./core.js";
 import { colour } from "./pages/calendar.js";
@@ -42,7 +43,7 @@ const UI_THEMES = {
   // Snow is built from Hadi's own artwork and mockup (10 December 2026): a bright snowy day, not a dark night,
   // so it is a light theme like the others. Its routine set is the only one with a picture for waking up.
   snow:{ folder:"themes/snow", onBoard:"#14334A",
-    colors:{bg:"#CFE2F5",card:"#EDF5FE",ink:"#14334A",soft:"#4A6B85",line:"#B9D5EC",brand:"#095AA0",foreground:"#FFFFFF"} },
+    colors:{bg:"#CFE2F5",card:"#EDF5FE",ink:"#14334A",soft:"#3F6079",line:"#B9D5EC",brand:"#095AA0",foreground:"#FFFFFF"} },
   lanterns:{ folder:"themes/lanterns", onBoard:"#FFF1D6",
     colors:{bg:"#032F3A",card:"#FCEFDB",ink:"#2E1C13",soft:"#6B4B32",line:"#BB781F",brand:"#0B5C5A",foreground:"#FFF1D6"} },
   explorers:{ folder:"themes/explorers", onBoard:"#34251F", missing:["wake_up"],
@@ -136,6 +137,15 @@ function setAppearance(patch, reset = false) {
   applyLook();
   return store.get(key) === JSON.stringify(value);
 }
+// The arrow in a drop-down list, in the page's soft colour (VD-09): a picture cannot read a colour of the page itself.
+const dropArrow = (hex) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'><path d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='${hex}' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>`)}")`;
+// One quiet page and plain cards (VD-01): the same sums as the iPhone's onPhone() in Appearance.swift, from the person's palette. A theme keeps its own colours.
+const mixed = (colour, share, base) => "#" + base.map((part, i) => Math.round(parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16) * share + part * 2.55 * (1 - share)).toString(16).padStart(2, "0")).join("").toUpperCase();
+export function calmColours(colors, dark, white = false) {
+  const { brand } = colors;
+  if (dark) return { ...colors, bg:mixed(brand, .05, [0, 0, 0]), card:mixed(brand, .07, [11, 11, 11.8]) };
+  return white ? { ...colors, bg:"#FFFFFF", card:mixed(brand, .03, [96.5, 96.1, 96.5]) } : { ...colors, bg:mixed(brand, .045, [95.7, 95.3, 95.7]), card:"#FFFFFF" };
+}
 export function applyAppearance() {
   const root = document.documentElement;
   uiAppliedTokens.forEach((key) => root.style.removeProperty(key)); uiAppliedTokens = [];
@@ -148,7 +158,7 @@ export function applyAppearance() {
   const white = !theme && !dark && preference.canvas === "white";
   const mode = dark ? "dark" : "light", scheme = preference.scheme || "burgundy";
   const colors = theme ? theme.colors : UI_COLOR_SCHEMES[scheme][mode] || style[mode];
-  const palette = white ? { ...colors, bg:"#FFFFFF", card:`color-mix(in srgb,${colors.card} 80%,#fff5f2)`, line:"#898387" } : colors;
+  const palette = theme ? colors : calmColours(colors, dark, white);
   const fonts = UI_TYPE_STYLES[preference.typography || (style.serif ? "classic" : "sans")];
   root.dataset.mode = dark ? "dark" : "light";
   root.dataset.uiStyle = preference.style;
@@ -158,8 +168,8 @@ export function applyAppearance() {
   if (theme) root.dataset.uiTheme = preference.theme; else delete root.dataset.uiTheme;
   root.dataset.uiMotion = preference.motion === "reduced" || uiMotionQuery.matches ? "reduced" : "standard";
   const tokens = { "--bg":palette.bg, "--card":palette.card, "--ink":palette.ink, "--soft":palette.soft, "--line":palette.line,
-    "--brand":palette.brand, "--brand-ink":palette.foreground, "--brand-2":palette.brand, "--ui-radius":`${style.radius}px`,
-    "--ui-heading-font":fonts.heading, "--ui-body-font":fonts.body,
+    "--brand":palette.brand, "--brand-ink":palette.foreground, "--brand-2":palette.brand, "--brand-deep":theme ? palette.brand : UI_COLOR_SCHEMES[scheme].light.brand, "--ui-radius":`${style.radius}px`,
+    "--soft-plain":palette.soft, "--chev":dropArrow(palette.soft), "--ui-heading-font":fonts.heading, "--ui-body-font":fonts.body,
     "--wash-a":palette.bg, "--wash-b":palette.bg, "--wash-c":palette.card, "--glass":palette.card, "--glass-line":palette.line,
     "--series-1":palette.brand, "--series-2":dark ? "#BDD09F" : "#52643B",
     "--ok":dark ? "#ABD4A5" : "#356345", "--warn":dark ? "#F0CB8F" : "#7A5200", "--warn-bg":dark ? "#49351F" : "#FFF0D5",
@@ -175,6 +185,7 @@ export function applyAppearance() {
   document.querySelector('link[rel="icon"]')?.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(logoSvg((UI_COLOR_SCHEMES[scheme].light || style.light).brand)));
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `icons/${style.accent}/180.png`);
   document.querySelector('link[rel="manifest"]')?.setAttribute("href", `manifest/${style.accent}.webmanifest`);
+  themeMotion(theme ? preference.theme : null);
   const canvasSelect=document.querySelector('[data-appearance-control="canvas"]');
   const canvasDisabled=preference.appearance === "dark" || (preference.appearance === "auto" && dark);
   if(canvasSelect) canvasSelect.disabled=canvasDisabled;
@@ -234,7 +245,7 @@ export function appearanceCard() {
         el("div", { class:"appearance-palette-grid", role:"group", "aria-label":t("ui_scheme") }, ...UI_PALETTE_NAMES.map((name) => {
           const palette = UI_COLOR_SCHEMES[name];
           const preview = (mode) => el("span", { class:"appearance-palette-mode", "aria-hidden":"true" },
-            ...[palette[mode].bg,palette[mode].card,palette[mode].brand].map((colour) => el("span", { style:`background:${colour}` })));
+            ...["bg","card","brand"].map((part) => calmColours(palette[mode], mode === "dark")[part]).map((colour) => el("span", { style:`background:${colour}` })));
           return el("button", { type:"button", class:"appearance-palette", disabled:themeOn, "aria-pressed":String(!themeOn && (current.scheme || "burgundy") === name),
             "aria-label":t("ui_palette_option", { name:t("ui_scheme_" + name) }), "data-appearance-control":"scheme-" + name,
             onclick:() => change({ scheme:name }) }, el("span", { class:"appearance-palette-previews" }, preview("light"), preview("dark")),

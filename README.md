@@ -37,8 +37,8 @@ No cloud, no accounts, no subscription. Anything that needs the internet is off 
 | 🗓️ | **Import a plan** | A school, daycare or club plan (PDF, photo, table or calendar file) becomes calendar entries you check first. |
 | 🗑️ | **Bins** | Reads your waste company's calendar and reminds you the evening before. |
 | 📑 | **Contracts** | What you pay, until when, and the last day to cancel. Papers and warranties too. |
-| 📊 | **Spending** | Statistics for any period, and price checks against lists you bring yourself. |
-| 💬 | **Ask Yusri** | Ask about anything saved in the app. Nothing changes until you confirm. |
+| 📊 | **Spending** | Statistics for any period, and a price check against lists you bring yourself, which asks when a name only nearly matches. |
+| 💬 | **Ask Yusri** | Ask about anything saved in the app, or how it works. Nothing changes until you confirm. It gives no medical advice. |
 | 🌍 | **Five languages** | English, plus German, French, Spanish or Arabic for the home. |
 | 🤖 | **Your own AI** | Any Ollama model, on this computer or a stronger one at home. |
 | 📲 | **On your phone** | Opens in the browser; with optional HTTPS it installs like an app. |
@@ -84,14 +84,14 @@ flowchart LR
   D --> C["Code does the sums"]
   C --> P
   S -.->|"only if switched on"| X["🌐 Remote access, notifications"]
-  A["📲 Phone app, in the making"] -.->|"syncs"| S
+  A["📲 iPhone app, in the making"] -.->|home Wi-Fi| S
 ```
 
 The AI reads and understands. Code does the facts:
 
 - **Exact answers come from code.** Money, stock and dates are calculated from the database, and any number in an AI-written idea is checked against your data.
 - **You stay in control.** Changes the AI proposes from receipts and requests wait for your confirmation. New product names are translated automatically, and you can correct them.
-- **One truth, the computer at home.** Phone apps being built keep a copy, and the computer decides every clash ([Architecture](docs/ARCHITECTURE.md#a-phone-syncing)).
+- **One place for the data, the computer at home.** Phones and browsers show it and keep no second home of their own. An iPhone app is still in the making: it works with the home's server, or on iPhones alone without one.
 - **History is kept.** Purchases and stock movements are append-only, and a replaced receipt is voided, not erased.
 - **Scanned photos and files are not kept** (receipts, booklets, contracts), unless you switch on keeping receipt photos for training ([Fine-tuning by hand](docs/FINE_TUNING.md)). Pictures you upload yourself, such as screensaver photos, are stored on your computer and in its backups.
 
@@ -110,7 +110,7 @@ Measured with the default model, `qwen3.5:4b`, on an M1 Pro with 16 GB:
 | Time per receipt | Median 39 s, slowest 164 s |
 | Typical typed answer | About 2 seconds |
 
-The test sets are small and have been used for fixes, so treat these as a guide. French, Spanish and Arabic have no measured results yet.
+Measured between 6 November and 11 December 2026. How Ask Yusri tells medical questions, emergencies and questions about itself, and the receipt checks, changed later and have not been measured with the real model again. The test sets are small and have been used for fixes, so treat these as a guide. French, Spanish and Arabic have no measured results yet.
 
 ## 🔒 Privacy and security
 
@@ -118,7 +118,7 @@ The test sets are small and have been used for fixes, so treat these as a guide.
 - **Connected features** (access from outside, notifications) are the only exceptions. Each is off until an admin switches it on, and says there what leaves the home ([details](docs/user/README.md#connected-features)).
 - There is no password: without PINs, anyone on your home network can open Yusri. Optional [personal PINs](docs/user/README.md#personal-pin-and-children-optional) limit it to signed-in devices and keep children within what you allow. Plain HTTP can be read by others on the network unless you switch on HTTPS. **Never open a port to the internet.**
 - If you move the AI to another computer at home, photos cross your home network unencrypted: use a network you trust.
-- Keep a [backup](docs/user/README.md#moving-to-a-new-computer), and never post real receipts or household data in an issue.
+- Keep a [backup](docs/user/README.md#backups-and-taking-your-home-elsewhere), and never post real receipts or household data in an issue.
 
 ## 📚 Documentation
 

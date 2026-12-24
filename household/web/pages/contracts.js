@@ -3,13 +3,14 @@
 // Contracts, papers and warranties (C1–C7), and what only they use.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { backToMore, lives, page } from "../chrome.js";
-import { $, api, el, euros, filterBar, icon, modal, money, niceDate, oneSeparator, person, pinLink, post, problem, putJson, show, soon, sure, t, toCents, toast } from "../core.js";
+import { backToMore, lives, page, loadFailed } from "../chrome.js";
+import { $, api, el, euros, filterBar, icon, modal, money, niceDate, oneSeparator, person, pinLink, post, problem, putJson, show, soon, sure, t, toCents, toast, emptyState } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { dayName, fromIso, isoDay, locale, nameOf, people, personSelectOne, plusDays, setPeople } from "./calendar.js";
-import { backLink, backTo, isAdmin } from "./models.js";
+import { backLink, backTo, isAdmin, childMay } from "./models.js";
 import { openReceipt } from "./purchases.js";
 import { allFilled, field, fileButton, scan, shrink } from "./scan.js";
+import { markChanged } from "../unsaved.js";
 
 // What the family pays regularly, until when, and whether it was cancelled. Yusri keeps only what the family typed or
 // confirmed; the server works out the last day to cancel from it. No legal rules, no advice, no letters (the house rules).
@@ -57,6 +58,7 @@ export async function viewContracts() {
       { key: "status", title: t("con_status"), options: [["current", t("con_s_current")], ["cancelled", t("con_cancelled")], ["ended", t("con_ended")], ["all", t("filter_all")]], value: conFilter.status, start: "current" },
       { key: "soon", title: t("con_soon_title"), options: [["", t("filter_all")], ["soon", t("con_soon")]], value: conFilter.soon, start: "" },
       ...(people.length > 1 ? [{ key: "person", title: t("for_whom"), options: [["", t("filter_all")], ["family", t("everyone")], ...people.map((p) => [String(p.id), p.name])], value: conFilter.person, start: "" }] : [])] });
+    const may = childMay("contracts", "all");  // someone who may only look sees no button that would be refused
     const scan = fileButton("secondary", t("con_scan"), { look: "camera", accept: "image/*,application/pdf", onfile: conScan, needsAi: true });
     show(backTo ? backLink() : backToMore("contracts"), el("h2", {}, t("contracts")),  // from a Statistics figure: back to Statistics
       el("div", { class: "card" }, el("div", { class: "row between" },
@@ -65,17 +67,17 @@ export async function viewContracts() {
       bar,
       shownItems.length ? el("div", { class: "card tight" }, ...shownItems.map((i) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => contractPage(i.id) },
         el("div", { class: "grow" }, el("div", { class: "bold" }, i.name), el("div", { class: "tag" }, conMeta(i))), conRight(i))))
-        : el("p", { class: "small" }, t(data.items.length ? "con_none_match" : "con_none")),
-      el("div", { class: "quick two" }, scan, el("button", { class: "primary", onclick: () => contractForm({ kind: "contract" }) }, icon("edit"), t("con_type"))),
+        : data.items.length ? emptyState("search", t("con_none_match")) : emptyState("file", t("con_none")),
+      may && el("div", { class: "quick two" }, scan, el("button", { class: "primary", onclick: () => contractForm({ kind: "contract" }) }, icon("edit"), t("con_type"))),
       data.items.some((i) => i.kind === "contract") && el("button", { class: "secondary wide", onclick: () => contractYear(new Date().getFullYear()) }, icon("chart"), t("con_year")));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("contracts"), again: viewContracts, back: backTo ? backLink() : backToMore("contracts") }); }
 }
 // One contract, paper or warranty: the date that matters on top, its details, then Price, Cancelled and More.
 export async function contractPage(id) {
-  page("contracts");
+  page("contracts", id);
   lives(() => contractPage(id));
   let i, family;
-  try { [i, family] = await Promise.all([api(`/api/contracts/${id}`), api("/api/people")]); } catch (e) { return problem(e); }
+  try { [i, family] = await Promise.all([api(`/api/contracts/${id}`), api("/api/people")]); } catch (e) { return loadFailed(e, { title: t("contracts"), again: () => contractPage(id), back: contractsBack() }); }
   setPeople(family);
   const today = isoDay(new Date());
   const row = (label, value) => value != null && value !== "" && el("div", { class: "item" }, el("span", { class: "bold" }, t(label)), el("span", { class: "small right" }, value));
@@ -104,22 +106,22 @@ export async function contractPage(id) {
     row("con_notice", conNotice(i)), row("con_number", i.number), row("note", i.note),
     i.receipt_id && el("button", { class: "link", onclick: () => openReceipt(i.receipt_id) }, icon("receipt"), t("con_open_receipt")));
   const more = () => modal((finish) => [el("h3", {}, i.name),
-    el("button", { class: "secondary wide", onclick: () => { finish(null); contractForm(i); } }, icon("edit"), t("edit")),
     i.status === "cancelled" && el("button", { class: "secondary wide", onclick: async () => { finish(null); try { await api(`/api/contracts/${i.id}/cancelled`, { method: "DELETE" }); contractPage(i.id); } catch (e) { problem(e); } } }, t("con_undo_cancel")),
-    i.status !== "ended" && el("button", { class: "secondary wide", onclick: async () => { finish(null); if (!(await sure(t("con_end_q")))) return; try { await post(`/api/contracts/${i.id}/ended`, {}); contractPage(i.id); } catch (e) { problem(e); } } }, t("con_end")),
-    el("button", { class: "danger wide", onclick: async () => { finish(null); if (!(await sure(t("con_remove_q")))) return; try { await api(`/api/contracts/${i.id}`, { method: "DELETE" }); viewContracts(); } catch (e) { problem(e); } } }, icon("trash"), t("remove")),
+    i.status !== "ended" && el("button", { class: "secondary wide", onclick: async () => { finish(null); if (!(await sure(t("con_end_q"), { yes: t("con_end_yes") }))) return; try { await post(`/api/contracts/${i.id}/ended`, {}); contractPage(i.id); } catch (e) { problem(e); } } }, t("con_end")),
+    el("button", { class: "danger wide", onclick: async () => { finish(null); if (!(await sure(t("con_remove_q"), { yes: t("remove"), danger: true }))) return; try { await api(`/api/contracts/${i.id}`, { method: "DELETE" }); viewContracts(); } catch (e) { problem(e); } } }, icon("trash"), t("remove")),
     el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]);
-  const buttons = i.kind === "contract"
-    ? el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => conPriceForm(i) }, t("con_price")),
-      el("button", { class: "secondary grow", onclick: () => conCancelForm(i) }, t("con_cancelled")), el("button", { class: "secondary grow", onclick: more }, t("con_more")))
-    : el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => contractForm(i) }, icon("edit"), t("edit")), el("button", { class: "secondary grow", onclick: more }, t("con_more")));
-  show(el("button", { class: "link", onclick: viewContracts }, icon("back"), t("contracts")), el("h2", {}, i.name), top, details, history, buttons);
+  // Edit is one tap away on all three kinds, always in the last row beside More (Hadi, 23 Dec 2026); a contract has Price and Cancelled above it.
+  const button = (key, tap, sign) => el("button", { class: "secondary", type: "button", onclick: tap }, sign && icon(sign), t(key));
+  const buttons = el("div", { class: "con-buttons" }, i.kind === "contract" && [button("con_price", () => conPriceForm(i)), button("con_cancelled", () => conCancelForm(i))],
+    button("edit", () => contractForm(i), "edit"), button("con_more", more));
+  show(el("button", { class: "link", onclick: viewContracts }, icon("back"), t("contracts")), el("h2", {}, i.name), top, details, history, childMay("contracts", "all") && buttons);
 }
+const contractsBack = () => el("button", { class: "link", onclick: viewContracts }, icon("back"), t("contracts"));
 // Type in or check a scan: one form for all three kinds. Only a name is needed (and an expiry date for papers and
 // warranties); everything else stays empty until the family adds it. A note box for anything else.
 export async function contractForm(start, scanned = false) {
-  page("contracts");
-  if (!people.length) { try { setPeople(await api("/api/people")); } catch (e) { return problem(e); } }
+  page("contracts", "form");
+  if (!people.length) { try { setPeople(await api("/api/people")); } catch (e) { return loadFailed(e, { title: t("contracts"), again: () => contractForm(start, scanned), back: contractsBack() }); } }
   const r = { every_months: 1, renews_months: 0, category: "other", ...start }, isNew = !r.id;
   if (!isNew) r.cancel_by = start.typed_cancel_by || null;  // only a day the family typed, never the worked-out one
   r.price = r.price_cents != null ? euros(r.price_cents) : "";
@@ -151,7 +153,7 @@ export async function contractForm(start, scanned = false) {
       el("label", {}, t("note"), el("textarea", { maxlength: 500, rows: 3, "aria-label": t("note"), oninput: (e) => { r.note = e.target.value; } }, r.note || ""))].filter(Boolean));
   };
   draw();
-  const form = el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (!allFilled()) return;
     const contract = r.kind === "contract", typed = String(r.notice_count ?? "").trim(), count = typed === "" ? -1 : Number(typed);
@@ -169,6 +171,7 @@ export async function contractForm(start, scanned = false) {
   } }, scanned && el("div", { class: "notice" }, t("con_check_scan")), box, el("button", { class: "primary wide" }, t("save")));
   show(el("button", { class: "link", onclick: () => (isNew ? viewContracts() : contractPage(r.id)) }, icon("back"), isNew ? t("contracts") : r.name),
     el("h2", {}, isNew ? t(r.kind === "warranty" ? "con_add_warranty" : "con_type") : t("edit")), form);
+  if (scanned) markChanged();  // what the scan read is not saved yet
 }
 // Price (C3): a new price from a date. The old ones stay in the history.
 function conPriceForm(i) {
@@ -176,7 +179,7 @@ function conPriceForm(i) {
   modal((finish) => [el("h3", {}, t("con_new_price")),
     el("label", {}, t("con_price_label"), el("input", { inputmode: "decimal", oninput: (e) => { oneSeparator(e.target); v.price = e.target.value; } })),
     el("label", {}, t("con_from_label"), dateControl({ value: v.from_on || "", "aria-label": t("con_from_label"), oninput: (e) => { v.from_on = e.target.value; } })),
-    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")),
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")),
       el("button", { class: "primary grow", onclick: async () => {
         const cents = toCents(v.price);
         if (cents == null || !v.from_on) return toast(t("con_price_needed"));
@@ -187,7 +190,7 @@ function conPriceForm(i) {
 function conCancelForm(i) {
   page("contracts");
   const v = { cancelled_on: i.cancelled_on || isoDay(new Date()), cancelled_how: i.cancelled_how || "", ends_on: i.ends_on || i.term_ends_on || "", confirmed: !!i.confirmed };
-  const form = el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (!v.cancelled_on) return toast(t("con_cancel_needed"));
     try { await putJson(`/api/contracts/${i.id}/cancelled`, { cancelled_on: v.cancelled_on, cancelled_how: v.cancelled_how || null, ends_on: v.ends_on || null, confirmed: v.confirmed }); toast(t("saved")); contractPage(i.id); }
@@ -205,7 +208,7 @@ function conCancelForm(i) {
 async function contractYear(year) {
   page("contracts");
   let y;
-  try { y = await api(`/api/contracts/year/${year}`); } catch (e) { return problem(e); }
+  try { y = await api(`/api/contracts/year/${year}`); } catch (e) { return loadFailed(e, { title: t("con_year"), again: () => contractYear(year), back: contractsBack() }); }
   const now = new Date().getFullYear();
   show(el("button", { class: "link", onclick: viewContracts }, icon("back"), t("contracts")), el("h2", {}, t("con_year")),
     el("label", {}, t("con_year_pick"), el("select", { onchange: (e) => contractYear(+e.target.value) }, [now, now - 1, now - 2, now - 3].map((n) => el("option", { value: n, selected: n === year }, String(n))))),

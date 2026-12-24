@@ -116,8 +116,63 @@ def test_the_moving_backup_marks_the_old_computer(tmp_path):
     assert r["counts"]["people"] == 2 and r["counts"]["tasks"] == 1
     assert c.get("/api/status").json()["moved_out_at"]
     assert client(tmp_path / "old").get("/api/status").json()["moved_out_at"], "said again on the next start"
-    c.post("/api/move/stay")
+    assert c.post("/api/move/stay", json={"by": admin + 1}).status_code == 403  # undoing it is an admin's too (FN-12)
+    assert c.post("/api/move/stay", json={"by": admin}).status_code == 200
     assert c.get("/api/status").json()["moved_out_at"] is None
+
+
+def test_a_moved_home_can_only_be_read(tmp_path):
+    """FN-12: whatever is typed on the old computer would never reach the new one, so every change is refused with
+    a reason the page shows. Reading, signing in, a backup and an admin's undo still work."""
+    c, admin = old_home(tmp_path)
+    c.post("/api/move/out", json={"by": admin})
+    for method, path, body in (("POST", "/api/tasks", {"title": "New"}),
+                               ("POST", "/api/additions", {"name": "Bread", "quantity": 1, "category": "food"}),
+                               ("POST", "/api/receipts", {"store": "Rewe", "date": "2026-10-14",
+                                                          "lines": [{"name": "Milk", "quantity": 1, "category": "food", "price_cents": 129}]}),
+                               ("POST", "/api/people", {"name": "Tobias"}),
+                               ("PUT", "/api/settings/currency", {"by": admin, "currency": "CHF"}),
+                               ("DELETE", "/api/events/1", None)):
+        r = c.request(method, path, json=body)
+        assert (r.status_code, r.json()["detail"]) == (409, "moved_away"), (method, path)
+    assert c.get("/api/data/counts").json()["people"] == 2 and c.get("/api/stock").status_code == 200  # reading works
+    assert c.post("/api/session", json={"person_id": admin}).status_code == 200
+    assert c.put(f"/api/people/{admin}/prefs", json={"theme": "dark"}).status_code != 409  # a view choice on this device
+    assert c.post("/api/backup", json={"by": admin}).status_code != 409
+    assert c.post("/api/move/stay", json={"by": admin}).status_code == 200
+    assert c.post("/api/tasks", json={"title": "New"}).status_code == 201  # live again
+
+
+def test_a_moved_home_still_shuts_a_lost_phone_out(tmp_path):
+    """The old computer still shows everything, so whatever ends somebody's way in goes on working; the family's data stays shut."""
+    c, admin = old_home(tmp_path)
+    lina = admin + 1
+    c.post("/api/session", json={"person_id": admin})
+    assert c.post("/api/device/trust", json={"by": admin}).status_code == 200
+    lost = type(c)(c.app, base_url="http://localhost")
+    lost.post("/api/session", json={"person_id": lina})
+    c.post("/api/move/out", json={"by": admin})
+    assert c.post(f"/api/people/{lina}/sign-out", json={"by": admin}).json() == {"ended": 1}
+    assert lost.get("/api/session").json()["person"] is None
+    assert c.post("/api/session/elsewhere", json={}).json() == {"ended": 0}
+    assert c.post("/api/push/unsubscribe", json={"endpoint": "https://web.push.apple.com/made-up"}).status_code == 200
+    assert c.put(f"/api/people/{admin}/pin", json={"by": admin, "pin": "2468"}).json() == {"has_pin": True}
+    assert c.get("/api/stock").status_code == 200 and lost.get("/api/stock").status_code == 401
+    assert c.request("DELETE", "/api/device/trust", params={"by": admin}).json() == {"trusted": False}
+    for method, path, body in (("POST", "/api/tasks", {"title": "New"}), ("POST", "/api/device/trust", {"by": admin}),
+                               ("PUT", f"/api/people/{lina}", {"by": admin, "name": "Lina", "nickname": "Lina", "role": "admin"}),
+                               ("DELETE", f"/api/people/{lina}", None), ("PUT", f"/api/people/{lina}/may", {"by": admin, "may": {}}),
+                               ("POST", "/api/push/subscribe", {"person_id": admin, "endpoint": "https://web.push.apple.com/x", "p256dh": "x", "auth": "y"})):
+        r = c.request(method, path, json=body)
+        assert (r.status_code, r.json()["detail"]) == (409, "moved_away"), (method, path)
+
+
+def test_a_member_is_never_offered_to_keep_a_moved_home():
+    """The notice offers Keep using this one to an admin only, with the warning that two copies drift apart."""
+    start = (ROOT / "household" / "web" / "start.js").read_text()
+    assert 'admin ? el("button", { class: "primary grow", onclick: () => finish(true) }, t("moved_stay")) : null' in start
+    assert 'admin ? el("p", { class: "small" }, t("moved_stay_warn")) : null' in start
+    assert 'post("/api/move/stay", { by: person.id })' in start
 
 
 def test_a_new_computer_starts_from_the_backup(tmp_path):
@@ -176,7 +231,8 @@ def test_an_older_backup_is_brought_up_to_date(tmp_path):
 def test_compare_says_when_counts_differ(tmp_path, capsys):
     c, admin = old_home(tmp_path)
     name = c.post("/api/move/out", json={"by": admin}).json()["name"]
-    c.post("/api/people", json={"name": "Selim"})
+    c.post("/api/move/stay", json={"by": admin})  # a moved home is read only (FN-12): it is live again before the change
+    assert c.post("/api/people", json={"name": "Selim"}).status_code == 201
     assert compare_db.main([str(tmp_path / "old" / "backups" / name), str(tmp_path / "old" / "household.db")]) == 1
     out = capsys.readouterr().out
     assert "people" in out and "DIFFERENT" in out

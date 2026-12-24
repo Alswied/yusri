@@ -250,7 +250,7 @@ def test_ask_says_kept_photos_stay_behind_when_moving(family, lang, text, pick, 
     reader.understood = pick
     r = c.post("/api/ask", json={"text": text, "language": lang, "person_id": ids["Hanna"]}).json()
     assert r["guide"] == topic, (text, r)
-    assert any("training" in row["text"] and ("backup" in row["text"].lower()) for row in r["rows"]), r["rows"]
+    assert any("training" in x and "backup" in x.lower() for x in [r["text"], *(row["text"] for row in r["rows"])]), r
 
 
 def test_the_moving_card_and_the_info_name_the_training_folder():

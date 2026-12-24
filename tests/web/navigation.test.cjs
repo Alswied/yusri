@@ -52,7 +52,7 @@ test('Family page headers share Home title styling and show back only for pages 
     'the header recognizes links that return to More');
   const decision = chrome.match(/const HEADER_TAB_KEYS = \{[^}]+\};\s*function headerTabKey\([^}]+\n\}\s*function listedUnderMore\([^}]+\n\}\s*function showHeaderBack\([^}]+\n\}/)?.[0];
   assert.ok(decision, 'More return visibility follows the current menu configuration');
-  const context = vm.createContext({});
+  const context = vm.createContext({ settingOf: () => null, moreIsSettings: () => false });
   const choices = chrome.match(/const TAB_CHOICES = \[[^\]]+\], MOST_TABS = \d+;/)?.[0];
   const models = read('pages/models.js');
   const places = [/export const PLACES = \{[^;]+\};/, /export const placeOf = [^;]+;/].map((r) => models.match(r)?.[0].replace('export ', ''));

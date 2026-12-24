@@ -22,11 +22,12 @@ import csv
 import io
 import json
 import re
+import threading
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, names, similar
+from . import db, names, same_name, similar
 from .details import LANGS, home_exponent, slot
 from .barcode import valid
 from .receipts import cents, iso_date
@@ -34,6 +35,8 @@ from .receipts import cents, iso_date
 FIELDS = ("barcode", "name", "brand", "pack", "category", "market", "price", "kind", "valid_from", "valid_to", "date")
 CHOICES = ("name", "brand", "pack", "category", "price")  # what a person can leave out; the barcode is the key
 STALE_DAYS = 56  # data older than this gets a hint
+OLD_DAYS = 26 * 7  # older market prices are shown greyed and never count
+OFFER_OPEN_DAYS = 14  # an offer without an end date counts this long from its date
 FAR_OFF = 3  # a price this many times the stored one, or that fraction of it, waits for a person
 MOST_CENTS = 100_000
 WEIGHED = {"21", "22", "23", "24", "25", "26", "27", "28", "29"}  # German tills: price or weight in the code
@@ -778,10 +781,152 @@ def matched_keys(conn, product_id: int, barcode) -> tuple[list[str], dict]:
     return keys, decided
 
 
+# The suggestions are worked out once for a price list and a product's names, not on every opening of the page: a list can
+# hold very many entries. Kept in memory only, per database; a new import, a correction by hand, a new day (offers end) or
+# a new printed name works it out again, for the products it concerns.
+_NEAR: dict[str, dict] = {}
+_NEAR_LOCK = threading.Lock()
+NEAR_KEPT = 12  # best ones kept per product, so more can be asked when some were answered
+
+
+def priced(conn, today: date) -> list:
+    """Every entry with a price that still counts, for asking whether it is one of ours: an old price or an ended offer
+    would lead to nothing."""
+    old, open_end = ((today - timedelta(days=d)).isoformat() for d in (OLD_DAYS, OFFER_OPEN_DAYS))
+    return conn.execute(
+        "SELECT key, barcode, name, plain, brand, pack_amount, pack_unit, pack_text, data_date, fixed FROM market_products WHERE name IS NOT NULL AND key IN "
+        "(SELECT key FROM market_prices WHERE data_date >= ? AND (kind = 'normal' OR (COALESCE(valid_from, '') <= ? AND CASE WHEN valid_to IS NULL "
+        "THEN data_date >= ? ELSE valid_to >= ? END)))", (old, today.isoformat(), open_end, today.isoformat())).fetchall()
+
+
+def _state(conn, today: date) -> tuple:
+    return (today, *conn.execute("SELECT COALESCE(MAX(id), 0), COUNT(undone_at) FROM market_imports").fetchone(),
+            conn.execute("SELECT MAX(fixed_at) FROM market_products WHERE fixed IS NOT NULL").fetchone()[0])
+
+
+def _our_names(conn, products: list) -> dict[int, tuple]:
+    """Every way each product is written: its name in both languages, and as receipts printed it."""
+    printed: dict[int, list[str]] = {}
+    for r in conn.execute("SELECT product_id, raw_name FROM aliases UNION SELECT product_id, raw_name FROM purchases WHERE raw_name IS NOT NULL"):
+        printed.setdefault(r["product_id"], []).append(r["raw_name"])
+    return {p["id"]: tuple(sorted({*names.spellings(conn, p["name"]), *printed.get(p["id"], [])})) + ((p["brand"] or ""),) for p in products}
+
+
+def _with_size(conn, products: list) -> list[dict]:
+    """The products, one without its own pack size with that of its newest purchase that had one."""
+    bought = {r["product_id"]: r for r in conn.execute(
+        "SELECT u.product_id, u.pack_amount, u.pack_unit, MAX(r.purchased_on) FROM purchases u JOIN receipts r ON r.id = u.receipt_id "
+        "WHERE u.pack_amount > 0 AND r.voided_at IS NULL GROUP BY u.product_id")}
+    return [{k: p[k] for k in ("id", "name", "brand", "pack_amount", "pack_unit")}
+            | ({k: bought[p["id"]][k] for k in ("pack_amount", "pack_unit")} if not p["pack_amount"] and p["id"] in bought else {}) for p in products]
+
+
+def near(conn, products: list, today: date) -> dict[int, list[dict]]:
+    """For each product (rows with id, name, brand, pack), the list entries that may be the same thing, best first. Only a
+    question for a person: nothing here counts in a price. The brand and pack size move an entry up or down, and a
+    different size is said (`size`), never hidden."""
+    file = conn.execute("PRAGMA database_list").fetchone()["file"]
+    products = _with_size(conn, products)
+    ours = _our_names(conn, products)
+    with _NEAR_LOCK:
+        state = _state(conn, today)
+        kept = _NEAR.get(file)
+        if not kept or kept["state"] != state:
+            kept = _NEAR[file] = {"state": state, "found": {}}
+        waiting = {pid: written for pid, written in ours.items() if written not in kept["found"]}
+        if waiting:
+            _look(conn, waiting, kept["found"], today)
+        found = {pid: kept["found"][written] for pid, written in ours.items()}
+        kept["found"] = {w: f for w, f in kept["found"].items() if len(kept["found"]) < 5000 or w in ours.values()}
+    out = {}
+    for p in products:
+        size = per_base(1000, p["pack_amount"], p["pack_unit"])
+        rows = []
+        for score, entry in found[p["id"]]:
+            theirs = per_base(1000, entry["pack_amount"], entry["pack_unit"])
+            same = None if not size or not theirs else size[1] == theirs[1] and abs(size[0] - theirs[0]) <= max(1, 0.02 * size[0])
+            rows.append((-(score + (0.05 if same else -0.03 if same is False else 0)), entry["name"].casefold(), entry["brand"] or "", entry["key"],
+                         entry | {"size": None if same is None else "same" if same else "other"}))
+        out[p["id"]] = [r[-1] for r in sorted(rows, key=lambda r: r[:4])]
+    return out
+
+
+def _look(conn, waiting: dict[int, tuple], found: dict, today: date) -> None:
+    """One pass over the list for all the products that wait, holding a name only against products with a word that
+    begins alike."""
+    groups = {written: ([same_name.Name(n) for n in written[:-1]], frozenset(same_name.letters(written[-1]).split())) for written in set(waiting.values())}
+    starts: dict[str, set] = {}
+    for written, (forms, _) in groups.items():
+        found[written] = []
+        for form in forms:
+            for start in form.starts:
+                starts.setdefault(start, set()).add(written)
+    entries = priced(conn, today)
+    wanted = [(e, same_name.Name(e["name"])) for e in entries]
+    known = frozenset(w for _, theirs in wanted for w in theirs.words)
+    for e, theirs in wanted:
+        meet = set().union(*(starts.get(start, ()) for start in theirs.starts))
+        if not meet:
+            continue
+        brand = frozenset(same_name.letters(e["brand"] or "").split())
+        for written in meet:
+            forms, own_brand = groups[written]
+            score = max(same_name.closeness(form, theirs, brand, known) for form in forms)
+            if score and own_brand and brand and not own_brand & brand:
+                score -= 0.1  # another brand: asked last, or not at all
+            if score >= same_name.ENOUGH:
+                found[written].append((score, dict(e)))
+    for written in groups:
+        found[written] = sorted(found[written], key=lambda x: (-x[0], x[1]["name"].casefold(), x[1]["brand"] or "", x[1]["key"]))[:NEAR_KEPT]
+
+
+def _who(key: str, row) -> tuple:
+    """What an entry is, apart from its key: name, brand and size. A new list may bring the same thing under another key, with
+    a barcode now or without its brand."""
+    if key.startswith("n:"):
+        plain, brand, size = (key[2:].split("|") + ["", ""])[:3]
+        return plain, brand, size
+    return ((row["plain"] or "") if row else "", similar.plain(row["brand"]) if row and row["brand"] else "",
+            f"{row['pack_amount'] or ''}{row['pack_unit'] or ''}" if row else "")
+
+
+def refused(conn, decided: dict) -> list[tuple]:
+    """What a person said is not the product, by name, brand and size, so a new price list does not ask again (P3)."""
+    keys = [k for k, same in decided.items() if not same]
+    if not keys:
+        return []
+    rows = {r["key"]: r for r in conn.execute(f"SELECT key, plain, brand, pack_amount, pack_unit FROM market_products WHERE key IN ({', '.join('?' * len(keys))})", keys)}
+    return [who for k in keys if (who := _who(k, rows.get(k)))[0]]
+
+
+def ask_about(conn, products: list, today: date) -> dict[int, list[dict]]:
+    """The open questions per product, at most three: an entry already answered, or one like it that was refused, is left out."""
+    out = {}
+    for pid, entries in near(conn, products, today).items():
+        decided = {r["key"]: r["same"] for r in conn.execute("SELECT key, same FROM market_matches WHERE product_id = ?", (pid,))}
+        no = refused(conn, decided)
+        alike = lambda e: any(who[0] == mine[0] and all(not a or not b or a == b for a, b in zip(who[1:], mine[1:])) for mine in (_who(e["key"], e),) for who in no)  # noqa: E731, B023
+        rows = [e for e in entries if e["key"] not in decided and not alike(e)][:same_name.MOST]
+        if rows:
+            out[pid] = [{k: e[k] for k in ("key", "barcode", "name", "brand", "pack_amount", "pack_unit", "pack_text", "data_date", "fixed", "size")} for e in rows]
+    return out
+
+
+def carry_answers(conn, old_product: int, new_product: int) -> None:
+    """A product that turned out to be another one of ours, by a correction, takes its answers along, once nothing bought
+    is left on it. An answer the other product already has stays."""
+    if old_product == new_product or conn.execute(
+            "SELECT EXISTS (SELECT 1 FROM purchases WHERE product_id = ? AND receipt_id NOT IN (SELECT id FROM receipts WHERE voided_at IS NOT NULL)) "
+            "OR EXISTS (SELECT 1 FROM additions WHERE product_id = ? AND id NOT IN (SELECT addition_id FROM additions_voided))", (old_product, old_product)).fetchone()[0]:
+        return
+    conn.execute("INSERT OR IGNORE INTO market_matches (product_id, key, same, person_id, at) SELECT ?, key, same, person_id, at FROM market_matches WHERE product_id = ?",
+                 (new_product, old_product))
+
+
 def compare(conn, product_id: int, today: date) -> dict | None:
     """One of the family's products against the market data: what was paid last, and each market's price.
 
-    The same barcode is the same item. A nearly same name is only a suggestion, until a person says same or not.
+    The same barcode is the same item. A near name is only a suggestion, at most three, until a person says same or not.
     """
     product = conn.execute("SELECT id, name, brand, barcode, pack_amount, pack_unit FROM products WHERE id = ?", (product_id,)).fetchone()
     if product is None:
@@ -790,13 +935,10 @@ def compare(conn, product_id: int, today: date) -> dict | None:
     marks = ", ".join("?" * len(keys))
     matched = [dict(r) for r in conn.execute(f"SELECT key, barcode, name, brand, pack_amount, pack_unit, pack_text, category, data_date, fixed FROM market_products WHERE key IN ({marks})", keys)]
     known = {m["key"] for m in matched}
-    plains = {similar.plain(s) for s in names.spellings(conn, product["name"])} - {""}
-    suggestions = []
-    if plains:
-        marks = ", ".join("?" * len(plains))
-        suggestions = [dict(r) for r in conn.execute(
-            f"SELECT key, barcode, name, brand, pack_amount, pack_unit, pack_text, data_date, fixed FROM market_products WHERE plain IN ({marks}) ORDER BY data_date DESC LIMIT 40", tuple(plains))
-            if r["key"] not in known and r["key"] not in decided][:5]
+    suggestions = [e for e in ask_about(conn, [product], today).get(product_id, []) if e["key"] not in known]
+    no = [k for k, same in decided.items() if not same]  # shown with a way to take the answer back
+    not_same = [dict(r) for r in conn.execute(f"SELECT key, barcode, name, brand, pack_amount, pack_unit, pack_text, data_date, fixed FROM market_products "
+                                              f"WHERE key IN ({', '.join('?' * len(no))}) ORDER BY name COLLATE NOCASE, key", no)]
     last = conn.execute("SELECT store, purchased_on, cents_per_unit, base_unit, cents_per_base_unit FROM v_price_history WHERE product_id = ? "
                         "ORDER BY purchased_on DESC LIMIT 1", (product_id,)).fetchone()
     stale = (today - timedelta(days=STALE_DAYS)).isoformat()
@@ -817,6 +959,6 @@ def compare(conn, product_id: int, today: date) -> dict | None:
     paid = None
     if last:
         paid = {"store": last["store"], "on": last["purchased_on"], "value": last["cents_per_base_unit"] if unit else last["cents_per_unit"]}
-    return {"product": dict(product), "matched": matched, "suggestions": suggestions, "paid": paid, "prices": rows, "unit": unit,
+    return {"product": dict(product), "matched": matched, "suggestions": suggestions, "not_same": not_same, "paid": paid, "prices": rows, "unit": unit,
             "lowest": rows[0]["value"] if rows else None, "newest": max((r["data_date"] for r in rows), default=None) or max((m["data_date"] for m in matched), default=None),
             "stale_markets": sorted({r["market"] for r in rows if r["stale"]})}

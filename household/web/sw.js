@@ -60,8 +60,11 @@ self.addEventListener("message", (e) => {
   // name and date of birth, a member's copy carries neither. Without this the admin's copy stayed on the phone after
   // they signed out, and the next person was handed it whenever the phone could not reach home. Measured 9 December
   // 2026. The app's own files are not touched, or opening would need a connection again.
-  if (e.data?.forget) e.waitUntil(caches.delete(DATA));
+  // Files shared to Yusri and not taken yet go too: they were for that person.
+  if (e.data?.forget) e.waitUntil(forget());
 });
+let owner = 0;  // grows when somebody else's turn begins: an answer asked for before that is never kept after it
+const forget = () => { owner += 1; return Promise.all([caches.delete(DATA), caches.delete(SHARED)]); };
 async function appFile(request, key) {
   const app = await appCache();
   const kept = app && (await app.cache.match(key));
@@ -75,13 +78,16 @@ async function appFile(request, key) {
 const WAIT = 4000, AWAY = 30000;
 let awayUntil = 0;
 async function fresh(request, cacheName, key = request) {
+  const asked = owner;
   const net = fetch(request).then(async (res) => {
     awayUntil = 0;  // home answered
-    if (res.ok) {
+    if (res.status === 401 && cacheName === DATA) await forget();  // the sign-in ended: what was kept goes, even with no page open to say so
+    const mine = () => cacheName !== DATA || asked === owner;
+    if (res.ok && mine()) {
       const headers = new Headers(res.headers);
       headers.set("x-yusri-saved", new Date().toISOString());
-      const body = await res.clone().blob();
-      (await caches.open(cacheName)).put(key, new Response(body, { status: res.status, headers }));
+      const body = await res.clone().blob(), cache = await caches.open(cacheName);
+      if (mine()) cache.put(key, new Response(body, { status: res.status, headers }));
     }
     return res;
   });

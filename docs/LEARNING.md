@@ -125,7 +125,7 @@ flowchart LR
 
 - The database, photos (never kept, unless kept for training by an admin's choice), people's names and every learned model stay on Yusri's computer. The AI
   server gets only what it reads, on the home network.
-- A new computer gets everything from one backup ([user guide, Moving](user/README.md#moving-to-a-new-computer)); the
+- A new computer gets everything from one backup ([user guide, Moving](user/README.md#backups-and-taking-your-home-elsewhere)); the
   small models rebuild from it at first use.
 - A new reading model changes nothing for the small models. A fine-tune (ML8) would be trained again for it.
 

@@ -75,7 +75,7 @@ start "Yusri HTTPS" /b caddy run --config "%CADDYFILE%" --adapter caddyfile >"%D
 echo HTTPS is on, with this computer's own certificate ^(Caddy, no internet needed^), on port %HTTPS_PORT%.
 :https_tailscale
 if not "%TAILSCALE%"=="on" goto https_off
-rem A connected feature: needs the internet and a Tailscale account. Switched on by an admin on More, Connected features.
+rem A connected feature: needs the internet and a Tailscale account. Switched on by an admin on More, Settings, Connected features.
 tailscale serve --bg "http://%HOUSEHOLD_UPSTREAM%" >nul 2>nul
 if errorlevel 1 (
   echo Remote access is on, but Tailscale Serve didn't start. Is Tailscale installed and signed in? Yusri opens at home only.

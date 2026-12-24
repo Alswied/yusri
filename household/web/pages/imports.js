@@ -4,7 +4,7 @@
 // choice (Event, Task, Reminder, Routine, Both, Skip) for whom, and only Save saves, all at once.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { go, page } from "../chrome.js";
+import { go, page, loadFailed } from "../chrome.js";
 import { $, aiJob, api, el, icon, lang, niceDate, person, post, problem, show, t, toast } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
@@ -12,6 +12,7 @@ import { calSource, people, personSelect, setCalSource } from "./calendar.js";
 import { pick } from "./home.js";
 import { fileButton, save, shrink } from "./scan.js";
 import { timeField } from "../time-picker.js";
+import { markChanged } from "../unsaved.js";
 
 const IMPORT_CHOICES = ["event", "task", "reminder", "routine", "both", "skip"];
 let importBack = null, importBackLabel = null, importPerson = null;
@@ -45,7 +46,7 @@ export async function viewImports(opts = {}) {
     show(el("button", { class: "link", onclick: back }, icon("back"), importBackLabel || t("calendar")), el("h2", {}, t("imp_title")),
       opts.shared && el("div", { class: "card" }, el("p", { class: "bold" }, t("share_got", { f: opts.shared.map((f) => f.name).join(", ") })),
         el("p", { class: "small" }, t("share_name_first")), el("button", { class: "primary wide", onclick: () => pick(opts.shared) }, t("share_use"))),
-      el("div", { class: "card" },
+      el("div", { class: "card", "data-keep": "" },
         el("label", {}, t("imp_name"), name), el("datalist", { id: "import-sources" }, ...known),
         who,
         el("label", { class: "row gap imp-check" }, pastYear, el("span", {}, t("imp_past_year"))),
@@ -55,7 +56,7 @@ export async function viewImports(opts = {}) {
         ...sources.map((s) => el("div", { class: "item" }, el("span", { class: "grow" }, el("span", { class: "bold block" }, s.name),
           el("span", { class: "tag block" }, t("imp_rows", { n: s.rows }))),
           el("button", { class: "secondary", onclick: () => { setCalSource(s.id); go("calendar"); } }, t("imp_show"))))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("imp_title"), again: () => viewImports(opts), back: el("button", { class: "link", onclick: back }, icon("back"), importBackLabel || t("calendar")) }); }
 }
 
 async function readImport(files, source, personIds, pastYear) {
@@ -151,7 +152,7 @@ function drawImport(state) {
       whoRow(r), lead);
     return card;
   };
-  const list = el("div", {}, ...rows.map(rowCard));
+  const list = el("div", { "data-keep": "" }, ...rows.map(rowCard));
   // One kind at once: its choice, and for a reminder how many days before. Saved with the source for next time.
   const forAll = kinds.map((k) => {
     const ofKind = () => rows.filter((r) => r.kind === k && r.status !== "same");
@@ -197,11 +198,12 @@ function drawImport(state) {
     leftOut.length > 0 && el("p", { class: "small" }, leftOut.join(" ")),
     ...(state.methods || []).map((m) => el("p", { class: "small" }, icon("info"), " ", t("imp_method_" + m))),
     calendars,
-    el("div", { class: "card" }, el("h3", {}, t("imp_choose_all")), el("div", { class: "imp-kinds" }, ...forAll)),
+    el("div", { class: "card", "data-keep": "" }, el("h3", {}, t("imp_choose_all")), el("div", { class: "imp-kinds" }, ...forAll)),
     list,
     gone.length > 0 && el("div", { class: "card" }, el("h3", {}, t("imp_gone")), el("p", { class: "small" }, t("imp_gone_hint")),
       ...gone.map((g) => el("label", { class: "item" }, el("input", { type: "checkbox", checked: state.remove.has(g.id),
         onchange: (e) => { if (e.target.checked) state.remove.add(g.id); else state.remove.delete(g.id); } }),
       el("span", { class: "grow" }, `${g.starts_on ? niceDate(g.starts_on) + " · " : ""}${g.title}`)))),
     el("div", { class: "bar stick" }, el("button", { class: "primary wide", onclick: save }, t("imp_save"))));
+  if (state.methods) markChanged();  // read page by page from a PDF or a photo, not saved yet
 }

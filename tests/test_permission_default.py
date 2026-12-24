@@ -188,8 +188,8 @@ def test_a_child_reaches_only_their_own_settings(home):
 
 
 def test_what_a_child_no_longer_reads(home):
-    """The four reads closed by this change. None has a child's screen: all three settings sit under More → Household
-    and the phone settings under More → Add-ons, both admin-only menus."""
+    """The four reads closed by this change. None has a child's screen: all three settings sit under More → Settings
+    and the phone settings under More → Settings, both admin-only menus."""
     _, hanna, _, selim, _ = home
     for path in ("/api/push", "/api/settings/board-color", "/api/settings/deposit", "/api/settings/warning-days"):
         assert selim.get(path).status_code == 403, path

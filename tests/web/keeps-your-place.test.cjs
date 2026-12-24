@@ -195,6 +195,7 @@ test("show() gives the place back when it draws the same page again", () => {
   };
   // the setters the other files own, writing into this same context
   ctx.setNextPage = (v) => { ctx.nextPage = v; };
+  ctx.pageDrawn = () => {}; ctx.letBack = () => {};
   ctx.setLive = (v) => { ctx.live = v; };
   ctx.setNextLive = (v) => { ctx.nextLive = v; };
   ctx.setBackSpot = (v) => { ctx.backSpot = v; };

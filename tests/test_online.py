@@ -91,13 +91,13 @@ def test_the_page_lists_each_extra_with_its_security_note():
         for part in ("", "_what", "_sends", "_sees", "_reads", "_off"):
             for strings in (english, german):
                 assert f"online_{key}{part}:" in strings, (key, part)
-    assert 'menuRow("globe", "online_title", "menu_online", via(viewAddons, "addons_title", viewOnline))' in js and "needsNet()" in js
+    assert 'settingRow("online", "wifi", "online_title", viewOnline' in js and "needsNet()" in js
     assert 'needs_internet:"Needs internet"' in english and 'needs_internet:"Braucht Internet"' in german
 
 
 def test_the_guides_and_readme_have_the_connected_features():
     for path, words in (("docs/user/README.md", ["### Connected features", "Remote access (Tailscale)", "Push notifications (Web Push)"]),
-                        ("docs/user/README.de.md", ["### Online-Funktionen", "Fernzugriff (Tailscale)", "Push-Benachrichtigungen (Web Push)"]),
+                        ("docs/user/README.de.md", ["### Online-Funktionen", "Fernzugriff (Tailscale)", "Push-Mitteilungen (Web Push)"]),
                         ("README.md", ["Connected features"]), ("README.md", ["Connected features"])):
         text = (ROOT / path).read_text()
         for w in words:

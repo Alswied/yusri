@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Training data (ML8): the switch, what was collected, deleting it, and Ask's ✓ / ✗. Off until an admin switches it
-on under More → Data and backup → Training data. Registered by create_app in household/server.py; see
+on under More → Settings → Data and backup → Training data. Registered by create_app in household/server.py; see
 household/routes/__init__.py. The rules are in household/training.py."""
 
 from fastapi import APIRouter, HTTPException

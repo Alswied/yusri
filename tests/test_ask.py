@@ -225,14 +225,14 @@ def test_a_question_naming_a_routine_is_about_that_routine():
 
 def test_help_comes_from_written_text_in_both_languages(asked):
     c, reader, _ = asked
-    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the whole topic is shown
+    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the topic and its nearest step, the rest folded
     r = asks(c, reader, "wie kann ich der app nutzen um mich routine zu entwickeln", "de", action="app_help", topic="routines")
     assert r["kind"] == "answer" and r["open"] == "routines"
-    assert r["text"] == app_help.HELP["de"]["routines"][0] and "Routine hinzufügen" in r["rows"][0]["text"]
-    assert asks(c, reader, "how does this app work?", action="app_help", topic="nonsense")["text"] == app_help.HELP["en"]["general"][0]
+    assert r["text"].startswith(app_help.HELP["de"]["routines"][0]) and "Routine hinzufügen" in r["text"] + r["rows"][1]["text"]
+    assert asks(c, reader, "how does this app work?", action="app_help", topic="nonsense")["text"].startswith(app_help.HELP["en"]["general"][0])
     # The bin calendar is found by its words, even when the model picks the calendar.
     r = asks(c, reader, "Wie lese ich den Entsorgungskalender von ALBA ein?", "de", action="app_help", topic="calendar")
-    assert r["open"] == "waste" and r["text"] == app_help.HELP["de"]["waste"][0]
+    assert r["open"] == "waste" and r["text"].startswith(app_help.HELP["de"]["waste"][0])
 
 
 def test_every_help_topic_exists_in_both_languages():
@@ -337,16 +337,16 @@ def test_every_page_explains_itself_and_links_to_yusris_help(asked):
 
 def test_yusri_explains_name_suggestions(asked):
     c, reader, _ = asked
-    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the whole topic is shown
+    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the topic and its nearest step, the rest folded
     r = asks(c, reader, "Wie korrigiere ich eine falsche Übersetzung?", "de", action="app_help", topic="settings")
-    assert r["text"] == app_help.HELP["de"]["names"][0] and any("Übersetzen-Schaltfläche" in row["text"] for row in r["rows"])
+    assert r["text"].startswith(app_help.HELP["de"]["names"][0]) and any("Übersetzen-Schaltfläche" in x for x in [r["text"], *(row["text"] for row in r["rows"])])
 
 
 def test_yusri_explains_market_data(asked):
     c, reader, _ = asked
-    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the whole topic is shown
+    reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the topic and its nearest step, the rest folded
     r = asks(c, reader, "Wie importiere ich eine Preisliste als CSV?", "de", action="app_help", topic="general")  # the model picked the wrong topic
-    assert r["text"] == app_help.HELP["de"]["market"][0]
+    assert r["text"].startswith(app_help.HELP["de"]["market"][0])
 
 
 def test_a_confirmed_request_is_all_or_nothing(asked):
@@ -371,7 +371,7 @@ def test_an_answer_with_a_number_the_guide_lacks_falls_back_to_the_guide(asked):
     c, reader, _ = asked
     reader.wrote = "Reading takes 37 minutes."
     r = asks(c, reader, "why is reading so slow?", action="app_help", topic="ai")
-    assert r["text"] == app_help.HELP["en"]["ai"][0] and r["guide"] == "ai"
+    assert r["text"].startswith(app_help.HELP["en"]["ai"][0]) and "37" not in r["text"] and r["guide"] == "ai"
 
 
 def test_a_why_question_about_yusri_is_help_not_general_chat():

@@ -5,6 +5,7 @@ Yusri backup that can start a new home. The old computer is marked when its movi
 it says the family moved, and there are never two live copies by mistake."""
 
 import pathlib
+import re
 import sqlite3
 
 from . import db
@@ -14,8 +15,40 @@ COUNTS = [("people", "people"), ("products", "products"), ("receipts", "receipts
           ("routine_ticks", "routine_ticks"), ("children_lines", "child_checks"), ("bin_dates", "waste_pickups")]
 
 
+# A home that moved away is read only (FN-12, Hadi's plan, decision 4): what is changed here would never reach the
+# new computer, and two homes drifting apart is worse than a refusal. Every change is refused with `moved_away`,
+# except these: signing in and out, here and from afar, a PIN, forgetting a trusted device and stopping reminders (this
+# computer still shows everything to a phone that was lost), the view choices that follow a person on this device, Ask (it answers; saving
+# what it offers is a separate route, refused like the rest), another backup, and undoing the move, which an admin
+# alone may do (`pin.ADMIN`). A restore keeps its own refusal. /api/sync answers, and refuses each change it is sent (household/routes/sync.py).
+WHILE_MOVED = [(methods, re.compile(path)) for methods, path in (
+    ({"POST", "DELETE"}, r"/api/session"),
+    ({"POST"}, r"/api/session/elsewhere|/api/people/\d+/sign-out|/api/push/unsubscribe"),
+    ({"PUT"}, r"/api/people/\d+/pin"),
+    ({"DELETE"}, r"/api/device/trust"),
+    ({"PUT"}, r"/api/people/\d+/(look|prefs)"),
+    ({"POST"}, r"/api/ask"),
+    ({"POST"}, r"/api/backup"),
+    ({"POST"}, r"/api/move/(out|stay)"),
+    ({"POST"}, r"/api/sync"),
+    ({"POST"}, r"/api/restore"),  # refused anyway while the home has data (home_not_empty): that reason is the clearer one
+)]
+
+
+def refused_after_move(method: str, path: str) -> bool:
+    """Whether a request changes something a moved home must keep as it is."""
+    if method in ("GET", "HEAD", "OPTIONS") or not path.startswith("/api/"):
+        return False
+    return not any(method in methods and pattern.fullmatch(path) for methods, pattern in WHILE_MOVED)
+
+
+def moved_out(conn) -> bool:
+    return conn.execute("SELECT 1 FROM settings WHERE key = 'moved_out_at'").fetchone() is not None
+
+
 class NotABackup(ValueError):
-    """The reason, as the page shows it: not_a_backup, backup_newer or home_not_empty."""
+    """The reason, as the page shows it: not_a_backup, backup_newer or home_not_empty, and for a backup locked with a
+    password (backup_box) backup_locked or backup_password."""
 
 
 def counts(conn) -> dict:

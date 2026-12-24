@@ -9,7 +9,11 @@ Money is whole cents in the one home currency, dates are ISO, timestamps are UTC
 """
 
 import contextlib
+import errno
+import logging
+import os
 import pathlib
+import shutil
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -1118,6 +1122,13 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
     that already has data, it saves a copy, backups/before-migration-v<old>-to-v<new>-<time>.db, which rotation never
     removes. Returns that copy, or None when nothing was migrated."""
     db = connect(path)
+    try:
+        return _bring_up(db, path)
+    finally:
+        db.close()  # also when it breaks off, on a full disk for one: a file still open can't be removed on Windows
+
+
+def _bring_up(db: sqlite3.Connection, path: pathlib.Path) -> pathlib.Path | None:
     # Migration 68 hashes the calendar links in place, and SQLite has no hash of its own. It is the one hashing path
     # the server has (household/pin.py), imported here rather than at the top: pin imports db, not the other way round.
     from .pin import _token_hash
@@ -1125,13 +1136,8 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
     version = db.execute("PRAGMA user_version").fetchone()[0]
     saved = None
     if 0 < version < len(MIGRATIONS):
-        folder = path.parent / "backups"
-        folder.mkdir(exist_ok=True)
-        saved = folder / f"before-migration-v{version}-to-v{len(MIGRATIONS)}-{datetime.now():%Y%m%d-%H%M%S}.db"
-        copy = sqlite3.connect(saved)
-        with copy:
-            db.backup(copy)
-        copy.close()
+        saved = path.parent / "backups" / f"before-migration-v{version}-to-v{len(MIGRATIONS)}-{datetime.now():%Y%m%d-%H%M%S}.db"
+        save_copy(db, saved)  # without the copy nothing is changed: the database stays as the older version left it
     for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
         if not script.startswith(REBUILD):
             db.executescript(f"BEGIN; {script}; PRAGMA user_version = {number}; COMMIT;")
@@ -1147,7 +1153,6 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
         except BaseException:
             if db.in_transaction:
                 db.execute("ROLLBACK")
-            db.close()
             raise
         db.execute("PRAGMA foreign_keys=ON")
     if version < HASHED_FEEDS <= len(MIGRATIONS):
@@ -1157,16 +1162,49 @@ def create(path: pathlib.Path) -> pathlib.Path | None:
         # cannot run inside a transaction, which is why it is here and not in the migration.
         db.execute("VACUUM")
         db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the vacuumed pages sit in the write-ahead log until this
-    db.close()
     return saved
 
 
+class DiskFull(Exception):
+    """There is no room left on the disk for what was to be written. The routes answer it as 507 disk_full."""
+
+
+def is_disk_full(exc: BaseException, where: pathlib.Path) -> bool:
+    """Whether a write failed because the disk is full (or a quota is used up). SQLite sometimes says only "disk I/O error"."""
+    if isinstance(exc, OSError):
+        return exc.errno in (errno.ENOSPC, errno.EDQUOT)
+    code = getattr(exc, "sqlite_errorcode", None)
+    return code == sqlite3.SQLITE_FULL or code is not None and code & 0xFF == sqlite3.SQLITE_IOERR and shutil.disk_usage(where).free < 1_000_000
+
+
+def save_copy(source: sqlite3.Connection, target: pathlib.Path) -> None:
+    """A whole copy of an open database, or none: it is written beside its place under another name and gets its own only once
+    it is complete. So a copy that broke off is never listed, counted, restored or downloaded as a backup."""
+    part = target.with_name(target.name + ".part")
+    try:
+        target.parent.mkdir(exist_ok=True)
+        copy = sqlite3.connect(part)
+        try:
+            with copy:
+                source.backup(copy)
+        finally:
+            copy.close()
+        os.replace(part, target)
+    except (OSError, sqlite3.Error) as exc:
+        for left in ("", "-journal", "-wal", "-shm"):
+            part.with_name(part.name + left).unlink(missing_ok=True)
+        if is_disk_full(exc, target.parent.parent):
+            logging.getLogger("yusri").error("the disk is full: %s was not written, nothing half-written is left", target.name)
+            raise DiskFull(target.name) from exc
+        raise
+
+
 def backup(path: pathlib.Path, target: pathlib.Path) -> None:
-    source, copy = connect(path), sqlite3.connect(target)
-    with copy:
-        source.backup(copy)
-    copy.close()
-    source.close()
+    source = connect(path)
+    try:
+        save_copy(source, target)
+    finally:
+        source.close()
 
 
 def may_see(conn, person_id: int | None) -> set[int]:

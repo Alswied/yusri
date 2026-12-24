@@ -3,8 +3,8 @@
 // The names page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { page } from "../chrome.js";
-import { $, CATEGORIES, api, catWords, el, filterBar, icon, infoTip, loadCategories, loadNames, post, problem, putJson, show, sure, t, toast } from "../core.js";
+import { page, loadFailed } from "../chrome.js";
+import { $, CATEGORIES, api, catWords, el, filterBar, icon, infoTip, loadCategories, loadNames, post, problem, putJson, show, sure, t, toast, emptyState } from "../core.js";
 import { TEXT } from "../i18n/en.js";
 import { placeBack, placeTabs, placeTitle } from "./models.js";
 import { save } from "./scan.js";
@@ -49,7 +49,7 @@ export async function viewNames() {
         toast(t("saved")); redraw(r);
       } catch (e) { problem(e); }
     };
-    const remove = async (r) => { if (!(await sure(t("name_remove_q")))) return; try { await api(`/api/names/${r.id}`, { method: "DELETE" }); toast(t("deleted_done")); await stay(viewNames); } catch (e) { problem(e); } };
+    const remove = async (r) => { if (!(await sure(t("name_remove_q"), { yes: t("remove"), danger: true }))) return; try { await api(`/api/names/${r.id}`, { method: "DELETE" }); toast(t("deleted_done")); await stay(viewNames); } catch (e) { problem(e); } };
     // Each tap translates what is in the boxes now, typed but unsaved included. After the first tap, the AI is asked
     // for another wording, so tapping again always gives a fresh answer.
     const suggest = async (r) => {
@@ -138,11 +138,11 @@ export async function viewNames() {
       const top = document.querySelector("body > header"), pinned = top && ["sticky", "fixed"].includes(getComputedStyle(top).position);
       document.documentElement.style.setProperty("--names-top", `${pinned ? Math.round(top.getBoundingClientRect().height) : 0}px`);
       requestAnimationFrame(growAll);
-      list.replaceChildren(found.length ? el("div", { class: "card names-card" }, head, found.map(row)) : el("p", { class: "small" }, t(rows.length ? "filter_none" : "names_none")));
+      list.replaceChildren(found.length ? el("div", { class: "card names-card" }, head, found.map(row)) : rows.length ? emptyState("search", t("filter_none")) : emptyState("translate", t("names_none")));
     };
     show(placeBack("names"), el("h2", {}, placeTitle("names", "names_title")), placeTabs("names"),
       rows.length > 0 && bar,
       list);
     draw();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: placeTitle("names", "names_title"), again: viewNames, back: placeBack("names") }); }
 }

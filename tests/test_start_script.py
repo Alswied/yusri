@@ -71,7 +71,7 @@ def test_a_model_missing_on_the_other_computer_is_said_not_downloaded_here(sandb
         out = run(sandbox, url)
     finally:
         server.shutdown()
-    assert "qwen3.5:2b isn't on" in out.stdout and "More → AI model" in out.stdout
+    assert "qwen3.5:2b isn't on" in out.stdout and "More → Settings → AI model" in out.stdout
 
 
 def test_an_unreachable_other_computer_is_named_not_replaced_by_a_local_start(sandbox):

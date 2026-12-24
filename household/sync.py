@@ -211,7 +211,7 @@ def changes_for(conn, me: dict | None, since: int, limit: int = 2000) -> dict:
     return {"changes": out, "seen_op": watermark, "more": bool(more)}
 
 
-def _refuse(op, why: str) -> dict:
+def refuse(op, why: str) -> dict:
     return {"uuid": op.get("uuid"), "table": op.get("table"), "status": "refused", "why": why}
 
 
@@ -226,25 +226,25 @@ def apply_ops(conn, ops: list[dict], device: str, me: dict | None) -> list[dict]
     for op in ops:
         table, row_uuid, kind = op.get("table"), op.get("uuid"), op.get("kind")
         if table not in allowed:
-            results.append(_refuse(op, "not_synced" if table not in SYNC_TABLES else "not_for_you"))
+            results.append(refuse(op, "not_synced" if table not in SYNC_TABLES else "not_for_you"))
             continue
         if kind not in ("insert", "update", "delete") or not row_uuid:
-            results.append(_refuse(op, "unreadable"))
+            results.append(refuse(op, "unreadable"))
             continue
         if not may_write(me, table):
-            results.append(_refuse(op, "not_allowed"))
+            results.append(refuse(op, "not_allowed"))
             continue
         if kind != "insert" and table in APPEND_ONLY:
-            results.append(_refuse(op, "append_only"))
+            results.append(refuse(op, "append_only"))
             continue
         if erased(conn, row_uuid):
-            results.append(_refuse(op, "erased"))
+            results.append(refuse(op, "erased"))
             continue
         try:
             with db.tx(conn):
                 results.append(_one(conn, table, row_uuid, kind, op, device, stamp, me))
         except sqlite3.IntegrityError:
-            results.append(_refuse(op, "refused_by_the_database"))
+            results.append(refuse(op, "refused_by_the_database"))
     return results
 
 
@@ -252,15 +252,15 @@ def _one(conn, table, row_uuid, kind, op, device, stamp, me) -> dict:
     where, args = visible(conn, table, me)
     here = conn.execute(f"SELECT * FROM {table} WHERE uuid = ?", (row_uuid,)).fetchone()
     if here is not None and conn.execute(f"SELECT 1 FROM {table} WHERE uuid = ?{where}", (row_uuid, *args)).fetchone() is None:
-        return _refuse(op, "not_yours")
+        return refuse(op, "not_yours")
     if kind == "insert":
         if here is not None:
-            return _refuse(op, "already_here")
+            return refuse(op, "already_here")
         return _write(conn, table, row_uuid, op, device, stamp, me, insert=True)
     if here is None:
-        return _refuse(op, "gone")
+        return refuse(op, "gone")
     if (op.get("base") or None) != (here["changed_at"] or None):
-        return _refuse(op, "changed_here")
+        return refuse(op, "changed_here")
     if kind == "delete":
         conn.execute(f"DELETE FROM {table} WHERE uuid = ?", (row_uuid,))
         return {"uuid": row_uuid, "table": table, "status": "taken", "kind": "delete"}
@@ -299,9 +299,9 @@ def _may_own(conn, fields: dict, me: dict | None) -> bool:
 def _write(conn, table, row_uuid, op, device, stamp, me, insert: bool) -> dict:
     fields, bad = _fields(conn, table, op)
     if bad:
-        return _refuse(op, bad)
+        return refuse(op, bad)
     if not _may_own(conn, fields, me):
-        return _refuse(op, "not_yours")
+        return refuse(op, "not_yours")
     fields |= {"changed_at": stamp, "changed_by": device}
     if insert:
         fields |= {"uuid": row_uuid}

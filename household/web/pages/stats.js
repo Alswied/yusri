@@ -3,7 +3,7 @@
 // The stats page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { areaChip, backToMore, go, page } from "../chrome.js";
+import { areaChip, backToMore, go, page, loadFailed } from "../chrome.js";
 import { $, api, catName, dec, el, otherOf, filterBar, icon, inLanguage, lang, loadCategories, money, niceDate, person, photoUrl, pinLink, post, problem, review, setPhotoUrl, setReview, show, shown, store, t, writtenIn } from "../core.js";
 import { fromIso, isoDay, locale, plusDays } from "./calendar.js";
 import { barRows, chartTable, drawPrice, monthName, setStatProduct, statProduct } from "./charts.js";
@@ -203,7 +203,7 @@ export async function viewStats() {
     const body = none && stats.section === "overview" ? [el("p", { class: "small" }, t("no_period_data")), contractsCard()] : ({ overview, explore: () => exploreCard(r), prices, use, people_tasks: peopleTasks })[stats.section]();
     show(backToMore("statistics"), el("h2", {}, t("statistics")), bar, ...body.filter(Boolean));
     if (stats.section === "prices") drawPrice(priceBox);
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("statistics"), again: viewStats }); }
 }
 
 export async function correctReceipt(r, lineId = null) {

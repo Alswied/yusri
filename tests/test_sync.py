@@ -494,3 +494,18 @@ def test_a_table_that_never_syncs_is_refused_by_name(client, stamps):
     answer = synced(c, PHONE, 0, [put("sessions", "eeeeeeee-0000-4000-8000-000000000001", {"person_id": 1}, "insert")])
     assert answer["results"][0]["why"] == "not_synced"
     assert "sessions" in sync.NEVER_SYNC and "sign-in" in sync.NEVER_SYNC["sessions"]
+
+
+def test_a_moved_home_answers_a_phone_but_takes_no_change(home, stamps):
+    """FN-12: a home that moved away is read only. A phone still gets what it has not seen, and each change it sends
+    is refused with `moved_away`, so nothing lands on the old computer."""
+    _, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    hanna.post("/api/tasks", json={"title": "Before the move", "created_by": ids["Hanna"]})
+    hanna.post("/api/move/out", json={"by": ids["Hanna"]})
+    answer = synced(hanna, PHONE, 0, [put("tasks", "aaaaaaaa-0000-4000-8000-000000000001", TASK)])
+    assert [r["why"] for r in answer["results"]] == ["moved_away"] and answer["taken"] == 0 and answer["refused"] == 1
+    assert "Before the move" in titles_of(answer, {"Before the move", TASK["title"]})
+    assert TASK["title"] not in titles_of(synced(hanna, PHONE, 0), {TASK["title"]})  # and it is not there afterwards
+    sign_in(lena, ids["Lena"])
+    assert lena.post("/api/move/stay", json={"by": ids["Lena"]}).json()["detail"] == "admin_only"  # a grown-up who isn't admin

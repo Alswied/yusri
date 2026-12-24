@@ -151,3 +151,16 @@ def test_an_admin_signs_someone_out_everywhere(home):
     assert hanna.get("/api/session").json()["person"]["id"] == ids["Hanna"]
     hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
     assert all("devices" not in p for p in lena.get("/api/people").json())  # only an admin sees who is signed in where
+
+
+def test_a_child_saves_a_phone_receipt_only_when_they_may_scan(home):
+    """FN-07: POST /api/receipts is the scan right, the same as confirming a draft, and the receipt is the child's own
+    whatever person the phone named."""
+    _, hanna, selim, ids, _ = home
+    body = {"store": "Rewe", "date": "2026-10-14", "person_id": ids["Hanna"], "uuid": "6f1c2b9a-3d4e-4f50-8a61-7b8c9d0e1f23",
+            "lines": [{"name": "Milk", "quantity": 1, "category": "food", "price_cents": 129}]}
+    assert selim.post("/api/receipts", json=body).status_code == 403  # scan is off by default
+    hanna.put(f"/api/people/{ids['Selim']}/may", json={"by": ids["Hanna"], "may": {"scan": "on"}})
+    rid = selim.post("/api/receipts", json=body).json()["id"]
+    assert hanna.get(f"/api/receipts/{rid}").json()["person_id"] == ids["Selim"]  # not on the parent's name
+    assert selim.get(f"/api/receipts/{rid}").status_code == 403  # saving is not reading money back

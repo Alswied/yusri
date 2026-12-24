@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// More → Extras at home (H1–H5): small features a family may switch on, each off until an admin does. None needs the internet.
+// Settings → Home extras (H1–H5): small features a family may switch on, each off until an admin does. None needs the internet.
 // Also the parts they add elsewhere: Home's Use first, Sunday and kids' cards, and the cheapest shop under Statistics.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { cardTitle, page } from "../chrome.js";
-import { $, api, el, icon, infoTip, lang, money, niceDate, niceWhen, person, post, problem, putJson, sure, t, titleRow, toast, nameKey } from "../core.js";
+import { cardTitle, page, loadFailed } from "../chrome.js";
+import { $, api, el, icon, infoTip, lang, money, niceDate, niceWhen, person, post, problem, putJson, sure, switchRow, t, titleRow, toast, nameKey } from "../core.js";
 import { isoDay } from "./calendar.js";
 import { chartTable } from "./charts.js";
 import { reminderText } from "./home.js";
-import { isAdmin, subPage } from "./models.js";
+import { isAdmin, subPage, backLink } from "./models.js";
 import { routineDayRow } from "./routines.js";
 import { copyText } from "./shop.js";
 
@@ -17,18 +17,17 @@ export async function viewExtras() {
   page("extras");
   try {
     const v = await api(`/api/extras${person ? "?by=" + person.id : ""}`), admin = isAdmin();
-    const flip = async (x) => {
-      try { await putJson("/api/extras/" + x.key, { by: person.id, on: !x.on }); toast(t(x.on ? "extra_off_done" : "extra_on_done")); viewExtras(); } catch (e) { problem(e); }
+    const flip = async (x, on) => {
+      try { await putJson("/api/extras/" + x.key, { by: person.id, on }); toast(t(on ? "extra_on_done" : "extra_off_done")); viewExtras(); } catch (e) { problem(e); return false; }
     };
     subPage("extras_title",
       el("div", { class: "card" }, el("p", { class: "small" }, t("extras_intro")), !admin && el("p", { class: "small" }, t("extras_admin"))),
       ...v.extras.map((x) => el("div", { class: "card online-extra" + (x.on ? " on" : "") },
         titleRow("h3", t("extra_" + x.key), infoTip(t("extra_" + x.key), () => [el("p", { class: "small" }, t("extra_" + x.key + "_what"))])),
-        el("p", { class: "small bold" }, x.on ? t("extra_is_on", { d: niceWhen(x.at) }) : t("extra_is_off")),
         el("p", { class: "small" }, t("extra_" + x.key + "_short")),
-        x.key === "ha" && x.on && v.ha && haPart(v.ha, admin),
-        admin && el("button", { class: x.on ? "secondary wide" : "primary wide", onclick: () => flip(x) }, t(x.on ? "extra_off_btn" : "extra_on_btn")))));
-  } catch (e) { problem(e); }
+        switchRow(x.on ? t("extra_is_on", { d: niceWhen(x.at) }) : t("extra_is_off"), x.on, (on) => flip(x, on), { disabled: !admin }),
+        x.key === "ha" && x.on && v.ha && haPart(v.ha, admin))));
+  } catch (e) { loadFailed(e, { title: t("extras_title"), again: viewExtras, back: backLink() }); }
 }
 // H1: what Home Assistant needs. HA reads Yusri with the token; Yusri never calls HA.
 function haYaml(token, url) {
@@ -72,7 +71,7 @@ function haCardYaml() {
 function haPart(ha, admin) {
   const copyRow = (box) => el("button", { class: "secondary wide", type: "button", onclick: () => toast(t(copyText(box) ? "setup_copied" : "setup_select")) }, icon("copy"), t("setup_copy"));
   const renew = async () => {
-    if (!(await sure(t("ha_new_q")))) return;
+    if (!(await sure(t("ha_new_q"), { yes: t("ha_new_token"), danger: true }))) return;
     try { await post("/api/extras/ha/token", { by: person.id }); viewExtras(); } catch (e) { problem(e); }
   };
   const parts = [el("p", { class: "small" }, ha.read ? t("ha_read", { d: niceWhen(ha.read) }) : t("ha_never"))];

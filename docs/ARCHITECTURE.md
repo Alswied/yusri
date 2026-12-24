@@ -52,7 +52,7 @@ flowchart LR
 ```
 
 What never leaves the home: photos (read in memory and never stored, unless an admin keeps confirmed receipts' photos for training: then on this computer only), the database, backups, typed requests and the
-AI's answers. Home Assistant, when a family links it (H1, More → Home extras), sits inside the home network too: it reads
+AI's answers. Home Assistant, when a family links it (H1, More → Settings → Home extras), sits inside the home network too: it reads
 `/api/ha/summary` with a token, and Yusri never calls it.
 
 ## 2. Components
@@ -66,7 +66,7 @@ so Home arrives in one request instead of fourteen.
 flowchart TB
   page["household/web<br/>index.html, core.js, chrome.js, pages, i18n"]
   subgraph core["household/server.py: create_app"]
-    mw["Middleware<br/>home_host, who_guard, job_header, body_size, same_origin, daily"]
+    mw["Middleware<br/>home_host, who_guard, moved_away, job_header, body_size, same_origin, daily"]
     ctx["Shared core ctx<br/>settings, Db, reader, AI place, with_ai line"]
   end
   subgraph routers["household/routes: one APIRouter per feature"]
@@ -81,10 +81,10 @@ flowchart TB
   subgraph modules["Feature modules"]
     m1["receipts.py Reader<br/>prep.py, details.py, deposit.py"]
     m2["imports.py, plans.py, calendar.py, feeds.py"]
-    m3["ask.py, help.py, names.py, similar.py"]
+    m3["ask.py, emergency.py, yusri_questions.py<br/>help.py, app_guide.py, names.py, similar.py"]
     m4["shopping.py, analytics.py, insights.py"]
     m5["models.py, catalog.json, selftest.py, synth.py, place.py"]
-    m6["backups.py, moving.py, hosts.py, pin.py"]
+    m6["backups.py, backup_box.py, moving.py, hosts.py, pin.py"]
     m7["sync.py: the server decides<br/>kids.py with household/checkups"]
     m8["pricecheck.py, market.py: the price check"]
   end
@@ -120,7 +120,8 @@ flowchart TB
 ### A receipt
 
 The photo is read in memory and dropped when the answer returns. Code checks every number; nothing is saved until a
-person taps Save. Routes: `/api/scan`, `/api/drafts/{did}/confirm`.
+person taps Save. Routes: `/api/scan`, `/api/drafts/{did}/confirm`. An iPhone that read the receipt itself sends the
+checked receipt in one step to `POST /api/receipts`, with its own id (`uuid`) so that sending it twice saves it once.
 
 ```mermaid
 sequenceDiagram
@@ -205,6 +206,7 @@ sequenceDiagram
   participant S as SQLite
   P->>A: POST /api/ask with the text
   A->>K: understand
+  Note over K: what may be an emergency (emergency.py) and questions about Yusri itself (yusri_questions.py) are answered here, with no AI
   K->>D: fill, pick an action and a short form
   D-->>K: form
   K->>K: settle_action fixes mix-ups by keywords
@@ -220,7 +222,10 @@ sequenceDiagram
 
 ### A phone syncing
 
-The phone apps keep their own copy of what they may see and send their changes to one route, `/api/sync`. The rule is
+Built for phone apps that keep their own copy of a home beside the server. A home now lives on a server or on the
+iPhones, chosen once, so the iPhone app in a server home does not keep such a copy: it uses the same routes as the page
+(and `POST /api/receipts` for a receipt it read itself). The route stays for older iPhone apps and a possible Android
+app; `docs/dev/API.md` says more. A phone that syncs sends its changes to this one route, `/api/sync`. The rule is
 one sentence, and nothing else is weighed: **the server decides — a change a phone sends is taken only when nobody
 else changed that row first, and otherwise it is refused and the server's own version goes back to the phone.** Not
 which clock is later, not which device is bigger. `household/sync.py` holds that sentence as `RULE`, so the phones
@@ -256,7 +261,7 @@ changing or deleting one is refused by the database's own append-only guard.
 
 ## 4. Where the data is kept
 
-One SQLite file, `data/household.db`, and nothing anywhere else. 54 tables at schema version 67; `MIGRATIONS` in
+One SQLite file, `data/household.db`, and nothing anywhere else. 54 tables at schema version 68; `MIGRATIONS` in
 `household/db.py` is the only place the structure is defined, each entry running once and in order. Every table
 with its columns, keys and checks is in [the database schema](dev/SCHEMA.md), written from the database itself;
 the picture below is only what points at what. The groups below
@@ -336,14 +341,15 @@ flowchart LR
 | Boundary | Code | Rule |
 |---|---|---|
 | Host check | `hosts.allowed` in `home_host` | Only localhost, private addresses, `*.local`, the computer's own name and `HOUSEHOLD_HOSTS`. Stops DNS rebinding |
-| Sign-in and personal PINs | `pin.ADMIN`, `pin.PAGE_ROUTES`, `pin.CHILD_READS`, `who_guard` | Choosing a person signs the device in. Once anyone has a PIN, a device that isn't signed in gets nothing; admin pages need an admin, a child gets one level per page from a parent, a route that belongs to no page is refused to a child unless `CHILD_READS` names it, and a profile without a PIN is chosen only on a trusted device. Five wrong PINs mean a minute's wait, doubling with each further five up to an hour. Over HTTPS the cookies are marked Secure |
+| Sign-in and personal PINs | `pin.ADMIN`, `pin.PAGE_ROUTES`, `pin.CHILD_READS`, `who_guard` | Choosing a person signs the device in. Once anyone has a PIN, a device that isn't signed in gets nothing; admin pages need an admin, a child gets one level per page from a parent, a route that belongs to no page is refused to a child unless `CHILD_READS` names it, and a profile without a PIN is chosen only on a trusted device. A changed or removed PIN ends that person's other sign-ins and their reminders there. Five wrong PINs mean a minute's wait, doubling with each further five up to an hour. Over HTTPS the cookies are marked Secure |
+| A home that moved | `moving.refused_after_move` in `moved_away` | After the moving backup every change is refused (409 `moved_away`). Signing in, view choices, Ask, another backup and whatever shuts a lost phone out still work, until an admin keeps using this computer |
 | Same origin | `same_origin` | A write from another website a family member visits is refused |
 | Upload size | `body_size` | An upload bigger than any Yusri takes (`MAX_BODY`) is refused before it arrives, and a restore once the home has data, so nobody on the Wi-Fi can fill the disk |
 | Private network | `hosts.is_home_address`, `place.check` | The AI server must be an address in the home. Photos cross the home network unencrypted, so only a trusted network |
-| The AI | `household/receipts.py`, `household/ask.py` | It reads and classifies. Code computes every fact, date and number, and nothing it produces is saved without a tap. No medical advice |
+| The AI | `household/receipts.py`, `household/ask.py` | It reads and classifies. Code computes every fact, date and number, and nothing it produces is saved without a tap. No medical advice: a medical question is refused by code before the AI writes, and where one names a medicine in a question about the app, only the written guide answers |
 | Sync | `household/sync.py`, `household/routes/sync.py` | `/api/sync` sits behind the same sign-in, levels and `db.may_see` as the pages, so a phone is never shown more than the app would show. A clash is settled by the server alone, never by a phone's clock |
 | Data | `household/db.py`, `household/backups.py` | Photos aren't stored. Backups stay in `data/backups` and an optional folder the family picks |
-| Connected features | `household/online.py`, `household/push.py` | Offline first. Everything that needs the internet is listed in `online.EXTRAS`, off until an admin switches it on under More → Connected features, with what leaves the home. Web Push accepts only push services' addresses and encrypts the text for the phone. `tests/test_online.py` fails when a module reaches the network unlisted |
+| Connected features | `household/online.py`, `household/push.py` | Offline first. Everything that needs the internet is listed in `online.EXTRAS`, off until an admin switches it on under More → Settings → Connected features, with what leaves the home. Web Push accepts only push services' addresses and encrypts the text for the phone. `tests/test_online.py` fails when a module reaches the network unlisted |
 | HTTPS | `household/secure.py`, `Caddyfile` | Optional. Caddy's own certificate authority, no internet; or Tailscale, a connected feature, after which only this computer's own Tailscale name is answered |
 
 ## 6. Install choices
@@ -367,7 +373,7 @@ flowchart TB
 | Docker | `Dockerfile`, `compose.yaml` | When the computer already runs containers |
 | HTTPS | `Caddyfile`, `household/secure.py` | Optional, for the installable app: Caddy on port 8443 (start scripts, or Compose's `https` profile), or Tailscale Serve ([user guide](user/README.md#https-optional)) |
 | AI server | `household/place.py`, `household/aisetup.py`, `scripts/ai-server.sh`, `scripts/ai-server.ps1` | When Yusri's computer is slow at the AI. If the server doesn't answer, this computer reads, slower |
-| Moving | `household/moving.py` | To a new computer with a moving backup ([user guide](user/README.md#moving-to-a-new-computer)) |
+| Moving | `household/moving.py` | To a new computer with a moving backup ([user guide](user/README.md#backups-and-taking-your-home-elsewhere)) |
 
 ## Keeping this page true
 

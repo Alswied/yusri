@@ -13,7 +13,7 @@ from datetime import date, datetime, time as clock, timedelta
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import db, feeds, online, push, waste
+from .. import db, feeds, online, pin, push, waste
 from ..details import slot
 from ..server import agenda
 
@@ -52,6 +52,7 @@ class Subscribe(BaseModel):
     endpoint: str = Field(max_length=1000)
     p256dh: str = Field(max_length=200)
     auth: str = Field(max_length=100)
+    kinds: list[str] | None = Field(None, min_length=1, max_length=len(KINDS))  # what had been chosen, when a phone's reminders come back
 
 
 class Phone(BaseModel):
@@ -99,7 +100,8 @@ def register(app, ctx):
         phones = c.execute("SELECT COUNT(*) FROM push_subscriptions WHERE person_id = ?", (person_id,)).fetchone()[0] if person_id else 0
         row = c.execute("SELECT kinds FROM push_subscriptions WHERE endpoint = ? AND person_id = ?",
                         (endpoint, person_id)).fetchone() if endpoint and person_id else None
-        return {"on": on, "mode": settings(c)["mode"], "key": key, "phones": phones, "this_phone": bool(row),
+        # `since`: when an admin switched the feature on. A phone brings its reminders back by itself only within the same spell.
+        return {"on": on, "since": online.state(c)["webpush"]["at"] if on else None, "mode": settings(c)["mode"], "key": key, "phones": phones, "this_phone": bool(row),
                 "kinds": row["kinds"].split(",") if row else []}
 
     @router.put("/api/push/kinds")
@@ -133,9 +135,16 @@ def register(app, ctx):
                 raise HTTPException(422, "not_a_push_service")
             if not c.execute("SELECT 1 FROM people WHERE id = ? AND removed_at IS NULL", (body.person_id,)).fetchone():
                 raise HTTPException(404, "not_found")
+            me = pin.signed_in.get()
+            if me and me["id"] != body.person_id:
+                raise HTTPException(403, "not_you")  # on a shared device only the person who is in gets reminders
+            if body.kinds is not None and not set(body.kinds) <= set(KINDS):
+                raise HTTPException(422, "bad_kind")
             c.execute("INSERT INTO push_subscriptions (person_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?) "
                       "ON CONFLICT (endpoint) DO UPDATE SET person_id = excluded.person_id, p256dh = excluded.p256dh, auth = excluded.auth",
                       (body.person_id, body.endpoint, body.p256dh, body.auth, db.now()))
+            if body.kinds:
+                c.execute("UPDATE push_subscriptions SET kinds = ? WHERE endpoint = ?", (",".join(k for k in KINDS if k in body.kinds), body.endpoint))
         return {"ok": True}
 
     @router.post("/api/push/unsubscribe")

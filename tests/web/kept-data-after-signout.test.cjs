@@ -14,7 +14,6 @@ const path = require("node:path");
 
 const WEB = path.join(__dirname, "..", "..", "household", "web");
 const sw = fs.readFileSync(path.join(WEB, "sw.js"), "utf8");
-const home = fs.readFileSync(path.join(WEB, "pages", "home.js"), "utf8");
 
 // The service worker's own listener, run as it is written, with the cache names it really uses.
 function runListener() {
@@ -31,7 +30,8 @@ function runListener() {
   const from = sw.indexOf('self.addEventListener("message"');
   assert.ok(from > 0, "the message listener moved");
   const listener = sw.slice(from, sw.indexOf("\n});", from) + 4);
-  vm.runInContext(head + "\n" + listener, ctx);
+  const wipe = sw.slice(sw.indexOf("let owner = 0;"), sw.indexOf("async function appFile"));
+  vm.runInContext(head + "\n" + wipe + "\n" + listener, ctx);
   return { handlers, deleted };
 }
 
@@ -44,8 +44,8 @@ const deliver = async (handlers, data) => {
 test("signing out drops the family data kept on this phone", async () => {
   const { handlers, deleted } = runListener();
   await deliver(handlers, { forget: true });
-  assert.deepStrictEqual(deleted, ["yusri-data-1"],
-    "the kept answers go, and only those: the app's own files stay, or opening would need a connection");
+  assert.deepStrictEqual(deleted, ["yusri-data-1", "yusri-shared"],
+    "the kept answers and files shared but not taken go, and only those: the app's own files stay, or opening would need a connection");
 });
 
 test("an ordinary message leaves the kept data where it is", async () => {
@@ -54,10 +54,22 @@ test("an ordinary message leaves the kept data where it is", async () => {
   assert.deepStrictEqual(deleted, [], "nothing is thrown away unless asked");
 });
 
-test("the page says so, on sign-out and when a different person signs in", () => {
-  assert.match(home, /function forgetKeptData\(\)/, "there must be one place that says it");
-  const signOut = home.slice(home.indexOf("async function signOut()"), home.indexOf("function reminderText"));
-  assert.ok(signOut.includes("forgetKeptData()"), "signing out must drop the kept copy");
-  const pick = home.slice(home.indexOf("async function pick(p)"), home.indexOf("// Sign out on this device"));
-  assert.ok(pick.includes("forgetKeptData()"), "a different person signing in must drop the copy before it is theirs");
+// The page's side of it, on sign-out, on a takeover and when a session is ended from afar: ended-session.test.cjs.
+
+test("an answer asked for in the last person's time is never kept in the next one's", async () => {
+  // Signing out empties the copies. A list still on its way then arrived after that and was put back.
+  const kept = [], from = sw.indexOf("const WAIT ="), to = sw.indexOf("// Share → Yusri: the files stay");
+  let answer;
+  const ctx = vm.createContext({ caches: { delete: async () => true, open: async () => ({ put: (k) => kept.push(k) }), match: async () => null },
+    fetch: () => new Promise((ok) => { answer = ok; }), Headers, Response, Date, Promise, setTimeout, clearTimeout });
+  const headAt = sw.indexOf("const SHELL =");
+  vm.runInContext(sw.slice(headAt, sw.indexOf("\n", headAt)) + "\n" + sw.slice(sw.indexOf("let owner = 0;"), sw.indexOf("async function appFile")) + sw.slice(from, to) + ";globalThis.fresh = fresh; globalThis.forget = forget; globalThis.DATA_NAME = DATA;", ctx);
+  let going = ctx.fresh("/api/shopping", ctx.DATA_NAME); await ctx.forget(); answer(new Response("[]")); await going;
+  assert.deepEqual(kept, [], "asked for before the sign-out, arrived after it");
+  // and when the sign-out falls between the answer and the moment it is written down
+  const open = ctx.caches.open; ctx.caches.open = async (...a) => { await ctx.forget(); return open(...a); };
+  going = ctx.fresh("/api/shopping", ctx.DATA_NAME); answer(new Response("[]")); await going; ctx.caches.open = open;
+  assert.deepEqual(kept, [], "she signed out while her list was being put away");
+  going = ctx.fresh("/api/shopping", ctx.DATA_NAME); answer(new Response("[]")); await going;
+  assert.deepEqual(kept, ["/api/shopping"], "the next person's own list is kept as before");
 });

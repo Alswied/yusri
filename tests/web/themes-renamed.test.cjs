@@ -86,58 +86,17 @@ test("no shared rule reads a theme property without a fallback that some theme f
   assert.deepEqual(holes, [], `a theme would lose the whole declaration:\n  ${holes.join("\n  ")}`);
 });
 
-test("nothing in Snow is green: the three home chips are blue too", () => {
-  // Hadi asked twice. Every other theme tints Tasks, Bins and List green, honey and peach; in Snow all three
-  // are blue, in three steps so one area still reads differently from another.
+test("nothing in Snow is green: its cards, edges and highlights are blue, and so are the three chips on Home", () => {
+  // Hadi asked twice. Since 23 Dec 2026 the chips are plain cards in every theme (VD-13), so the card's own colours decide.
   const css = plain(fs.readFileSync(web("appearance.css"), "utf8"));
   const block = css.match(/\[data-ui-theme=snow\] \{([\s\S]*?)\n\}/)[1];
-  const chips = [...block.matchAll(/--th-(sage|honey|peach):#([0-9A-F]{6})/g)].map((m) => [m[1], m[2]]);
-  assert.equal(chips.length, 3, "Snow must set all three chip colours");
-  const seen = [];
-  for (const [name, hex] of chips) {
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    assert.ok(b > r && b > g, `--th-${name} #${hex} is not blue: red ${r}, green ${g}, blue ${b}`);
-    assert.ok(b - g >= 8, `--th-${name} #${hex} is barely blue at all (blue ${b} over green ${g})`);
-    seen.push(hex);
+  const tones = [...block.matchAll(/--family-(edge|panel|rail|surface|hero|nav-active):#([0-9A-F]{6})/g)];
+  assert.equal(tones.length, 6);
+  for (const [, name, hex] of tones) {
+    const [r, g, b] = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    assert.ok(b > r && b - g >= 8, `--family-${name} #${hex} is not blue: red ${r}, green ${g}, blue ${b}`);
   }
-  assert.equal(new Set(seen).size, 3, "the three chips must still differ from one another");
-  // The words on them keep their contrast: Snow's ink on the deepest chip.
-  const ink = [0x14, 0x33, 0x4a];
-  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-  for (const hex of seen) {
-    const bg = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const [hi, lo] = [Math.max(lum(ink), lum(bg)), Math.min(lum(ink), lum(bg))];
-    const ratio = (hi + 0.05) / (lo + 0.05);
-    assert.ok(ratio >= 4.5, `the ink reads only ${ratio.toFixed(2)}:1 on #${hex}`);
-  }
-});
-
-test("Snow's two big flakes pass in front of the cards, on the phone too", () => {
-  const css = plain(fs.readFileSync(web("appearance.css"), "utf8"));
-  for (const f of ["flake-big.svg", "flake-big-phone.svg"]) {
-    assert.ok(fs.existsSync(web("themes/snow", f)), f);
-    // Two flakes, no more: Hadi asked for two, and anything in front of a card sits over words.
-    const svg = plain(fs.readFileSync(web("themes/snow", f), "utf8"));
-    // One <g opacity=> per flake; inside it the shadow and the white flake each get their own group.
-    assert.equal((svg.match(/<g opacity=/g) || []).length, 2, `${f} must hold exactly two flakes`);
-    // Hadi wants them white. A bare white flake vanishes on a near-white card, so each is drawn twice:
-    // a soft shadow underneath, the white flake over it. The flake itself must stay white.
-    assert.ok(svg.includes('stroke="#FFFFFF"'), `${f}: the flake is white`);
-    assert.equal((svg.match(/stroke="#FFFFFF"/g) || []).length, 2, `${f}: one white flake drawn per flake`);
-    assert.ok(svg.includes('stroke="#5E86A6"'), `${f}: a soft shadow gives each white flake an edge`);
-  }
-  // In front of the content, and never swallowing a tap.
-  assert.match(css, /\[data-ui-theme=snow\] header::after \{\n  content:""; position:fixed; inset:-700px 0 0 0; z-index:9; pointer-events:none;/);
-  // The wide tile is 1400 across -- wider than a phone, so only one of its flakes could ever show there.
-  assert.match(css, /flake-big\.svg"\) 0 0 \/ 1400px 700px repeat/);
-  assert.match(css, /flake-big-phone\.svg"\) 0 0 \/ 360px 620px repeat/);
-  // Each step is the tile's own height, or the fall jumps once a loop.
-  assert.match(css, /@keyframes snow-falling-front \{ from \{ transform:translate3d\(0,0,0\); \} to \{ transform:translate3d\(0,700px,0\); \} \}/);
-  assert.match(css, /@keyframes snow-falling-front-phone \{ from \{ transform:translate3d\(0,0,0\); \} to \{ transform:translate3d\(0,620px,0\); \} \}/);
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{ [^\n]*\[data-ui-theme=snow\] header::after \{ animation:none; \} \}/);
-  // Not over the sign-in page.
-  assert.match(css, /\[data-ui-theme=snow\] body:has\(header\.ui-login-header\) header::after \{ display:none; \}/);
+  assert.doesNotMatch(css, /\.today-card\[data-area/, "no chip has a colour of its own");
 });
 
 test("every picture Snow asks for is really in its own folder", () => {
@@ -151,26 +110,6 @@ test("every picture Snow asks for is really in its own folder", () => {
       const file = f.replace(/_(green|pink|blue)\.webp$/, `_${color}.webp`);
       assert.ok(fs.existsSync(web(folder, "routines", set, file)), `Snow asks for ${set}/${file} and it is not there`);
     }
-});
-
-test("snow falls from the top, on the phone too, and stands still for reduced motion", () => {
-  const css = plain(fs.readFileSync(web("appearance.css"), "utf8"));
-  const snow = "[data-ui-theme=snow]";
-  // The flakes are drawn on body::after, the layer Snow's missing bottom strip leaves free.
-  assert.match(css, /\[data-ui-theme=snow\] body::after \{\n  content:""; position:fixed; inset:-240px 0 0 0;/);
-  for (const n of [1, 2, 3]) {
-    assert.ok(fs.existsSync(web("themes/snow", `flake-${n}.svg`)), `flake-${n}.svg`);
-    assert.ok(css.includes(`themes/snow/flake-${n}.svg`), `flake-${n} is not used`);
-  }
-  // One 120px step must put every flake size back where it started, or the fall jumps once a loop.
-  const sizes = [...css.matchAll(/flake-\d\.svg"\) [^,;]*? \/ (\d+)px \1?px/g)].map((m) => Number(m[1]));
-  assert.deepEqual(sizes, [240, 240, 240], "all three tiles are the same size, so one step suits them all");
-  for (const size of sizes) assert.equal(240 % size, 0, `${size} does not divide the 240px step`);
-  assert.match(css, /@keyframes snow-falling \{ from \{ transform:translate3d\(0,0,0\); \} to \{ transform:translate3d\(0,240px,0\); \} \}/);
-  // The bottom strips are hidden on a phone; Snow's flakes must be put back.
-  assert.match(css, /\[data-ui-theme=snow\] body::after \{ display:block; \}/);
-  // Less movement means the flakes hold still, not that they disappear.
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{ [^\n]*\[data-ui-theme=snow\] body::after \{ animation:none; \} \}/);
 });
 
 test("each celebration the drop-down offers can really be drawn, and the server accepts it", () => {

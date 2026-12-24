@@ -913,6 +913,14 @@
  },
  {
   "methods": [
+   "DELETE"
+  ],
+  "path": "/api/market/matches",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
    "POST"
   ],
   "path": "/api/market/matches",
@@ -1012,7 +1020,7 @@
    "POST"
   ],
   "path": "/api/move/stay",
-  "body": null,
+  "body": "ByIn",
   "status": 200
  },
  {
@@ -1196,7 +1204,7 @@
    "POST"
   ],
   "path": "/api/people/{pid}/sign-out",
-  "body": "ByIn",
+  "body": "SignOutByIn",
   "status": 200
  },
  {
@@ -1393,6 +1401,14 @@
  },
  {
   "methods": [
+   "POST"
+  ],
+  "path": "/api/receipts",
+  "body": "ReceiptIn",
+  "status": 201
+ },
+ {
+  "methods": [
    "DELETE"
   ],
   "path": "/api/receipts/{rid}",
@@ -1436,7 +1452,7 @@
    "POST"
   ],
   "path": "/api/restore",
-  "body": "file",
+  "body": "file,password",
   "status": 200
  },
  {
@@ -1660,7 +1676,7 @@
    "POST"
   ],
   "path": "/api/session/elsewhere",
-  "body": null,
+  "body": "body",
   "status": 200
  },
  {

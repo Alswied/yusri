@@ -46,7 +46,7 @@ if ! running; then
   echo "Yusri will open, but receipts and Ask won't work until Ollama is running there."
 elif [ "$OWN_OLLAMA" = 0 ]; then
   if curl -s -m 5 "$OLLAMA_URL/api/tags" | grep -q "\"$MODEL\""; then step "4/4" "The AI model $MODEL is ready on $OLLAMA_URL."
-  else step "4/4" "$MODEL isn't on $OLLAMA_URL yet."; echo "Open More → AI model in Yusri and install a model there, or run ollama pull $MODEL on that computer."; fi
+  else step "4/4" "$MODEL isn't on $OLLAMA_URL yet."; echo "Open More → Settings → AI model in Yusri and install a model there, or run ollama pull $MODEL on that computer."; fi
 elif ! ollama list 2>/dev/null | grep -q "$MODEL"; then
   step "4/4" "Downloading the AI model $MODEL, about 3 GB. This happens once; the progress is shown below."
   ollama pull "$MODEL" || echo "The download didn't finish. Yusri will open, but receipts and Ask won't work until it does. Run ./start.sh to try again."
@@ -54,8 +54,8 @@ else
   step "4/4" "The AI model $MODEL is ready."
 fi
 
-# HTTPS, if the family chose it (P2): Secure at home on More → Open on your phone starts Caddy, and Remote access on
-# More → Connected features starts Tailscale Serve. Plain HTTP keeps working beside them either way.
+# HTTPS, if the family chose it (P2): Secure at home on More → Settings → Where your data lives starts Caddy, and Remote access on
+# More → Settings → Connected features starts Tailscale Serve. Plain HTTP keeps working beside them either way.
 HTTPS_MODE=off
 TAILSCALE=off
 PLAN="$(.venv/bin/python -m household https 2>/dev/null)"
@@ -83,7 +83,7 @@ if [ "$HTTPS_MODE" = caddy ]; then
   fi
 fi
 if [ "$TAILSCALE" = on ]; then
-  # An connected feature: needs the internet and a Tailscale account. Switched on by an admin on More → Connected features.
+  # A connected feature: needs the internet and a Tailscale account. Switched on by an admin on More → Settings → Connected features.
   if command -v tailscale >/dev/null 2>&1 && tailscale serve --bg "http://$HOUSEHOLD_UPSTREAM" >/dev/null 2>&1; then
     touch "$DATA_DIR/tailscale-serve"
     echo "Tailscale Serve is on (needs internet): open Yusri at this computer's Tailscale name, https://<name>.<tailnet>.ts.net"

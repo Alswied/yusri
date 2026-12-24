@@ -4,13 +4,15 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go } from "../chrome.js";
-import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
+import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, keepPrinted, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
 import { dateField } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { pick } from "./home.js";
 import { openReceipt } from "./purchases.js";
 import { familySectionTitle } from "../schedule-ui.js";
 import { timeField } from "../time-picker.js";
+import { markChanged } from "../unsaved.js";
+import { childMay } from "./models.js";
 
 // A phone photo can be 5 MB and an iPhone may send HEIC: shrink it here so upload is quick on any Wi-Fi.
 export async function shrink(file, largest = 2000) {
@@ -81,6 +83,8 @@ export function scanWait(id, file = null) {
   };
   ask();
 }
+// The way to a first receipt from a list that is still empty: the camera, for whoever may scan.
+export const firstReceipt = () => childMay("scan", "on") && fileButton("primary", t("ui_scan_receipt"), { look: "camera", accept: "image/*", capture: "environment", onfile: scan, needsAi: true });
 // A failed read stays on the screen, in plain words, with the photo, until it's tried again or closed.
 function scanFailed(file, e) {
   const why = TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other");
@@ -96,6 +100,7 @@ function scanFailed(file, e) {
 export async function openReview(draft) {
   await loadCategories();
   setReview(draft);
+  review.lines.forEach(keepPrinted);
   review.lines.forEach((l) => { l.in_stock = l.price_cents >= 0 && l.category !== "deposit"; });
   drawReview();
   fillOtherNames();
@@ -339,8 +344,11 @@ function lineParts(l, i, card) {
   return [
     receiptText(l),
     i === 0 && review.cascade ? el("div", { class: "notice" }, icon("info"), " ", t(review.cascade.kept ? "cascade_kept" : "cascade_not", { m: review.cascade.model })) : null,
-    l.doubt ? el("div", { class: "notice bad" }, icon("info"), " ", l.doubt.line ? t("doubt_line")  // ML5: the second reading saw this differently
-      : [l.doubt.price_cents != null && t("doubt_price", { p: money(l.doubt.price_cents) }), l.doubt.name && t("doubt_name", { a: l.doubt.name }),
+    l.doubt ? el("div", { class: "notice bad" }, icon("info"), " ",  // every mark the line has, one after the other
+      [l.doubt.line && t("doubt_line"),  // ML5: the second reading saw this differently
+        l.doubt.total && t("doubt_total"),  // R3: it costs the whole receipt's total, and the rest doesn't add up without it
+        l.doubt.one_article != null && t("doubt_one_article", { p: money(l.doubt.one_article) }),  // the total was taken for the only article read
+        l.doubt.price_cents != null && t("doubt_price", { p: money(l.doubt.price_cents) }), l.doubt.name && t("doubt_name", { a: l.doubt.name }),
         l.doubt.quantity != null && t("doubt_quantity", { n: l.doubt.quantity })].filter(Boolean).join(" ")) : null,
     twinNames(l),
     l.learned && !l.known ? el("div", { class: "tag" }, icon("spark"), " ", l.learned.store ? t("learned_from_store", { p: shown(l.learned.product), n: l.learned.count, s: l.learned.store }) : t("learned_from", { p: shown(l.learned.product), n: l.learned.count })) : null,
@@ -372,6 +380,7 @@ function lineParts(l, i, card) {
 function redrawReview(scrollTo) {
   const y = window.scrollY;
   drawReview();
+  markChanged();  // a line added, removed or filled from a saved product: drawn again, still unsaved
   window.scrollTo(0, y);
   if (scrollTo) $("view").querySelectorAll(".line")[scrollTo]?.scrollIntoView({ block: "center" });
 }
@@ -403,21 +412,22 @@ export function drawReview() {
   show(el("h2", {}, t(review.correcting ? "correct_receipt" : "check")),
     !review.correcting && photoUrl && el("img", { class: "photo", src: photoUrl, alt: "", onclick: (e) => e.target.classList.toggle("big") }),
     review.repeat_of && el("div", { class: "notice bad" }, t("repeat", { n: review.repeat_of })),
+    ...(review.left_out || []).map((x) => el("div", { class: "notice" }, icon("info"), " ", t("left_out_total", { a: x.name, p: money(x.price_cents) }))),  // R3: said, never silent
     review.ai && (review.ai.fell_back || review.ai.host !== "here") && el("p", { class: "small" }, t(review.ai.fell_back ? "read_fell_back" : review.ai.host === "here" ? "read_by_here" : "read_by_server", { m: review.ai.model })),
     el("p", { class: "small" }, t("required_hint")),
-    el("div", { class: "card" },
+    el("div", { class: "card", "data-keep": "" },
       ...storeFields(),
       el("div", { class: "grid2" },
         field(t("date"), { type: "date", value: review.date || "", required: true }, (v) => { review.date = v || null; }),
         field(t("total"), { value: euros(review.total_cents), inputmode: "decimal" }, (v) => { review.total_cents = toCents(v); }))),
-    el("div", { class: "card" }, review.lines.map(lineCard),
+    el("div", { class: "card", "data-keep": "" }, review.lines.map(lineCard),
       el("button", { class: "secondary wide", onclick: () => { review.lines.push({ raw_name: null, name: "", quantity: 1, unit: null, price_cents: null, category: "other", in_stock: true }); redrawReview(review.lines.length - 1); } }, t("add_line"))),
     el("div", { class: "bar stick" }, el("div", { id: "sum", class: cls, "aria-live": "polite" }, message), el("div", { class: "row" },
-      el("button", { class: "secondary", onclick: review.correcting ? () => openReceipt(review.correcting) : discard }, t(review.correcting ? "cancel" : "discard")),
+      el("button", { class: "secondary", "data-leaves": review.correcting ? "" : null, onclick: review.correcting ? () => openReceipt(review.correcting) : discard }, t(review.correcting ? "cancel" : "discard")),
       el("button", { class: "primary grow", onclick: save }, t("save")))));
 }
 export async function discard() {
-  if (!(await sure(t("discard_q")))) return;
+  if (!(await sure(t("discard_q"), { yes: t("discard"), danger: true }))) return;
   try { await api(`/api/drafts/${review.id}`, { method: "DELETE" }); go("scan"); } catch (e) { problem(e); }
 }
 export async function save() {

@@ -74,7 +74,7 @@ ADMIN = _routes([
     ({"GET"}, r"/api/ai-server/steps"),
     ({"GET", "PUT", "POST"}, r"/api/online(/.*)?"),                  # connected features (P4)
     ({"PUT"}, r"/api/push/mode"),
-    ({"GET", "PUT"}, r"/api/https"),                                 # Open on your phone (P2)
+    ({"GET", "PUT"}, r"/api/https"),                                 # Where your data lives (P2)
     ({"GET", "PUT", "POST"}, r"/api/extras(/.*)?"),                  # Home extras (H1–H5)
     ({"PUT"}, r"/api/settings/(country|currency|deposit|shopping|warning-days|week-start)"),
     ({"GET", "PUT"}, r"/api/training"),                              # collecting training data (ML8)
@@ -93,6 +93,7 @@ CHILD_NEVER = _routes([
     ({"POST"}, r"/api/stars/\d+/rewards|/api/rewards/\d+/redeem"),
     ({"PATCH", "DELETE"}, r"/api/rewards/\d+"),
     ({"PUT"}, r"/api/market/pack/\d+"),                             # a bought product's pack size, on Price check
+    ({"POST", "DELETE"}, r"/api/market/matches"),                    # its answers, "the same item" or not
 ])
 
 # What a child may do, one level per page, chosen by a parent under People. Each level allows its routes and every
@@ -149,12 +150,13 @@ PAGE_ROUTES = {  # page: [(level it needs, routes)]
               ("change", _routes([({"PUT", "DELETE"}, r"/api/names/(\d+|printed)"), ({"POST"}, r"/api/names/(fill|\d+/suggest)"),
                                   ({"PUT"}, r"/api/categories"), ({"POST"}, r"/api/categories/(fill|suggest)")]))],
     "ask": [("on", _routes([({"POST"}, r"/api/ask")]))],
-    "scan": [("on", _routes([({"POST"}, r"/api/scan|/api/drafts/\d+/confirm"), ({"DELETE"}, r"/api/drafts/\d+"),
+    "scan": [("on", _routes([({"POST"}, r"/api/scan|/api/drafts/\d+/confirm|/api/receipts"), ({"DELETE"}, r"/api/drafts/\d+"),
                              ({"GET"}, r"/api/scan/(status|result)"), ({"POST"}, r"/api/scan/translate")]))],
     "contracts": [("see", _routes([({"GET"}, r"/api/contracts(/.*)?")])),
                   ("all", _routes([({"POST", "PUT", "PATCH", "DELETE"}, r"/api/contracts(/.*)?")]))],
     "statistics": [("see", _routes([({"GET"}, r"/api/(analytics|stats|insights)(/.*)?")]))],
-    "pricecheck": [("see", _routes([({"GET"}, r"/api/(market|cheapest|stores)(/.*)?")]))],
+    "pricecheck": [("see", _routes([({"GET"}, r"/api/(market|cheapest|stores)(/.*)?"),
+                                    ({"POST", "DELETE"}, r"/api/market/matches")]))],  # whoever sees its questions answers them
 }
 # A child may always do these: sign in or out, get reminders on their phone, choose their own icon and colour, their language, and keep their own settings.
 # `/api/sync` is here because a child's phone must sync like anyone's. It is not a hole: household/sync.py holds
@@ -173,7 +175,7 @@ CHILD_READS = _routes([
     ({"GET"}, r"/cal/[^/]+\.ics"),                    # a calendar link carries its own token and checks pin.reaches itself (routes/feeds.py)
     ({"GET"}, r"/api/version|/api/changes"),           # the file list a phone keeps, and the counter that tells a page to refresh. No data.
     ({"GET"}, r"/api/names|/api/categories"),          # the two word tables: every list on every page shows its words from these
-    ({"GET"}, r"/api/about"),                          # More → About is in everybody's menu, a child's too
+    ({"GET"}, r"/api/about"),                          # More → Settings → About is in everybody's menu, a child's too
     ({"GET"}, r"/api/people/\d+/prefs"),                # their own view choices, read on every sign-in. This check sees only the
     #                                                      path, so `own_prefs` in routes/pin.py is what holds it to their own person.
     ({"GET"}, r"/api/home-start"),                     # Home's one answer; it runs each piece through this same check (routes/home.py)
@@ -321,8 +323,15 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def set_pin(conn, pid: int, pin: str | None) -> None:
-    """A person's new PIN, or None to remove it. Either way every device signed in as them has to sign in again."""
+def quiet(conn, pid: int, keep: str | None = None) -> None:
+    """A device signed out from afar, such as a lost phone, stops showing the person's reminders as well (T19). `keep` is where
+    the device in hand gets them."""
+    conn.execute("DELETE FROM push_subscriptions WHERE person_id = ? AND endpoint != ?", (pid, keep or ""))
+
+
+def set_pin(conn, pid: int, pin: str | None, keep: str | None = None) -> None:
+    """A person's new PIN, or None to remove it. Either way every device signed in as them has to sign in again, and their
+    reminders stop on every device but `keep`."""
     if pin is not None:
         pin = latin_digits(pin)
         if not PIN.fullmatch(pin):
@@ -331,6 +340,7 @@ def set_pin(conn, pid: int, pin: str | None) -> None:
     conn.execute("UPDATE people SET pin = ? WHERE id = ?",
                  (json.dumps({"salt": salt.hex(), "hash": _hash(pin, salt).hex()}) if pin else None, pid))
     conn.execute("DELETE FROM sessions WHERE person_id = ?", (pid,))
+    quiet(conn, pid, keep)
 
 
 def has_pin(conn, pid: int | None) -> bool:
@@ -359,13 +369,51 @@ def matches(conn, pid: int, pin: str) -> bool:
 SHORT_HOURS = 12  # signed in without "Stay signed in": until the browser closes, and at most this long
 
 
-def sign_in(conn, pid: int, stay: bool = True) -> str:
-    """This device is this person for 30 days, or without staying signed in for at most 12 hours. Only the token's
-    hash is stored."""
+def span(conn, token: str | None) -> tuple[str, str] | None:
+    """When this device's sign-in began and when it ends, while it lasts."""
+    row = token and conn.execute("SELECT created_at, expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?", (_token_hash(token), _now().isoformat())).fetchone()
+    return (row[0], row[1]) if row else None
+
+
+def stays(when: tuple[str, str]) -> bool:
+    """Whether a sign-in was made with "Stay signed in": it was given longer than the short one's hours."""
+    return datetime.fromisoformat(when[1]) - datetime.fromisoformat(when[0]) > timedelta(hours=SHORT_HOURS)
+
+
+def cookie_age(when: tuple[str, str]) -> int | None:
+    """How long the browser keeps the cookie: as long as the sign-in, or for a short one until the browser closes."""
+    return max(1, round((datetime.fromisoformat(when[1]) - _now()).total_seconds())) if stays(when) else None
+
+
+def set_cookie(reply, request, token: str, age: int | None, name: str = COOKIE) -> None:
+    """A sign-in cookie, never readable by a page's script. When the page came over HTTPS (P2), directly or through Caddy or
+    Tailscale, it is marked Secure, so the browser never sends it over plain HTTP, where anyone on the Wi-Fi could read it."""
+    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
+    reply.set_cookie(name, token, max_age=age, httponly=True, samesite="strict", path="/", secure=https)
+
+
+def renew(conn, token: str | None) -> int | None:
+    """In a home without PINs a sign-in that stays is given its 30 days again while it is used, once a day: the tablet on the
+    wall, whose page is never closed, was thrown out after a month although anybody may choose anybody there. Never a short
+    one, and never once somebody has a PIN: then a device asks again after 30 days. The cookie's new age, or None."""
+    when = span(conn, token)
+    if not when or not stays(when) or any_pin(conn):
+        return None
+    now = _now()
+    if datetime.fromisoformat(when[1]) - now > timedelta(days=DAYS - 1):
+        return None
+    kept = conn.execute("UPDATE sessions SET expires_at = ? WHERE token_hash = ?", ((now + timedelta(days=DAYS)).isoformat(), _token_hash(token))).rowcount
+    return DAYS * 86400 if kept else None  # ended this very moment: its dead cookie must not go out again, over a new one
+
+
+def sign_in(conn, pid: int, stay: bool = True, like: tuple[str, str] | None = None) -> str:
+    """This device is this person for 30 days, or without staying signed in for at most 12 hours. `like` is the span of the
+    sign-in this one replaces, whose end it keeps. Only the token's hash is stored."""
     token, now = secrets.token_urlsafe(32), _now()
+    began, ends = like or (now.isoformat(), (now + (timedelta(days=DAYS) if stay else timedelta(hours=SHORT_HOURS))).isoformat())
     conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now.isoformat(),))
     conn.execute("INSERT INTO sessions (token_hash, person_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-                 (_token_hash(token), pid, now.isoformat(), (now + (timedelta(days=DAYS) if stay else timedelta(hours=SHORT_HOURS))).isoformat()))
+                 (_token_hash(token), pid, began, ends))
     return token
 
 

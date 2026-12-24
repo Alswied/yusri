@@ -342,8 +342,8 @@ def test_quality_counts_corrections(client):
 def test_anything_else_gets_the_fixed_reply_and_is_logged(asked):
     c, reader, folder = asked
     r = asks(c, reader, "tell me a joke", action="out_of_scope")
-    assert r["kind"] == "refused" and r["text"].startswith("I can't help with medical")
-    assert asks(c, reader, "erzähl mir einen Witz", "de", action="out_of_scope")["text"].startswith("Bei medizinischen")
+    assert r["kind"] == "refused" and r["text"].startswith("I can't help with that")  # not called medical (HELP-1)
+    assert asks(c, reader, "erzähl mir einen Witz", "de", action="out_of_scope")["text"].startswith("Dabei kann ich nicht helfen")
     outcome = db.connect(folder / "household.db").execute("SELECT outcome, model FROM requests").fetchall()
     assert [tuple(o) for o in outcome] == [("refused", "fake")] * 2
 
@@ -1079,3 +1079,87 @@ def test_a_weighed_line_never_takes_a_count():
     receipts.keep_counts(details_of((0, None, "2"), (1, None, "1")), lines)
     receipts.keep_count_lines([{"number": 0, "count": 3, "each": "0,81"}], lines)
     assert [(x["quantity"], x["unit"]) for x in lines] == [(0.61, "kg"), (1, None)]
+
+
+PHONE_RECEIPT = {"store": "Rewe", "date": "2026-10-14", "total_cents": 378, "currency": None,
+                 "uuid": "6F1C2B9A-3D4E-4F50-8A61-7B8C9D0E1F23",
+                 "lines": [{"name": "Milk", "raw_name": "BIO VOLLM 1,5%", "quantity": 1, "category": "food", "price_cents": 129},
+                           {"name": "Butter", "quantity": 1, "category": "food", "price_cents": 249}]}
+
+
+def test_a_receipt_the_phone_read_is_saved_in_one_step(client):
+    """FN-07: no draft on the server, so the phone sends the checked receipt itself. One request, one receipt, its stock
+    and prices, and no 'corrected' mark: it was never saved before."""
+    c, folder = client
+    answer = c.post("/api/receipts", json=PHONE_RECEIPT)
+    assert answer.status_code == 201 and answer.json()["again"] is False
+    rid = answer.json()["id"]
+    full = c.get(f"/api/receipts/{rid}").json()
+    assert (full["store"], full["purchased_on"], full["total_cents"], full["lines_cents"]) == ("Rewe", "2026-10-14", 378, 378)
+    assert (full["voided_at"], full["replaces"], full["currency"]) == (None, None, "EUR")  # the home's currency, as a draft gets
+    assert full["uuid"] == PHONE_RECEIPT["uuid"].lower()
+    assert [x["name"] for x in full["lines"]] == ["Milk", "Butter"] and all(x["in_stock"] for x in full["lines"])
+    stock = {s["name"]: s["quantity"] for s in c.get("/api/stock").json()}
+    assert stock == {"Milk": 1, "Butter": 1}
+    con = db.connect(folder / "household.db")
+    ops = con.execute("SELECT kind FROM sync_ops WHERE table_name = 'receipts' AND row_uuid = ?", (full["uuid"],)).fetchall()
+    assert [r["kind"] for r in ops] == ["insert"]  # phones that sync see it as a new row, once
+    con.close()
+
+
+def test_the_same_phone_receipt_sent_twice_is_saved_once(client):
+    c, _ = client
+    first = c.post("/api/receipts", json=PHONE_RECEIPT).json()
+    again = c.post("/api/receipts", json=PHONE_RECEIPT | {"uuid": PHONE_RECEIPT["uuid"].lower()})
+    assert again.status_code == 200 and again.json() == {"id": first["id"], "again": True}
+    assert len(c.get("/api/receipts").json()) == 1
+    assert {s["name"]: s["quantity"] for s in c.get("/api/stock").json()} == {"Milk": 1, "Butter": 1}  # stock not doubled
+    other = c.post("/api/receipts", json=PHONE_RECEIPT | {"uuid": "11111111-2222-4333-8444-555555555555"})
+    assert other.status_code == 201 and other.json()["id"] != first["id"]  # another receipt is another receipt
+
+
+def test_a_phone_receipt_without_its_own_id_still_saves(client):
+    c, _ = client
+    body = {k: v for k, v in PHONE_RECEIPT.items() if k not in ("uuid", "currency")}
+    assert c.post("/api/receipts", json=body).status_code == 201
+    assert c.post("/api/receipts", json=body).status_code == 201  # nothing to know it again by: the phone should send one
+    assert len(c.get("/api/receipts").json()) == 2
+
+
+def test_a_phone_receipt_in_another_currency_is_refused(client):
+    """It was saved with 201, and 3,78 dollars counted as 3,78 euros."""
+    c, _ = client
+    r = c.post("/api/receipts", json=PHONE_RECEIPT | {"currency": "USD"})
+    assert (r.status_code, r.json()["detail"]) == (422, "other_currency")
+    assert c.get("/api/receipts").json() == [] and c.get("/api/stock").json() == []
+    assert c.post("/api/receipts", json=PHONE_RECEIPT | {"currency": "EUR"}).status_code == 201
+
+
+def test_a_home_in_dollars_takes_its_own_receipts_and_no_euros(client):
+    c, _ = client
+    assert c.put("/api/settings/currency", json={"code": "USD"}).status_code == 200
+    assert c.post("/api/receipts", json=PHONE_RECEIPT | {"currency": "EUR"}).json()["detail"] == "other_currency"
+    rid = c.post("/api/receipts", json=PHONE_RECEIPT | {"currency": "USD"}).json()["id"]
+    assert c.get(f"/api/receipts/{rid}").json()["currency"] == "USD"
+
+
+@pytest.mark.parametrize("change", [{"uuid": "not-a-uuid"}, {"uuid": "x" * 36}, {"lines": []}, {"store": " "},
+                                    {"date": "14.10.2026"}, {"currency": "euro"}])
+def test_a_phone_receipt_is_checked_like_a_draft(client, change):
+    c, _ = client
+    assert c.post("/api/receipts", json=PHONE_RECEIPT | change).status_code == 422
+    assert c.get("/api/receipts").json() == []
+
+
+def test_a_phone_receipt_deleted_for_good_elsewhere_does_not_come_back(client):
+    """A receipt erased through sync leaves its delete line for good: the same phone id sent later is refused, not saved
+    again from an old copy."""
+    c, folder = client
+    con = db.connect(folder / "household.db")
+    with db.tx(con):
+        con.execute("INSERT INTO sync_ops (table_name, row_uuid, kind, at) VALUES ('receipts', ?, 'delete', ?)",
+                    (PHONE_RECEIPT["uuid"].lower(), db.now()))
+    con.close()
+    answer = c.post("/api/receipts", json=PHONE_RECEIPT)
+    assert answer.status_code == 410 and answer.json()["detail"] == "not_found"
+    assert c.get("/api/receipts").json() == []

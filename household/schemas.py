@@ -230,6 +230,14 @@ class ConfirmIn(BaseModel):
     _date = field_validator("date")(lambda value: real_date(not_blank(value)))
 
 
+class ReceiptIn(ConfirmIn):
+    """A receipt the phone read itself, saved in one step (FN-07). `uuid` is the phone's own name for it: sending the
+    same one again saves nothing new, so a phone that lost the answer can simply send again. The currency may be left
+    out: like a confirmed draft, the receipt is saved in the home's currency. Another one is refused."""
+    uuid: str | None = Field(default=None, pattern="^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
+    currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+
+
 class AdditionIn(Item):
     """Stock with no receipt: from a barcode, or typed in. Price is optional, because the receipt may be lost."""
     person_id: int | None = None
@@ -697,6 +705,7 @@ class AskIn(BaseModel):
     person_id: int | None = None
     topic: str | None = Field(default=None, pattern="^(" + "|".join(TOPICS) + ")$")
     ask_id: str | None = Field(default=None, pattern=r"^[\w-]{8,64}$")  # the same question asked again after leaving the app
+    client: str | None = Field(default=None, max_length=20)  # "ios": asked in the iPhone app, which has buttons of its own; any other: a browser
     follows: str | None = Field(default=None, pattern=r"^[\w-]{8,64}$")  # the ask_id of the question just before, for "and tomorrow?" (Q4)
 
     _text = field_validator("text")(not_blank)

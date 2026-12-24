@@ -5,7 +5,7 @@ from shared import *  # noqa: F403
 
 import os
 
-from household import storage
+from household import moving, storage
 
 
 def test_export_and_backup(client):
@@ -192,3 +192,275 @@ def test_a_backup_named_by_hand_never_stops_yusri_and_is_never_taken_for_the_new
     backups.clean(folder)
     assert by_hand.exists() and by_hand.read_bytes() == b"kept by hand"
     assert len(backups.dated(bk)) == 1
+
+
+# A full disk (24 Dec 2026), made up: SQLite's own limit on how many pages a file may have gives its real "disk is full" in the middle
+# of the copy, and the plain file copy is told ENOSPC. The computer's disk is never filled.
+@pytest.fixture
+def full_disk(monkeypatch):
+    real, tiny = db.sqlite3.connect, []
+
+    def connect(target, *a, **k):
+        conn = real(target, *a, **k)
+        if str(target).endswith(".part"):
+            tiny.append(str(target))
+            return Tiny(conn)
+        return conn
+
+    class Tiny:
+        """A copy that gets no further than 20 pages."""
+        def __init__(self, conn):
+            self.conn = conn
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def close(self):
+            self.conn.close()
+
+    class Source(db.sqlite3.Connection):
+        def backup(self, target, **k):
+            if not isinstance(target, Tiny):
+                return super().backup(target, **k)
+            target.conn.execute("PRAGMA max_page_count = 20")
+            target.conn.execute("CREATE TABLE half (x)")
+            target.conn.commit()  # something is on the disk already when it runs out
+            target.conn.execute("INSERT INTO half VALUES (zeroblob(1000000))")  # SQLITE_FULL, from SQLite itself
+
+    def opened(target, *a, **k):
+        if not str(target).endswith(".part"):
+            k.setdefault("factory", Source)
+        return connect(target, *a, **k)
+
+    monkeypatch.setattr(db.sqlite3, "connect", opened)
+    return tiny
+
+
+def left_behind(folder):
+    return sorted(p.name for p in (folder / "backups").glob("*")) if (folder / "backups").exists() else []
+
+
+def test_a_full_disk_is_said_and_leaves_no_half_backup(client, full_disk, caplog):
+    c, folder = client
+    before = left_behind(folder)
+    r = c.post("/api/backup")
+    assert (r.status_code, r.json()) == (507, {"detail": "disk_full"}) and full_disk
+    assert left_behind(folder) == before and "the disk is full" in caplog.text
+    if not before:
+        assert c.get("/api/backup").status_code == 404  # nothing half-written is handed out
+
+
+def test_the_last_whole_backup_stays_the_one_to_download(tmp_path, request):
+    c = TestClient(create_app(tmp_path, FakeReader()))
+    good = c.post("/api/backup").json()["name"]
+    saved = c.get("/api/backup").content
+    request.getfixturevalue("full_disk")
+    assert c.post("/api/backup").status_code == 507
+    r = c.get("/api/backup")
+    assert good in r.headers["content-disposition"] and r.content == saved
+    assert c.get("/api/backup/info").json()["count"] == len([n for n in left_behind(tmp_path) if n.startswith("household-")])
+
+
+def test_the_daily_backup_logs_a_full_disk_and_nobody_waits_for_it(tmp_path, full_disk, caplog):
+    c = TestClient(create_app(tmp_path, FakeReader()))
+    for _ in range(3):
+        assert c.get("/api/status").status_code == 200  # the home works on
+    assert caplog.text.count("daily backup not made: the disk is full") == 1  # one try, not one with every tap
+    assert left_behind(tmp_path) == []
+
+
+def test_no_copy_before_an_update_means_no_update(tmp_path, monkeypatch, full_disk):
+    path = tmp_path / "household.db"
+    whole = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", whole[:-1])
+    db.create(path)
+    monkeypatch.setattr(db, "MIGRATIONS", whole)
+    with pytest.raises(db.DiskFull):
+        db.create(path)
+    assert db.connect(path).execute("PRAGMA user_version").fetchone()[0] == len(whole) - 1 and left_behind(tmp_path) == []
+
+
+def test_a_home_is_not_marked_as_moved_without_its_backup(client, full_disk):
+    c, folder = client
+    admin = c.post("/api/people", json={"name": "Hanna"}).json()["id"]
+    r = c.post("/api/move/out", json={"by": admin})
+    assert (r.status_code, r.json()["detail"]) == (507, "disk_full")
+    assert c.get("/api/status").json()["moved_out_at"] is None
+    assert c.post("/api/people", json={"name": "Sara"}).status_code == 201  # still a home one can write in
+
+
+def test_an_old_backup_that_finds_no_room_leaves_the_new_home_alone(tmp_path, monkeypatch, request):
+    whole = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", whole[:-1])
+    db.create(tmp_path / "old.db")
+    monkeypatch.setattr(db, "MIGRATIONS", whole)
+    old = (tmp_path / "old.db").read_bytes()
+    (tmp_path / "new").mkdir()
+    c = TestClient(create_app(tmp_path / "new", FakeReader()))
+    request.getfixturevalue("full_disk")
+    r = c.post("/api/restore", files={"file": ("household.db", old)})
+    assert (r.status_code, r.json()["detail"]) == (507, "disk_full")
+    assert not (tmp_path / "new" / ".restore.db").exists() and c.post("/api/people", json={"name": "Hanna"}).status_code == 201
+
+
+def test_a_second_copy_that_breaks_off_leaves_no_half_file(client, tmp_path, monkeypatch):
+    c, folder = client
+    admin = c.post("/api/people", json={"name": "Hanna"}).json()["id"]
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    c.put("/api/backup/copy-folder", json={"by": admin, "folder": str(usb)})
+
+    def breaks_off(source, target):
+        pathlib.Path(target).write_bytes(b"half")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(backups.shutil, "copy2", breaks_off)
+    assert c.post("/api/backup").status_code == 200  # the backup itself is made
+    assert list(usb.iterdir()) == [] and c.get("/api/backup/info").json()["copy"]["error"] == "copy_failed"
+
+
+def test_another_fault_is_not_called_a_full_disk(tmp_path):
+    assert not db.is_disk_full(PermissionError(13, "no"), tmp_path) and db.is_disk_full(OSError(28, "full"), tmp_path)
+    assert not db.is_disk_full(db.sqlite3.OperationalError("database is locked"), tmp_path)
+
+
+def test_the_page_says_a_full_disk_in_every_language():
+    for lang in ("en", "de", "fr", "es", "ar"):
+        assert "err_disk_full:" in (WEB / "i18n" / f"{lang}.js").read_text(encoding="utf-8"), lang
+
+
+def test_a_home_that_moved_earlier_stays_moved_when_another_try_fails(client, request):
+    c, folder = client
+    admin = c.post("/api/people", json={"name": "Hanna"}).json()["id"]
+    assert c.post("/api/move/out", json={"by": admin}).status_code == 200
+    moved = c.get("/api/status").json()["moved_out_at"]
+    conn = db.connect(folder / "household.db")  # some time ago, so a new mark would differ
+    with db.tx(conn):
+        conn.execute("UPDATE settings SET value = '2026-12-01T10:00:00+00:00' WHERE key = 'moved_out_at'")
+    conn.close()
+    request.getfixturevalue("full_disk")
+    r = c.post("/api/move/out", json={"by": admin})
+    assert moved and r.status_code in (507, 409)
+    assert c.get("/api/status").json()["moved_out_at"] == "2026-12-01T10:00:00+00:00"
+    assert c.post("/api/people", json={"name": "Sara"}).status_code == 409  # still only to be read: two homes never live
+
+
+def test_a_restored_older_backup_is_whole_when_it_takes_the_homes_place(tmp_path, monkeypatch):
+    whole = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", whole[:-3])
+    db.create(tmp_path / "old.db")
+    conn = db.connect(tmp_path / "old.db")
+    with db.tx(conn):
+        conn.executemany("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, '')", [(f"made_up_{n}", "x" * 500) for n in range(400)])
+    conn.close()
+    monkeypatch.setattr(db, "MIGRATIONS", whole)
+    (tmp_path / "new").mkdir()
+    c = TestClient(create_app(tmp_path / "new", FakeReader()))
+    real, seen = os.replace, {}
+
+    def look(source, target):
+        source = pathlib.Path(source)
+        if source.name == ".restore.db":
+            wal = pathlib.Path(f"{source}-wal")
+            seen["log"] = wal.stat().st_size if wal.exists() else 0
+            (tmp_path / "alone.db").write_bytes(source.read_bytes())  # the one file, without anything beside it
+        return real(source, target)
+
+    monkeypatch.setattr(os, "replace", look)
+    assert c.post("/api/restore", files={"file": ("household.db", (tmp_path / "old.db").read_bytes())}).status_code == 200
+    alone = db.sqlite3.connect(tmp_path / "alone.db")
+    rows = "SELECT COUNT(*) FROM settings WHERE key LIKE 'made_up_%'"
+    assert seen["log"] == 0 and alone.execute("PRAGMA user_version").fetchone()[0] == len(whole) and alone.execute(rows).fetchone()[0] == 400
+    assert alone.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    live = db.connect(tmp_path / "new" / "household.db")
+    assert live.execute(rows).fetchone()[0] == 400 and live.execute("PRAGMA user_version").fetchone()[0] == len(whole)
+    assert not list((tmp_path / "new").glob(".restore.db*"))
+
+
+def test_a_restore_that_breaks_off_leaves_none_of_its_files(tmp_path, monkeypatch):
+    db.create(tmp_path / "old.db")
+    (tmp_path / "new").mkdir()
+    c = TestClient(create_app(tmp_path / "new", FakeReader()), raise_server_exceptions=False)
+    real = db.create
+
+    def breaks(path):
+        if path.name != ".restore.db":
+            return real(path)
+        for left in ("-wal", "-shm", "-journal"):
+            pathlib.Path(f"{path}{left}").write_bytes(b"left")
+        raise db.sqlite3.OperationalError("broke off")
+
+    monkeypatch.setattr(db, "create", breaks)
+    assert c.post("/api/restore", files={"file": ("household.db", (tmp_path / "old.db").read_bytes())}).status_code == 500
+    assert not list((tmp_path / "new").glob(".restore.db*")) and c.post("/api/people", json={"name": "Hanna"}).status_code == 201
+
+
+# A migration that finds the disk full, from SQLite itself: the file may grow no further.
+NO_ROOM = "PRAGMA max_page_count = 1; CREATE TABLE half (x); INSERT INTO half VALUES (zeroblob(5000000))"
+
+
+def older_backup(tmp_path, monkeypatch, *newer):
+    """A backup from before these migrations, and an empty home that already has them to do."""
+    whole = db.MIGRATIONS
+    db.create(tmp_path / "old.db")
+    c = TestClient(create_app(tmp_path / "new", FakeReader()))
+    monkeypatch.setattr(db, "MIGRATIONS", [*whole, *newer])
+    return c, {"file": ("household.db", (tmp_path / "old.db").read_bytes())}
+
+
+def test_a_disk_that_fills_up_while_a_restored_backup_is_brought_up_to_date_is_said(tmp_path, monkeypatch):
+    """It was a bare error 500, and the copy from before the migration stayed on the full disk."""
+    c, file = older_backup(tmp_path, monkeypatch, NO_ROOM)
+    r = c.post("/api/restore", files=file)
+    assert (r.status_code, r.json()["detail"]) == (507, "disk_full")
+    assert not [n for n in left_behind(tmp_path / "new") if n.startswith("before")] and not list((tmp_path / "new").glob(".restore*"))
+    assert c.post("/api/people", json={"name": "Hanna"}).status_code == 201
+
+
+def test_a_restore_that_gives_way_leaves_no_copy_behind(tmp_path, monkeypatch):
+    c, file = older_backup(tmp_path, monkeypatch, "CREATE TABLE extra (x)")
+    (tmp_path / "new" / "backups").mkdir(exist_ok=True)
+    mine = tmp_path / "new" / "backups" / "before-migration-v1-to-v2-20200101-000000.db"
+    mine.write_bytes(b"an earlier one")
+    real = moving.check_backup
+
+    def someone_arrives(path):
+        c.post("/api/people", json={"name": "Lena"})
+        return real(path)
+
+    monkeypatch.setattr(moving, "check_backup", someone_arrives)
+    assert c.post("/api/restore", files=file).status_code == 409
+    assert [n for n in left_behind(tmp_path / "new") if n.startswith("before")] == [mine.name], "only what this try made goes"
+
+
+def test_a_migration_that_breaks_off_closes_the_database(tmp_path, monkeypatch):
+    path, opened = tmp_path / "household.db", []
+    db.create(path)
+    monkeypatch.setattr(db, "MIGRATIONS", [*db.MIGRATIONS, NO_ROOM])
+    connect = db.connect
+    monkeypatch.setattr(db, "connect", lambda p: opened.append(connect(p)) or opened[-1])
+    with pytest.raises(db.sqlite3.OperationalError):
+        db.create(path)
+    with pytest.raises(db.sqlite3.ProgrammingError):
+        opened[0].execute("SELECT 1")
+
+
+def test_half_backups_from_a_power_cut_go_with_the_next_backup(client, tmp_path):
+    c, folder = client
+    admin = c.post("/api/people", json={"name": "Hanna"}).json()["id"]
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    c.put("/api/backup/copy-folder", json={"by": admin, "folder": str(usb)})
+    bk = folder / "backups"
+    bk.mkdir(exist_ok=True)
+    old = [bk / "household-20200101-000000.db.part", bk / "household-20200101-000000.db.part-journal", bk / "before-migration-v1-to-v2-20200101-000000.db.part", usb / "household-20200101-000000.db.part"]
+    stays = [bk / "household-20200102-000000.db.part", usb / "film.db.part", usb / "notes.txt"]  # one still being written, and the family's own files
+    for f in old + stays:
+        f.write_bytes(b"half")
+    for f in [*old, usb / "film.db.part"]:
+        os.utime(f, (1, 1))
+    assert c.post("/api/backup").status_code == 200
+    assert not [f for f in old if f.exists()] and all(f.exists() for f in stays)

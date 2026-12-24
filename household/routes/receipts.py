@@ -8,14 +8,14 @@ import json
 import time
 
 import asyncio
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, deposit, insights, names, pin, similar, training
+from .. import db, deposit, insights, names, pin, similar, sync, training
 from ..learn import matcher
 from ..details import LANGS, home_exponent, home_languages, one_language, slot_pair
 from ..receipts import PROMPT_VERSION, ReaderError, local_kw
-from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn
+from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn, ReceiptIn
 from ..server import other_language, already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
 
 
@@ -205,6 +205,26 @@ def register(app, ctx):
         if photo and training.keeps_photos(c) and not training.is_child(c, body.person_id):
             training.keep(ctx.data_dir, rid, photo, body, home_exponent(c))  # ML8: only now, with what the person saved
         return {"id": rid}
+
+    @router.post("/api/receipts", status_code=201)
+    def add_receipt(body: ReceiptIn, c: Db, response: Response):
+        """A receipt the phone read itself, saved in one step like a confirmed draft (FN-07). Sent again with the same
+        `uuid`, it saves nothing new and answers the first receipt's id with `again: true`. A currency that isn't the
+        home's answers 422 `other_currency`: its amounts would be saved as the home's money."""
+        body.person_id = pin.actor(body.person_id)  # saved by the signed-in caller, never on someone else's name
+        row_uuid = body.uuid.lower() if body.uuid else None
+        with db.tx(c):
+            if row_uuid:
+                kept = c.execute("SELECT id FROM receipts WHERE uuid = ?", (row_uuid,)).fetchone()
+                if kept:
+                    response.status_code = 200
+                    return {"id": kept["id"], "again": True}
+                if sync.erased(c, row_uuid):
+                    raise HTTPException(410, "not_found")  # deleted for good on another device: it does not come back
+            if body.currency and body.currency != home_currency(c):
+                raise HTTPException(422, "other_currency")
+            rid = save_receipt(c, body, db.now(), row_uuid=row_uuid)
+        return {"id": rid, "again": False}
 
     @router.get("/api/stores")
     def stores(c: Db):

@@ -78,11 +78,13 @@ def test_calendar_search_finds_title_person_place_and_note_in_any_case(client):
     c.post("/api/tasks", json={"title": "Call the plumber"})
     titles = lambda r: [x["title"] for part in r.values() for x in part]
     assert titles(find(c, "zahn")) == ["Zahnarzt"]
-    assert titles(find(c, "mia")) == ["Zahnarzt"]
+    assert titles(find(c, "mia")) == ["Zahnarzt", "Elternabend", "Call the plumber"]  # hers, and what is for everyone (Hadi, 23 Dec 2026)
     assert titles(find(c, "MÜLLER")) == ["Zahnarzt"]
     assert titles(find(c, "forms")) == ["Elternabend"]
     assert titles(find(c, "mia praxis")) == ["Zahnarzt"]  # every word must match
-    assert titles(find(c, "mia forms")) == []
+    assert titles(find(c, "mia forms")) == ["Elternabend"]  # for everyone, so for Mia too; the other words must still match
+    assert titles(find(c, "mia zebra")) == [] and titles(find(c, "mi")) == ["Zahnarzt"]  # the whole name only, not a part of it
+    assert titles(find(c, "praxis")) == ["Zahnarzt"]  # any other word finds only what holds it
     assert find(c, "e") == {"upcoming": [], "past": [], "undated": []}  # one letter is too little to search
     assert titles(find(c, "plumber")) == ["Call the plumber"] and find(c, "plumber")["undated"][0]["on"] is None
 
@@ -422,3 +424,61 @@ def test_a_repeating_task_ticked_before_its_day_moves_on(client):
     assert open_on == [days_from_now(8)] and done_on == [days_from_now(1)]
     c.post(f"/api/tasks/{tid}/undo", json={})  # a tick by mistake: back on its own day
     assert c.get(f"/api/tasks/{tid}").json()["due_on"] == days_from_now(1)
+
+
+def test_calendar_search_by_a_name_finds_entries_for_several_people(client):
+    """PLAN-D6: an entry for Mia and Omar was found by neither name, because only its first person was read."""
+    c, _ = client
+    her, him = mia(c), c.post("/api/people", json={"name": "Omar"}).json()["id"]
+    c.post("/api/events", json={"title": "Swimming lesson", "starts_on": days_from_now(5), "person_ids": [her, him]})
+    c.post("/api/tasks", json={"title": "Pack the swim bags", "due_on": days_from_now(4), "person_ids": [him, her]})
+    c.post("/api/events", json={"title": "Football", "starts_on": days_from_now(6), "person_id": him})
+    c.post("/api/events", json={"title": "Family dinner", "starts_on": days_from_now(7)})
+    titles = lambda r: sorted(x["title"] for part in r.values() for x in part)  # noqa: E731
+    assert titles(find(c, "mia")) == ["Family dinner", "Pack the swim bags", "Swimming lesson"]  # never Omar's football
+    assert titles(find(c, "omar")) == ["Family dinner", "Football", "Pack the swim bags", "Swimming lesson"]
+    assert titles(find(c, "mia swim")) == ["Pack the swim bags", "Swimming lesson"]  # every word still has to match
+    assert titles(find(c, "mia football")) == []
+
+
+def test_many_family_entries_never_push_out_a_persons_own(client):
+    """The answer holds 50 of each kind: the whole family's give way first, in every group, and the dates stay in order."""
+    c, _ = client
+    her = mia(c)
+    for n in range(60):
+        c.post("/api/events", json={"title": f"Family {n}", "starts_on": days_from_now(1 + n)})
+        c.post("/api/events", json={"title": f"Family old {n}", "starts_on": days_from_now(-1 - n)})
+        c.post("/api/tasks", json={"title": f"Family task {n}"})
+    c.post("/api/events", json={"title": "Recital", "starts_on": days_from_now(300), "person_id": her})
+    c.post("/api/events", json={"title": "First day at school", "starts_on": days_from_now(-300), "person_id": her})
+    c.post("/api/tasks", json={"title": "Sew the costume", "person_id": her})
+    r = find(c, "mia")
+    assert [len(r[k]) for k in ("upcoming", "past", "undated")] == [50, 50, 50]
+    assert r["upcoming"][-1]["title"] == "Recital" and r["past"][-1]["title"] == "First day at school"
+    assert "Sew the costume" in [x["title"] for x in r["undated"]]
+    assert r["upcoming"][0]["title"] == "Family 0" and [x["on"] for x in r["upcoming"]] == sorted(x["on"] for x in r["upcoming"])
+    assert "shared" not in r["upcoming"][0]
+
+
+def test_a_name_search_keeps_a_childs_view_and_a_removed_persons_name_is_only_a_word(client):
+    c, _ = client
+    c.post("/api/people", json={"name": "Hanna"})
+    him, kid = (c.post("/api/people", json={"name": n}).json()["id"] for n in ("Omar", "Selim"))
+    c.post("/api/kids", json={"person_id": kid, "born_on": "2018-03-01", "language": "en"})
+    c.post("/api/events", json={"title": "Family dinner", "starts_on": days_from_now(7)})
+    c.post("/api/events", json={"title": "Omar at the bank", "starts_on": days_from_now(8), "person_id": him})
+    own = lambda q: [x["title"] for x in find(c, q)["upcoming"]]  # noqa: E731
+    assert own("omar") == ["Family dinner", "Omar at the bank"]
+    c.post("/api/session", json={"person_id": kid})
+    assert own("omar") == ["Family dinner"]  # what is for everyone, never Omar's own
+    c.post("/api/session", json={"person_id": 1})
+    assert c.delete(f"/api/people/{him}", params={"by": 1}).status_code == 200
+    assert "Family dinner" not in own("omar")
+
+
+def test_a_done_family_task_is_found_by_a_name_too(client):
+    c, _ = client
+    mia(c)
+    tid = c.post("/api/tasks", json={"title": "Water filter", "due_on": days_from_now(-3)}).json()["id"]
+    c.post(f"/api/tasks/{tid}/done", json={})
+    assert [(x["title"], x["done"]) for x in find(c, "mia")["past"]] == [("Water filter", True)]

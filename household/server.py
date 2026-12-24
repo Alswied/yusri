@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import calendar as cal
-from . import backups, db, deposit, hosts, names, routine_icons, routines
+from . import backups, db, deposit, hosts, market, names, routine_icons, routines
 from .details import COUNTRIES, LANGS, OTHER_COUNTRY, home_currency, home_exponent, home_languages, language_is_fixed, local_language, other_slot, slot, slot_language, slot_languages  # noqa: F401
 from . import models as fitting
 from . import moving, online, pin, place, secure, training, worded
@@ -327,53 +327,68 @@ FIND_LIMIT = 50
 
 
 def find_entries(conn, q: str, person_id: int | None, today: date, subject_id: int | None = None) -> dict:
-    """Events and tasks whose title, place, note or person holds every typed word, from all time. A repeating event is
-    dated by its next time, or its last one if it has ended. A task ticked done is found too, under earlier, on the day
-    of its last tick (marked done), so "when did we last…?" has an answer."""
+    """Events and tasks whose title, place, note or person (or one of its several people) holds every typed word, from
+    all time. A repeating event is dated by its next time, or its last one if it has ended. A task ticked done is found
+    too, under earlier, on the day of its last tick (marked done), so "when did we last…?" has an answer.
+    A family member's name also finds what is for the whole family, nobody named (PLAN-D6): it is theirs too. When there
+    is more than fits, those give way first, so a person's own entries are never pushed out by them."""
     words = q.casefold().split()
     if not words or len("".join(words)) < 2:
         return {"upcoming": [], "past": [], "undated": []}
     who, extra = db.scope(conn, person_id, subject_id)
     names = {r["id"]: r["name"] for r in conn.execute("SELECT id, nickname AS name FROM people")}
-    def hits(row, *fields):
-        text = " ".join(str(row[f]) for f in fields if row[f]) + " " + names.get(row["person_id"], "")
-        return all(w in text.casefold() for w in words)
+    called = {w for r in conn.execute("SELECT nickname FROM people WHERE removed_at IS NULL") for w in r["nickname"].casefold().split()}
+    other_words = [w for w in words if w not in called]  # a whole name, not a part of one or any other word
+    def hits(row, *fields) -> dict | None:
+        """None, or how it was found: `shared` when only the whole family is meant, not the person typed."""
+        # Who it is for: one person, or each of several (`for_ids`, PLAN-D6), so a name finds every entry naming them.
+        named = [row["person_id"], *(int(x) for x in (row["for_ids"] or "").split(",") if x.strip().isdigit())]
+        text = " ".join(str(row[f]) for f in fields if row[f]) + " " + " ".join(names.get(pid, "") for pid in named)
+        if all(w in text.casefold() for w in words):
+            return {"shared": False}
+        return {"shared": True} if named == [None] and all(w in text.casefold() for w in other_words) else None
+    def fits(found: list[dict]) -> list[dict]:
+        keep = {id(x) for x in sorted(found, key=lambda x: x["shared"])[:FIND_LIMIT]}  # stable: soonest first within both
+        return [{k: v for k, v in x.items() if k != "shared"} for x in found if id(x) in keep]
     upcoming, past, undated = [], [], []
     for row in conn.execute(f"SELECT * FROM events WHERE removed_at IS NULL{who}", extra):
-        if not hits(row, "title", "location", "note"):
+        if not (hit := hits(row, "title", "location", "note")):
             continue
         start, until = date.fromisoformat(row["starts_on"]), date.fromisoformat(row["until"]) if row["until"] else None
         nxt = ([start] if start >= today else []) if row["repeat"] == "none" else cal.occurrences(start, row["repeat"], until, today, today + timedelta(days=400))
         if nxt:
-            upcoming.append(dict(row) | {"on": nxt[0].isoformat()})
+            upcoming.append(dict(row) | hit | {"on": nxt[0].isoformat()})
         else:
             before = cal.occurrences(start, row["repeat"], until, min(start, today - timedelta(days=400)), today - timedelta(days=1))
-            past.append(dict(row) | {"on": (before[-1] if before else start).isoformat()})
+            past.append(dict(row) | hit | {"on": (before[-1] if before else start).isoformat()})
     for row in conn.execute(f"SELECT * FROM tasks WHERE status = 'open'{who}", extra):
-        if hits(row, "title", "note"):
-            (undated if not row["due_on"] else upcoming if row["due_on"] >= today.isoformat() else past).append(dict(row) | {"on": row["due_on"]})
+        if hit := hits(row, "title", "note"):
+            (undated if not row["due_on"] else upcoming if row["due_on"] >= today.isoformat() else past).append(dict(row) | hit | {"on": row["due_on"]})
     seen = set()
     for row in conn.execute(f"SELECT c.at, c.due_on AS done_due, c.person_id AS done_by, t.id, t.title, t.note, t.person_id, t.for_ids, t.repeat "
                             f"FROM task_completions c JOIN tasks t ON t.id = c.task_id WHERE t.status != 'removed' "
                             f"AND c.id NOT IN (SELECT completion_id FROM task_undos)"
                             f"{who.replace('person_id', 't.person_id').replace('for_ids', 't.for_ids')} ORDER BY c.id DESC", extra):
-        if row["id"] in seen or not hits(row, "title", "note"):
+        if row["id"] in seen or not (hit := hits(row, "title", "note")):
             continue
         seen.add(row["id"])  # its last tick only; that one can still be taken back
         on = row["done_due"] or datetime.fromisoformat(row["at"]).astimezone().date().isoformat()
-        past.append(dict(row) | {"on": on, "done": True, "can_undo": True})
+        past.append(dict(row) | hit | {"on": on, "done": True, "can_undo": True})
     worded.in_language(conn, [x for x in upcoming + past + undated if "due_on" in x], (pin.signed_in.get() or {}).get("language"))
     upcoming.sort(key=lambda x: (x["on"], x.get("start_time") or ""))
     past.sort(key=lambda x: (x["on"], x.get("start_time") or ""), reverse=True)
-    return {"upcoming": upcoming[:FIND_LIMIT], "past": past[:FIND_LIMIT], "undated": undated[:FIND_LIMIT]}
+    return {"upcoming": fits(upcoming), "past": fits(past), "undated": fits(undated)}
 
 
-def save_receipt(conn, body: ConfirmIn, at: str, replaces: int | None = None) -> int:
-    """A receipt, a purchase per line and a stock event per stocked line. Runs inside the caller's transaction."""
+def save_receipt(conn, body: ConfirmIn, at: str, replaces: int | None = None, row_uuid: str | None = None) -> int:
+    """A receipt, a purchase per line and a stock event per stocked line. Runs inside the caller's transaction.
+    `row_uuid` is a phone's own name for a receipt it read itself (FN-07): written with the row, so its sync line is
+    an ordinary insert (migration 67's trigger) and the same receipt sent twice is found again."""
     rid = conn.execute("INSERT INTO receipts (store, branch, currency, purchased_on, total_cents, lines_cents, person_id, created_at, "
-                       "replaces) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       "replaces, uuid, changed_at, changed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                        (body.store, body.branch, home_currency(conn), body.date, body.total_cents,
-                        sum(x.price_cents for x in body.lines), body.person_id, at, replaces)).lastrowid
+                        sum(x.price_cents for x in body.lines), body.person_id, at, replaces,
+                        row_uuid, at if row_uuid else None, "server" if row_uuid else None)).lastrowid
     printed = receipt_country(conn)["language"] or home_languages(conn)[0]  # another country: the boxes follow the main language
     for line in body.lines:
         pid = product_id_for(conn, line, at)
@@ -443,13 +458,16 @@ def rename_if_alone(conn, product_id: int, rid: int, name: str, addition: int = 
 
 
 def carry_use_over(conn, old_product: int, new_name: str, person_id: int | None, at: str) -> None:
-    """If the line really was another product, what was already used of it belongs to that product."""
+    """If the line really was another product, what was already used of it belongs to that product, and so do the answers
+    given on Price check."""
     balance = conn.execute("SELECT COALESCE(SUM(change), 0) FROM stock_events WHERE product_id = ?", (old_product,)).fetchone()[0]
     target = conn.execute("SELECT id FROM products WHERE name = ?", (new_name,)).fetchone()
     if balance < 0 and target:
         for product, change in ((old_product, -balance), (target["id"], balance)):
             conn.execute("INSERT INTO stock_events (product_id, change, reason, person_id, at) VALUES (?, ?, 'corrected', ?, ?)",
                          (product, change, person_id, at))
+    if target:
+        market.carry_answers(conn, old_product, target["id"])
 
 
 def settle_negative(conn, products: list[int], person_id: int | None, at: str) -> None:
@@ -649,6 +667,22 @@ def save_addition(conn, body: AdditionIn, at: str) -> tuple[int, int, int | None
     return added, pid, estimate, basis
 
 
+# What this home is, for the iPhone app (FN-08): this code is the server, so a home answered by it lives on a server,
+# never on a phone alone. FEATURES names what this server can do that an older one could not, so the app asks for
+# a word here instead of guessing from an error text. A server older than this sends neither: the app takes a missing
+# `home` as "server" and a missing `features` as an empty list. A feature is added here in the same change that adds it.
+HOME_KIND = "server"
+FEATURES = (
+    "receipts.save",  # POST /api/receipts: a receipt the phone read itself, saved in one step, once per uuid (FN-07)
+    "restore.locked",  # POST /api/restore opens a backup the iPhone locked with a password (FN-10)
+)
+
+
+def what_home() -> dict:
+    """The kind of home and its feature list, the same in /api/status and /api/version."""
+    return {"home": HOME_KIND, "features": list(FEATURES)}
+
+
 APP_FILES = (".html", ".js", ".css", ".svg", ".png", ".webp", ".webmanifest")
 
 
@@ -755,14 +789,14 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
         try:
             waiting = c.execute("SELECT COUNT(*) FROM routine_custom_icons").fetchone()[0]
             if waiting:
-                folder = data_dir / "backups"
-                folder.mkdir(exist_ok=True)
-                db.backup(path, folder / f"before-icon-clean-{datetime.now():%Y%m%d-%H%M%S}.db")
+                db.backup(path, data_dir / "backups" / f"before-icon-clean-{datetime.now():%Y%m%d-%H%M%S}.db")
             looked, cleaned = routine_icons.clean_stored(c)
             save_setting(c, routine_icons.CLEANED_KEY, cleaned)
             c.commit()
             if cleaned:
                 logging.getLogger("yusri").info("routine pictures: %s of %s had a plain background taken off", cleaned, looked)
+        except db.DiskFull:  # pictures can wait for the next start; the family's home can't
+            logging.getLogger("yusri").error("routine pictures not cleaned: the disk is full")
         finally:
             c.close()
 
@@ -918,6 +952,7 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     start.close()
 
     # Counts saved changes, so every open screen can see another phone changed something and redraw (GET /api/changes).
+    started = datetime.now(cal._local())  # "since when is the server running?" (yusri_questions)
     changes = {"boot": secrets.token_hex(4), "n": 0}
 
     def conn():
@@ -935,13 +970,20 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     async def name_taken(request: Request, exc: names.NameTaken):
         return JSONResponse({"detail": "name_taken"}, status_code=409)
 
-    daily_lock = threading.Lock()
+    daily_lock, daily_failed = threading.Lock(), {"at": None}
 
     def daily_backup():
         with daily_lock:  # two phones opening the app at once make one backup
+            if daily_failed["at"] is not None and time.monotonic() - daily_failed["at"] < 600:
+                return  # not again on every tap: each try reads the whole database
             try:
                 backups.daily(data_dir)
+                daily_failed["at"] = None
+            except db.DiskFull:
+                daily_failed["at"] = time.monotonic()
+                logging.getLogger("yusri").error("daily backup not made: the disk is full")
             except (OSError, sqlite3.Error):
+                daily_failed["at"] = time.monotonic()
                 logging.getLogger("yusri").exception("daily backup not made")
 
     @app.middleware("http")
@@ -999,6 +1041,20 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
         finally:
             job_ticket.reset(token)
             job_owner.reset(owner)
+
+    @app.middleware("http")
+    async def moved_away(request: Request, call_next):
+        """A home that moved to another computer is read only (FN-12): a change is refused with a reason the page
+        shows, so nothing is typed here that the new computer would never get. Runs after the sign-in check."""
+        if moving.refused_after_move(request.method, request.url.path):
+            c = db.connect(path)
+            try:
+                gone = moving.moved_out(c)
+            finally:
+                c.close()
+            if gone:
+                return JSONResponse({"detail": "moved_away"}, status_code=409)
+        return await call_next(request)
 
     @app.middleware("http")
     async def who_guard(request: Request, call_next):
@@ -1059,13 +1115,19 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     @app.get("/api/version")
     def version():
         """The app's own files and a fingerprint of them. A phone keeps them and opens Yusri from its copy; when the
-        fingerprint changes, it fetches them all again, together, so a page never mixes two versions."""
-        return shell
+        fingerprint changes, it fetches them all again, together, so a page never mixes two versions. Also the kind of
+        home and what this server can do (FN-08)."""
+        return shell | what_home()
 
     @app.get("/api/changes")
-    def changed():
-        """A number that grows with every saved change, so open pages know when to refresh."""
-        return {"at": f"{changes['boot']}-{changes['n']}"}
+    def changed(request: Request, reply: Response, c: Db):
+        """A number that grows with every saved change, so open pages know when to refresh. Asked by every open page, so
+        it is also where a sign-in in a home without PINs is renewed."""
+        me = pin.signed_in.get()  # so a page whose session was ended from another device closes by itself (T19)
+        token = request.cookies.get(pin.COOKIE)
+        if me and (age := pin.renew(c, token)):
+            pin.set_cookie(reply, request, token, age)
+        return {"at": f"{changes['boot']}-{changes['n']}", "who": me["id"] if me else None}
 
     def measured_seconds(model: str) -> int | None:
         """How long this model really took for the family's own receipts: the middle of its last 10 reads, photo
@@ -1091,9 +1153,10 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
 
     @app.get("/api/status")
     def status():
-        """Whether the AI model is ready, this computer's home address, and where receipts are read now."""
+        """Whether the AI model is ready, this computer's home address, where receipts are read now, and the kind of
+        home with what this server can do (FN-08)."""
         return {"model": reader.ready(), "active_model": reader.model, "address": own_address(), "reading": reading_now(),
-                "moved_out_at": setting("moved_out_at")}
+                "moved_out_at": setting("moved_out_at")} | what_home()
 
     # Every feature's routes, one router each (household/routes). They share what is defined above.
     from .routes import register_all

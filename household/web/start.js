@@ -5,14 +5,15 @@
 // from it is marked export. See docs/dev/README.md.
 import { activateUserAppearance } from "./appearance.js";
 import { cantReach, choosePerson, drawChrome, go } from "./chrome.js";
-import { $, api, applyLook, checkAi, el, fillNames, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, post, problem, sendWaiting, setLang, setPerson, show, store, sure, t, toast, waitingTicks } from "./core.js";
+import { $, api, applyLook, checkAi, el, fillNames, forgetKeptData, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, pinBox, post, problem, pushBack, pushHere, sendWaiting, setLang, setPerson, show, stillMe, store, sure, t, toast, waitingTicks } from "./core.js";
 import { people } from "./pages/calendar.js";
 import { contractPage } from "./pages/contracts.js";
 import { asked } from "./pages/home.js";
 import { viewImports } from "./pages/imports.js";
-import { pageAllowed } from "./pages/models.js";
+import { isAdmin, pageAllowed } from "./pages/models.js";
 import { scan } from "./pages/scan.js";
 import { stay } from "./pages/stock.js";
+import { mayLeave, pageChanged } from "./unsaved.js";
 
 // Every text box gets a grey x that empties it. It shows only while there's something to clear.
 const CLEARABLE = new Set(["", "text", "search", "email", "tel", "url"]);
@@ -82,11 +83,13 @@ export async function boot() {
     let session = null;
     // A kept list of people means no connection (or none that answers, away from home): don't wait for the sign-in.
     if (!offlineSince) { try { session = await api("/api/session"); } catch { /* no connection: the saved choice, for the shop */ } }
-    if (session?.person) setPerson(people.find((p) => p.id === session.person.id) || null);
+    if (session?.person) { setPerson(people.find((p) => p.id === session.person.id) || null); stillMe(session.person.id); if (person) store.set("person", String(person.id)); }
     else if (session) {
       const before = people.find((p) => String(p.id) === saved);
       setPerson(null);
-      if (before && !before.has_pin) { try { await post("/api/session", { person_id: before.id }); setPerson(before); } catch { /* choose again */ } }
+      // Never when the session was ended, or a reload would let the last person straight back in (T19).
+      if (session.ended) { store.set("person", ""); forgetKeptData(); }
+      else if (before && !before.has_pin) { try { await post("/api/session", { person_id: before.id, endpoint: (await pushHere())?.endpoint }); setPerson(before); } catch { /* choose again */ } }
     } else setPerson(people.find((p) => String(p.id) === saved) || null);
     if (person) store.set("lastPerson", String(person.id));  // the sign-in page shows this person's look later
     if (person && typeof activateUserAppearance === "function") activateUserAppearance(person.id, saved);
@@ -101,6 +104,7 @@ export async function boot() {
     else if (person && asked.get("open")) openFromLink(asked.get("open"));
     else if (person) go("scan"); else choosePerson();
     if (person && asked.get("shared")) takeShared(asked.get("shared"));
+    pushBack();
     fillNames();
     movedNotice();
     installable();
@@ -119,12 +123,13 @@ function installable() {
 // A new version waits until Yusri is opened again (back to the front), never in the middle of typing.
 let newVersion = false;
 document.addEventListener("visibilitychange", () => {
-  if (newVersion && !document.hidden && !document.activeElement?.matches("input, select, textarea")) location.reload();
+  if (newVersion && !document.hidden && !pageChanged() && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, select, textarea")) location.reload();
 });
 window.addEventListener("online", () => sendWaiting());
 setInterval(() => { if (waitingTicks().length && !document.hidden) sendWaiting(); }, 30000);
 // "Open in Yusri" from a phone calendar entry (F4, D2) or a notification: the page for it, and a task to tick off.
 async function openFromLink(what) {
+  if (!(await mayLeave())) return;  // a form with something typed is on the screen
   const task = /^task-(\d+)$/.exec(what), deal = /^contract-(\d+)$/.exec(what);
   if (what === "waste") return go("waste");
   if (deal) return pageAllowed("contracts") ? (go("contracts"), contractPage(+deal[1])) : go("scan");  // never for a child
@@ -157,24 +162,49 @@ async function takeShared(count) {
   if (kind === "receipt") { await go("scan"); scan(files[0]); }
   else if (kind === "plan") viewImports({ shared: files });
 }
-// The family made a moving backup on this computer: it is the old copy now. Said every time Yusri opens here, until
-// someone chooses to keep using it, so there are never two live copies by mistake (I3).
+// The family made a moving backup on this computer: it is the old copy now, read only (FN-12). Said every time Yusri
+// opens here, so there are never two live copies by mistake (I3). Only an admin is offered to keep using it, with
+// the warning that the two copies then drift apart; everyone else just closes it.
 async function movedNotice() {
   let status;
   try { status = await api("/api/status"); } catch { return; }
   if (!status.moved_out_at) return;
+  const admin = isAdmin();
   const stay = await modal((finish) => [el("h3", {}, t("moved_title")), el("p", {}, t("moved_text", { d: niceWhen(status.moved_out_at) })),
-    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("close")), el("button", { class: "primary grow", onclick: () => finish(true) }, t("moved_stay")))]);
-  if (stay) { try { await post("/api/move/stay", {}); toast(t("ai_saved")); } catch (e) { problem(e); } }
+    admin ? el("p", { class: "small" }, t("moved_stay_warn")) : null,
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("close")),
+      admin ? el("button", { class: "primary grow", onclick: () => finish(true) }, t("moved_stay")) : null)]);
+  if (stay && admin) { try { await post("/api/move/stay", { by: person.id }); toast(t("ai_saved")); } catch (e) { problem(e); } }
 }
+// A backup the iPhone app locked with a password (FN-10) says so in its first eight letters, so the password is asked
+// for before anything is sent.
+export const isLockedBackup = async (file) => new TextDecoder().decode(await file.slice(0, 8).arrayBuffer()) === "YUSRIBOX";
+const askBackupPassword = (wrong) => modal((finish) => {
+  const box = pinBox(t("lock_password"), { inputmode: "text", pattern: false, maxlength: 1024, autocapitalize: "off", spellcheck: "false" }, "lock_show");
+  setTimeout(() => box.input.focus());
+  return [el("form", { onsubmit: (e) => { e.preventDefault(); if (box.input.value) finish(box.input.value); } }, el("h3", { class: "row" }, icon("lock"), t("lock_title")),
+    el("p", { class: "small", role: "status" }, t(wrong ? "err_backup_password" : "lock_text")), box.field,
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", type: "button", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow" }, t("lock_open"))))];
+});
 export async function restoreBackup(e) {  // the first page of a new home: start from the old computer's backup
   const file = e.target.files[0];
   e.target.value = "";
-  if (!file || !(await sure(t("restore_q", { f: file.name })))) return;
-  const form = new FormData(); form.append("file", file);
-  show(el("div", { class: "busy", role: "status" }, el("div", { class: "spin" }), el("div", { class: "bold" }, t("restoring"))));
-  try { const r = await api("/api/restore", { method: "POST", body: form }); toast(t("restored", { n: r.counts.people, m: r.counts.receipts })); }
-  catch (err) { problem(err); }
+  if (!file || !(await sure(t("restore_q", { f: file.name }), { yes: t("restore_yes") }))) return;
+  let locked = await isLockedBackup(file), wrong = false;
+  for (;;) {  // a wrong password asks again, with the same file; Cancel leaves the home as it is
+    const form = new FormData(); form.append("file", file);
+    if (locked) {
+      const password = await askBackupPassword(wrong);
+      if (!password) break;
+      form.append("password", password);
+    }
+    show(el("div", { class: "busy", role: "status" }, el("div", { class: "spin" }), el("div", { class: "bold" }, t("restoring"))));
+    try { const r = await api("/api/restore", { method: "POST", body: form }); toast(t("restored", { n: r.counts.people, m: r.counts.receipts })); break; }
+    catch (err) {
+      if (!["backup_password", "backup_locked"].includes(err.message)) { problem(err); break; }
+      wrong = err.message === "backup_password"; locked = true;
+    }
+  }
   await loadCurrency();
   choosePerson();
 }

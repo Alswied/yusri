@@ -38,7 +38,7 @@ def sign_in(client, pid, code=None):
 
 def test_without_pins_everything_works_as_before(home):
     _, hanna, lena, _, ids, _ = home
-    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False}
+    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False, "ended": False}
     for method, path in DAILY:
         assert lena.request(method, path).status_code == 200, path
     assert lena.get("/api/backup/info").status_code == 200  # nobody signed in and no PIN: as it always was
@@ -51,6 +51,33 @@ def test_choosing_a_person_signs_the_device_in(home):
     assert hanna.get("/api/session").json()["person"]["name"] == "Hanna"
     hanna.delete("/api/session")
     assert hanna.get("/api/session").json()["person"] is None
+
+
+def test_a_device_signed_out_from_afar_knows_it_and_shows_no_reminders(home):
+    """T19: with and without PINs. The page asks /api/changes every ten seconds and closes; the phone's reminders stop at once."""
+    app, phone, laptop, new, ids, folder = home
+    pid = ids["Hanna"]
+    for code in (None, "2468"):
+        sign_in(phone, pid, code)
+        sign_in(laptop, pid, code)
+        assert phone.get("/api/changes").json()["who"] == pid and phone.get("/api/session").json()["ended"] is False
+        c = db.connect(next(folder.glob("*.db")))
+        with db.tx(c):
+            c.execute("DELETE FROM push_subscriptions")
+            for name in ("phone", "laptop"):
+                c.execute("INSERT INTO push_subscriptions (person_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, 'x', 'y', ?)", (pid, f"https://push/{name}", db.now()))
+        assert laptop.post("/api/session/elsewhere", json={"endpoint": "https://push/laptop"}).json()["ended"] >= 1
+        assert [r[0] for r in c.execute("SELECT endpoint FROM push_subscriptions")] == ["https://push/laptop"], "only this device keeps its reminders"
+        c.close()
+        here = phone.get("/api/session").json()
+        assert here["person"] is None and here["ended"] is True
+        changes = phone.get("/api/changes")
+        assert changes.status_code == 401 if code else changes.json()["who"] is None
+        assert laptop.get("/api/changes").json()["who"] == pid
+        assert laptop.post("/api/session/elsewhere").json() == {"ended": 0}, "an app that sends nothing along still works"
+        assert new.get("/api/session").json()["ended"] is False, "a device that never signed in was never signed out"
+        if code is None:
+            assert laptop.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"}).status_code == 200
 
 
 def test_a_person_with_a_pin_types_it_once_per_device(home):
@@ -165,7 +192,7 @@ def test_a_pin_is_stored_hashed_and_forgotten_ones_are_reset_on_the_computer(hom
     assert bytes.fromhex(kept["hash"]) == pin._hash("2468", bytes.fromhex(kept["salt"]))
     assert kept["hash"] != pin._hash("1357", bytes.fromhex(kept["salt"])).hex()   # a different PIN gives a different hash
     assert reset_pin(tmp_path).startswith("Removed 1")
-    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False}
+    assert hanna.get("/api/session").json() == {"person": None, "locked": False, "elsewhere": 0, "trusted": False, "ended": True}
 
 
 def test_after_five_wrong_tries_everyone_waits_a_minute(home):
@@ -376,6 +403,21 @@ def test_price_check_stays_an_admins_until_an_admin_opens_it(home):
     assert lena.get("/api/market").status_code == 200
 
 
+def test_only_who_sees_price_check_answers_its_questions(home):
+    """Lena could say "the same item", or take an answer back, on a page that is closed to her."""
+    _, hanna, lena, selim, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    sign_in(selim, ids["Selim"])
+    say = {"product_id": 1, "key": "b4001234567890", "same": True}
+    tries = lambda who: (who.post("/api/market/matches", json=say).status_code, who.delete("/api/market/matches", params={"product_id": 1, "key": say["key"]}).status_code)  # noqa: E731
+    assert tries(lena) == (403, 403) and tries(hanna) == (404, 404)  # an admin gets as far as "no such product"
+    for name in ("Lena", "Selim"):
+        assert hanna.put(f"/api/people/{ids[name]}/may", json={"by": ids["Hanna"], "may": {"pricecheck": "see"}}).status_code == 200
+    assert tries(lena) == (404, 404)
+    assert tries(selim) == (403, 403), "never a child, whatever is set"
+
+
 def test_a_child_never_reaches_the_grown_up_pages_whatever_is_set(home):
     _, hanna, _, selim, ids, _ = home
     sign_in(hanna, ids["Hanna"])
@@ -519,7 +561,7 @@ def test_a_plan_found_by_its_number_keeps_the_same_boundary_as_the_lists(home):
 #
 # Five lines went when the default flipped. Four because the server now refuses them - GET /api/push,
 # /api/settings/board-color, /api/settings/deposit and /api/settings/warning-days - and none has a child's screen:
-# the three settings are reached only from More -> Household and the phone settings only from More -> Add-ons, both
+# the three settings are reached only from More -> Settings and the phone settings only from More -> Settings, both
 # drawn for admins alone. /api/imports/sources went for the opposite reason: it is named by a rule now
 # (Calendar >= see), so this probe skips it.
 CHILD_MAY_REACH = {
@@ -708,3 +750,256 @@ def test_a_pin_saved_before_the_fix_in_arabic_digits_still_signs_in(home):
     assert sign_in(TestClient(app), ids["Hanna"], "2468").status_code == 200
     assert sign_in(TestClient(app), ids["Hanna"], "۲۴۶۸").status_code == 200
     assert sign_in(TestClient(app), ids["Hanna"], "2469").json()["detail"] == "wrong_pin"
+
+
+def old_phone(app, client):
+    """The same device as `client` now, as if it was cut off before it kept the next cookie."""
+    back = TestClient(app)
+    for cookie in client.cookies.jar:
+        back.cookies.set(cookie.name, cookie.value)
+    return back
+
+
+@pytest.mark.parametrize("next_pin", [None, "1357"])
+def test_somebody_else_signing_in_ends_the_session_that_was_there(home, next_pin):
+    """T30: the old cookie, kept by a device that was cut off, opens nothing of the last person's."""
+    app, tablet, lena, _, ids, _ = home
+    sign_in(tablet, ids["Hanna"])
+    assert tablet.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"}).status_code == 200
+    sign_in(lena, ids["Hanna"], "2468")  # her own phone
+    if next_pin:
+        other = TestClient(app)
+        other.post("/api/session", json={"person_id": ids["Hanna"], "pin": "2468"})
+        assert other.post("/api/device/trust", json={"by": ids["Hanna"]}).status_code == 200
+        assert sign_in(other, ids["Lena"]).status_code == 200
+        assert other.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": next_pin}).status_code == 200
+    else:
+        assert tablet.post("/api/device/trust", json={"by": ids["Hanna"]}).status_code == 200
+    cut_off = old_phone(app, tablet)
+    assert cut_off.get("/api/session").json()["person"]["name"] == "Hanna"
+    assert sign_in(tablet, ids["Lena"], next_pin).status_code == 200
+    here = cut_off.get("/api/session").json()
+    assert here["person"] is None and here["ended"] is True
+    assert cut_off.get("/api/people/1").status_code in (401, 404, 405) and cut_off.get("/api/changes").status_code == 401 and cut_off.get("/api/kids").status_code == 401
+    assert tablet.get("/api/session").json()["person"]["name"] == "Lena", "the new person is in"
+    assert lena.get("/api/session").json()["person"]["name"] == "Hanna", "her own phone stays signed in"
+    if not next_pin:
+        assert tablet.get("/api/session").json()["trusted"] is True, "the device stays trusted"
+
+
+def test_a_try_that_fails_leaves_the_session_as_it_is(home):
+    app, tablet, lena, _, ids, _ = home
+    sign_in(tablet, ids["Hanna"])
+    tablet.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    trusted = TestClient(app)
+    sign_in(trusted, ids["Hanna"], "2468")
+    assert sign_in(tablet, ids["Selim"]).json()["detail"] == "untrusted_device"
+    trusted.post("/api/device/trust", json={"by": ids["Hanna"]})
+    sign_in(trusted, ids["Lena"])
+    trusted.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357"})
+    assert sign_in(tablet, ids["Lena"]).json()["detail"] == "pin_needed"
+    assert sign_in(tablet, ids["Lena"], "0000").json()["detail"] == "wrong_pin"
+    assert sign_in(tablet, 999).status_code == 404
+    assert tablet.get("/api/session").json()["person"]["name"] == "Hanna" and tablet.get("/api/kids").status_code == 200
+
+
+def test_the_same_person_signing_in_anew_leaves_one_session_on_the_device(home):
+    """Choosing yourself where you are already in changes nothing; a new PIN gives this device a new session and ends the old one."""
+    app, phone, _, _, ids, folder = home
+    count = lambda: db.connect(folder / "household.db").execute("SELECT COUNT(*) FROM sessions").fetchone()[0]  # noqa: E731
+    sign_in(phone, ids["Hanna"])
+    sign_in(phone, ids["Hanna"])
+    assert count() == 1
+    before = old_phone(app, phone)
+    assert phone.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"}).status_code == 200
+    assert count() == 1 and phone.get("/api/kids").status_code == 200 and before.get("/api/kids").status_code == 401
+
+
+PUSH = "https://web.push.apple.com/made-up"
+
+
+def reminders_on(client, pid, **more):
+    return client.post("/api/push/subscribe", json={"person_id": pid, "endpoint": PUSH, "p256dh": "x", "auth": "y"} | more)
+
+
+def test_on_a_shared_device_only_the_person_who_is_in_gets_reminders(home):
+    app, tablet, own_phone, _, ids, folder = home
+    sign_in(tablet, ids["Hanna"])
+    since = lambda: tablet.get("/api/push").json()["since"]  # noqa: E731
+    assert since() is None and tablet.put("/api/online/webpush", json={"by": ids["Hanna"], "on": True}).status_code == 200 and since()
+    assert reminders_on(tablet, ids["Hanna"], kinds=["bins", "tasks"]).status_code == 201
+    here = lambda pid: tablet.get("/api/push", params={"person_id": pid, "endpoint": PUSH}).json()  # noqa: E731
+    assert here(ids["Hanna"])["this_phone"] and here(ids["Hanna"])["kinds"] == ["tasks", "bins"]
+    rows = lambda: [tuple(r) for r in db.connect(folder / "household.db").execute("SELECT person_id, endpoint FROM push_subscriptions ORDER BY endpoint")]  # noqa: E731
+    sign_in(own_phone, ids["Hanna"])
+    assert own_phone.post("/api/push/subscribe", json={"person_id": ids["Hanna"], "endpoint": PUSH + "-phone", "p256dh": "x", "auth": "y"}).status_code == 201
+    # a try that fails takes nothing away
+    assert tablet.post("/api/session", json={"person_id": 999, "endpoint": PUSH}).status_code == 404 and len(rows()) == 2
+    # choosing herself where she is in changes nothing; Lena taking over stops hers on this device only
+    tablet.post("/api/session", json={"person_id": ids["Hanna"], "endpoint": PUSH})
+    assert len(rows()) == 2
+    assert tablet.post("/api/session", json={"person_id": ids["Lena"], "endpoint": PUSH}).status_code == 200
+    assert rows() == [(ids["Hanna"], PUSH + "-phone")]
+    # what the last person's page still sends late does not bring them back under the new person
+    assert reminders_on(tablet, ids["Hanna"]).json()["detail"] == "not_you" and len(rows()) == 1
+    assert reminders_on(tablet, ids["Lena"]).status_code == 201 and here(ids["Lena"])["kinds"] == ["day", "tasks", "events"]
+    # and back again
+    tablet.post("/api/session", json={"person_id": ids["Hanna"], "endpoint": PUSH})
+    assert here(ids["Lena"])["this_phone"] is False
+    assert reminders_on(tablet, ids["Hanna"], kinds=["bins"]).status_code == 201 and here(ids["Hanna"])["kinds"] == ["bins"]
+    assert reminders_on(tablet, ids["Hanna"], kinds=["nonsense"]).status_code == 422
+
+
+def test_a_wrong_pin_stops_nobodys_reminders(home):
+    app, tablet, lena, _, ids, folder = home
+    sign_in(tablet, ids["Hanna"])
+    tablet.put("/api/online/webpush", json={"by": ids["Hanna"], "on": True})
+    sign_in(lena, ids["Lena"])
+    lena.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357"})
+    reminders_on(tablet, ids["Hanna"])
+    assert tablet.post("/api/session", json={"person_id": ids["Lena"], "pin": "0000", "endpoint": PUSH}).status_code == 403
+    assert tablet.get("/api/push", params={"person_id": ids["Hanna"], "endpoint": PUSH}).json()["this_phone"] is True
+    assert tablet.post("/api/session", json={"person_id": ids["Lena"], "pin": "1357", "endpoint": PUSH}).status_code == 200
+    assert db.connect(folder / "household.db").execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
+
+
+def test_switching_the_feature_off_and_on_starts_a_new_spell(home, monkeypatch):
+    """A device brings reminders back only if `since` is what it remembers, so nobody's come back after an admin's No."""
+    app, tablet, _, _, ids, _ = home
+    sign_in(tablet, ids["Hanna"])
+    seen = set()
+    for n in range(2):
+        monkeypatch.setattr(db, "now", lambda n=n: f"2026-12-24T10:0{n}:00+00:00")
+        tablet.put("/api/online/webpush", json={"by": ids["Hanna"], "on": True})
+        seen.add(tablet.get("/api/push").json()["since"])
+        tablet.put("/api/online/webpush", json={"by": ids["Hanna"], "on": False})
+        assert tablet.get("/api/push").json()["since"] is None
+    assert len(seen) == 2
+
+
+def aged(folder, days):
+    """Every sign-in as if it had been made this many days earlier."""
+    conn = db.connect(folder / "household.db")
+    conn.execute("UPDATE sessions SET created_at = strftime('%Y-%m-%dT%H:%M:%f+00:00', created_at, ?), expires_at = strftime('%Y-%m-%dT%H:%M:%f+00:00', expires_at, ?)", (f"-{days} days",) * 2)
+    conn.commit()
+    conn.close()
+
+
+def days_left(folder, pid):
+    ends = db.connect(folder / "household.db").execute("SELECT expires_at FROM sessions WHERE person_id = ?", (pid,)).fetchall()
+    return [(datetime.fromisoformat(e[0]) - datetime.now(timezone.utc)).total_seconds() / 86400 for e in ends]
+
+
+@pytest.mark.parametrize("others_have_one", [False, True])
+def test_removing_your_own_pin_leaves_you_signed_in(home, others_have_one):
+    """Hanna was thrown out within ten seconds, and where somebody else has a PIN she could not even choose herself again."""
+    app, phone, lena, _, ids, _ = home
+    pid = ids["Hanna"]
+    sign_in(phone, pid)
+    phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"})
+    if others_have_one:
+        phone.post("/api/device/trust", json={"by": pid})
+        lena.cookies.set(pin.DEVICE_COOKIE, phone.cookies[pin.DEVICE_COOKIE])
+        sign_in(lena, ids["Lena"])
+        assert lena.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357"}).status_code == 200
+        phone.request("DELETE", "/api/device/trust", params={"by": pid})
+    other = TestClient(app)
+    assert sign_in(other, pid, "2468").status_code == 200
+    r = phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": None, "current": "2468"})
+    assert (r.status_code, r.json()) == (200, {"has_pin": False})
+    assert phone.get("/api/changes").json()["who"] == pid
+    here = phone.get("/api/session").json()
+    assert here["person"]["name"] == "Hanna" and here["ended"] is False and here["locked"] is others_have_one
+    assert phone.get("/api/today").status_code == 200
+    assert other.get("/api/session").json()["person"] is None, "every other device signs in again"
+    nobody = TestClient(app)  # a device nobody is signed in on gets no sign-in out of it
+    nobody.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": None})
+    assert pin.COOKIE not in nobody.cookies
+
+
+@pytest.mark.parametrize("new", ["1357", None])
+def test_a_pin_change_makes_the_sign_in_no_longer_than_it_was(home, new):
+    """Without "Stay signed in" it stays the short kind, until the browser closes and at most 12 hours; with it, its old end."""
+    app, phone, laptop, _, ids, folder = home
+    pid = ids["Hanna"]
+    sign_in(phone, pid)
+    phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"})
+    phone.delete("/api/session")
+    phone.post("/api/session", json={"person_id": pid, "pin": "2468", "stay": False})
+    r = phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": new, "current": "2468"})
+    assert r.status_code == 200 and pin.COOKIE in r.headers["set-cookie"] and "max-age" not in r.headers["set-cookie"].lower()
+    assert 0.49 < days_left(folder, pid)[0] <= 0.5
+    # the long kind, 20 days old: 10 are left, for the session and for the cookie
+    phone.delete("/api/session")
+    laptop.post("/api/session", json={"person_id": pid, "pin": new})
+    aged(folder, 20)
+    r = laptop.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "8642", "current": new})
+    age = int(re.search(r"max-age=(\d+)", r.headers["set-cookie"], re.I)[1])
+    assert 9.9 < days_left(folder, pid)[0] < 10.1 and 9.9 < age / 86400 < 10.1
+    r = laptop.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "9753", "current": "8642"})  # and again: still the long kind
+    assert "max-age" in r.headers["set-cookie"].lower() and 9.9 < days_left(folder, pid)[0] < 10.1
+
+
+def test_the_tablet_on_the_wall_is_not_thrown_out_after_a_month_in_a_home_without_pins(home):
+    """Its page is never closed, and it asks /api/changes every ten seconds."""
+    app, tablet, lena, _, ids, folder = home
+    pid = ids["Hanna"]
+    sign_in(tablet, pid)
+    for _ in range(3):  # 60 days in all
+        aged(folder, 20)
+        r = tablet.get("/api/changes")
+        assert r.json()["who"] == pid and f"max-age={30 * 86400}" in r.headers["set-cookie"].lower() and "HttpOnly" in r.headers["set-cookie"]
+        assert 29.9 < days_left(folder, pid)[0] <= 30
+    assert "set-cookie" not in tablet.get("/api/changes").headers, "once a day, not every ten seconds"
+    # the short kind keeps its 12 hours
+    lena.post("/api/session", json={"person_id": ids["Lena"], "stay": False})
+    aged(folder, 0.4)
+    assert "set-cookie" not in lena.get("/api/changes").headers and days_left(folder, ids["Lena"])[0] < 0.2
+    # once somebody has a PIN a device asks again after 30 days, however much it is used
+    tablet.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"})
+    aged(folder, 20)
+    assert "set-cookie" not in tablet.get("/api/changes").headers and days_left(folder, pid)[0] < 10.1
+    aged(folder, 11)
+    assert tablet.get("/api/changes").status_code == 401
+
+
+@pytest.mark.parametrize("new", ["1357", None])
+def test_a_new_pin_stops_the_lost_phones_reminders_and_keeps_this_devices(home, new):
+    app, phone, lost, lena, ids, folder = home
+    pid = ids["Hanna"]
+    sign_in(phone, pid)
+    phone.put("/api/online/webpush", json={"by": pid, "on": True})
+    sign_in(lost, pid)
+    sign_in(lena, ids["Lena"])
+    phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"})
+    sign_in(lost, pid, "2468")
+    rows = lambda: {tuple(r) for r in db.connect(folder / "household.db").execute("SELECT person_id, endpoint FROM push_subscriptions")}  # noqa: E731
+    for client, who, name in ((phone, "Hanna", "-here"), (lost, "Hanna", "-lost"), (lena, "Lena", "-lena")):
+        assert client.post("/api/push/subscribe", json={"person_id": ids[who], "endpoint": PUSH + name, "p256dh": "x", "auth": "y"}).status_code == 201
+    assert phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": new, "current": "0000", "endpoint": PUSH + "-here"}).status_code == 403 and len(rows()) == 3
+    assert phone.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": new, "current": "2468", "endpoint": PUSH + "-here"}).status_code == 200
+    assert rows() == {(pid, PUSH + "-here"), (ids["Lena"], PUSH + "-lena")}
+
+
+def test_an_admin_removing_a_forgotten_pin_stops_that_persons_reminders_everywhere(home):
+    app, phone, lena, _, ids, folder = home
+    sign_in(phone, ids["Hanna"])
+    phone.put("/api/online/webpush", json={"by": ids["Hanna"], "on": True})
+    sign_in(lena, ids["Lena"])
+    lena.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357"})
+    lena.post("/api/push/subscribe", json={"person_id": ids["Lena"], "endpoint": PUSH, "p256dh": "x", "auth": "y"})
+    # the admin's own endpoint counts for nothing here, even when it is sent
+    assert phone.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Hanna"], "pin": None, "endpoint": PUSH}).status_code == 200
+    assert db.connect(folder / "household.db").execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
+    assert phone.get("/api/session").json()["person"]["name"] == "Hanna"
+
+
+def test_a_sign_in_that_ends_while_it_is_renewed_sends_no_dead_cookie(home, monkeypatch):
+    app, tablet, _, _, ids, folder = home
+    sign_in(tablet, ids["Hanna"])
+    aged(folder, 20)
+    conn, token = db.connect(folder / "household.db"), tablet.cookies[pin.COOKIE]
+    before = pin.span(conn, token)
+    conn.execute("DELETE FROM sessions")  # somebody else signed in between the look and the renewal
+    monkeypatch.setattr(pin, "span", lambda *a: before)
+    assert pin.renew(conn, token) is None

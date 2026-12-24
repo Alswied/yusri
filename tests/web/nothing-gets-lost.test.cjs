@@ -1,0 +1,174 @@
+// SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Nothing gets lost (UX-01, UX-02, UX-03, UX-05): what was typed is not thrown away without a question, a page that
+// could not be loaded says so and offers Try again, an empty list says what to do, and a question names what it does.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { plain } = require("./sources.cjs");
+
+const WEB = path.join(__dirname, "..", "..", "household", "web");
+const read = (f) => fs.readFileSync(path.join(WEB, f), "utf8");
+const FILES = [...fs.readdirSync(WEB).filter((f) => f.endsWith(".js")), ...fs.readdirSync(path.join(WEB, "pages")).map((f) => "pages/" + f)];
+
+// ---- the real unsaved.js, in a stand-in for a browser with the few things it touches ----
+function harness() {
+  const heard = {}, onWindow = {}, moves = [];
+  const on = (map) => (kind, fn) => { (map[kind] ||= []).push(fn); };
+  const box = { dataset: { keep: "" }, inDialog: null, fields: [],
+    querySelectorAll: () => box.fields, closest: (sel) => (sel === "[data-keep]" ? box : null) };
+  const field = (value, more = {}) => ({ tagName: "INPUT", type: "text", value, files: [], ...more,
+    closest: (sel) => (sel === "[data-keep]" ? box : sel.includes(".pin-field") ? (more.pin ? {} : null) : null) });
+  const back = { hidden: false, tapped: 0, dataset: {}, closest: (sel) => (sel.startsWith("#back") ? back : null),
+    dispatchEvent: (e) => { fire("click", back, e); if (!e.stopped) back.tapped += 1; } };
+  const view = { querySelectorAll: () => [box] };
+  const fire = (kind, target, e = {}) => {
+    Object.assign(e, { type: kind, target, preventDefault() { e.prevented = true; }, stopPropagation() { e.stopped = true; } });
+    for (const fn of heard[kind] || []) fn(e);
+    return e;
+  };
+  const ctx = vm.createContext({ console, JSON, WeakMap, setTimeout, tab: "stock", t: (k) => k, el: null, $: (id) => (id === "view" ? view : back),
+    MouseEvent: class { constructor(type) { this.type = type; } }, questions: [], answer: true,
+    document: { addEventListener: on(heard), querySelector: () => null, querySelectorAll: () => [] },
+    window: { addEventListener: on(onWindow) },
+    history: { pushState: () => moves.push("push"), back: () => moves.push("back"), go: (n) => moves.push(n) } });
+  ctx.sure = async (text, how) => { ctx.questions.push([text, how]); return ctx.answer; };
+  vm.runInContext(plain(read("unsaved.js")), ctx);
+  const type = (f, value) => { fire("focusin", f); f.value = value; fire("input", f); };
+  const settle = () => new Promise((r) => setTimeout(r));
+  return { ctx, box, field, back, fire, type, moves, settle, pop: async () => { for (const fn of onWindow.popstate) await fn(); }, unload: () => { const e = { preventDefault() { e.prevented = true; } }; onWindow.beforeunload[0](e); return !!e.prevented; } };
+}
+
+test("one letter changed and the back arrow asks; nothing changed and it goes at once", async () => {
+  const h = harness(), name = h.field("Milk"); h.box.fields = [name];
+  h.back.dispatchEvent({}); assert.equal(h.back.tapped, 1); assert.equal(h.ctx.questions.length, 0);
+  h.type(name, "Milk!");
+  h.ctx.answer = false; h.back.dispatchEvent({}); await h.settle();
+  assert.equal(h.back.tapped, 1, "Keep editing stays on the page");
+  assert.deepEqual(JSON.parse(JSON.stringify(h.ctx.questions[0])), ["leave_q", { yes: "discard", no: "keep_editing", danger: true }]);
+  h.ctx.answer = true; h.back.dispatchEvent({}); await h.settle();
+  assert.equal(h.back.tapped, 2, "Discard goes on with the same tap");
+});
+
+test("put back as it was, or filled in by Yusri before the first touch, is not a change", async () => {
+  const h = harness(), name = h.field("Milk"), other = h.field(""); h.box.fields = [name, other];
+  other.value = "Milch";  // a translation that arrived by itself
+  h.type(name, "Milks"); h.type(name, "Milk");
+  assert.equal(vm.runInContext("pageChanged()", h.ctx), false);
+});
+
+test("a search box and a PIN never count, a tick and a day button do", () => {
+  const h = harness(), find = h.field("", { type: "search" }), pin = h.field("", { pin: true }), tick = h.field("on", { type: "checkbox", checked: false });
+  h.box.fields = [find, pin, tick];
+  h.type(find, "x"); h.type(pin, "1234");
+  assert.equal(vm.runInContext("pageChanged()", h.ctx), false);
+  tick.checked = true; h.fire("change", tick);
+  assert.equal(vm.runInContext("pageChanged()", h.ctx), true);
+});
+
+test("the browser's back asks too, and closing the tab warns only while something is unsaved", async () => {
+  const h = harness(), name = h.field("Milk"); h.box.fields = [name];
+  assert.equal(h.unload(), false);
+  h.type(name, "Milk!");
+  assert.deepEqual(h.moves, ["push"], "one step to go back from");
+  assert.equal(h.unload(), true);
+  h.ctx.answer = false; await h.pop(); assert.equal(h.back.tapped, 0); assert.equal(h.ctx.questions.length, 1);
+  h.ctx.answer = true; await h.pop(); assert.equal(h.back.tapped, 1);
+  vm.runInContext("letBack()", h.ctx); assert.equal(h.moves.at(-1), "back", "the added step goes away with the form");
+});
+
+test("every form on a page is watched, or is named here with the reason", () => {
+  const free = { "pages/home.js": 1,      // Ask Yusri: its words stay in askDraft
+    "chrome.js": 1,                       // the first sign-in page: its words stay in loginDraft
+    "pages/photos.js": 1, "pages/shop.js": 1, "start.js": 1 };  // inside a pop-up, which modal() watches
+  for (const f of FILES) {
+    const all = [...read(f).matchAll(/el\("form", \{([^}]*)/g)].map((m) => m[1]);
+    const open = all.filter((attrs) => !attrs.includes('"data-keep": ""'));
+    assert.equal(open.length, free[f] || 0, `${f}: a form whose typed text could be lost: ${open}`);
+  }
+});
+
+test("Cancel in a pop-up with a box to type in carries data-leaves", () => {
+  for (const f of FILES) for (const part of read(f).split(/\bmodal\(\(finish\)/).slice(1)) {
+    const body = part.split(/\n(?:\}|const |export |function |async )/)[0], cancel = body.search(/t\("cancel"\)/);
+    if (cancel < 0 || body.includes("pinBox(") || !/el\("(input|select|textarea)"|dateControl\(/.test(body.slice(0, cancel))) continue;
+    const button = body.slice(body.lastIndexOf('el("button"', cancel), cancel);
+    assert.match(button, /data-leaves/, `${f}: ${button}`);
+  }
+});
+
+// ---- UX-05 ----
+test("every question says what its button does, and what goes away is red", () => {
+  let n = 0;
+  for (const f of FILES) for (const m of read(f).matchAll(/await sure\((.*)/g)) {
+    n += 1;
+    assert.match(m[1], /\{ yes: t\(/, `${f}: ${m[0].slice(0, 90)}`);
+    if (/remove|delete|erase|drop|clean_q|keep_q|thrown|discard/.test(m[1].split("yes:")[0])) assert.match(m[1], /danger: true/, `${f}: ${m[0].slice(0, 90)}`);
+  }
+  assert.ok(n >= 35, `only ${n} questions seen`);
+  for (const l of ["en", "de", "fr", "es", "ar"]) assert.doesNotMatch(read(`i18n/${l}.js`), /[\s,{]yes:"/, "no button just says Yes any more");
+});
+
+test("the question is the title, in every language, and what follows stands below it", () => {
+  const core = plain(read("core.js")), from = core.indexOf("function questionParts");
+  const ctx = vm.createContext({}); vm.runInContext(core.slice(from, core.indexOf("\n}", from) + 2), ctx);
+  const parts = (s) => [...ctx.questionParts(s)];
+  assert.deepEqual(parts("Delete this receipt? It leaves your totals."), ["Delete this receipt?", "It leaves your totals."]);
+  assert.deepEqual(parts("Remove this task?"), ["Remove this task?", ""]);
+  assert.deepEqual(parts("This removes the 3 oldest backups now. Continue?"), ["Continue?", "This removes the 3 oldest backups now."]);
+  assert.deepEqual(parts("المغادرة دون حفظ؟ ما أدخلته هنا لم يُحفظ بعد."), ["المغادرة دون حفظ؟", "ما أدخلته هنا لم يُحفظ بعد."]);
+  assert.deepEqual(parts("¿Salir sin guardar? Aún no."), ["¿Salir sin guardar?", "Aún no."]);
+});
+
+// ---- UX-02 ----
+test("a page opened fresh shows what went wrong with Try again; a refresh keeps the page and only says so", () => {
+  const src = plain(read("chrome.js")), cut = (a) => { const i = src.indexOf(a); assert.ok(i >= 0, a); return src.slice(i, src.indexOf("\n}", i) + 2); };
+  const ctx = vm.createContext({ shown: [], said: [], nextPage: null, nextLive: null, navSeq: 0, lang: "en", TEXT: { en: { err_not_found: "x" } }, t: (k) => k, icon: (n) => n,
+    el: (tag, attrs, ...kids) => ({ tag, attrs, kids }) });
+  Object.assign(ctx, { setNavSeq: () => {}, problem: (e) => ctx.said.push(e.message), show: (...n) => { ctx.shown.push(n.filter(Boolean)); vm.runInContext("pageDrawn(nextPage)", ctx); ctx.nextPage = null; } });
+  vm.runInContext(src.slice(src.indexOf("let nextWhich"), src.indexOf("// Pages whose own content")) + "\n" + src.slice(src.indexOf("const failedCard"), src.indexOf("// A page that could not be loaded")) + cut("function loadFailed"), ctx);
+  const fail = (key, which, message, more = "") => vm.runInContext(`${key ? `page(${JSON.stringify(key)}, ${JSON.stringify(which)});` : ""} loadFailed(new Error(${JSON.stringify(message)}), { title: "T", again: () => {}${more} })`, ctx);
+  fail("stock", "", "network");
+  assert.equal(ctx.shown.length, 1); const [title, card] = ctx.shown[0];
+  assert.deepEqual(title.kids, ["T"]); assert.equal(card.attrs.role, "alert");
+  assert.deepEqual(card.kids.at(-1).kids, ["try_again"]); assert.deepEqual(card.kids[1].kids, ["login_offline"]);
+  vm.runInContext('page("stock"); show("list")', ctx);
+  fail("stock", "", "network");
+  assert.equal(ctx.shown.length, 2, "the list stays"); assert.deepEqual(ctx.said, ["network"]); assert.equal(ctx.nextPage, null, "the page is not left waiting");
+  fail("kids", "4", "not_found"); assert.equal(ctx.shown.length, 3, "a child opened from the list is a page of its own");
+  vm.runInContext('page("kids", "4"); show("child")', ctx);
+  fail("kids", "4", "stale"); assert.equal(ctx.shown.length, 4); assert.equal(ctx.said.length, 1, "a page someone moved on from says nothing");
+  ctx.nextPage = null; fail(null, "", "network", ", fresh: true"); assert.equal(ctx.shown.length, 5, "one receipt has no page() of its own");
+});
+
+test("every page that loads something can say that it could not", () => {
+  const without = { "pages/models.js": ["viewAdvanced", "viewMore", "viewProfile", "viewHousehold", "viewAddons", "viewTabs"] };  // read nothing before they draw
+  for (const f of FILES.filter((x) => x.startsWith("pages/"))) {
+    for (const m of read(f).matchAll(/^(?:export )?async function (view\w+|openReceipt|contractPage|contractYear|kidErase)\([\s\S]*?^\}/gm)) {
+      if ((without[f] || []).includes(m[1])) continue;
+      assert.match(m[0], /loadFailed\(|failedCard\(/, `${f}: ${m[1]}`);
+    }
+  }
+  assert.doesNotMatch(read("pages/home.js"), /draw\(\[\]\)/, "a failed Home never looks like a day with nothing on it");
+});
+
+// ---- UX-03 ----
+test("each list has its empty state, and someone who may only look gets no button", () => {
+  for (const [f, key] of [["stock", "no_stock"], ["stock", "products_none"], ["shop", "list_empty"], ["kids", "kids_none"], ["waste", "waste_none"], ["contracts", "con_none"],
+    ["purchases", "purchases_none"], ["names", "names_none"], ["routines", "routines_none"], ["photos", "photo_empty"]])
+    assert.match(read(`pages/${f}.js`), new RegExp(`emptyState\\("\\w+", t\\("${key}"\\)`), `${f}: ${key}`);
+  assert.match(read("pages/shop.js"), /list_empty"\), childMay\("shopping", "add"\) &&/);
+  assert.match(read("pages/scan.js"), /firstReceipt = \(\) => childMay\("scan", "on"\) &&/);
+  assert.match(read("pages/waste.js"), /may && fileButton/); assert.match(read("pages/contracts.js"), /may && el\("div", \{ class: "quick two" \}/);
+});
+
+test("an empty list says its words, never the name of its text", () => {
+  // The settings search showed "settings_none" to whoever found nothing, in every language.
+  const web = path.join(__dirname, "../../household/web"), files = [web, path.join(web, "pages")].flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)));
+  const calls = files.flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/(?<!function )emptyState\(\s*("[^"]*"|[^,]+),\s*([^\s)]+)/g)].map((m) => [path.basename(f), m[2]]));
+  assert.ok(calls.length > 12, `${calls.length} found`);
+  assert.deepEqual(calls.filter(([, second]) => !/^t\(/.test(second)), []);
+});

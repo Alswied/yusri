@@ -10,7 +10,7 @@ html[data-ui-style][data-ui-decoration=atmosphere] body::before {
   background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--brand) 12%,var(--bg)),transparent 65%),var(--bg);
 }
 html[data-ui-style] :is(header,nav) { background:var(--card); border-color:var(--line); }
-html[data-ui-style] :is(.card,.legend-box,.today-card) { border:1px solid var(--line); border-radius:var(--ui-radius); background:var(--card); box-shadow:0 4px 16px #30252a0a; backdrop-filter:none; -webkit-backdrop-filter:none; }
+html[data-ui-style] :is(.card,.legend-box,.today-card) { border:1px solid var(--card-edge); border-radius:var(--ui-radius); background:var(--card); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 html[data-ui-style] a { color:var(--brand); }
 html[data-ui-style] a:hover { text-decoration:underline; }
 html[data-ui-style] :is(.primary,.secondary,.danger,label.primary,label.secondary) { min-height:48px; border-radius:12px; font-size:calc((16px) * var(--ui-text-scale, 1)); box-shadow:none; }
@@ -24,7 +24,8 @@ html[data-ui-style] .plan .mini.danger .ico { width:19px; height:19px; }
 html[data-ui-style] .primary { background:var(--brand); color:var(--brand-ink); }
 html[data-ui-style] .secondary { background:var(--card); border:1px solid var(--line); color:var(--ink); backdrop-filter:none; -webkit-backdrop-filter:none; }
 html[data-ui-style] .danger { border:1px solid var(--bad); color:var(--bad); }
-html[data-ui-style] :is(input,select,textarea) { background:var(--card); color:var(--ink); border-color:var(--line); border-radius:12px; min-height:44px; }
+/* background-color, never background: the short form also wiped out the arrow of every drop-down list (VD-09). */
+html[data-ui-style] :is(input,select,textarea) { background-color:var(--card); color:var(--ink); border-color:var(--line); border-radius:12px; min-height:44px; }
 html[data-ui-style] :is(input[type=checkbox],input[type=radio]) { min-height:22px; accent-color:var(--brand); }
 html[data-ui-style] input[type=checkbox] { border-radius:50%; }
 html[data-ui-style] input[type=checkbox]:checked { background:var(--brand); border-color:var(--brand); }
@@ -42,11 +43,6 @@ html[data-ui-style] :is(h1,h2,h3,h4,.day-heading) { font-family:var(--ui-heading
 html[data-ui-style] :is(pre,code,kbd,samp,.imp-source,.mono,.place-path) { font-family:var(--ui-body-font,system-ui,sans-serif); }
 html[data-ui-style] :is(#view.enter > *,#view.enter .today-card,#view.enter .bar-fill,.legend-box[open],.toast,nav button.on .tab-icon,.primary.wide::after) { animation:none; }
 html[data-ui-style] .primary.wide::after { display:none; }
-html[data-ui-style=family][data-ui-canvas=default] :is(input:not([type=checkbox]):not([type=radio]),select:not(.ui-calendar-mode-select),textarea) {
-  background:color-mix(in srgb,var(--family-edge) 9%,var(--family-panel));
-  border-color:color-mix(in srgb,var(--family-edge) 70%,var(--family-panel));
-  box-shadow:inset 0 1px 2px color-mix(in srgb,var(--family-edge) 12%,transparent);
-}
 @supports (backdrop-filter:blur(12px)) {
   html[data-ui-style] :is(header,nav) { background:color-mix(in srgb,var(--family-panel,var(--card)) 94%,transparent); backdrop-filter:blur(12px); }
 }
@@ -100,6 +96,7 @@ html[data-ui-style] .appearance-choice[aria-pressed=true] { border-color:var(--b
 .profile-section-heading > .info-tip { flex:none; }
 .profile-section-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; align-items:stretch;  /* one row, one height (Hadi, 11 Dec 2026) */ }
 .profile-section-grid > .card { min-width:0; margin:0; }
+.profile-section-grid + .gap { margin-top:12px; }
 .profile-section .appearance-card { margin-bottom:0; }  /* as wide as the rows around it */
 .profile-setting-card { display:grid; align-content:start; gap:8px; min-height:0; }
 .profile-setting-card h3 { margin:0; }
@@ -132,7 +129,7 @@ html[data-ui-style] .ui-week-head,html[data-ui-style] .ui-week-lane { display:gr
 html[data-ui-style] .ui-week-desktop { padding:16px; }
 html[data-ui-style] .ui-week-date { background:transparent; color:var(--ink); border:0; border-bottom:2px solid var(--line); border-radius:0; padding:8px 2px; font-size:calc((14px) * var(--ui-text-scale, 1)); }
 html[data-ui-style] .ui-week-date.now { color:var(--brand); border-color:var(--brand); }
-html[data-ui-style] .ui-week-date[aria-pressed=true] { font-weight:800; background:var(--bg); }
+
 html[data-ui-style] .ui-week-cell { min-width:0; border-inline-end:1px solid var(--line); padding:4px; min-height:64px; }
 html[data-ui-style] .ui-week-cell:last-child { border:0; }
 html[data-ui-style] .ui-week-event { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; text-align:start; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-inline-start:4px solid var(--who,var(--brand)); border-radius:8px; margin-bottom:8px; padding:8px; overflow-wrap:anywhere; white-space:normal; }
@@ -168,63 +165,57 @@ html[data-ui-scheme=forest] { --botanical-filter:hue-rotate(82deg) saturate(.58)
 html[data-ui-scheme=honey] { --botanical-filter:hue-rotate(28deg) saturate(.72); }
 html[data-ui-scheme=rose] { --botanical-filter:hue-rotate(330deg) saturate(.72); }
 html[data-ui-scheme=graphite] { --botanical-filter:grayscale(.52) saturate(.62); }
-/* Family boards. Keep the warm event colours distinct from controls and the canvas. */
+/* One quiet page and plain cards (VD-01, Hadi, 23 Dec 2026), as on the iPhone: no wash, no gradient, no edge and no shadow on a card.
+   The colours come from calmColours() in appearance.js. --hairline parts rows; the edge of a field or tick box stays --line, which is
+   strong enough to be seen (3:1). Only what floats (the menu, Ask, a pop-up) has a shadow. A theme keeps its page picture and a card edge.
+   --flow, --start and --end: which way a colour runs. Turned over for Arabic, like everything else (VD-33). */
+html { --flow:110deg; --start:0%; --end:100%; }
+html[dir=rtl] { --flow:250deg; --start:100%; --end:0%; }
 html[data-ui-style] {
-  --family-edge:#c7948f;
-  --family-panel:#fff5ee;
-  --family-rail:radial-gradient(ellipse at 2% 92%,#eac0b9a6,transparent 58%),linear-gradient(110deg,#fff1eb,#f5dcd3);
-  --family-hero:radial-gradient(ellipse at 100% 10%,#cb77758f,transparent 57%),linear-gradient(110deg,#f9dfdc,#fcebe4 54%,#edb6ab);
-  --family-surface:radial-gradient(ellipse at 100% 100%,#eab6af55,transparent 68%),linear-gradient(112deg,#fff4ee,#fae5de);
+  --hairline:color-mix(in srgb,var(--ink) 16%,var(--card));
+  --card-edge:transparent;
+  --family-edge:var(--hairline);
+  --family-grid-line:var(--hairline);
+  --family-panel:var(--card);
+  --family-rail:var(--card);
+  --family-hero:var(--card);
+  --family-surface:var(--card);
+  --family-header:var(--bg);
   --family-action:linear-gradient(#aa3651,#781934);
   --family-contrast:#fff8f1;
-  --family-shadow:0 5px 14px #71353b24,inset 0 0 0 1px #fff8;
-  --family-leaf-shadow:#9a41474d;
+  --family-shadow:none;
+  --floating-shadow:0 6px 20px rgb(0 0 0 / .14);
   --family-nav-active:linear-gradient(110deg,#f9dedc,#f4c9cf);
   --family-nav-active-ink:#79223a;
-  --family-label:#761e34;
-  --family-grid-line:#a7837c;
+  --family-label:var(--ink);
   --week-gutter:4.55rem;
 }
 html[data-ui-style][data-mode=dark] {
-  --family-edge:#ad7782;
-  --family-panel:#492933;
-  --family-rail:radial-gradient(ellipse at 0% 95%,#a9525757,transparent 54%),linear-gradient(110deg,#4d2a35,#331d27 70%,#41232e);
-  --family-hero:radial-gradient(ellipse at 100% 0%,#a5466166,transparent 57%),linear-gradient(110deg,#753b4a,#59303f 56%,#4a2336);
-  --family-surface:radial-gradient(ellipse at 0% 0%,#99596646,transparent 65%),linear-gradient(113deg,#522d38,#3c202b);
   --family-action:linear-gradient(150deg,#ad4c65,#781f39);
-  --family-shadow:0 5px 14px #14070e55,inset 0 0 0 1px #ffded323;
-  --family-leaf-shadow:#17060b99;
-  --family-nav-active:linear-gradient(112deg,#a85c6d,#7e3e52);
+  --floating-shadow:0 6px 20px rgb(0 0 0 / .45);
+  --family-nav-active:linear-gradient(112deg,#9b5062,#7a3a4e);  /* the palette's own colour, dark enough for its words */
   --family-nav-active-ink:#fff5f0;
-  --family-label:#ffe9e2;
-  --family-grid-line:#88606a;
 }
-html[data-ui-style][data-mode=light] body::before { background:radial-gradient(at 20% 12%,#fff5ee,transparent 58%),linear-gradient(145deg,#f9dfd6,#efd3c9 82%); }
-html[data-ui-style][data-mode=dark] body::before { background:radial-gradient(at 90% 30%,#5a2c39,transparent 56%),linear-gradient(141deg,#38212c,#27151d 74%); }
 html[data-ui-style]:not([data-ui-scheme=burgundy]) {
-  --family-edge:var(--line);
-  --family-grid-line:color-mix(in srgb,var(--line) 75%,var(--card));
-  --family-panel:var(--card);
-  --family-rail:linear-gradient(155deg,var(--card),var(--bg));
-  --family-hero:linear-gradient(110deg,color-mix(in srgb,var(--brand) 13%,var(--card)),var(--card));
-  --family-surface:linear-gradient(112deg,var(--card),color-mix(in srgb,var(--brand) 9%,var(--card)));
   --family-action:linear-gradient(145deg,var(--brand),color-mix(in srgb,var(--brand) 86%,var(--ink)));
   --family-contrast:var(--brand-ink);
-  --family-label:var(--ink);
-  --family-nav-active:color-mix(in srgb,var(--brand) 20%,var(--family-panel));
+  --family-nav-active:color-mix(in srgb,var(--brand) 20%,var(--card));
   --family-nav-active-ink:var(--ink);
 }
-html[data-ui-style]:not([data-ui-scheme=burgundy]) body::before { background:linear-gradient(145deg,var(--bg),var(--card)); }
-html[data-ui-style=family][data-ui-canvas=white] {
-  --family-edge:#c8bec0; --family-panel:var(--card); --family-rail:var(--card); --family-hero:var(--card); --family-surface:var(--card);
-  --family-shadow:0 3px 10px #43212d14,inset 0 1px 0 #fff;
+/* By night the brand colour is pale, and mixed into the card it turned grey: the open page takes the palette's deep colour, as burgundy does. */
+html[data-ui-style][data-mode=dark]:not([data-ui-scheme=burgundy]) { --family-nav-active:var(--brand-deep); }
+html[data-ui-theme] { --card-edge:color-mix(in srgb,var(--family-edge) 75%,transparent); --family-header:var(--family-panel); }
+/* Someone who asked the system for more contrast gets stronger lines and words, and an edge around every card. */
+@media (prefers-contrast:more) {
+  html[data-ui-style] { --line:color-mix(in srgb,var(--ink) 55%,var(--card)) !important; --soft:color-mix(in srgb,var(--ink) 70%,var(--soft-plain)) !important;
+    --hairline:var(--line); --card-edge:var(--line); }
+  html[data-ui-theme] { --card-edge:var(--line); }
 }
-html[data-ui-style=family][data-ui-canvas=white] body::before { background:#fff; }
 html[data-ui-style] .card {
-  border:1px solid color-mix(in srgb,var(--family-edge) 75%,transparent);
+  border:1px solid var(--card-edge);
   border-radius:17px; background:var(--family-surface); color:var(--ink); box-shadow:var(--family-shadow);
 }
-html[data-ui-style] header.ui-family-header { position:relative; min-height:54px; gap:7px; color:var(--ink); background:var(--family-panel); border-bottom-color:var(--family-edge); }
+html[data-ui-style] header.ui-family-header { position:relative; min-height:54px; gap:7px; color:var(--ink); background:var(--family-header); border-bottom-color:var(--card-edge); }
 html[data-ui-style] :is(.ui-family-header #title, .ui-family-home-header #title, .ui-family-home .greet-hi) {
   min-width:0; margin:0; font:500 clamp(calc(24px * var(--ui-text-scale, 1)),calc(2.4vw * var(--ui-text-scale, 1)),calc(34px * var(--ui-text-scale, 1)))/1.25 var(--ui-heading-font);
   letter-spacing:-.025em; color:var(--family-label); overflow-wrap:anywhere;
@@ -268,33 +259,44 @@ html[data-ui-style] nav .ui-rail-toggle { display:none; }
 }
 .ui-family-roster { display:flex; flex-wrap:wrap; gap:8px 17px; align-items:center; }
 .ui-family-roster > :is(span,button) { display:flex; flex-direction:column; gap:4px; align-items:center; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.2; }
-.ui-family-roster > :is(span,button) > .ui-family-avatar { width:var(--home-circle); height:var(--home-circle); }
+.ui-family-roster > :is(span,button) > :is(.ui-family-avatar,.ui-everyone-avatar) { --avatar:var(--home-circle); }
+/* A person: a flat circle in their colour with one letter, 46% of its width. Too small for a letter (under 24px), it is a plain dot beside the name (VD-12). */
 .ui-family-avatar {
-  flex:none; width:28px; height:28px; border:1px solid #fff7; border-radius:50%;
-  display:inline-grid; place-items:center; color:#301d23; font:700 calc(13px * var(--ui-text-scale, 1))/1 var(--ui-body-font,system-ui,sans-serif);
-  background:linear-gradient(145deg,color-mix(in srgb,var(--who) 76%,white),var(--who));
+  flex:none; width:var(--avatar,28px); height:var(--avatar,28px); border:0; border-radius:50%; background:var(--who);
+  display:inline-grid; place-items:center; color:#301d23;
+  font:600 max(11px,calc(var(--avatar,28px) * .46 * var(--ui-text-scale, 1)))/1 var(--ui-body-font,system-ui,sans-serif);
 }
+html[data-ui-style] :is(.ui-week-event-owner,.ui-week-owner-icons) .ui-family-avatar { --avatar:12px; overflow:hidden; color:transparent; }
 .ui-family-avatars { display:inline-flex; gap:3px; }
-.ui-family-avatars .ui-family-avatar { width:25px; height:25px; }
+.ui-family-avatars .ui-family-avatar { --avatar:25px; }
 html[data-ui-style] .ui-family-hero {
   isolation:isolate; position:relative; margin:0; padding:0; overflow:hidden; background:var(--family-hero);
-  border:1px solid var(--family-edge); border-radius:17px; box-shadow:var(--family-shadow);
+  border:1px solid var(--card-edge); border-radius:17px; box-shadow:var(--family-shadow);
 }
 .ui-family-hero::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; }
-html[data-ui-decoration=botanical] .ui-family-hero::before,
-html[data-ui-decoration=botanical] nav::after {
-  filter:drop-shadow(3px 4px 5px var(--family-leaf-shadow)) var(--botanical-filter,brightness(1));
+/* The Next card's picture and its words never share a place (Hadi, 23 Dec 2026): --hero-art is the width of the picture at the card's
+   end, and the words keep exactly that much free, whatever the title, language, text size or theme. Without a picture it is 0.
+   The picture itself always has the card's full height and is cut off by a soft fade where it is wider than its place, never scaled down to
+   fit (W2, as on the iPhone). --hero-focus: where in a wide picture (0 to 1) the figure stands that a phone
+   shows; it stays in the middle of the narrow place, however high the card grows. */
+.ui-family-hero { --hero-art:0px; }
+html .card.ui-family-hero > .ui-family-hero-button { padding-inline-end:calc(var(--hero-art) + 10px); }
+html[data-ui-decoration=botanical] .ui-family-hero { --hero-art:min(240px,32%); }
+html[data-ui-theme] .ui-family-hero { --hero-art:min(420px,42%); }
+@media (max-width:767px) { html:is([data-ui-decoration=botanical],[data-ui-theme]) .ui-family-hero { --hero-art:calc((100vw - 24px) * .31); } }
+html[data-ui-decoration=botanical] .ui-family-hero::before {
+  filter:var(--botanical-filter,none);
 }
 html[data-ui-style=family][data-ui-decoration=botanical] .ui-family-hero::before {
-  inset-block:0; inset-inline:auto 0; width:min(240px,32%);
-  background:url("botanical-branches.webp") right 42% / 200% auto no-repeat; opacity:.84;
-  mask-image:linear-gradient(to right,transparent,#000 22%);
+  inset-block:0; inset-inline:auto 0; width:var(--hero-art);
+  background:url("botanical-branches.webp") right 41% / auto max(240%,262px) no-repeat; opacity:.84;
+  mask-image:linear-gradient(to right,transparent 12%,#000 30%);
 }
 .ui-family-hero-button { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; align-items:start;
   text-align:start; width:100%; min-height:92px; border:0; background:none; color:var(--ink); padding:12px 13px; }
 .ui-family-hero-icon { grid-row:1 / 3; align-self:start; }
-.ui-next-quiet-text { color:var(--soft); font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.35; padding-inline-end:28%; }
-.ui-next-label { font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.2; font-weight:800; letter-spacing:.075em; text-transform:uppercase; color:var(--family-label); }
+.ui-next-quiet-text { color:var(--soft); font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.35; }
+.ui-next-label { font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.2; font-weight:600; color:var(--soft); }
 .ui-family-hero-copy { grid-column:2; display:grid; gap:1px; min-width:0; }
 .ui-family-hero-title-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; min-width:0; }
 .ui-family-hero-title { font:500 clamp(calc(23px * var(--ui-text-scale, 1)),calc(2.4vw * var(--ui-text-scale, 1)),calc(35px * var(--ui-text-scale, 1)))/1.12 var(--ui-heading-font); letter-spacing:-.018em; overflow-wrap:anywhere; }
@@ -306,11 +308,11 @@ html[data-ui-style=family][data-ui-decoration=botanical] .ui-family-hero::before
 .ui-family-board-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .ui-family-board-grid > *, .ui-selected-day-grid > *, .ui-calendar-card-grid > * { min-width:0; }
 html[data-ui-style] :is(.ui-family-board-grid > :is(section,.card),.ui-calendar-card-grid > .card,.ui-selected-day-grid > .card) {
-  border:1px solid color-mix(in srgb,var(--family-edge) 75%,transparent);
+  border:1px solid var(--card-edge);
   border-radius:17px; background:var(--family-surface); box-shadow:var(--family-shadow); padding:12px;
 }
 html[data-ui-style] .ui-receipt-card {
-  margin:0; padding:12px; border-color:var(--family-edge); background:var(--family-surface); box-shadow:var(--family-shadow);
+  margin:0; padding:12px; border-color:var(--card-edge); background:var(--family-surface); box-shadow:var(--family-shadow);
 }
 .ui-receipt-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .ui-receipt-heading .ui-section-title { flex:none; margin:0; }
@@ -459,22 +461,19 @@ html[data-ui-style] .ui-routine-person-order .mini:not(:disabled):hover { border
   html[data-ui-style] header.ui-family-header > :is(#back,.head-right) { align-self:center; }
 }
 .ui-agenda-more { margin-inline-start:auto; }
+/* Whose it is: a thin bar in the person's colour, and the name, never a filled row (VD-11). */
 .ui-family-event {
-  display:grid; grid-template-columns:3.8rem minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:5px;
-  width:100%; min-height:48px; padding:6px 8px; border:1px solid #fff7; border-radius:11px; text-align:start;
+  position:relative; display:grid; grid-template-columns:3.8rem minmax(0,1fr) auto; align-items:center; gap:8px;
+  width:100%; min-height:48px; padding-block:8px; padding-inline:16px 0; border:0; border-radius:0; background:none; color:var(--ink); text-align:start;
   overflow-wrap:anywhere;
 }
-html[data-ui-style] :is(.ui-family-event,.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task) {
-  background:linear-gradient(112deg,color-mix(in srgb,var(--who) 33%,#fff9f0ed),color-mix(in srgb,var(--who) 57%,#fff9f0e0));
-  color:#2c1920; border:1px solid #fff7;
+.ui-family-event::before { content:""; position:absolute; inset-block:8px; inset-inline-start:0; width:4px; border-radius:999px; background:var(--who); }
+.ui-family-event + .ui-family-event { border-top:1px solid var(--hairline); }
+/* In the week and month grid an entry is a block of time, so it keeps a fill: flat and pale, with the same bar. */
+html[data-ui-style] :is(.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task) {
+  background:color-mix(in srgb,var(--who) 18%,var(--card)); color:var(--ink); border:0; border-inline-start:4px solid var(--who);
 }
-html[data-ui-style][data-mode=dark] :is(.ui-family-event,.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task) {
-  background:linear-gradient(112deg,color-mix(in srgb,var(--who) 24%,var(--family-panel)),
-    color-mix(in srgb,var(--who) 36%,var(--family-panel)));
-  color:#fff5ee; border-color:color-mix(in srgb,var(--who) 39%,transparent);
-}
-.ui-family-event-time { font:700 calc(20px * var(--ui-text-scale, 1))/1.15 var(--ui-heading-font); border-inline-end:1px solid #60402b54; }
-html[data-ui-style][data-mode=dark] .ui-family-event-time { border-inline-end-color:#ffe8df4d; }
+.ui-family-event-time { font:700 calc(20px * var(--ui-text-scale, 1))/1.15 var(--ui-heading-font); }
 .ui-family-event-copy { display:grid; min-width:0; gap:1px; line-height:1.2; }
 .ui-family-owner { display:flex; align-items:center; gap:4px; font-size:calc((13px) * var(--ui-text-scale, 1)); }
 .ui-family-home .ui-all-day-label { margin:5px 0; font-size:calc((13px) * var(--ui-text-scale, 1)); color:var(--soft); }
@@ -486,29 +485,21 @@ html[data-ui-style][data-mode=dark] .ui-family-event-time { border-inline-end-co
 .ui-person-progress { display:flex; gap:9px; align-items:center; min-width:0; color:var(--ink); text-align:start; }
 .ui-progress-main { flex:1; min-width:0; display:grid; gap:4px; }
 .ui-family-home progress,.ui-calendar-week-top progress { display:block; appearance:none; width:100%; height:9px; border:0; border-radius:999px; overflow:hidden; background:#99667752; }
-.ui-family-home progress::-webkit-progress-bar,.ui-calendar-week-top progress::-webkit-progress-bar::-webkit-progress-bar { background:transparent; }
-.ui-family-home progress::-webkit-progress-value,.ui-calendar-week-top progress::-webkit-progress-value::-webkit-progress-value { background:var(--who,#ffd18c); border-radius:999px; }
-.ui-family-home progress::-moz-progress-bar,.ui-calendar-week-top progress::-moz-progress-bar::-moz-progress-bar { background:var(--who,#ffd18c); border-radius:999px; }
+.ui-family-home progress::-webkit-progress-bar,.ui-calendar-week-top progress::-webkit-progress-bar { background:transparent; }
+.ui-family-home progress::-webkit-progress-value,.ui-calendar-week-top progress::-webkit-progress-value { background:var(--who,#ffd18c); border-radius:999px; }
+.ui-family-home progress::-moz-progress-bar,.ui-calendar-week-top progress::-moz-progress-bar { background:var(--who,#ffd18c); border-radius:999px; }
 html[data-ui-style] .ui-family-home .ui-home-summaries { margin:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
 html[data-ui-style] .ui-family-home .today-card {
-  --status:#e4c5c6; display:flex; min-width:0; align-items:center; min-height:61px; padding:7px 10px;
-  border:1px solid #fff9; background:linear-gradient(115deg,color-mix(in srgb,var(--status) 57%,var(--family-panel)),color-mix(in srgb,var(--status) 28%,var(--family-panel)));
-  border-radius:16px; box-shadow:var(--family-shadow); color:var(--ink);
-}
-html[data-ui-style] .ui-family-home .today-card[data-area=calendar] { --status:#a8b87c; }
-html[data-ui-style] .ui-family-home .today-card[data-area=bins] { --status:#efbf65; }
-html[data-ui-style] .ui-family-home .today-card[data-area=shop] { --status:#e59873; }
-html[data-ui-style][data-mode=dark] .ui-family-home .today-card {
-  border-color:var(--family-edge); background:linear-gradient(115deg,color-mix(in srgb,var(--status) 24%,var(--family-panel)),color-mix(in srgb,var(--status) 13%,var(--family-panel)));
+  display:flex; min-width:0; align-items:center; gap:8px; min-height:48px; padding:8px 12px;
+  border:1px solid var(--card-edge); border-radius:16px; background:var(--family-surface); color:var(--ink);
 }
 .ui-family-home .today-card > .ico { width:16px; flex:none; }
 .ui-family-home .today-big { font-size:calc((15px) * var(--ui-text-scale, 1)); font-weight:600; line-height:1.15; }
 .ui-family-home .today-sub { margin-top:3px; }
-html[data-ui-style] nav { color:var(--ink); background:var(--family-rail); border:1px solid var(--family-edge); box-shadow:var(--family-shadow); }
+html[data-ui-style] nav { color:var(--ink); background:var(--family-rail); border:1px solid var(--card-edge); box-shadow:var(--floating-shadow); }
 html[data-ui-style] nav button { color:var(--ink); font-weight:500; }
 html[data-ui-style] nav button.on {
-  background:var(--family-nav-active); border:1px solid color-mix(in srgb,var(--family-edge) 52%,transparent); color:var(--family-nav-active-ink);
-  box-shadow:inset 0 1px 1px #ffded65c;
+  background:var(--family-nav-active); border:1px solid transparent; color:var(--family-nav-active-ink); box-shadow:none;
 }
 html[data-ui-style] nav button.on .tab-icon { width:auto; height:auto; background:none; color:inherit; }
 .ui-calendar-toolbar { margin:0 0 8px; }
@@ -524,12 +515,11 @@ html[data-ui-style] .ui-profile-strip .ui-owner-mark { width:20px; height:20px; 
 .ui-week-event-name { display:flex; gap:5px; min-width:0; }
 .ui-week-event-name > span,.ui-week-event-owner { overflow:hidden; text-overflow:ellipsis; }
 .ui-week-event-owner { display:flex; align-items:center; gap:3px; white-space:nowrap; font-size:calc((12px) * var(--ui-text-scale, 1)); }
-.ui-week-event-owner .ui-family-avatar { width:16px; height:16px; font-size:calc((10px) * var(--ui-text-scale, 1)); }
 html[data-ui-style] .ui-week-event { gap:2px; font-weight:600; }
 html[data-ui-style] :is(.ui-board-week,.ui-month) { border:1px solid var(--family-edge); border-radius:15px; overflow:hidden; background:var(--family-surface); }
 html[data-ui-style] .ui-month-cell { background:transparent; border-color:var(--family-grid-line); }
 html[data-ui-style] .ui-month-cell.dim { background:color-mix(in srgb,var(--family-panel) 35%,transparent); color:var(--soft); }
-html[data-ui-style] :is(.ui-week-date,.ui-month-cell[data-selected=true]) { background:color-mix(in srgb,var(--family-edge) 22%,transparent); }
+html[data-ui-style] .ui-month-cell[data-selected=true] { background:color-mix(in srgb,var(--brand) 12%,var(--card)); }
 html[data-ui-style] .ui-month-entry { border-radius:6px; padding:2px 4px; font-size:calc((12px) * var(--ui-text-scale, 1)); }
 html[data-ui-style] .ui-week-desktop.ui-board-week { margin:0; padding:0; }
 html[data-ui-style] :is(.ui-board-week-row,.ui-time-grid) { display:grid; grid-template-columns:var(--week-gutter) repeat(7,minmax(0,1fr)); }
@@ -544,8 +534,7 @@ html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event { margin:0 0 2px
   background:none; }
 html[data-ui-style] .ui-time-column > .ui-week-event { position:absolute; padding:2px 3px; margin:0; font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.08; gap:1px; overflow:hidden; }
 .ui-time-column .ui-week-event-name { white-space:nowrap; }
-.ui-time-column .ui-week-event-owner { flex-shrink:0; font-size:calc((11px) * var(--ui-text-scale, 1)); min-height:13px; }
-.ui-time-column .ui-week-event-owner .ui-family-avatar { width:13px; height:13px; font-size:calc((9px) * var(--ui-text-scale, 1)); }
+.ui-time-column .ui-week-event-owner { flex-shrink:0; font-size:max(11px,calc((11px) * var(--ui-text-scale, 1))); min-height:13px; }
 .ui-time-column .ui-week-event-owner .ico { width:12px; height:12px; }
 .ui-time-column > .ui-week-event:focus-visible { z-index:1; }
 .ui-time-overflow { position:absolute; bottom:0; inset-inline-end:0; min-height:36px; background:var(--card); color:var(--brand); }
@@ -553,14 +542,14 @@ html[data-ui-style] .ui-time-column > .ui-week-event { position:absolute; paddin
   html[data-ui-style] body:has(main :is(.ui-family-home,.ui-calendar-toolbar)) { --content-gutter:12px; }
   html[data-ui-style] main:has(.ui-family-home,.ui-calendar-toolbar) { padding-block:10px 15px; }
   html[data-ui-style] .ui-week-desktop.ui-board-week { display:block; --week-gutter:34px; }
-  html[data-ui-style] .ui-board-week .ui-week-event { min-width:0; font-size:calc((10px) * var(--ui-text-scale, 1)); padding:2px; }
+  html[data-ui-style] .ui-board-week .ui-week-event { min-width:0; font-size:max(11px,calc((11px) * var(--ui-text-scale, 1))); padding:2px; }
   .ui-board-week .ui-week-event-name { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ui-board-week .ui-week-event-name strong { display:block; }
   .ui-board-week .ui-week-event-owner { display:none; }
   .ui-week-date-full { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .ui-week-date-short { display:block; }
   html[data-ui-style] .ui-board-week .ui-week-date { font-size:calc((13px) * var(--ui-text-scale, 1)); }
-  .ui-week-all-label,.ui-time-gutter > span { font-size:calc((10px) * var(--ui-text-scale, 1)); text-align:center; }
+  .ui-week-all-label,.ui-time-gutter > span { font-size:max(11px,calc((11px) * var(--ui-text-scale, 1))); text-align:center; }
   .ui-folded-hours button { width:100%; overflow:hidden; text-overflow:ellipsis; }
   html[data-ui-style] .ui-month-cell { min-height:72px; }
   html[data-ui-style] .ui-month-entry { display:none; }
@@ -574,7 +563,7 @@ html[data-ui-style] .ui-time-column > .ui-week-event { position:absolute; paddin
   .ui-family-home .ui-family-hero-meta { flex-direction:column; align-items:flex-start; }
   .ui-family-home .ui-agenda-more { min-height:0; height:26px; }
   html[data-ui-style][data-mode=dark][data-ui-decoration=botanical] .ui-family-hero::before {
-    width:115px; background-size:200% auto; opacity:.5;
+    opacity:.5;
   }
   html[data-ui-style] .ui-family-header .ui-schedule-add { order:-2; }
 }
@@ -605,40 +594,32 @@ html[data-ui-style] .ui-time-column > .ui-week-event { position:absolute; paddin
   }
   html[data-ui-style] nav .ui-rail-toggle {
     display:grid; place-items:center; place-content:center; align-self:flex-end; flex:none; width:34px; min-height:34px;
-    margin-block-start:auto; margin-inline-end:-5px; padding:0; color:var(--brand); background:transparent;
+    margin-block-start:auto; padding:0; color:var(--brand); background:transparent;
   }
   .ui-rail-toggle .ico { width:16px; height:16px; }
   nav[data-collapsed=true] .ui-rail-toggle { overflow:visible; }
   nav[data-collapsed=true] .ui-rail-toggle .ico { rotate:180deg; translate:10px 0; }
-  html[data-ui-style]:not([data-ui-decoration=botanical]) nav .ui-rail-toggle {
+  html[data-ui-style] nav .ui-rail-toggle {
     align-self:center; margin-inline-end:0; width:34px; height:34px; border:1px solid var(--family-edge); border-radius:50%;
     background:var(--family-panel);
   }
-  html[data-ui-style]:not([data-ui-decoration=botanical]) nav .ui-rail-toggle .ico { display:block; translate:none; }
-  html[data-ui-style][data-ui-decoration=botanical] nav::after {
-    content:""; position:absolute; inset:auto 0 0; height:min(350px,48%); z-index:-1; pointer-events:none;
-    background:url("botanical-branches.webp") left bottom / 200% auto no-repeat; opacity:.73;
-  }
-  html[data-ui-style][data-ui-decoration=botanical] nav[data-collapsed=true]::after { bottom:8px; }
+  html[data-ui-style] nav .ui-rail-toggle .ico { display:block; translate:none; }
   html[data-ui-style] main:has(.ui-family-home,.ui-calendar-toolbar) { padding-block:11px 20px; }
   html[data-ui-style] header.ui-family-header { border:0; background:transparent; backdrop-filter:none; padding:11px 24px 4px; min-height:64px; }
   html[data-ui-style] .ui-family-home { gap:13px; }
   .ui-family-home .greet { --home-circle:38px; }
-  .ui-family-home .ui-family-roster .ui-family-avatar { font-size:calc((16px) * var(--ui-text-scale, 1)); }
   .ui-family-home .ui-family-roster { gap:15px; }
   .ui-family-home .ui-family-hero-button { min-height:109px; padding:12px; }
   html[data-ui-style] .ui-family-home .ui-family-board-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ui-family-home .ui-family-board-grid.pack-cards { grid-auto-flow:row dense; }
   .ui-family-home .ui-section-title { font-size:calc((clamp(22px,2.1vw,29px)) * var(--ui-text-scale, 1)); }
   .ui-family-home .ui-section-title > .ico:last-child:not(:first-child) { margin-inline-start:auto; color:#e7ad52; }
-  .ui-family-home .ui-family-event { margin-bottom:6px; min-height:51px; }
   .ui-family-home .ui-family-tasks { margin-top:10px; padding-top:5px; border-top:1px solid var(--family-edge); }
   .ui-calendar-week-top { display:grid !important; gap:12px; margin-bottom:12px; }
   .ui-week-progress { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:10px; }
   .ui-week-progress > button {
-    min-height:53px; padding:7px 11px; border:1px solid var(--family-edge); border-radius:15px;
-    background:linear-gradient(150deg,color-mix(in srgb,var(--family-edge) 16%,var(--family-panel)),var(--family-panel));
-    box-shadow:var(--family-shadow); color:var(--ink);
+    min-height:53px; padding:7px 11px; border:1px solid var(--card-edge); border-radius:15px;
+    background:var(--family-panel); color:var(--ink);
   }
   .ui-week-progress > button[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
   .ui-progress-everyone { display:flex; justify-content:space-between; align-items:center; gap:5px; }
@@ -678,10 +659,10 @@ html[data-ui-style] .ui-board-week .ui-week-lane .ui-week-event { min-height:29p
 @media (max-width:370px) {
   .ui-family-event { grid-template-columns:3.55rem minmax(0,1fr) auto; }
   .ui-family-event-time { font-size:calc((18px) * var(--ui-text-scale, 1)); }
-  .ui-family-avatar { width:24px; height:24px; }
+  .ui-family-avatar { --avatar:24px; }
 }
 
-  border:1px solid var(--family-edge); border-radius:15px; background:var(--family-hero); box-shadow:var(--family-shadow); }
+  border:1px solid var(--card-edge); border-radius:15px; background:var(--family-hero); }
 
 html[data-ui-style] .ui-board-week .ui-week-cell:last-child {
   border-inline-end:0; border-bottom:1px solid var(--family-grid-line);
@@ -701,7 +682,7 @@ html[data-ui-style] .ui-board-color-options button:disabled { opacity:1; color:v
 .ui-time-lines { position:absolute; inset:0; pointer-events:none; }
 .ui-time-lines > span { display:block; border-bottom:1px solid var(--family-grid-line); }
 .ui-time-grid .ui-folded-hours { background:color-mix(in srgb,var(--family-edge) 10%,transparent); border-bottom:1px dashed var(--family-grid-line); }
-.ui-folded-hours button { background:none; color:var(--soft); border:0; padding:0 2px; min-height:22px; font-size:calc((10px) * var(--ui-text-scale, 1)); white-space:nowrap; }
+.ui-folded-hours button { background:none; color:var(--soft); border:0; padding:0 2px; min-height:22px; font-size:max(11px,calc((11px) * var(--ui-text-scale, 1))); white-space:nowrap; }
 .ui-month-phone-count { display:none; }
 .ui-calendar-profiles-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:8px; }
 .ui-calendar-profiles-row > :is(.ui-week-progress,.ui-profile-strip) { flex:1 1 auto; min-width:0; margin:0; }
@@ -743,18 +724,11 @@ html[data-ui-style] .ui-month-cell[data-selected=true] { border-color:var(--bran
   .ui-family-home-header .ui-home-page-title { display:inline-block !important; min-width:0; max-width:100%; padding-block-end:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
 
-html[data-ui-style] :is(.ui-little-wins,.ui-family-task-card,.ui-family-overdue-card) { margin:0; border-color:var(--family-edge); }
-.ui-little-wins { --wins-gold:#f5bf54; --wins-sun:#ffe8a0; }
-.ui-wins-star {
-  position:relative; flex:none; display:grid; place-items:center; width:clamp(34px,4vw,47px); aspect-ratio:1;
-  color:var(--wins-gold); filter:drop-shadow(0 1px 4px #ffd47666);
-}
-.ui-wins-star::before {
-  content:""; position:absolute; inset:0;
-  background:repeating-conic-gradient(from -3deg,var(--wins-gold) 0deg 5deg,transparent 5deg 45deg);
-  mask-image:radial-gradient(circle,transparent 47%,#000 49% 64%,transparent 66%);
-}
-.ui-wins-star .ico { width:73%; height:73%; stroke:#ffd582; }
+html[data-ui-style] :is(.ui-little-wins,.ui-family-task-card,.ui-family-overdue-card) { margin:0; border-color:var(--card-edge); }
+.ui-little-wins { --wins-gold:#f5bf54; }
+.ui-wins-star { flex:none; display:grid; place-items:center; width:34px; aspect-ratio:1; color:#986008; }
+html[data-mode=dark] .ui-wins-star { color:var(--wins-gold); }
+.ui-wins-star .ico { width:73%; height:73%; stroke:none; }
 .ui-wins-star .ico path { fill:currentColor; }
 .ui-wins-gold { color:#986008; }
 html[data-mode=dark] .ui-wins-gold { color:var(--wins-gold); }
@@ -820,7 +794,7 @@ html[data-ui-style] .ui-family-home .ui-ask-floating {
 .ui-ask-floating > .ask-answer { max-height:min(45dvh,430px); overflow:auto; overscroll-behavior:contain; }
 .ui-ask-floating > .ask-answer:empty { display:none; }
 .ui-ask-floating .ask-form textarea { max-height:min(17dvh,120px); min-height:44px; }
-html[data-ui-style] .ui-ask-floating .ask-form textarea:focus { outline:none; box-shadow:none; border-color:var(--line); }
+html[data-ui-style] .ui-ask-floating .ask-form textarea:focus { outline:none; box-shadow:none; border-color:var(--brand); }
 .ui-ask-floating .ask-form .primary { flex:none; min-height:44px; padding:5px 12px; white-space:nowrap; }
 .ui-family-home .ui-family-board-grid > .filebtn { display:flex; justify-content:center; align-items:center; margin:0; }
 .ui-family-home .ui-family-board-grid > .card { margin:0; }
@@ -829,29 +803,21 @@ html[data-ui-style] .ui-ask-floating .ask-form textarea:focus { outline:none; bo
 .ui-reward-labels { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; font-size:calc((12px) * var(--ui-text-scale, 1)); color:var(--soft); }
 .ui-reward-labels .is-reached { color:var(--ink); }
 .ui-reward-track { position:relative; display:flex; align-items:center; height:10px; margin-inline:5px; }
-html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; width:100%; height:10px;
-  margin:0; border:0; border-radius:999px; overflow:hidden; background:color-mix(in srgb,var(--wins-gold) 19%,var(--card));
-  box-shadow:inset 0 0 0 1px #f5bf5436; }
+/* Flat, in the person's colour (VD-15). Some of those colours are pale, so the number always stands beside the bar. */
+html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; width:100%; height:6px;
+  margin:0; border:0; border-radius:999px; overflow:hidden; background:color-mix(in srgb,var(--ink) 12%,var(--card)); }
 .ui-reward-track progress::-webkit-progress-bar { background:transparent; }
-.ui-reward-track progress::-webkit-progress-value {
-  background:linear-gradient(110deg,var(--wins-gold),var(--wins-sun) 47%,#ffd06a 63%,var(--wins-gold));
-  border-radius:999px; box-shadow:0 0 5px #ffd47655;
-}
-.ui-reward-track progress::-moz-progress-bar {
-  background:linear-gradient(110deg,var(--wins-gold),var(--wins-sun) 47%,#ffd06a 63%,var(--wins-gold));
-  border-radius:999px; box-shadow:0 0 5px #ffd47655;
-}
+.ui-reward-track progress::-webkit-progress-value { background:var(--who); border-radius:999px; }
+.ui-reward-track progress::-moz-progress-bar { background:var(--who); border-radius:999px; }
 .ui-reward-marker { position:absolute; inset-inline-start:var(--position); top:50%; transform:translate(-50%,-50%); width:10px; height:10px; box-sizing:border-box;
-  border-radius:50%; border:1px solid var(--wins-gold); background:var(--card); }
-.ui-reward-marker.is-reached { background:var(--wins-gold); box-shadow:0 0 4px #ffd47655; }
+  border-radius:50%; border:1px solid var(--soft); background:var(--card); }
+.ui-reward-marker.is-reached { background:var(--who); }
 @media (max-width:540px) {
   html[data-ui-style] .ui-family-home .ui-home-summaries .today-card {
-    flex-direction:row; justify-content:flex-start; gap:4px; min-height:44px; padding:6px 4px; text-align:start; overflow:hidden;
+    flex-direction:row; justify-content:flex-start; gap:5px; min-height:48px; padding:6px; text-align:start; overflow:hidden;
   }
-  html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip { flex:0 0 22px; width:22px; height:22px; }
-  html[data-ui-style] .ui-family-home .ui-home-summaries .today-card .area-chip .ico { width:13px; height:13px; }
   .ui-family-home .ui-home-summaries .today-big {
-    min-width:0; overflow:hidden; font-size:calc((clamp(10px,2.7vw,12px)) * var(--ui-text-scale, 1)); line-height:1.15; white-space:normal;
+    min-width:0; overflow:hidden; font-size:max(11px,calc((clamp(11px,2.7vw,12px)) * var(--ui-text-scale, 1))); line-height:1.15; white-space:normal;
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:break-word;
   }
   .ui-family-home .ui-home-summaries .today-sub {
@@ -870,12 +836,12 @@ html[data-ui-style] .ui-reward-track progress { display:block; appearance:none; 
 .ui-task-owner-badge { padding:3px 8px; border-radius:999px; background:color-mix(in srgb,var(--who) 75%,#fff5e5);
   color:#301d23; font:650 calc(12px * var(--ui-text-scale, 1))/1.2 var(--ui-body-font,system-ui,sans-serif); overflow-wrap:anywhere; }
 .routine-name { overflow-wrap:anywhere; }
-.routine-name .ui-family-avatar { width:22px; height:22px; }
+.routine-name .ui-family-avatar { --avatar:24px; }
 @media (max-width:380px) { .ui-task-owners { max-width:5.8rem; } }
 .ui-family-home .ui-family-board-grid.pack-cards,.ui-selected-day-grid.pack-cards,.ui-calendar-card-grid.pack-cards { grid-auto-rows:1px; row-gap:0; align-items:start; }
 .pack-cards > * { align-self:start; }
 html[data-ui-style] dialog:has(.time-picker) {
-  background:var(--family-surface); border-color:var(--family-edge); box-shadow:var(--family-shadow);
+  background:var(--family-surface); border-color:var(--family-edge); box-shadow:var(--floating-shadow);
 }
 /* Calendar uses compact account filters and day columns instead of a time-slot table. */
 @media (min-width:768px) {
@@ -907,11 +873,10 @@ html[data-ui-style] .ui-calendar-week-top { display:grid; gap:10px; }
 .ui-calendar-account-filters { display:flex; flex-flow:row nowrap; align-items:center; gap:7px; width:100%; min-width:0; overflow-x:auto; overscroll-behavior-inline:contain; padding:3px; }
 html[data-ui-style] .ui-calendar-account-filters > button { display:flex; flex:0 0 44px; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--ink); cursor:pointer; }
 html[data-ui-style] .ui-calendar-account-filters > button[aria-pressed=true] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
-.ui-calendar-account-filters .ui-family-avatar { width:27px; height:27px; font-size:calc((14px) * var(--ui-text-scale, 1)); }
 .ui-calendar-account-filters .ui-everyone-avatar .ico { width:21px; height:21px; }
 .ui-calendar-columns { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding:3px; }
 html[data-ui-style] .ui-calendar-columns > .ui-board-week { display:grid; min-inline-size:560px; gap:8px; overflow:visible; border:0; border-radius:0; background:none; }
-.ui-week-day-column { min-width:0; min-height:120px; padding:10px; border:1px solid var(--family-edge); border-radius:15px; background:var(--family-surface); box-shadow:var(--family-shadow); }
+.ui-week-day-column { min-width:0; min-height:120px; padding:10px; border:1px solid var(--card-edge); border-radius:15px; background:var(--family-surface); }
 .ui-week-day-column > .ui-week-date { display:block; width:100%; margin:0 0 8px; padding:6px 3px 9px; border-bottom:1px solid var(--family-edge); border-radius:0; text-align:center; font-weight:700; }
 .ui-week-day-column .item.plan:not(.done-row) { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start; width:100%; min-width:0; margin:4px 0; padding:7px; border-radius:12px; }
 .ui-week-day-column .item.plan > .ui-task-details { width:100%; min-width:0; white-space:normal; overflow-wrap:break-word; }
@@ -955,7 +920,10 @@ html[data-ui-style] .ui-week-day-column .ui-done-actions > button {
   --week-column-cap:calc((var(--calendar-available,100dvh - var(--ui-nav-clearance,16px)) - 14px) / 2);
   min-block-size:min(120px,var(--week-column-cap)); max-block-size:var(--week-column-cap);
 }
-.ui-day-person-column .ui-calendar-task { border-radius:12px; padding:7px; margin-block:5px; }
+/* A day column is a list: a task looks like the appointments beside it, a bar and no fill. */
+html[data-ui-style] .ui-day-person-column .item.plan.ui-calendar-task { position:relative; padding-block:8px; padding-inline:12px 0; margin:0; border:0; border-radius:0; background:none; }
+.ui-day-person-column .ui-calendar-task::before { content:""; position:absolute; inset-block:8px; inset-inline-start:0; width:4px; border-radius:999px; background:var(--who); }
+html[data-ui-style] .ui-day-person-column :is(.ui-family-event,.ui-calendar-task) + :is(.ui-family-event,.item.plan.ui-calendar-task) { border-top:1px solid var(--hairline); }
 /* A day column is narrow at every screen width, so whose entry it is goes under the words, never beside them:
    beside them the words were squeezed to nothing and ran on underneath the name pills (Hadi, 6 Dec 2026).
    The week view has done it this way all along. */
@@ -971,7 +939,7 @@ html[data-ui-style] .ui-calendar-nav > button.secondary { min-width:clamp(44px,6
 html[data-ui-style] .ui-calendar-nav > button.ui-calendar-today { min-width:clamp(70px,9vw,100px); }
 .ui-calendar-nav > strong { min-width:0; flex:1; text-align:center; }
 .ui-family-roster .ui-everyone-color { display:flex; align-items:center; gap:4px; }
-.ui-everyone-avatar { display:grid; place-items:center; width:28px; height:28px; border:2px solid var(--who); border-radius:50%; color:#301d23; background:var(--who); }
+.ui-everyone-avatar { display:grid; place-items:center; width:var(--avatar,28px); height:var(--avatar,28px); border:0; border-radius:50%; color:#301d23; background:var(--who); }
 .ui-everyone-avatar .ico { width:16px; height:16px; }
 html[data-ui-style] .time-picker .primary,
 html[data-ui-style] .time-picker-modes .chip.on { background:var(--family-action); color:var(--family-contrast); }
@@ -1112,10 +1080,9 @@ html[data-ui-style] dialog.ui-calendar-full-dialog {
 .ui-month-cell .ui-month-date { display:flex; align-items:center; justify-content:space-between; gap:3px; color:inherit; border:0; background:none; padding:3px; font:inherit; font-weight:700; }
 .ui-month-entry,.ui-month-more { display:block; min-inline-size:0; text-align:start; overflow-wrap:anywhere; }
 .ui-month-more { color:var(--brand); border:0; background:none; padding:0 3px; }
-html[data-ui-style] :is(.ui-section-title,.card > h2,.card > h3,.card > .row > h3,.ui-next-label,.ui-week-day-column > .ui-week-date) {
+html[data-ui-style] :is(.ui-section-title,.card > h2,.card > h3,.card > .row > h3,.ui-week-day-column > .ui-week-date) {
   font:500 calc(18px * var(--ui-text-scale, 1))/1.3 var(--ui-heading-font); color:var(--family-label); letter-spacing:-.01em;
 }
-html[data-ui-style] .ui-next-label { text-transform:none; }
 html[data-ui-style] .ui-little-wins .ui-section-title a { color:inherit; text-decoration:none; }
 html[data-ui-style] .ui-home-routine-title { display:inline-flex; align-items:center; gap:8px; color:var(--family-label); text-decoration:none; }
 @media (hover:hover) {
@@ -1134,8 +1101,8 @@ html[data-ui-style] .ui-family-event-time { font:600 calc(15px * var(--ui-text-s
 html[data-ui-style] .ui-family-owner { font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:400; }
 html[data-ui-style] :is(.ui-week-day-column > .ui-week-date,.ui-day-person-column > h3) { font:500 calc(16px * var(--ui-text-scale, 1))/1.3 var(--ui-heading-font); }
 html[data-ui-style] .ui-family-home .ui-family-hero-title { font-size:calc((clamp(21px,1.9vw,27px)) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.2; }
-html[data-ui-style] .ui-family-home .ui-next-label { font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:600; }
-html[data-ui-style] .ui-family-home .today-big { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:500; line-height:1.3; }
+html[data-ui-style] .ui-family-home .today-big { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:600; line-height:1.3; }
+@media (max-width:540px) { html[data-ui-style] .ui-family-home .today-big { font-size:clamp(11px,calc(13px * var(--ui-text-scale, 1)),3.6vw); hyphens:auto; } }
 @media (max-width:767px) {
   .ui-calendar-week-top { margin-block-end:12px; }
   :is(.ui-calendar-viewport,.ui-calendar-week-top) { --calendar-entry-size:clamp(14px,4vw,16px); }
@@ -1147,8 +1114,7 @@ html[data-ui-style] .ui-family-home .today-big { font-size:calc((14px) * var(--u
   html[data-ui-style] .ui-calendar-viewport :is(.ui-week-event,.ui-family-event-copy strong,.ui-family-event-time,.ui-family-owner,.ui-task-details .bold,.ui-task-details .tag,.ui-task-owner-badge) {
     font-size:calc((var(--calendar-entry-size)) * var(--ui-text-scale, 1)); line-height:1.25;
   }
-  .ui-day-person-column .ui-family-event { grid-template-columns:minmax(0,1fr); gap:3px; padding:7px; }
-  .ui-day-person-column .ui-family-event-time { border:0; }
+  .ui-day-person-column .ui-family-event { grid-template-columns:minmax(0,1fr); gap:3px; padding-inline-start:12px; }
   .ui-month-cell .ui-month-date { flex-direction:column; width:100%; }
   html[data-ui-style] .ui-calendar-full-dialog .ui-month { min-inline-size:700px; }
   html[data-ui-style] .ui-calendar-full-dialog :is(.ui-month-entry,.ui-month-more) { display:block; font-size:calc((var(--calendar-entry-size)) * var(--ui-text-scale, 1)); }
@@ -1240,47 +1206,42 @@ html[data-ui-style] header.ui-family-home-header #title {
 .ui-calendar-full-dialog .ui-calendar-find-dock { --dock-gutter:12px; max-width:calc(100% - 24px); }
 
 /* Leading card icons use the active palette across pages. */
-html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.link-card .area-chip,
-  .ui-family-hero-icon,.ui-section-title > .ico:first-child,.ui-home-routine-title > .ico:first-child,
-  .ui-wins-head .ui-section-title > a > .ico:first-child,.card > h3 > .ico:first-child) {
-  display:inline-grid; place-items:center; flex:none; width:36px; height:36px; border-radius:50%;
-  border:1px solid var(--family-edge); color:var(--brand);
-  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); box-shadow:none;
+/* In a title the icon stands bare, 22px, in the palette's colour (VD-14); a circle, without an edge, marks a card that leads to another page. */
+html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.ui-family-hero-icon,.ui-section-title > .ico:first-child,.ui-home-routine-title > .ico:first-child,
+  .ui-wins-head .ui-section-title > a > .ico:first-child,.card > h3 > .ico:first-child,.ui-section-title > .ui-receipt-icon-button:first-child,.ui-receipt-title-icon) {
+  --icon:22px; display:inline-grid; place-items:center; flex:none; width:var(--icon); height:var(--icon); min-width:0; min-height:0; padding:0;
+  border:0; border-radius:0; color:var(--brand); background:none; box-shadow:none;
 }
-html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.link-card .area-chip,
-  .ui-family-hero-icon) > .ico { width:20px; height:20px; }
-html[data-ui-style] :is(.ui-section-title,.card > h3) > .ico:first-child,
-html[data-ui-style] :is(.ui-home-routine-title,.ui-wins-head .ui-section-title > a) > .ico:first-child { padding:7px; }
-html[data-ui-style] .ui-section-title > .ui-receipt-icon-button:first-child {
-  display:inline-grid; place-items:center; flex:none; box-sizing:border-box; width:36px; min-width:36px; height:36px; min-height:36px;
-  padding:7px; border:1px solid var(--family-edge); border-radius:50%; color:var(--brand);
-  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); box-shadow:none; cursor:pointer;
+html[data-ui-style] :is(.with-chip > .area-chip,.today-card > .area-chip,.ui-family-hero-icon,.ui-section-title > .ui-receipt-icon-button,.ui-receipt-title-icon) > .ico { width:var(--icon); height:var(--icon); }
+html[data-ui-style] .today-card > .area-chip { --icon:20px; }
+html[data-ui-style] .ui-section-title > .ui-receipt-icon-button:first-child { position:relative; cursor:pointer; }
+html[data-ui-style] .ui-section-title > .ui-receipt-icon-button:first-child::before { content:""; position:absolute; inset:-11px; }  /* small to look at, 44px to tap */
+html[data-ui-style] .group { font-weight:600; }
+html[data-ui-style] .menu-icon { border:0; background:color-mix(in srgb,var(--area) 12%,var(--card)); box-shadow:none; }
+html[data-ui-style] .link-card .area-chip {
+  display:inline-grid; place-items:center; flex:none; width:36px; height:36px; border:0; border-radius:50%; color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 12%,var(--family-panel)); box-shadow:none;
 }
-html[data-ui-style] .ui-section-title > .ui-receipt-icon-button > .ico { width:20px; height:20px; }
+html[data-ui-style] .link-card .area-chip > .ico { width:20px; height:20px; }
 html[data-ui-style] .ui-receipt-title-button {
   display:inline-flex; align-items:center; gap:8px; min-height:0; margin:0; padding:0; border:0; border-radius:0;
   background:none; box-shadow:none; color:inherit; font:inherit; text-align:start; cursor:pointer;
 }
-html[data-ui-style] .ui-receipt-title-icon {
-  display:inline-grid; place-items:center; flex:none; box-sizing:border-box; width:36px; height:36px; padding:7px;
-  border:1px solid var(--family-edge); border-radius:50%; color:var(--brand);
-  background:color-mix(in srgb,var(--brand) 10%,var(--family-panel));
-}
-html[data-ui-style] .ui-receipt-title-icon > .ico { width:20px; height:20px; }
 
-/* Fit more text in Week cards while preserving words at line breaks. */
+/* The chosen day is marked like the open page in the menu. */
+html[data-ui-style] .ui-week-day-column > .ui-week-date[aria-pressed=true] { border-radius:8px; background:var(--family-nav-active); color:var(--family-nav-active-ink); }
+/* Fit more text in Week cards while preserving words at line breaks. Only a word longer than the card itself breaks, instead of being cut off. */
 html[data-ui-style] .ui-week-day-column :is(.ui-week-event,.ui-week-event-owner,.ui-task-details .bold,.ui-task-details .tag,.ui-task-owner-badge) {
   font-size:calc((13px) * var(--ui-text-scale, 1)); line-height:1.25;
 }
 html[data-ui-style] .ui-week-day-column :is(.ui-week-event-name,.ui-task-details > .bold) {
-  overflow:hidden; text-overflow:ellipsis; white-space:normal; overflow-wrap:normal; word-break:normal; hyphens:none;
+  overflow:hidden; text-overflow:ellipsis; white-space:normal; overflow-wrap:break-word; word-break:normal; hyphens:none;
 }
 .ui-week-day-column .item.plan:not(.done-row) { column-gap:6px; }
 
 .ui-week-owner-icons { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; vertical-align:middle; }
-.ui-week-owner-name { min-width:0; font-size:calc((11px) * var(--ui-text-scale, 1)); font-weight:400; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ui-week-owner-icons > .ico,
-.ui-week-owner-icons .ui-family-avatar { width:16px; height:16px; font-size:calc((10px) * var(--ui-text-scale, 1)); }
+.ui-week-owner-name { min-width:0; font-size:max(11px,calc((11px) * var(--ui-text-scale, 1))); font-weight:400; line-height:1.2; overflow-wrap:break-word; }
+.ui-week-owner-icons > .ico { width:16px; height:16px; }
 
 
 .ui-calendar-card-grid:not(:empty) { margin-block-start:14px; }
@@ -1301,7 +1262,7 @@ html[data-ui-style] .ui-home-routines-today .routine-name { font-size:calc((14px
 .ui-home-routine-filters { display:flex; flex:0 1 auto; align-items:center; gap:4px; min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; }
 .ui-home-routine-filters::-webkit-scrollbar { display:none; }
 .ui-home-routine-filter { display:grid; place-items:center; flex:0 0 34px; width:34px; min-width:34px; height:34px; min-height:34px; padding:2px; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); }
-.ui-home-routine-filter .ui-family-avatar { width:27px; height:27px; border:0; font-size:calc((12px) * var(--ui-text-scale, 1)); }
+.ui-home-routine-filter .ui-family-avatar { --avatar:27px; }
 .ui-home-routine-filter.is-selected { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
 .ui-home-routine-kind-toggle { display:grid; flex:0 0 34px; place-items:center; width:34px; min-width:34px; height:34px; min-height:34px; padding:2px; border:1px solid var(--family-edge); border-radius:50%; background:var(--family-panel); color:var(--soft); }
 .ui-home-routine-kind-toggle .ico { width:20px; height:20px; }
@@ -1342,7 +1303,7 @@ html[data-ui-style] .ui-family-home .ui-routine-preset-list ~ .row { margin-top:
   .ui-home-routine-head { gap:5px; }
   .ui-home-routine-controls { gap:3px; }
   .ui-home-routine-filter { flex-basis:32px; width:32px; min-width:32px; height:32px; min-height:32px; }
-  .ui-home-routine-filter .ui-family-avatar { width:25px; height:25px; }
+  .ui-home-routine-filter .ui-family-avatar { --avatar:25px; }
   .ui-home-routine-kind-toggle { flex-basis:32px; width:32px; min-width:32px; height:32px; min-height:32px; }
 }
 html[data-ui-style] dialog.ui-routine-full-dialog {
@@ -1356,7 +1317,7 @@ html[data-ui-style] dialog.ui-routine-full-dialog::backdrop { background:#16070c
 .ui-home-routine-board.is-fullscreen .ui-home-routine-head .ui-section-title > .ico { width:28px; height:28px; }
 .ui-home-routine-board.is-fullscreen .ui-home-routine-controls { gap:8px; }
 .ui-home-routine-board.is-fullscreen .ui-home-routine-filter { flex-basis:42px; width:42px; min-width:42px; height:42px; min-height:42px; }
-.ui-home-routine-board.is-fullscreen .ui-home-routine-filter .ui-family-avatar { width:34px; height:34px; font-size:calc((15px) * var(--ui-text-scale, 1)); }
+.ui-home-routine-board.is-fullscreen .ui-home-routine-filter .ui-family-avatar { --avatar:34px; }
 .ui-home-routine-board.is-fullscreen .ui-home-routine-kind-toggle { flex-basis:42px; width:42px; min-width:42px; height:42px; min-height:42px; }
 .ui-home-routine-board.is-fullscreen .ui-home-routine-kind-toggle .ico { width:24px; height:24px; }
 .ui-home-routine-board.is-fullscreen .ui-routine-expand { width:42px; height:42px; }
@@ -1388,7 +1349,6 @@ html[data-ui-style] dialog.ui-routine-full-dialog::backdrop { background:#16070c
   .ui-receipt-heading .ui-section-title { gap:4px; }
   .ui-receipt-action-group { gap:4px; }
   html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap { padding-inline:8px; gap:5px; }
-  html[data-ui-style] .ui-receipt-heading .ui-section-title > .ico:first-child { width:28px; height:28px; padding:4px; }
 }
 
 /* Calendar uses Home's order and Add group, with square account controls in the scrollable roster. */
@@ -1411,7 +1371,7 @@ html[data-ui-style] .ui-calendar-account-filters > button {
   box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; aspect-ratio:1; padding:0;
   border:0; border-radius:0; background:transparent; color:var(--ink); box-shadow:none;
 }
-.ui-calendar-account-filters :is(.ui-family-avatar,.ui-everyone-avatar) { width:var(--home-circle); height:var(--home-circle); }
+.ui-calendar-account-filters :is(.ui-family-avatar,.ui-everyone-avatar) { --avatar:var(--home-circle); }
 .ui-calendar-profiles-row .ui-home-action-label { display:none; }
 @media (max-width:999px) { .ui-calendar-profiles-row { --home-circle:32px; } }
 html[data-ui-style] .ui-calendar-account-filters > button[aria-pressed=true] { border:0; box-shadow:none; }
@@ -1456,43 +1416,28 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::after {
   mask-image:var(--th-bottom-mask,none); -webkit-mask-image:var(--th-bottom-mask,none);
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-hero::before {
-  inset-block:0; inset-inline:auto 0; width:min(420px,42%); background:var(--th-hero) right bottom / contain no-repeat;
+  inset-block:0; inset-inline:auto 0; width:var(--hero-art); background:var(--th-hero) right bottom / auto 100% no-repeat;
   mask-image:linear-gradient(to right,transparent,#000 18%);
 }
-/* The sidebar picture is pinned to the foot of the rail at its own size and lies BEHIND the menu, the way the
-   botanical branches already did. It used to be a flex item squeezed in between the menu and the ‹ button, so a
-   long menu cut its top clean off; Hadi asked that it never be truncated, and that it fade away instead where a
-   menu word crosses it (10 December 2026). Each theme sets its own height. */
+/* The side bar's picture stands in the free space between the last menu entry and the ‹ arrow and never behind a word or the arrow
+   (Hadi, 23 Dec 2026: text stays clear; this replaces the picture of 10 December that lay behind the menu and faded). placeRailArt() in
+   chrome.js measures that space. Where it is too small for the picture to look right, the picture is left out. Each theme gives its
+   largest height (--th-sidebar-h) and its shape (--th-sidebar-ratio, height by width). */
 @media (min-width:1000px) {
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav::after {
-    content:""; position:absolute; inset:auto 0 0; height:min(var(--th-sidebar-h,220px),34vh); z-index:-1; pointer-events:none;
+    content:""; position:absolute; inset:auto 0 var(--rail-art-foot,58px); height:var(--rail-art,0px); z-index:-1; pointer-events:none;
     background:var(--th-sidebar) center bottom / contain no-repeat;
-    mask-image:linear-gradient(to bottom,transparent 0,#000 38%);
-    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);
   }
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle { order:2; margin-block-start:6px; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle { order:2; margin-block-start:auto; }
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav :is(.ui-rail-brand,.ui-rail-pages) { flex-shrink:0; }
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav[data-collapsed=true]::after { display:none; }
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav[data-collapsed=true] .ui-rail-toggle { margin-block-start:auto; }
-  /* The light themes, as in their mockups: the ‹ button at the bottom. The picture is drawn from its foot now,
-     not its top, because it is pinned to the foot of the rail rather than hung under the menu. */
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) nav .ui-rail-toggle { margin-block-start:auto; }
-}
-/* The picture used to be dropped altogether on a window under 940px tall, because squeezing it looked bad. It
-   cannot be squeezed any more -- it is pinned to the foot of the rail and fades out under the menu -- so it is
-   kept at every height, and simply drawn smaller where the rail is short (Hadi, 10 December 2026). On a
-   1440 by 900 window, which is an ordinary laptop, there was no picture at all before this. */
-@media (min-width:1000px) {
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle { margin-block-start:auto; }
 }
 @media (max-width:767px) {
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::before {
     background: var(--th-top) var(--th-top-phone,50% 0 / 0 auto) no-repeat, var(--th-tile) var(--th-tile-at,left top) / var(--th-tile-phone) var(--th-tile-repeat,repeat), var(--th-board);
   }
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body::after { display:none; }
-  /* The bottom strips go on a phone, but Snow's falling flakes stay: they are the point of the theme. */
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after { display:block; }
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-hero::before { width:38%; opacity:.55; }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-hero::before { opacity:.95; background-position:calc(var(--hero-focus) * 100% + (.5 - var(--hero-focus)) * var(--hero-art)) bottom; }
 }
 /* Sign-in shows the theme's plain board colour: no pictures behind the names. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] body:has(header.ui-login-header)::before { background:var(--th-board); }
@@ -1510,158 +1455,123 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow
   --th-tile:url("themes/snow/board.webp");
   --th-tile-at:center bottom; --th-tile-repeat:no-repeat; --th-tile-size:cover; --th-tile-phone:cover;
   --th-top:none; --th-top-w:0px; --th-top-phone:50% 0 / 0 auto; --th-bottom:none; --th-bottom-ratio:1;
-  --th-hero:url("themes/snow/hero.webp"); --th-sidebar:url("themes/snow/sidebar.webp"); --th-sidebar-h:260px;
+  --hero-focus:.82; --th-hero:url("themes/snow/hero.webp"); --th-sidebar:url("themes/snow/sidebar.webp"); --th-sidebar-ratio:1.189; --th-sidebar-h:260px;
   --family-edge:#B9D5EC; --family-panel:#EDF5FE; --family-rail:#EDF5FE; --family-surface:#EDF5FE;
   /* Snow highlights in blue, never green: the green here was copied from the seasonal themes by mistake
      (Hadi, 10 December 2026). This one value marks the open page in the left bar AND the open tab in the
      bar at the foot of a phone, so both were green. */
   --family-hero:#EFF5FE; --family-nav-active:#CBE3F8; --family-nav-active-ink:#14334A;
-  --family-label:#095AA0; --family-action:#095AA0; --family-contrast:#FFFFFF; --family-shadow:0 3px 10px #0E3B6618;
+  --family-label:#095AA0; --family-action:#095AA0; --family-contrast:#FFFFFF;
   /* The three home chips -- Tasks, Bins, List -- are blue in Snow too (Hadi, 10 December 2026): every other
      theme tints them green, honey and peach, and he wants nothing green in this one. Three steps of the
      same blue, so they still tell one area from another without any of them leaving the theme. */
-  --th-sage:#DCEDFC; --th-honey:#C7E0F6; --th-peach:#AFD1EE;
-}
-/* The greeting and the date stand straight on the sky, with no haze behind them now. A soft white glow hugs
-   the letters so they stay readable wherever the sky happens to be darker, and it hides none of the picture. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(.ui-home-page-title,.greet-date) {
-  text-shadow:0 0 3px #F4F9FFE6, 0 0 10px #F4F9FFCC, 0 1px 2px #F4F9FF;
 }
 /* A phone has no room for the board's corner branches. The 16:9 picture is cropped to its middle there, so its
    own corners are cut away, and I drew Hadi's corner artwork into them instead -- but measured on a 375px screen
    the right branch covers x 271 to 375 while the ⓘ sits at 238-282 and the person's button at 288-363, both
    right under it, and the left branch covers the Yusri mark and wordmark. Decoration must not lie over the
    controls, so a phone simply goes without them (Hadi, 10 December 2026). */
-/* Falling snow. Snow has no bottom strip, so body::after is free to be the layer the flakes fall in. It is one
-   layer moved with transform, which the browser slides on its own without repainting the page -- cheap enough for
-   a phone. All three tiles are 240px and each carries only two flakes, so the fall is sparse rather than a
-   wallpaper of flakes, and one 240px step puts every layer back exactly where it started. The layer begins
-   240px above the window, so no flake pops into view. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after {
-  content:""; position:fixed; inset:-240px 0 0 0; width:auto; aspect-ratio:auto; z-index:-1; pointer-events:none;
-  background:url("themes/snow/flake-1.svg") 0 0 / 240px 240px repeat,
-             url("themes/snow/flake-2.svg") 95px 150px / 240px 240px repeat,
-             url("themes/snow/flake-3.svg") 180px 65px / 240px 240px repeat;
-  opacity:.85; will-change:transform; animation:snow-falling 14s linear infinite;
+/* Falling snow (Hadi, 23 Dec 2026): it falls on and on, all of it BEHIND the cards, for a tablet on the wall and for phones. Each flake is an
+   element of its own (theme-motion.js) with its own shape, size, speed, drift and turn, and sways with one of six breaths of wind, so
+   nothing repeats. Only translate, rotate and transform move: the browser slides the flakes by itself and never paints the page again. */
+.snowfall { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; contain:strict; }
+.snowfall > b { position:absolute; inset:0; will-change:transform; animation:snow-sway var(--sway) ease-in-out var(--late) infinite alternate; }
+.snowfall i {
+  position:absolute; inset-block-start:0; left:var(--at); width:var(--size); height:var(--size); opacity:var(--clear); background:var(--flake) center / contain no-repeat;
+  translate:0 -40px; will-change:translate,rotate; animation:snow-fall var(--fall) linear var(--late) infinite;
 }
-@keyframes snow-falling { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,240px,0); } }
-/* Someone who has asked their phone or Mac for less movement gets the flakes standing still, not taken away. */
-@media (prefers-reduced-motion:reduce) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after { animation:none; } }
-/* Two big flakes that pass in FRONT of the cards, so they are plainly seen (Hadi, 10 December 2026). The small
-   snow falls behind everything; these two do not, so they are faint and let every click through. One tile as
-   wide as a big window, stepped its own full height, so they never jump. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after {
-  content:""; position:fixed; inset:-700px 0 0 0; z-index:9; pointer-events:none;
-  background:url("themes/snow/flake-big.svg") 0 0 / 1400px 700px repeat;
-  will-change:transform; animation:snow-falling-front 26s linear infinite;
-}
-@keyframes snow-falling-front { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,700px,0); } }
-@media (prefers-reduced-motion:reduce) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after { animation:none; } }
-/* A phone is narrower than the wide tile, so only one of its two flakes could ever come into view. It gets a
-   tile narrower than the screen instead, so both big flakes are always there. */
-@media (max-width:767px) {
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header::after {
-    inset:-620px 0 0 0; background:url("themes/snow/flake-big-phone.svg") 0 0 / 360px 620px repeat;
-    animation-name:snow-falling-front-phone;
-  }
-}
-@keyframes snow-falling-front-phone { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,620px,0); } }
-/* No big flakes over the sign-in page either. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body:has(header.ui-login-header) header::after { display:none; }
+@keyframes snow-fall { from { translate:0 -40px; } to { translate:var(--drift) calc(100vh + 40px); rotate:var(--turn); } }
+@keyframes snow-sway { from { transform:translateX(calc(-1 * var(--wide))); } to { transform:translateX(var(--wide)); } }
+.snowfall.is-still :is(b,i) { animation-play-state:paused; }
+/* Less movement asked for: the flakes stand still in the air, they are not taken away. */
+html[data-ui-motion=reduced] .snowfall i { translate:0 var(--rest); will-change:auto; }
+@media (prefers-reduced-motion:reduce) { .snowfall i { translate:0 var(--rest); will-change:auto; } }
+/* Blurring what lies behind the bars would make the browser work on every step of every flake. They are nearly solid anyway. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(header,nav) { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--family-panel); }
+@media (min-width:1000px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header { background:none; } }
 /* The sign-in page shows the plain board colour, so no snow falls over the names. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body:has(header.ui-login-header)::after { display:none; }
+body:has(header.ui-login-header) .snowfall { display:none; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] body::after { display:none; }  /* no strip at the page's foot */
 /* Snow's Next picture is a strip of the winter panorama: the snowman with the two small firs beside him, cut
    before the birch trunks (Hadi, 10 December 2026). Shown with contain, as the other themes' upright pictures
    are, a panorama shrinks to a sliver in the corner of a 100px card, so it is drawn to cover and fills it. Its
    369 by 90 is the shape of this box on a wide screen, so nothing is cut off the top or bottom there. */
-/* Snow's berry bush was too small (Hadi, 10 December 2026). Measured in the browser: the rail is 143 wide
-   but its 10px padding left the picture a 121-wide box, and on a 1000px-tall window only 122 of height, so the
-   bush was drawn 103 by 122. It takes the rail's whole width now, padding included. --th-sidebar-h only bites
-   on a tall window; on a short one the height left over decides, and nothing in CSS can change that without
-   the bush climbing over the menu words. */
+/* Snow's berry bush takes the rail's whole width, padding included (Hadi, 10 December 2026: it was too small). */
 @media (min-width:1000px) {
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] nav::after { margin-inline:-10px; }
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-hero::before {
-  width:min(420px,42%); background-size:cover; background-position:right center;
-  /* The names beside the time can reach into this picture on a narrow card, so it fades much further in than the
-     other themes' do: where a word can land the panorama is nearly gone, and solid only at the right edge. */
+  /* A wide panorama: it fades in slowly, solid only at the outer edge. */
   mask-image:linear-gradient(to right,transparent,#000 72%); -webkit-mask-image:linear-gradient(to right,transparent,#000 72%);
 }
-@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-hero::before { width:40%; opacity:.8; } }
+@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-hero::before { mask-image:linear-gradient(to right,transparent,#000 30%); -webkit-mask-image:linear-gradient(to right,transparent,#000 30%); } }  /* one figure: whole */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] {
   --th-board:#032F3A; --th-tile:url("themes/lanterns/board.webp"); --th-tile-at:right bottom; --th-tile-repeat:no-repeat; --th-tile-size:cover; --th-tile-phone:cover;
   /* Crescent and lanterns are their own picture (top.webp), beside the side menu, so a narrow or short window never cuts them. */
   --th-top:url("themes/lanterns/top.webp"); --th-top-x:.4; --th-top-f:.55; --th-top-w:min(430px,34vw); --th-top-phone:50% 0 / 72vw auto;
   --th-bottom:none; --th-bottom-ratio:1;
-  --th-hero:url("themes/lanterns/hero.webp"); --th-sidebar:url("themes/lanterns/sidebar.webp"); --th-sidebar-h:240px;
+  --hero-focus:.71; --th-hero:url("themes/lanterns/hero.webp"); --th-sidebar:url("themes/lanterns/sidebar.webp"); --th-sidebar-ratio:1.503; --th-sidebar-h:240px;
   --family-edge:#C9A264; --family-panel:#FFF7E6; --family-rail:#FFF7E6; --family-surface:#FFF7E6;
   --family-hero:#FFF7E6; --family-nav-active:#D9E8D8; --family-nav-active-ink:#34251F;
-  --family-label:#8B243A; --family-action:#8B243A; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#D9E8D8; --th-honey:#F8E6BA; --th-peach:#F5D5C6;
+  --family-label:#8B243A; --family-action:#8B243A; --family-contrast:#FFFFFF;
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=explorers] {
   --th-board:#F1E3CC; --th-tile:radial-gradient(circle at 45% 30%,#FFFAED,#F1E3CC 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
   --th-top:url("themes/explorers/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(450px,33vw);
   --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
   --th-bottom:url("themes/explorers/bottom.webp"); --th-bottom-ratio:974/201; --th-bottom-w:775px;
-  --th-hero:url("themes/explorers/hero.webp"); --th-sidebar:url("themes/explorers/sidebar.webp");
+  --hero-focus:.79; --th-hero:url("themes/explorers/hero.webp"); --th-sidebar:url("themes/explorers/sidebar.webp"); --th-sidebar-ratio:0.904;
   --family-edge:#DCC6A8; --family-panel:#FFFAED; --family-rail:#FFFAED; --family-surface:#FFFAED;
   --family-hero:#FFFAED; --family-nav-active:#E5E9C5; --family-nav-active-ink:#34251F;
-  --family-label:#944927; --family-action:#944927; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#E5E9C5; --th-honey:#F8E5AC; --th-peach:#EFD0B2;
+  --family-label:#944927; --family-action:#944927; --family-contrast:#FFFFFF;
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=playground] {
   --th-board:#F7EED7; --th-tile:radial-gradient(circle at 45% 30%,#FFF8E9,#F7EED7 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
   --th-top:url("themes/playground/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(390px,29vw);
   --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
   --th-bottom:url("themes/playground/bottom.webp"); --th-bottom-ratio:905/183; --th-bottom-w:791px;
-  --th-hero:url("themes/playground/hero.webp"); --th-sidebar:url("themes/playground/sidebar.webp");
+  --hero-focus:.845; --th-hero:url("themes/playground/hero.webp"); --th-sidebar:url("themes/playground/sidebar.webp"); --th-sidebar-ratio:0.420;
   --family-edge:#ECD6B6; --family-panel:#FFF8E9; --family-rail:#FFF8E9; --family-surface:#FFF8E9;
   --family-hero:#FFF8E9; --family-nav-active:#E0E9BC; --family-nav-active-ink:#34251F;
-  --family-label:#AC481B; --family-action:#AC481B; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#E0E9BC; --th-honey:#FFEBAC; --th-peach:#FBD5B9;
+  --family-label:#AC481B; --family-action:#AC481B; --family-contrast:#FFFFFF;
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=garden] {
   --th-board:#F6EDD8; --th-tile:radial-gradient(circle at 45% 30%,#FFF9E9,#F6EDD8 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
   --th-top:url("themes/garden/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(410px,30vw);
   --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
   --th-bottom:url("themes/garden/bottom.webp"); --th-bottom-ratio:1146/148; --th-bottom-w:1050px;
-  --th-hero:url("themes/garden/hero.webp"); --th-sidebar:url("themes/garden/sidebar.webp");
+  --hero-focus:.78; --th-hero:url("themes/garden/hero.webp"); --th-sidebar:url("themes/garden/sidebar.webp"); --th-sidebar-ratio:0.343;
   --family-edge:#DED4B6; --family-panel:#FFF9E9; --family-rail:#FFF9E9; --family-surface:#FFF9E9;
   --family-hero:#FFF9E9; --family-nav-active:#DCE8B7; --family-nav-active-ink:#34251F;
-  --family-label:#465B26; --family-action:#465B26; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#DCE8B7; --th-honey:#FBE5A6; --th-peach:#F6D5BD;
+  --family-label:#465B26; --family-action:#465B26; --family-contrast:#FFFFFF;
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=stickers] {
   --th-board:#FBEBE5; --th-tile:radial-gradient(circle at 45% 30%,#FFF9F5,#FBEBE5 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
   --th-top:url("themes/stickers/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(290px,22vw);
   --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
   --th-bottom:url("themes/stickers/bottom.webp"); --th-bottom-ratio:817/156; --th-bottom-w:838px;
-  --th-hero:url("themes/stickers/hero.webp"); --th-sidebar:url("themes/stickers/sidebar.webp");
+  --hero-focus:.735; --th-hero:url("themes/stickers/hero.webp"); --th-sidebar:url("themes/stickers/sidebar.webp"); --th-sidebar-ratio:0.961;
   --family-edge:#EED0CB; --family-panel:#FFF9F5; --family-rail:#FFF9F5; --family-surface:#FFF9F5;
   --family-hero:#FFF9F5; --family-nav-active:#E0EDCF; --family-nav-active-ink:#34251F;
-  --family-label:#A63249; --family-action:#A63249; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#E0EDCF; --th-honey:#FCE9B2; --th-peach:#F9D9DB;
+  --family-label:#A63249; --family-action:#A63249; --family-contrast:#FFFFFF;
 }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=woodland] {
   --th-board:#EEE7DC; --th-tile:radial-gradient(circle at 45% 30%,#FFF9F0,#EEE7DC 85%); --th-tile-size:100% 100%; --th-tile-phone:100% 100%;
   --th-top:url("themes/woodland/top.webp"); --th-top-keep:0; --th-top-x:.45; --th-top-f:.5; --th-top-w:min(380px,28vw);
   --th-top-y:10px; --th-top-phone:96% 6px / 42vw auto;
   --th-bottom:url("themes/woodland/bottom.webp"); --th-bottom-ratio:1400/167; --th-bottom-w:1050px;
-  --th-hero:url("themes/woodland/hero.webp"); --th-sidebar:url("themes/woodland/sidebar.webp");
+  --hero-focus:.805; --th-hero:url("themes/woodland/hero.webp"); --th-sidebar:url("themes/woodland/sidebar.webp"); --th-sidebar-ratio:0.542;
   --family-edge:#D7C8B9; --family-panel:#FFF9F0; --family-rail:#FFF9F0; --family-surface:#FFF9F0;
   --family-hero:#FFF9F0; --family-nav-active:#E0E5CB; --family-nav-active-ink:#34251F;
-  --family-label:#314C34; --family-action:#314C34; --family-contrast:#FFFFFF; --family-shadow:0 3px 9px #42311911;
-  --th-sage:#E0E5CB; --th-honey:#F3E5CE; --th-peach:#ECCDD0;
+  --family-label:#314C34; --family-action:#314C34; --family-contrast:#FFFFFF;
 }
 /* Lanterns (HH-UI-THEME-01): colours, gold edges and icon colours exactly as in ChatGPT's asset map
    (mockups/<theme>/asset-map.html, theme-colors.css). Gold = a warm outer edge, a bright inner line and a soft glow.
    Only colours, borders and pictures change here: no size, place or behaviour. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] {
   --gd-ink:#2D2419; --gd-copper:#954E2D; --gd-header:#EEC265; --gd-rail:#FBEDDB; --gd-active:linear-gradient(100deg,#0B5C5A,#043B3C); --gd-active-edge:#6B5326;
-  --gd-top:#FCEFDB; --gd-bottom:#FDF0DD; --gd-next:#FAEAD2; --gd-receipts:#FCECD5; --gd-capture:linear-gradient(100deg,#0B5C5A,#043B3C);  /* Lanterns: buttons in its own green, not red (Hadi, 4 Dec 2026) */ --gd-upload:#FBE9CD;
-  --gd-tasks:linear-gradient(90deg,#FDF0DD,#FAEBD6); --gd-bins:linear-gradient(90deg,#FDECCE,#F9E7CB); --gd-list:linear-gradient(90deg,#FDF0DD,#FAEBD6); --gd-track:#FCE0B6; --gd-fill:#F0B449;
+  --gd-top:#FCEFDB; --gd-next:#FAEAD2; --gd-receipts:#FCECD5; --gd-capture:linear-gradient(100deg,#0B5C5A,#043B3C);  /* Lanterns: buttons in its own green, not red (Hadi, 4 Dec 2026) */ --gd-upload:#FBE9CD;
+  --gd-list:linear-gradient(90deg,#FDF0DD,#FAEBD6); --gd-track:#FCE0B6; --gd-fill:#F0B449;
   --gd-divider:#DFC9AB; --gd-text:#2E1C13; --gd-alert:#A12621;
   --gd-reward:url("themes/lanterns/reward-star.svg");
 }
@@ -1672,7 +1582,7 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lant
   --gd-chip:linear-gradient(150deg,#FFF3D8,#F7DFB4); --gd-brown:linear-gradient(143deg,#AD712F,#75430E);
   --family-edge:var(--gd-gold-edge); --family-panel:var(--gd-top); --family-rail:var(--gd-rail); --family-surface:var(--gd-top);
   --family-hero:var(--gd-next); --family-label:var(--gd-copper); --family-action:var(--gd-capture); --family-contrast:var(--gd-cream);
-  --family-shadow:0 2px 6px var(--gd-gold-glow); --ui-on-board:var(--gd-cream);
+  --ui-on-board:var(--gd-cream);
 }
 /* Snow wears the same shiny edge as Lanterns, in ice and silver: no gold, which belongs to the lantern look. */
 /* Sidebar: cream rail with a gold edge; dark ink icons; the chosen page dark with a gold icon and light words. */
@@ -1689,25 +1599,13 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lant
 /* Lanterns' page is dark teal, but its cards and sheets are cream: small boxes on the page and in sheets (the ⓘ icons,
    steppers, menu icons, pickers) take the page colour, so there it is a darker cream, or dark icons sit on dark teal (Hadi, 11 Dec 2026). */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(#view,dialog) { --bg:#F6E2BF; }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card { background:linear-gradient(180deg,var(--gd-top),var(--gd-bottom)); color:var(--gd-text); }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card { background:var(--gd-top); color:var(--gd-text); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card.ui-next-up { background:var(--gd-next); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .card.ui-receipt-card { background:var(--gd-receipts); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card { background:var(--gd-list); color:var(--gd-text); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar] { background:var(--gd-tasks); color:var(--gd-cream); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar] :is(.today-big,.small,.grow,.grow *) { color:var(--gd-cream); }
 /* The Tasks strip is light like Bins and List, with the same dark words (Hadi, 4 Dec 2026). */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar]:not(#_), html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=calendar]:not(#_) :is(.today-big,.small,.grow,.grow *) { color:var(--gd-text); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card[data-area=bins] { background:var(--gd-bins); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .today-card > .ico { color:var(--gd-gold); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-home-routine-column,.ui-home-routine-item) { border-color:var(--gd-gold-edge); box-shadow:inset 0 0 0 .55px var(--gd-gold-light); }
 /* Round icon chips in every card title, the Next card, Receipts and the strips: cream-gold with a copper icon. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-section-title > .ico, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-section-title > a > .ico {
-  box-sizing:border-box; width:31px; height:31px; padding:6px; border-radius:50%; flex:none;
-  background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper);
-}
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-family-hero-icon,.ui-receipt-title-icon,.today-card .area-chip,.ui-family-home .area-chip) {
-  background:var(--gd-chip); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); color:var(--gd-copper);
-}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-section-title > .ico,.ui-section-title > a > .ico,.ui-family-hero-icon,.ui-receipt-title-icon,.area-chip):not(#_) { color:var(--gd-copper); }
 /* Capture and Upload. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-receipt-card label.primary { background:var(--gd-capture); color:var(--gd-cream); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-receipt-card label.secondary { background:var(--gd-upload); color:var(--gd-ink); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
@@ -1726,7 +1624,6 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lant
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-home-add .ui-home-action-icon, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-ask-launcher {
   background:var(--gd-capture); border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small),0 2px 8px #0003; color:var(--gd-cream);
 }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-avatar { border:1px solid var(--gd-gold-edge); box-shadow:var(--gd-ring-small); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .greet-date, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-home .greet-date * { color:var(--gd-header); }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] :is(.ui-routine-expand,.ui-agenda-more,.ui-home-routine-controls button:not(.ui-home-routine-filter)) { color:var(--gd-copper); }
 /* Little wins: the theme's own gold star; amber bars on a pale track. */
@@ -1744,15 +1641,12 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lant
    2026). The box is at most 60 % of the card (45 % on a phone), its left edge softly faded where a narrow card cuts the
    picture; the Lanterns glow uses the same box. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before,
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::after { inset-block:0; inset-inline:auto 0; width:60%; background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; }
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::after { inset-block:0; inset-inline:auto 0; width:var(--hero-art); background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; }
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before { mask-image:linear-gradient(to right,transparent,#000 22%); -webkit-mask-image:linear-gradient(to right,transparent,#000 22%); }
-@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero::before { width:45%; opacity:.55; } }
+@media (max-width:767px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero.ui-next-up::before, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=lanterns] .ui-family-hero.ui-next-up::after { background-position:calc(var(--hero-focus) * 100% + (.5 - var(--hero-focus)) * var(--hero-art)) bottom; } }  /* the glow stays on its lantern */
 
 /* The five light themes take their mockup's colours exactly: plain cards, the three summary strips in sage, honey and
    peach with the theme's line, solid buttons with white text. (Snow and Lanterns have their gold look above.) */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card { background:var(--th-sage); border-color:var(--family-edge); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card[data-area=bins] { background:var(--th-honey); }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode]:not([data-ui-theme=lanterns]) .ui-family-home .today-card[data-area=shop] { background:var(--th-peach); }
 /* Text that sits straight on the board: greeting, date, page titles, labels under the header icons. */
 /* :not(#_) lifts it above the Family title rule, which names an id. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-family-home .greet-hi:not(#_) { color:var(--ui-on-board); }
@@ -1768,11 +1662,29 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details
 @media (min-width:1000px) {
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(header:not(.ui-login-header) h1#title, header:not(.ui-login-header) .ui-home-page-title) { color:var(--ui-on-board); }
 }
+/* Snow's sky is a strong blue with a dark branch across it, and flakes fall there: dark words straight on it reached a contrast of 1 to 4
+   (measured 24 December 2026). So whatever is written on the sky has the cards' plain colour behind it, just as large as the words; the
+   sky, the branches and the snow stay as they are everywhere else. No haze, no glow round the letters. */
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(main :is(p, h2, h3, h4, .group, .small, .link, .bold, summary), .pc-grouph .tag, .ui-calendar-date-wide):not(:empty):not(:is(.card, section, details, dialog, .modal, [role=dialog], .ui-family-hero, button:not(.link), label, li, table, .chip, .greet, p, h2, h3, h4, .group, .small, .link, .today-card) *),
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(.profile-section-heading h2, .pc-grouph h3, .pc-grouph .tag, .ui-calendar-date-wide) {
+  width:fit-content; max-width:100%; padding:3px 11px; border-radius:11px; background:var(--family-panel); text-shadow:none;
+}
+html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] main .place-tabs .chip:not(.on) { background:var(--family-panel); }
+@media (max-width:480px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-home .greet { --home-circle:30px; } html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-home-controls .ui-family-roster { gap:0; } }  /* the card's own margin must not hide a person: five circles stand whole at 375px */
+@media (max-width:999px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-home .greet { padding:9px; border:1px solid var(--card-edge); border-radius:17px; background:var(--family-panel); } }
+@media (min-width:1000px) {
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(header:not(.ui-login-header) h1#title:not(:empty), header:not(.ui-login-header) .ui-home-page-title, .greet-date) {
+    flex:0 1 auto; align-self:center; width:fit-content; margin-inline-end:auto; padding:3px 13px; border-radius:13px; background:var(--family-panel);
+  }
+  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-home-controls { padding:5px 9px 3px; border-radius:17px; background:var(--family-panel); }
+}
+/* The ⓘ and the name at the top right are solid in every look, never half see-through over a picture. */
+@media (min-width:778px) { html[data-ui-style] header :is(#help,#who,#back) { background:var(--family-panel); } }
 /* Theme choice tiles in Appearance. */
-.appearance-theme-grid { display:flex; flex-wrap:wrap; gap:10px; }
-.appearance-theme { display:grid; gap:6px; justify-items:center; min-width:112px; padding:8px; }
-.appearance-theme-preview { display:block; width:96px; height:54px; border-radius:10px; border:1px solid var(--line);
-  background:linear-gradient(145deg,var(--bg),var(--card)); }
+/* Tiles as on the iPhone (Hadi, 24 Dec 2026): the picture is the tile, all of one width, the name under it, and the chosen one has a ring and a check mark. */
+.appearance-theme-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(140px,46%),1fr)); gap:14px 12px; }
+html[data-ui-style] .appearance-theme { appearance:none; display:grid; align-content:start; gap:7px; min-width:0; width:100%; padding:0; border:0; outline:0; background:none; box-shadow:none; color:var(--ink); justify-items:stretch; text-align:center; border-radius:16px; overflow-wrap:anywhere; hyphens:auto; }
+.appearance-theme-preview { position:relative; width:100%; height:auto; aspect-ratio:16/9; border-radius:14px; border:1px solid var(--line); background:linear-gradient(145deg,var(--bg),var(--card)); }
 .appearance-theme-snow .appearance-theme-preview { background:#CFE2F5 url("themes/snow/board.webp") center bottom / cover no-repeat; }
 .appearance-theme-lanterns .appearance-theme-preview { background:#082E36 url("themes/lanterns/hero.webp") right bottom / 110% auto no-repeat; }
 .appearance-theme-explorers .appearance-theme-preview { background:#F1E3CC url("themes/explorers/hero.webp") right bottom / 110% auto no-repeat; }
@@ -1780,7 +1692,9 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details
 .appearance-theme-garden .appearance-theme-preview { background:#F6EDD8 url("themes/garden/hero.webp") right bottom / 110% auto no-repeat; }
 .appearance-theme-stickers .appearance-theme-preview { background:#FBEBE5 url("themes/stickers/hero.webp") right bottom / 110% auto no-repeat; }
 .appearance-theme-woodland .appearance-theme-preview { background:#EEE7DC url("themes/woodland/hero.webp") right bottom / 110% auto no-repeat; }
-.appearance-theme[aria-pressed=true] { outline:3px solid var(--brand); outline-offset:2px; }
+.appearance-theme[aria-pressed=true] { font-weight:700; }
+.appearance-theme[aria-pressed=true] .appearance-theme-preview { border-color:transparent; box-shadow:0 0 0 3px var(--brand); }
+.appearance-theme[aria-pressed=true] .appearance-theme-preview::after { content:"✓"; position:absolute; inset-block-end:6px; inset-inline-end:6px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--brand); color:var(--brand-ink,#fff); font:700 14px/1 system-ui; }
 
 /* Notices (toasts) sit on a dark bar: in every theme their words and the Undo button are clear white, never the
    board colour, which is dark in Snow and Lanterns (Hadi, 4 Dec 2026). */
@@ -1815,14 +1729,16 @@ html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] .ui-famil
   background:url("themes/lanterns/hero-glow.svg") right bottom / auto 100% no-repeat; opacity:.7;
 }
 @media (max-width:767px) {
-  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] .ui-family-hero::after { width:45%; opacity:.4; }
+  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode] .ui-family-hero::after { opacity:.4; }
 }
+/* The lanterns glow for about 20 seconds when Yusri opens, and then stay softly lit (Hadi, 23 Dec 2026). data-ui-glow is set for that time by
+   theme-motion.js. Every round begins and ends at the light they keep afterwards, so nothing jumps when the glowing ends. */
 @media (prefers-reduced-motion:no-preference) {
-  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) body::after, html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) .ui-family-hero::after { animation:lantern-glow 3.6s ease-in-out infinite; }
-  html[data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) nav::after { animation:lantern-glow-rail 3.6s ease-in-out infinite; }
+  html[data-ui-glow][data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) body::after, html[data-ui-glow][data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) .ui-family-hero::after { animation:lantern-glow 4s ease-in-out 5; }
+  html[data-ui-glow][data-ui-style][data-ui-theme=lanterns][data-ui-scheme][data-mode]:not([data-ui-motion=reduced]) nav::after { animation:lantern-glow-rail 4s ease-in-out 5; }
 }
-@keyframes lantern-glow { 0%,100% { opacity:.35; } 45% { opacity:1; } 60% { opacity:.8; } }
-@keyframes lantern-glow-rail { 0%,100% { filter:none; } 45% { filter:brightness(1.12) drop-shadow(0 0 8px #FFC45C99); } }
+@keyframes lantern-glow { 45% { opacity:1; } 60% { opacity:.85; } }
+@keyframes lantern-glow-rail { 45% { filter:brightness(1.12) drop-shadow(0 0 8px #FFC45C99); } }
 
 /* iPhone/iPad home-screen app only (html[data-app=ios-home], set in core.js): the top bar is solid instead of see-through
    glass and reaches up under the clock and battery, so nothing scrolls blurred behind them (Hadi, 4 Dec 2026).
@@ -1837,9 +1753,8 @@ html[data-app=ios-home] :is(header,nav,.card,.today-card,.legend-box,.bulk,.bar.
   }
 }
 
-/* The rail's arrow button sits over the theme's picture at the foot of the left bar. In Spielplatz and Frühlingsgarten
-   that picture is small, and the filled round button hid it, so in every theme the button is now only its arrow, on
-   no background (Hadi, 10 Dec 2026). The extra class outweighs each theme's own button colours above. */
+/* The rail's arrow button stands at the foot of the left bar, under the theme's picture: only its arrow, on no
+   background, in every theme (Hadi, 10 Dec 2026). The extra class outweighs each theme's own button colours above. */
 html[data-ui-style] nav .ui-rail-toggle.ui-rail-toggle,
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle.ui-rail-toggle.ui-rail-toggle.ui-rail-toggle,
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] nav .ui-rail-toggle.ui-rail-toggle.ui-rail-toggle.ui-rail-toggle:is(:hover,:active,:focus) {
@@ -1867,3 +1782,58 @@ html :is(button,a,summary,[role=button],[tabindex]):is(:focus,:focus-visible) { 
    turned over like a reflection. Boxes use start/end above, so they move by themselves; a picture that was drawn for
    the right edge (the Next card's leaves, the side menu's branches) is also flipped so its fading edge still faces the words. */
 html[dir="rtl"] .ui-family-hero::before, html[dir="rtl"] .ui-family-hero::after, html[dir="rtl"] nav::after { transform:scaleX(-1); }
+/* A picture with digits or letters is never mirrored (Playground's 1 2 3): it stands at the other end as it is, and only its fade turns round. */
+html[dir="rtl"][data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=playground] .ui-family-hero::before { transform:none; background-position:left bottom; mask-image:linear-gradient(to left,transparent,#000 18%); }
+@media (max-width:767px) { html[dir="rtl"][data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=playground] .ui-family-hero::before { background-position:calc(var(--hero-focus) * 100% + (.5 - var(--hero-focus)) * var(--hero-art)) bottom; } }
+/* A box you type in shows it with the brand colour on its edge, Ask's field too (VD-38). Not a focus ring: that stays off everywhere. */
+html[data-ui-style] :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus { border-color:var(--brand) !important; }
+
+/* The star marker is centred on its place from the other side too (VD-33). */
+html[dir="rtl"] .ui-reward-marker { transform:translate(50%,-50%); }
+
+/* Arabic. Its letters are joined, so no spacing may pull them apart (VD-31), and marks above and below need a taller line in a title.
+   One typeface for the whole line, a Latin name in it included (VD-32, Hadi's rule of one font per page): the first ones here draw both
+   scripts themselves. So Arabic looks the same in every type style; the style list changes the other languages. */
+html[lang=ar] { --ui-heading-font:Arial,"Segoe UI","Noto Sans Arabic",system-ui,sans-serif !important; --ui-body-font:Arial,"Segoe UI","Noto Sans Arabic",system-ui,sans-serif !important; }
+html[lang=ar] * { letter-spacing:0 !important; }
+html[lang=ar] :is(h1,h2,h3,h4,.ui-section-title,.ui-family-hero-title,.greet-hi,#title) { line-height:1.4 !important; }
+
+/* A device set to more contrast (VD-10): stronger lines, and small text closer to the ink. */
+@media (prefers-contrast:more) {
+  html[data-ui-style] {
+    --line:color-mix(in srgb,var(--ink) 55%,var(--card)) !important; --soft:color-mix(in srgb,var(--ink) 70%,var(--soft-plain)) !important;
+    --glass-line:var(--line) !important; --family-edge:var(--line) !important; --family-grid-line:var(--line) !important;
+  }
+}
+/* Settings in one place (package 1, 24 Dec 2026). A switch for whatever is on or off, rows put in order by dragging, and on a wide
+   screen the list of settings beside the chosen one. */
+.said-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.switch-row { display:flex; align-items:center; gap:14px; min-height:48px; margin:8px 0 0; cursor:pointer; }
+.switch-row > .grow { min-width:0; }
+html[data-ui-style] input[type=checkbox][role=switch] { appearance:none; -webkit-appearance:none; flex:none; position:relative; width:51px; min-width:51px; height:31px; min-height:31px; margin:0; padding:0; border:1px solid var(--line); border-radius:999px;
+  background:color-mix(in srgb,var(--ink) 12%,var(--card)); cursor:pointer; transition:background-color 180ms; }
+html[data-ui-style] input[type=checkbox][role=switch]::before { content:""; position:absolute; inset-block-start:2px; inset-inline-start:2px; width:25px; height:25px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgb(0 0 0 / .35); transition:inset-inline-start 180ms; }
+html[data-ui-style] input[type=checkbox][role=switch]:checked { background:var(--brand); border-color:var(--brand); }
+html[data-ui-style] input[type=checkbox][role=switch]:checked::before { inset-inline-start:22px; background:var(--brand-ink); }
+html[data-ui-style] input[type=checkbox][role=switch]::after { content:none; }
+html[data-ui-style] input[type=checkbox][role=switch]:disabled { opacity:.5; cursor:default; }
+.drag-handle { flex:none; display:grid; place-items:center; width:32px; min-height:44px; color:var(--soft); cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
+.drag-handle .ico { width:20px; height:20px; stroke-width:2.6; }
+.is-dragged { position:relative; z-index:2; border-radius:12px; background:color-mix(in srgb,var(--brand) 12%,var(--card)); } .is-dragged .drag-handle { cursor:grabbing; }
+.settings-search { width:100%; margin:0 0 12px; }
+html[data-ui-style] .card > h3 + .wide { margin-top:10px; }
+.setting-row.on { background:var(--family-nav-active); color:var(--family-nav-active-ink); } .setting-row.on :is(.tag,.ico) { color:inherit; }
+.setting-value { flex:none; } .login-trust { display:flex; align-items:flex-start; gap:6px; margin:10px 4px 0; } .login-trust .ico { flex:none; width:16px; height:16px; }
+.move-way { border-top:1px solid var(--hairline); } .move-way > summary::-webkit-details-marker { display:none; } .move-way > summary > .ico { width:18px; height:18px; color:var(--soft); } .move-way[open] > summary > .ico { rotate:180deg; }
+.move-way > summary { list-style:none; min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
+.settings-split { display:grid; grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:20px; align-items:start; }
+.settings-side { position:sticky; top:76px; max-height:calc(100dvh - 92px); overflow-y:auto; padding:0 4px 12px; scrollbar-width:thin; }
+.settings-side .menu-icon { width:32px; height:32px; } .settings-side .menu-row { padding:7px 8px; min-height:44px; } .settings-side .menu-row > .ico { display:none; }
+.settings-page { min-width:0; max-width:860px; }
+@media (max-width:999px) { .settings-split { display:block; } .settings-side { display:none; } }
+/* A long title on a phone: one line a little smaller, or two lines that keep clear of the top edge (fitTitle in chrome.js). */
+html[data-ui-style] header.ui-family-header:not(.ui-login-header) #title.title-long { font-size:calc(20px * var(--ui-text-scale, 1)); }
+html[data-ui-style] header.ui-family-header:not(.ui-login-header) #title.title-two { padding-block:10px 6px; line-height:1.2; text-wrap:balance; hyphens:auto; overflow-wrap:break-word; }
+/* Paths, addresses and commands run left to right in an Arabic page too; they still stand at the page's own side. */
+[dir="rtl"] :is(.place-path, .addr, pre, code, .mono, input.ltr-field:not(:placeholder-shown)) { direction:ltr; unicode-bidi:isolate; text-align:right; }
+[dir="rtl"] :is(pre, .mono) { text-align:left; }

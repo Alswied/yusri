@@ -1,6 +1,6 @@
 # Contributing to Yusri Household
 
-Thanks for helping. Code is welcome, and so are bug reports, clearer German or English wording, docs, tests on
+Thanks for helping. Code is welcome, and so are bug reports, clearer wording in any of the five languages, docs, tests on
 Linux or Windows, and made-up receipts that trip the reader up.
 
 ## Where things go
@@ -69,7 +69,8 @@ Then open `http://localhost:8092`.
 - **One focused change.** Two unrelated fixes are two pull requests.
 - **Tests.** New behaviour gets a test, and a bug fix gets a test that fails without the fix.
 - **Docs in the same pull request.** The [developer guide](docs/dev/README.md#what-to-update) lists which ones.
-- **English and German.** Every screen text needs both, short enough for a phone.
+- **Every language.** Every screen text stands in English, German, French, Spanish and Arabic, short enough for a phone;
+  a test fails when one is missing. Write the ones you know and say so, and the maintainer helps with the rest.
 - **The changelog**, for anything people will notice: a line under `## [Unreleased]` in [CHANGELOG](CHANGELOG.md).
 - **Screenshots only when a screen changed**, made with the made-up household from `proof/demo.py`.
 - If you change how receipts are read, measure it on made-up receipts (below), because small prompt changes can

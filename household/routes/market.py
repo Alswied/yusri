@@ -166,4 +166,11 @@ def register(app, ctx):
                   (body.product_id, body.key, int(body.same), body.person_id, db.now()))
         return {"ok": True}
 
+    @router.delete("/api/market/matches")
+    def market_unmatch(product_id: int, key: str, c: Db):
+        """Takes such an answer back, so Price check asks again."""
+        if not c.execute("DELETE FROM market_matches WHERE product_id = ? AND key = ?", (product_id, key)).rowcount:
+            raise HTTPException(404, "not_found")
+        return {"ok": True}
+
     app.include_router(router)

@@ -37,7 +37,7 @@ def test_the_sign_in_page_remembers_and_can_switch():
     """Staying signed in, switching and the server being off, as the page's code does them."""
     js = page_js()
     pick = re.search(r"^async function pick\(p\) \{.*?^\}$", js, re.M | re.S)[0]
-    assert 'post("/api/session", { person_id: p.id })' in pick and "askPersonPin(p)" in pick  # signs this device in, with the PIN if any (P1)
+    assert 'post("/api/session", { person_id: p.id, endpoint: (await pushHere())?.endpoint })' in pick and "askPersonPin(p)" in pick  # signs this device in, with the PIN if any (P1)
     assert 'store.set("person", String(p.id))' in pick and "setLang(p.language)" in pick  # remembered on this phone, in their language
     start = re.search(r"^async function boot\(\) \{.*?^\}$", js, re.M | re.S)[0]
     assert 'store.get("person")' in start and '"/api/session"' in start and "else choosePerson()" in start  # a saved person opens Home, an unknown one the list
@@ -47,7 +47,7 @@ def test_the_sign_in_page_remembers_and_can_switch():
     assert 'person && el("button", { class: "link", onclick: () => go("scan") }, icon("back")' in sign_in  # switching can be cancelled
     assert 'el("button", { class: "secondary wide", onclick: signOut }, icon("lock"), t("sign_out"))' in js  # sign out on this phone (P1)
     assert '$("who").onclick = () => choosePerson();' in js
-    assert 'person && el("button", { class: "primary wide", onclick: () => { finish(true); askHelp(' in js  # no Ask Yusri before signing in
+    assert 'person && el("button", { class: "primary wide", "data-leaves": "page", onclick: () => { finish(true); askHelp(' in js  # no Ask Yusri before signing in
     assert "logo()" in sign_in and 'typeof familyTone === "function" ? familyTone(p.id) : personColour(p)' in sign_in  # logo and each person's selected board colour
     web = pathlib.Path(server.__file__).parent / "web"
     assert '<link rel="icon" href="icon.svg"' in (web / "index.html").read_text() and (web / "icon.svg").read_text().startswith("<svg")
@@ -83,7 +83,7 @@ def test_every_page_under_more_has_a_way_back():
     """The top bar shows a page's back link as its arrow, so a page under More without one leaves no way back."""
     js = page_js()
     more = re.search(r"\(\{ stock: \(\) => go\(\"stock\"\), shop: \(\) => go\(\"shop\"\), calendar: \(\) => go\(\"calendar\"\), ([^}]*)\}\)\[k\]", js)[1]
-    pages = set(re.findall(r"\b(view\w+)\b", more)) | set(re.findall(r'menuRow\("\w+", "\w+", "\w+", (view\w+)(?:, "\w+")?\)', js))
+    pages = set(re.findall(r"\b(view\w+)\b", more)) | set(re.findall(r'settingRow\("\w+", "\w+", (?:"\w+"|null), (?:\(\) => )?(view\w+)', js))
     assert len(pages) >= 15
     for name in pages:
         body = re.search(rf"^(?:async )?function {name}\(.*?^}}$", js, re.M | re.S)[0]
@@ -107,7 +107,7 @@ def test_every_area_has_a_colour_in_light_and_dark():
 def test_a_slow_page_cant_draw_over_the_next_one():
     """Tapping Stock while Home still loads used to show Home late, or Stock without its i. The page counts guard it."""
     js = page_js()
-    assert 'const page = (key) => { nextPage = key; setNavSeq(navSeq + 1); };' in js
+    assert 'const page = (key, which = "") => { nextPage = key; nextWhich = `${key}:${which}`; setNavSeq(navSeq + 1); };' in js
     assert 'if (reads && asked !== navSeq) throw new Error("stale");' in js and 'if (e.message === "stale") return;' in js
     assert "if (document.hidden || !person || nextPage) return;" in js
 
@@ -152,9 +152,18 @@ def test_compare_a_purchase_keeps_its_search_and_place_on_going_back():
     js = page_js()
     assert 'onclick: () => viewMarketPick(true) }, icon("back"), t("pc_title"))' in js  # back from a product
     pick = re.search(r"^async function viewMarketPick\(back = false\) \{.*?^\}$", js, re.M | re.S)[0]
-    assert pick.index("marketPickAt.y = window.scrollY;") < pick.index("viewMarketCompare({id:r.product_id,name:r.name,expandedText});")
+    assert pick.index("marketPickAt.y = window.scrollY;") < pick.index("viewMarketCompare({id:r.product_id,name:r.name});")
     assert "window.scrollTo(0, marketPickAt.y);" in pick
     assert "value: marketPickAt.q" in pick and "setQuietShow(back === true);" in pick
+
+
+def test_a_price_check_row_is_never_cut():
+    """Hadi, 23 Dec 2026: on a phone the row ended in "..." and could hide the price, in Arabic always. It wraps, and an amount keeps its currency."""
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    rule = re.search(r"\.pc-product-row \.pc-row-text \{([^}]*)\}", css)[1]
+    assert "nowrap" not in rule and "ellipsis" not in rule and "nowrap" not in re.search(r"\.pc-open \{([^}]*)\}", css)[1]
+    pick = page_js()
+    assert "text.replaceAll(` ${home.symbol}`, `\\u00a0${home.symbol}`).replaceAll(\"/\", \"/\\u2060\")" in pick and "whole(sub)" in pick and "whole(note)" in pick
 
 
 def test_every_button_in_an_info_panel_has_a_name_in_both_languages():
@@ -320,7 +329,8 @@ def test_every_dropdown_keeps_room_for_its_arrow():
     assert len(arrow) == 1, "one rule draws every dropdown's arrow"
     at, body = arrow[0]
     assert "-webkit-appearance:none" in body and "background-image:var(--chev)" in body
-    assert css.count("--chev:url(") == 3  # light, dark by the phone, dark by choice
+    assert css.count("--chev:url(") == 1  # the first moment; then appearance.js draws it in the palette's soft colour (VD-09)
+    assert '"--chev":dropArrow(palette.soft)' in (pathlib.Path(server.__file__).parent / "web" / "appearance.js").read_text()
 
     def room(body):  # the right padding a rule gives, in px, or None if it sets none
         side = re.search(r"padding-inline-end:(\d+)px", body)
@@ -433,7 +443,7 @@ def test_data_and_backup_shows_storage_and_its_info_shows_where():
     data = _page("data.js")
     chrome = (pathlib.Path(server.__file__).parent / "web" / "chrome.js").read_text()
     assert "storageCard(u)," in data and 'api("/api/storage")' in data and '"/api/settings/backup-keep"' in data
-    assert 'sure(t("keep_q", { n: gone }))' in data and "e.target.value = u.keep" in data
+    assert 'sure(t("keep_q", { n: gone }), { yes: t("delete_word"), danger: true })' in data and "e.target.value = u.keep" in data
     assert "const INFO_MORE = { data: () => storagePlaces() };" in chrome and "INFO_MORE[key]().then(" in chrome
     english, german = text_tables(page_js())
     for key in ("storage:", "keep_backups:", "keep_q:", "places_title:", "places_docker_unknown:", "about_p_before_update:", "about_p_other:"):
@@ -492,8 +502,8 @@ def test_the_price_check_has_its_own_row_in_more_for_admins_and_says_one_piece()
     More it is the second tab of Purchases (Hadi, 11 Dec 2026); back goes to More.
     One piece is "1 pc", not "1 pcs"; a pack price carries its size."""
     js = page_js()
-    system = re.search(r'isAdmin\(\) \? group\("group_system", \[(.*?)\]\) : \[\]', js, re.S)[1]
-    assert "pc_title" not in system and '"stats")' not in system  # System holds settings only, all in the app's own colour
+    settings = re.search(r"function settingsGroups\(\) \{(.*?)^\}", js, re.S | re.M)[1]
+    assert "pc_title" not in settings and "viewMarketPick" not in settings  # Settings holds settings only
     assert '"pricecheck"' in re.search(r"const TAB_CHOICES = \[([^\]]*)\]", js)[1]  # a page like the others: side menu, menu bar
     assert 'pricecheck: () => { setPcFromMore(true); viewMarketPick(); }' in js and 'paid: ["purchases", "pricecheck"]' in js
     # Price check stays an admin's until an admin opens it for a grown-up under their access rights (Hadi, 4 Dec 2026).

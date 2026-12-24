@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Falling snow and the glow of the lanterns (Hadi, 23 Dec 2026). Runs the real theme-motion.js on a small made-up page.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const { plain } = require("./sources.cjs");
+
+const web = (...p) => path.join(__dirname, "../../household/web", ...p);
+const js = plain(fs.readFileSync(web("theme-motion.js"), "utf8")), css = plain(fs.readFileSync(web("appearance.css"), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+
+function page(width = 1180, height = 820) {
+  const on = {}, timers = [], node = () => { const n = { values: {}, kids: [], heard: {}, still: null, gone: false }; return Object.assign(n, { style: { setProperty: (k, v) => { n.values[k] = v; } }, setAttribute() {}, append: (k) => n.kids.push(k), addEventListener: (k, f) => { n.heard[k] = f; }, remove: () => { n.gone = true; }, classList: { toggle: (c, v) => { n.still = v; } } }); };
+  const body = { first: [], prepend: (n) => body.first.push(n) }, root = { dataset: {} };
+  const ctx = vm.createContext({ Math, Object, innerWidth: width, innerHeight: height, document: { hidden: false, body, documentElement: root, createElement: node, addEventListener: (k, f) => { on[k] = f; } }, window: { addEventListener: (k, f) => { on[k] = f; } }, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout: (n) => { if (n) timers[n - 1] = null; } });
+  vm.runInContext(js + ";Object.assign(globalThis, { themeMotion, flakesFor, dress, GLOW });", ctx);
+  return { ctx, body, root, on, timers, layer: () => body.first.at(-1), flakes: () => body.first.at(-1).kids.flatMap((wind) => wind.kids) };
+}
+
+test("snow is one layer behind everything, with few enough flakes for a phone and an old tablet, and goes with the theme", () => {
+  const p = page(); p.ctx.themeMotion("snow");
+  assert.equal(p.body.first.length, 1); assert.equal(p.layer().kids.length, 6, "six breaths of wind"); assert.equal(new Set(p.layer().kids.map((w) => w.values["--sway"])).size, 6); const many = p.flakes().length; assert.ok(many >= 55 && many <= 72, String(many));
+  p.ctx.themeMotion("snow"); assert.equal(p.body.first.length, 1, "applying the look again does not start it anew");
+  p.ctx.themeMotion("lanterns"); assert.equal(p.layer().gone, true);
+  assert.equal(p.ctx.flakesFor(375, 812), 36); assert.equal(p.ctx.flakesFor(3840, 2160), 72, "a big screen does not cost more than that");
+});
+
+test("the flakes differ: every shape, many sizes and speeds, near ones faster, and none falls twice in the same place", () => {
+  const p = page(), seen = []; for (let i = 0; i < 400; i += 1) { const v = {}; p.ctx.dress({ setProperty: (k, x) => { v[k] = x; } }); seen.push(v); }
+  const shapes = new Set(seen.map((v) => v["--flake"])); assert.equal(shapes.size, 6);
+  for (const s of shapes) assert.ok(fs.existsSync(web(/"(.+)"/.exec(s)[1])), s);
+  for (const k of ["--size", "--fall", "--at", "--drift", "--turn"]) assert.ok(new Set(seen.map((v) => v[k])).size > 60, k);
+  const by = [...seen].sort((a, b) => parseFloat(a["--size"]) - parseFloat(b["--size"])), mean = (l) => l.reduce((s, v) => s + parseFloat(v["--fall"]), 0) / l.length;
+  assert.ok(mean(by.slice(-80)) < mean(by.slice(0, 80)) - 6, "a near flake falls faster than a far one");
+  assert.ok(parseFloat(by[0]["--size"]) >= 5 && parseFloat(by.at(-1)["--size"]) <= 26);
+  p.ctx.themeMotion("snow"); const flake = p.flakes()[0], was = flake.values["--at"];
+  p.layer().heard.animationiteration({ animationName: "snow-sway", target: flake }); assert.equal(flake.values["--at"], was);
+  p.layer().heard.animationiteration({ animationName: "snow-fall", target: flake }); assert.notEqual(flake.values["--at"], was);
+});
+
+test("it falls on and on behind the cards, moves nothing the browser must paint, and rests when nobody looks", () => {
+  assert.match(css, /\.snowfall \{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; contain:strict; \}/);
+  assert.match(css, /will-change:translate,rotate; animation:snow-fall var\(--fall\) linear var\(--late\) infinite;/);
+  for (const m of css.matchAll(/@keyframes snow-[\w-]+ \{((?:[^{}]*\{[^{}]*\})+)/g)) for (const d of m[1].matchAll(/([a-z-]+):/g)) assert.ok(["translate", "transform", "rotate"].includes(d[1]), d[1]);
+  assert.doesNotMatch(css, /flake-big|snow-falling|\[data-ui-theme=snow\] header::after/, "nothing falls in front of the cards any more");
+  assert.match(css, /\[data-ui-theme=snow\] :is\(header,nav\) \{ backdrop-filter:none;/);
+  const p = page(); p.ctx.themeMotion("snow"); p.ctx.document.hidden = true; p.on.visibilitychange(); assert.equal(p.layer().still, true); p.ctx.document.hidden = false; p.on.visibilitychange(); assert.equal(p.layer().still, false);
+  assert.match(css, /\.snowfall\.is-still :is\(b,i\) \{ animation-play-state:paused; \}/);
+});
+
+test("Reduce Motion: the flakes stand still in the air; the sign-in page has none", () => {
+  assert.match(css, /html\[data-ui-motion=reduced\] \.snowfall i \{ translate:0 var\(--rest\);/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{ \.snowfall i \{ translate:0 var\(--rest\);/);
+  assert.match(css, /body:has\(header\.ui-login-header\) \.snowfall \{ display:none; \}/);
+});
+
+test("the lanterns glow about 20 seconds when Yusri opens, then stay softly lit, and nothing starts it again", () => {
+  const p = page(); p.ctx.themeMotion("lanterns"); assert.equal(p.root.dataset.uiGlow, "on"); assert.equal(p.body.first.length, 0, "no snow");
+  const [end, ms] = p.timers.at(-1); assert.ok(ms >= 20000 && ms <= 22000, String(ms));
+  const before = p.timers.length; p.ctx.themeMotion("lanterns"); assert.equal(p.timers.length, before, "another change of the look does not start it anew");
+  end(); assert.ok(!("uiGlow" in p.root.dataset)); p.ctx.themeMotion("lanterns"); assert.ok(!("uiGlow" in p.root.dataset));
+  p.ctx.themeMotion(null); p.ctx.themeMotion("lanterns"); assert.equal(p.root.dataset.uiGlow, "on", "chosen again, it glows again");
+  p.ctx.themeMotion(null); assert.ok(!("uiGlow" in p.root.dataset));
+  const runs = [...css.matchAll(/animation:lantern-glow[\w-]* (\d+)s ease-in-out (\w+);/g)]; assert.equal(runs.length, 2); for (const [, s, n] of runs) assert.equal(s * n, 20);
+  assert.match(css, /@media \(prefers-reduced-motion:no-preference\) \{\s*html\[data-ui-glow\][^{]*:not\(\[data-ui-motion=reduced\]\) body::after/);
+  assert.match(css, /@keyframes lantern-glow \{ 45% \{ opacity:1; \} 60% \{ opacity:\.85; \} \}/, "a round begins and ends at the light they keep");
+});
+
+test("a keyboard or a browser bar that takes height leaves the falling snow alone; another width starts it anew", () => {
+  const p = page(1180, 820); p.ctx.themeMotion("snow"); const layer = p.layer(), resize = () => { p.on.resize(); p.timers.at(-1)[0](); };
+  p.ctx.innerHeight = 420; resize(); assert.equal(p.layer(), layer); assert.equal(layer.gone, false); p.ctx.themeMotion("snow"); assert.equal(p.layer(), layer, "nor does applying the look");
+  p.ctx.innerWidth = 820; p.ctx.innerHeight = 1180; resize(); assert.equal(layer.gone, true); assert.notEqual(p.layer(), layer); assert.equal(p.flakes().length, p.ctx.flakesFor(820, 1180));
+  p.ctx.themeMotion(null); const last = p.layer(); assert.equal(last.gone, true); resize(); assert.equal(p.layer(), last, "no snow without the theme");
+});

@@ -14,7 +14,7 @@ flowchart LR
   B --> C["3 Train a LoRA adapter"]
   C --> D["4 Merge, convert to GGUF,<br/>ollama create"]
   D --> E["5 Measure against today's model"]
-  E -- "better" --> F["6 Choose it under More → AI model"]
+  E -- "better" --> F["6 Choose it under More → Settings → AI model"]
   E -- "not better" --> G["Keep today's model"]
 ```
 
@@ -26,7 +26,7 @@ flowchart LR
 | What you'd improve | You need | Try first |
 |---|---|---|
 | **Ask** understands the family's own wording | 200 or more questions, each checked by a person | Rephrase the guide, or a bigger model |
-| **Receipts** read better for your shops | 100 to 200 receipt photos with answer files, from many shops | A bigger model under More → AI model, or Read twice |
+| **Receipts** read better for your shops | 100 to 200 receipt photos with answer files, from many shops | A bigger model under More → Settings → AI model, or Read twice |
 
 A fine-tune helps most with a **small** model and a **narrow** job, such as your shops' receipts. With little data
 it learns nothing useful, or it gets worse at everything else. That's why step 5 measures it.
@@ -34,7 +34,7 @@ it learns nothing useful, or it gets worse at everything else. That's why step 5
 ## Collect the data during normal use (optional)
 
 Off by default. Most families never need it, and a family that never switches it on sees no change at all. An admin
-switches it on under **More → Data and backup → Training data**:
+switches it on under **More → Settings → Data and backup → Training data**:
 
 - **Collect training data.** Ask Yusri shows **✓** and **✗** under each answer. ✓ says Yusri understood the question;
   ✗ opens a short list of what you meant (the Ask actions in plain words) and saves your choice. *Not sure* is saved
@@ -207,7 +207,7 @@ the planning, routine and how-to sets too. Write the result in the proof test.
 
 ## 6. Switch Yusri over
 
-Under **More → AI model**, the new model is listed with the others installed: choose it. If the AI runs on the AI
+Under **More → Settings → AI model**, the new model is listed with the others installed: choose it. If the AI runs on the AI
 server, run `ollama create` there instead. Your old model stays installed: switch back the same way.
 
 ## Share a model for your country
@@ -220,7 +220,7 @@ one person with the hardware can help every Yusri family there:
    including what got worse.
 3. **Publish it**, for example on [ollama.com](https://ollama.com) (`ollama push`), with a clear name such as
    `yourname/receipts-de:4b`, the base model, its licence and your measured results.
-4. Other families install it and choose it under **More → AI model**. They can switch back at any time.
+4. Other families install it and choose it under **More → Settings → AI model**. They can switch back at any time.
 
 **Be careful with privacy before you share anything:**
 

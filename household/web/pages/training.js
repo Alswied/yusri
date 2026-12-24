@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// More → Data and backup → Training data (ML8): collecting checked questions and receipt photos for a family that
+// More → Settings → Data and backup → Training data (ML8): collecting checked questions and receipt photos for a family that
 // fine-tunes its own model by hand later (docs/FINE_TUNING.md). Off until an admin switches it on. Also Ask's ✓ / ✗.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { page } from "../chrome.js";
+import { page, loadFailed } from "../chrome.js";
 import { $, api, el, icon, infoTip, niceWhen, person, post, problem, putJson, sure, t, titleRow, toast } from "../core.js";
 import { put } from "./calendar.js";
 import { sizeText } from "./data.js";
 import { paintAsk, pick } from "./home.js";
-import { isAdmin, subPage } from "./models.js";
+import { isAdmin, subPage, backLink } from "./models.js";
 
 export async function viewTraining() {
   page("training");
@@ -34,7 +34,7 @@ export async function viewTraining() {
         el("p", { class: "small bold" }, v.photos ? t("extra_is_on", { d: niceWhen(v.at) }) : t("extra_is_off")),
         el("p", { class: "small" }, t("training_photos_short")),
         el("button", { class: v.photos ? "secondary wide" : "primary wide", onclick: async () => {
-          if (!v.photos && !(await sure(t("training_photos_q")))) return;
+          if (!v.photos && !(await sure(t("training_photos_q"), { yes: t("training_photos_yes") }))) return;
           put(true, !v.photos, v.photos ? "extra_off_done" : "extra_on_done");
         } }, t(v.photos ? "extra_off_btn" : "extra_on_btn"))),
       el("div", { class: "card" }, titleRow("h3", t("training_so_far"), why(t("training_so_far"), "training_worth", "training_next", "training_delete_what")),
@@ -44,10 +44,10 @@ export async function viewTraining() {
         n.unsure > 0 && el("p", { class: "small" }, t("training_unsure", { n: n.unsure })),
         n.receipts > 0 && el("p", { class: "small" }, icon("info"), " ", t("training_not_in_backup")),
         (n.questions > 0 || n.unsure > 0 || n.receipts > 0 || n.bytes > 0) && el("button", { class: "danger wide", onclick: async () => {
-          if (!(await sure(t("training_delete_q", { a: n.questions + n.unsure, b: n.receipts })))) return;
+          if (!(await sure(t("training_delete_q", { a: n.questions + n.unsure, b: n.receipts }), { yes: t("delete_word"), danger: true }))) return;
           try { await post("/api/training/delete", { by: person.id }); toast(t("training_deleted")); viewTraining(); } catch (e) { problem(e); }
         } }, icon("trash"), t("training_delete"))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("training_title"), again: viewTraining, back: backLink() }); }
 }
 // Under an answer, when collecting is on: ✓ the question was understood right, ✗ choose what you meant.
 // What was chosen stays on the answer (r.checked), so Home drawn again shows it.

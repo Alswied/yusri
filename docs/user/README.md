@@ -34,7 +34,7 @@ flowchart LR
   - [Connected features](#connected-features)
   - [Home extras](#home-extras)
 - [AI model](#ai-model)
-- [Moving to a new computer](#moving-to-a-new-computer)
+- [Backups, and taking your home elsewhere](#backups-and-taking-your-home-elsewhere)
 - [If something goes wrong](#if-something-goes-wrong)
 
 ## Install Yusri
@@ -107,7 +107,7 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 You should see `The AI model ... is ready on http://192.168.1.50:11434`. Nothing is downloaded here. Both can be combined: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. On Windows, `start.bat` still looks for Ollama on this computer: set `OLLAMA_URL` first and ignore its Ollama warning.
 
-Yusri takes that address as its AI server the first time it starts, as long as nothing was chosen yet on the AI model page (More, AI model): the page then shows the other computer and picks the best model installed there. Whatever you choose on that page later always wins over `OLLAMA_URL`. The address must be one on your home network, and `127.0.0.1`, `localhost`, `host.docker.internal` and `ollama` count as this computer.
+Yusri takes that address as its AI server the first time it starts, as long as nothing was chosen yet on the AI model page (More, Settings, AI model): the page then shows the other computer and picks the best model installed there. Whatever you choose on that page later always wins over `OLLAMA_URL`. The address must be one on your home network, and `127.0.0.1`, `localhost`, `host.docker.internal` and `ollama` count as this computer.
 
 A small model cannot translate everything. Translating names into French or Arabic needs the larger `qwen3.5:4b` (about 3.4 GB of memory); with the small `qwen3.5:2b` Yusri says "The AI copied the name instead of translating it" and you type the translation yourself. An AI server with the larger model fixes it.
 
@@ -138,7 +138,7 @@ sudo docker compose --profile ai up -d --build
 sudo docker compose exec ollama ollama pull qwen3.5:2b
 ```
 
-Use the model that **More → AI model** recommends for your memory instead of `qwen3.5:2b` if it differs.
+Use the model that **More → Settings → AI model** recommends for your memory instead of `qwen3.5:2b` if it differs.
 
 **One Ollama, shared, is the normal case.** If Ollama already runs on the computer, every Yusri you start there uses it, and the models it already has are not downloaded again. Two things follow: all of them share the same memory, and **Remove** on the AI model page deletes a model for everyone using that Ollama. To check what is loaded in memory right now:
 
@@ -160,7 +160,7 @@ It keeps its models in the same folder as the first, so nothing is downloaded tw
 
 ### Update Yusri
 
-A new version is a new release on the project page. To get it: stop Yusri (press Ctrl+C in the window where it runs), open a terminal in Yusri's folder, run `git pull`, then start it again with `./start.sh` (`start.bat` on Windows). Your data stays in the `data` folder, and before an update that changes how data is stored Yusri saves a copy in `data/backups`. With Docker, see the next section.
+A new version is a new release on the project page. First make a backup: **More → Settings → Data and backup → Make a backup** (up to version 1.2.3: More → Data and backup). Then stop Yusri (press Ctrl+C in the window where it runs), open a terminal in Yusri's folder, run `git pull`, then start it again with `./start.sh` (`start.bat` on Windows). Your data stays in the `data` folder, and before an update that changes how data is stored Yusri saves a copy in `data/backups`. With Docker, see the next section.
 
 ### With Docker (optional)
 
@@ -251,7 +251,7 @@ echo 'OLLAMA_URL=http://ollama:11434' >> .env
 sudo docker compose --profile ai up -d --build
 ```
 
-Then open **More → AI model** and tap **Install** under the model Yusri recommends for your memory (the page shows its size, about 3 GB, and the progress). By hand it is this, with the model's name from that page:
+Then open **More → Settings → AI model** and tap **Install** under the model Yusri recommends for your memory (the page shows its size, about 3 GB, and the progress). By hand it is this, with the model's name from that page:
 
 ```bash
 sudo docker compose exec ollama ollama pull qwen3.5:2b
@@ -279,7 +279,7 @@ Use your own port if you set one in step 3.
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
 ```
 
-You should see `200` (use your own port). Then open `http://192.168.1.20:8080` on a phone, with your own address. **More → About** shows the version. If something is wrong, the last lines of Yusri's log say what:
+You should see `200` (use your own port). Then open `http://192.168.1.20:8080` on a phone, with your own address. **More → Settings → About Yusri** shows the version. If something is wrong, the last lines of Yusri's log say what:
 
 ```bash
 sudo docker compose logs --tail 30 yusri
@@ -307,7 +307,7 @@ sudo docker compose logs --tail 30 yusri
 > **What to do:** allow the port in step 6, and check that `HOUSEHOLD_ADDRESS` in `.env` is this computer's address.
 
 > [!WARNING]
-> **You see:** More → About shows an older version than you expect.
+> **You see:** More → Settings → About Yusri shows an older version than you expect.
 >
 > **What to do:** an image from an earlier try was reused. Start again with `up -d --build`, the line from step 5.
 
@@ -342,7 +342,7 @@ Your data stays in the `data` folder, and Caddy keeps its certificates there, so
 
 ##### Update to a new version
 
-Your data stays. Pull the new files, then start again with the same line you started with:
+Your data stays. Make a backup first (**More → Settings → Data and backup → Make a backup**; up to version 1.2.3: More → Data and backup). Pull the new files, then start again with the same line you started with:
 
 ```bash
 git pull
@@ -456,7 +456,7 @@ Yusri remembers your corrections. Next time the same line appears, it's filled i
 
 Untick **Keep in stock** for anything you won't keep at home, such as a meal out.
 
-**Bottle deposit (Pfand).** A line with Pfand or Leergut gets the category **Bottle deposit** by itself, with a note on the line. It's never put in stock, never suggested as a product and never put on the shopping list. Money back for empties counts the same way. By default both are left out of spending, because the deposit comes back. To count both, or to change the words, go to **More → Household → Bottle deposit**. The receipt total always stays as printed. You can also pick **Bottle deposit** as the category of any line yourself.
+**Bottle deposit (Pfand).** A line with Pfand or Leergut gets the category **Bottle deposit** by itself, with a note on the line. It's never put in stock, never suggested as a product and never put on the shopping list. Money back for empties counts the same way. By default both are left out of spending, because the deposit comes back. To count both, or to change the words, go to **More → Settings → Bottle deposit**. The receipt total always stays as printed. You can also pick **Bottle deposit** as the category of any line yourself.
 
 ## Stock
 
@@ -522,6 +522,7 @@ Type a request in **Ask Yusri** on the **Home** tab and tap **Ask**. On a comput
 | When is the organic bin collected? Which bin goes out this week? Who puts the bins out? | Dates from the saved bin calendar, and the person in charge |
 | What can you do? or Make a list of all features | Every feature, one line each, from the help |
 | How do I set my PIN? Why is reading a receipt slow? | A short answer from Yusri's own guide, with the guide's paragraphs under it to check |
+| Is the server connected? How do I connect another phone? How do I change the AI model? How does Yusri work with no server? How do I move to the iPhone? What will the weather be? | An answer at once, without the AI: the address and since when the server runs, the steps, and for an admin a button to the page. Yusri has no weather |
 | When is Selim's next check-up? Which vaccinations are due? | Lines from the Children page, with their dates. The doctor decides |
 | What should I buy and when? | The next shopping day and what you'll need |
 | Did I miss a task this week? What is most important now? | Tasks past their day and still open; today's plan with everything overdue |
@@ -543,13 +544,13 @@ Type a request in **Ask Yusri** on the **Home** tab and tap **Ask**. On a comput
 
 **Beyond the fixed answers:** you can also ask for ideas, analysis or how to use the app, such as "What can I cook with what I have?", "How can we spend less?" or "How do I add a receipt?" Ideas come from the AI using a summary of your data, so please check them. If an answer has a number that isn't in your data, Yusri doesn't show it. Anything else, such as "Tell me what's coming up for Selim" or "Who was Napoleon?", is answered by the AI from a summary of everything saved in the app, from every page, and from its own knowledge, with no internet, so it can be wrong. A question about your household is answered only from your data: if it isn't saved, Yusri says so instead of guessing. Explaining questions, such as "What's the difference between the organic and general waste bins?", also go to the AI. A week's plan lists each routine once, with its planned and done days.
 
-Yusri never gives medical advice. **Short follow-ups work:** after *What's on today?* ask *and tomorrow?*; after *How much did we spend this month?*, *and last month?*; after *When is the organic bin collected?*, *and the paper bin?*; after *Do we have milk?*, *and butter?*; after *When can I cancel FitPark?*, *and the phone contract?*. Yusri keeps your last question for 10 minutes, only for you on this phone, and the answer starts with ↪ and the question it follows on from. **✕** forgets it. **Replying to the AI:** after an answer from the AI, a short reply such as *yes please* or *no thanks* carries on from that answer, so the AI does what it offered. A short message that leans on any answer before it, from the AI or from code, goes to the AI with that answer, list included: *why?*, *tell me more*, *sort them by time*, *only the overdue ones*, *the second one*, *shorter please*, *in German*. Only how it starts counts, so a question that names everything still gets its exact answer. Any other question the AI answers within those 10 minutes may build on the answer before too. A *yes* with nothing before it asks you for a whole question. The AI is told to give the whole answer at once, already sorted, rather than ask whether you want more. A question that names everything stands on its own as before. If the AI is off, every other screen still works.
+Yusri never gives medical advice. **If it may be an emergency**, for example somebody swallowed a cleaner, a battery or too many pills, or is not breathing, Yusri says at once to call the emergency number or a poison centre, without the AI and also while it is off. It knows this by words and can miss one, so never wait for Yusri: call. **Short follow-ups work:** after *What's on today?* ask *and tomorrow?*; after *How much did we spend this month?*, *and last month?*; after *When is the organic bin collected?*, *and the paper bin?*; after *Do we have milk?*, *and butter?*; after *When can I cancel FitPark?*, *and the phone contract?*. Yusri keeps your last question for 10 minutes, only for you on this phone, and the answer starts with ↪ and the question it follows on from. **✕** forgets it. **Replying to the AI:** after an answer from the AI, a short reply such as *yes please* or *no thanks* carries on from that answer, so the AI does what it offered. A short message that leans on any answer before it, from the AI or from code, goes to the AI with that answer, list included: *why?*, *tell me more*, *sort them by time*, *only the overdue ones*, *the second one*, *shorter please*, *in German*. Only how it starts counts, so a question that names everything still gets its exact answer. Any other question the AI answers within those 10 minutes may build on the answer before too. A *yes* with nothing before it asks you for a whole question. The AI is told to give the whole answer at once, already sorted, rather than ask whether you want more. A question that names everything stands on its own as before. If the AI is off, every other screen still works.
 
 ## Two languages
 
 A home uses two languages. The **main language** comes from the country (Germany: German, France: French; Another country: English) and is the language receipts are read in. You pick the **second language** from the other four (English, German, French, Spanish, Arabic). Yusri translates names from the main language into the second one. If you want one name per product and no translation at all, pick **None (one language)**: there is then no second box, no translating and no Names page. Both choices are fixed the moment the home is created, so stored words never show up under the wrong language. To start over, see [Starting over](#starting-over) below: nothing in the app deletes a home.
 
-Everyone sees product names in their own language, set under **More → My profile**. One person can see "milk" while another sees "Milch" on the same list. You can type in either language, and Yusri finds the same product.
+Everyone sees product names in their own language, set under **More → Settings → Appearance and language**. One person can see "milk" while another sees "Milch" on the same list. You can type in either language, and Yusri finds the same product.
 
 - New names are translated a few seconds after saving. Until then they show as typed.
 - **Names** (More → Products, once called Stock translation): Filter now also has **Not used**: names no product, receipt line or open list item uses, so they can go. The **Receipt** column shows every way a product was printed on your receipts, never translated. Tap a text to correct a misreading and press Enter: the receipt keeps what was read, the page shows your correction, and the next receipt finds the product by either spelling. A name that is only a receipt's text, such as SULANINEN, counts as used.
@@ -586,7 +587,7 @@ mkdir -p data
 docker compose up -d
 ```
 
-An admin sees where the data folder is under **More → About Yusri**.
+An admin sees where the data folder is under **More → Settings → About Yusri**.
 
 ## Reminders
 
@@ -594,7 +595,7 @@ Any product with an expiry date gets a reminder while some is left. Reminders ap
 
 Medicines are ordinary products: choose the category **Medicine** on any receipt, and the expiry date becomes required. When one has expired, Yusri tells you to dispose of it safely. Yusri never gives medical advice.
 
-Change how early you're warned under **More → Household → Reminders**. Reminders appear in the app only, because phones don't allow pop-up alerts from a home address like this.
+Change how early you're warned under **More → Settings → Notifications**. Reminders appear in the app. For a message on the phone while Yusri is closed there are two ways: the phone's own calendar ([Calendar on the phones](#calendar-on-the-phones)), or notifications over HTTPS ([Connected features](#connected-features)).
 
 ## Shopping
 
@@ -612,7 +613,7 @@ The **Shop** tab keeps one list for the whole family. It refreshes by itself, so
 
 **By market.** Each item shows a market: where you buy it most, counted from your receipts, or the one you chose. Change it with the small menu on the item (**Other…** adds a new name); Yusri remembers it for that product. The list is grouped by market, and **Filter** beside the search shows one market at a time: choose **Lidl** to see only what to buy there, plus anything with no market yet, and finish there before going to the next shop. **All** shows everything again.
 
-**Opening quickly** (with HTTPS): the phone keeps Yusri's own files and opens from them, so away from home it waits only for your data. A new version of Yusri is fetched in the background and used the next time you open it. **More → About** shows the version this phone runs; when the computer has a newer one, it says so and **Update now** loads it at once. On an iPhone the home-screen icon keeps its own copy, apart from Safari.
+**Opening quickly** (with HTTPS): the phone keeps Yusri's own files and opens from them, so away from home it waits only for your data. A new version of Yusri is fetched in the background and used the next time you open it. **More → Settings → About Yusri** shows the version this phone runs; when the computer has a newer one, it says so and **Update now** loads it at once. On an iPhone the home-screen icon keeps its own copy, apart from Safari.
 
 **In the shop with no connection** (needs [HTTPS](#https-optional)): the phone keeps the last list. Open Yusri as usual, even with no Wi-Fi or mobile data reaching home; the list says when it's from. With mobile data on, the home address doesn't answer, so Yusri waits about 4 seconds, says **Looking for Yusri at home** and asks about 4 seconds more, then shows the kept list. This second look is for opening from the home screen at home, when the phone's Wi-Fi is still waking up: if home answers within the next minute while you are still on that list, Home opens by itself. Away from home, ticks wait on the phone at once and move down the list as usual. Away from home only the shopping list works: the other tabs are greyed out until the phone reaches Yusri again, and it checks by itself every few seconds. The kept list lives in this phone's browser storage for Yusri, and nowhere else; it needs HTTPS because phones only allow a web page to keep files for offline use over a secure address. Ticks wait on the phone and are sent once it reaches Yusri again, each one once, even if it's sent twice. Over HTTPS the barcode button also reads barcodes live from the camera.
 
@@ -638,7 +639,7 @@ It's a copy, so ticks in your notes don't reach Yusri. Scanning the receipt at h
 
 **At the shop**, tick items as you go. Ticking doesn't change your stock. Back home, scan the receipt: this adds the stock and clears those items from the list. No receipt? Tap **No receipt? Add ticked items to stock**.
 
-**Shop less often:** tick your shopping days under **More → Household → Shopping**, one or several. The list covers everything until the next of them. The **Reserve** adds enough for a little longer, in case you can't go on the day: 1.5 days unless you change it. The page says in one sentence what your choice means. If something will run out sooner, Yusri tells you.
+**Shop less often:** tick your shopping days under **More → Settings → Shopping days**, one or several. The list covers everything until the next of them. The **Reserve** adds enough for a little longer, in case you can't go on the day: 1.5 days unless you change it. The page says in one sentence what your choice means. If something will run out sooner, Yusri tells you.
 
 **How much to keep** on the same page chooses how the list plans: **A fixed reserve** (the pace of the last four weeks and the same extra days for everything, as before), or **How sure it lasts**: enough for each product to last until the next shopping day 9 times in 10, from its own habits over four months. Steady products then get little extra and irregular ones more, and each line says why, for example "About 3 a week, 90% sure it lasts until Wed 18 Nov". A product with too little history is planned the plain way.
 
@@ -646,7 +647,7 @@ It's a copy, so ticks in your notes don't reach Yusri. Scanning the receipt at h
 
 ## Calendar and tasks
 
-**Schedule-first Home and Appearance:** In More → My profile, choose one of seven color palettes: Burgundy, Terracotta, Olive, Forest, Honey, Rose or Graphite. Each palette previews both light and dark colors and tints the Family tree paper. The tree artwork itself stays the same. Light/dark can follow the device; Rosewood or White changes the light canvas only (Dark uses the palette’s dark canvas). Reduced motion follows the operating system. Choose from eleven font families; the selection applies throughout pages, dialogs and popups. Adjust text in 5% steps from 90% to 125%, or reset to 100%; cards and icons keep their dimensions. Appearance also contains Family board colors: these identify people’s calendar entries and task highlights, separate from the page palette. Your personal color/icon appears on the account selection screen. Older saved Plain preferences move to Family while keeping your palette and other appearance choices. **Theme** switches on a look in one tap: **Christmas** (green board, garland, snowy houses, shiny gold edges), **Ramadan** (dark teal board, lanterns and a crescent), or one of five light ones: **Explorers**, **Playground**, **Spring garden**, **Sticker club** and **Winter woods**. Each brings its own colours, pictures and routine pictures (where it has none for a routine, the usual picture shows; pictures you uploaded never change). The sign-in page shows the theme of the last person who signed in on that device, without pictures. The sign-in page keeps just the theme's plain colour. Its colours, light look, background and decoration are fixed while it is on (those choices are greyed out); font, text size and motion still work. **Standard** brings back exactly what you had. A theme changes only the look, never what a button does.
+**Schedule-first Home and Appearance:** In More → Settings → Appearance and language, choose one of seven color palettes: Burgundy, Terracotta, Olive, Forest, Honey, Rose or Graphite. Each palette previews both light and dark colors and tints the Family tree paper. The tree artwork itself stays the same. Light/dark can follow the device; Rosewood or White changes the light canvas only (Dark uses the palette’s dark canvas). Reduced motion follows the operating system. Choose from eleven font families; the selection applies throughout pages, dialogs and popups. Adjust text in 5% steps from 90% to 125%, or reset to 100%; cards and icons keep their dimensions. Appearance also contains Family board colors: these identify people’s calendar entries and task highlights, separate from the page palette. Your personal color/icon appears on the account selection screen. Older saved Plain preferences move to Family while keeping your palette and other appearance choices. **Theme** shows large picture tiles, the chosen one with a check mark, and switches on a look in one tap: **Snow** (a bright snowy day, with flakes falling behind the cards), **Lanterns** (dark teal board, lanterns that glow for a moment when you open Yusri, and a crescent), or one of five light ones: **Explorers**, **Playground**, **Spring garden**, **Sticker club** and **Winter woods**. Each brings its own colours, pictures and routine pictures (where it has none for a routine, the usual picture shows; pictures you uploaded never change). The sign-in page shows the theme of the last person who signed in on that device, without pictures. The sign-in page keeps just the theme's plain colour. Its colours, light look, background and decoration are fixed while it is on (those choices are greyed out); font, text size and motion still work. **Standard** brings back exactly what you had. A theme changes only the look, never what a button does.
 
 **Your settings follow you:** appearance, Home cards and their order, the Routines card columns, the page bar, the Stock sort and the shopping-list market are saved with your profile, so every phone or computer you sign in on looks the same. Who is signed in, the photo screensaver, the sidebar and drafts stay on each device.
 
@@ -665,15 +666,15 @@ The **Home** tab shows what's on **today** and **tomorrow**, and anything overdu
 
 Set an optional time on a task to place it in the calendar day; tasks without a time appear after timed entries. In Day, each account has its own column; Week uses seven day columns, with each entry's time below its title. Tap the round tick on a task when it's done. Leave **For whom** on **Everyone** for family plans. Both can repeat every day, week, month or year. When a repeating task is done, it moves to its next date, also when you tick it before its day. A repeating task needs a due date to count from. Its later dates show too, with a dashed repeat sign instead of the tick: you tick it once that date is due. A ticked task stays on its day, faded, with who ticked it; ticked by mistake? Tap **Undo** on the note that appears at the bottom right after, or later on the faded task, or the bin to remove it for good. **Phone alert** on the form chooses when the phone's calendar rings for that entry (see below). Editing a repeating event changes every date in the series.
 
-**Month** shows the grid first, with the weekday names on top, then overdue tasks. The week starts on Monday unless an admin chooses another day under **More → Household → Week starts on**; it applies to Week too, for everyone.
+**Month** shows the grid first, with the weekday names on top, then overdue tasks. The week starts on Monday unless an admin chooses another day under **More → Settings → Country and currency → Week starts on**; it applies to Week too, for everyone.
 
-**Search:** type a word or two in the box with the magnifier, under **Day / Week / Month**, to find an entry by its title, person, place or note, from any date, not only the days on screen. Tasks ticked done are found too, under **Earlier**, faded, with the day and who ticked them. Every word must match, and capitals don't matter. Results come in **Coming up** (soonest first), **No date yet** and **Earlier** (latest first), each with its date. A repeating event shows its next date. Tap one to open it; clear the box (x) to see the calendar again. **For whom** and **Order by** sit as two small menus under the search box and stay there while you search; with a person chosen, search looks only through what that person sees.
+**Search:** type a word or two in the box with the magnifier, under **Day / Week / Month**, to find an entry by its title, person, place or note, from any date, not only the days on screen. Tasks ticked done are found too, under **Earlier**, faded, with the day and who ticked them. Every word must match, and capitals don't matter. A family member's name also finds what is for the whole family, because it is for them too. Results come in **Coming up** (soonest first), **No date yet** and **Earlier** (latest first), each with its date. A repeating event shows its next date. Tap one to open it; clear the box (x) to see the calendar again. **For whom** and **Order by** sit as two small menus under the search box and stay there while you search; with a person chosen, search looks only through what that person sees.
 
 **Booking an appointment:** Yusri can't phone anyone, so make a task such as "Book dentist for Mia", with no date. Once you've booked, tap **Booked** on the task and add the date. It becomes an appointment on the calendar for the same person.
 
 **Priority:** give an event or task a High, Normal or Low priority on its form. High shows a flag. Under **Order by** on Home, or under **Filter** in the Calendar, choose Date, Priority or Person. The Calendar's **Filter** also shows one person's entries. This sorts overdue tasks, each day and tasks with no date, and the **Home** tab follows the same choice on that device. Only tasks can be overdue, because events have no Done button.
 
-Add family members under **More → People**. Download your calendar as a file under **More → Data and backup**; **Import a calendar file** there opens **Import a plan** below.
+Add family members under **More → Settings → People**. Download your calendar as a file under **More → Settings → Data and backup**; **Import a calendar file** there opens **Import a plan** below.
 
 ### Calendar on the phones
 
@@ -776,7 +777,7 @@ Track what you do regularly, such as the gym. Open **More → Routines** and tap
 
 **Ask Yusri** can answer too, such as "How was my gym progress last week?" Use the name you gave the routine. Ask "What do I have set for every day?" and Yusri lists every routine set for all days, with its time.
 
-**Keep your routines safe:** under **More → Data and backup**, Yusri keeps a routines file with every routine and tick, updated after each change. **Download routines file** gives you a copy, and **Download routines (CSV)** is for a spreadsheet. The file on this computer is lost with the computer, so keep a copy somewhere else, such as your phone or a USB stick. **Restore a routines file** adds it back and never deletes anything.
+**Keep your routines safe:** under **More → Settings → Data and backup**, Yusri keeps a routines file with every routine and tick, updated after each change. **Download routines file** gives you a copy, and **Download routines (CSV)** is for a spreadsheet. The file on this computer is lost with the computer, so keep a copy somewhere else, such as your phone or a USB stick. **Restore a routines file** adds it back and never deletes anything.
 
 ## Children
 
@@ -795,7 +796,7 @@ Keep each child's check-ups, dentist checks, vaccinations and own activities in 
 
 **Deleting a child completely.** On the child's page an admin finds **Delete child completely**. It first lists what goes for good: the profile (name, birth date, PIN, colour, icon), all check-up, dentist and vaccination lines with their done dates, tasks, appointments and routines for this child alone, what the child asked Yusri, and their sign-ins, notifications and calendar link. Entries shared with others stay and only lose the child; receipts, stock and list entries the child made stay without the name, so your numbers stay right. Backup files made before still hold the child until newer ones replace them. Type the child's name to confirm. **Remove this child's list** below it only removes the lists and keeps the person.
 
-Where Yusri knows your country's schedule, it fills it in, counted from the birth date. Every line can be changed or removed, because your doctor decides. **Germany is the only country with a ready-made schedule so far.** Anywhere else nothing is filled in: a child's lists start empty, because one country's dates would be wrong for another. You then add your own lines, or scan a booklet page and confirm what Yusri found. A child keeps the country their lines came from, so if you move abroad their booklet still reads as it did. Your country is set under **More → Household**.
+Where Yusri knows your country's schedule, it fills it in, counted from the birth date. Every line can be changed or removed, because your doctor decides. **Germany is the only country with a ready-made schedule so far.** Anywhere else nothing is filled in: a child's lists start empty, because one country's dates would be wrong for another. You then add your own lines, or scan a booklet page and confirm what Yusri found. A child keeps the country their lines came from, so if you move abroad their booklet still reads as it did. Your country is set under **More → Settings → Country and currency**.
 
 Germany's schedule, counted from the birth date:
 
@@ -861,13 +862,13 @@ You see every collection found, by month, with its date and bin. Untick a wrong 
 
 ## Contracts
 
-Open **More → Contracts** (you can also put it on the bar under **More → Menu bar**). At the top you see what your running contracts cost **per month** and **per year**.
+Open **More → Contracts** (you can also put it on the bar under **More → Settings → Menu bar**). At the top you see what your running contracts cost **per month** and **per year**.
 
 - **Type in** adds a contract (gym, internet, mobile, streaming, energy, insurance, health fund), a paper (ID card, passport, driving licence, residence permit, car inspection) or a warranty. Copy the dates from your contract: the price and how often you pay, the start, when the current term ends, by how many months it renews, and the notice period. Every item has a **Note** box for anything else.
 - **Scan** reads a photo or PDF of the contract with the local AI. It fills in only what it finds on the page; check every field before you save. The file isn't kept.
 - Yusri works out the **last day to cancel**: the term end minus the notice period. If something is missing, it asks you to add it instead of guessing. Your contract says something else? Type the last day yourself.
 - Within 30 days of a last day, the row turns red, a card appears on **Home**, and the day is in your phone's calendar if you subscribed to it.
-- On a contract: **Price** saves a new price from a date (the old ones stay in its history), **Cancelled** records the day, how, the end date and whether the provider confirmed it, and **More** changes, ends or removes it. A cancelled contract counts until its end date.
+- On a contract: **Price** saves a new price from a date (the old ones stay in its history), **Cancelled** records the day, how, the end date and whether the provider confirmed it, **Edit** changes what you saved, and **More** ends or removes it. Papers and warranties have **Edit** and **More** in the same place. A cancelled contract counts until its end date.
 - Ask Yusri, such as *which contracts do we have?*: the answer lists them with their price and last day to cancel, from your own entries.
 - **Costs per year** shows what each contract cost in a year, with a CSV for your own papers.
 - **Warranty:** open a receipt under **Purchases** and tap **Keep for warranty**, then choose the line.
@@ -933,7 +934,7 @@ Search for a product, store or note. **Filter** shows **Items** or **Receipts** 
 
 <img src="../images/prices.jpg" alt="Comparing a purchase with market prices" width="220">
 
-Find **Import market data** under **More → Data and backup**. Here you bring product and price lists as files and compare your purchases with them. Yusri fetches nothing from the internet: where the files come from is up to you.
+Find **Import market data** under **More → Settings → Data and backup**. Here you bring product and price lists as files and compare your purchases with them. Yusri fetches nothing from the internet: where the files come from is up to you.
 
 **Bring a file.** Tap **Choose file**, or put the file into the import folder on the computer running Yusri, by USB or AirDrop. The page shows where that folder is and lists the files in it. CSV, TSV, JSON and Excel (`.xlsx`) files work. From Excel, Yusri reads the saved values of one sheet (the first, or the one you pick under **Sheet**); formulas aren't worked out again and macros never run. Save an older `.xls` as `.xlsx` or CSV first. A download from Open Food Facts (openfoodfacts.org) works as it comes: its names per language become one **Name**, German or whichever is filled most, and a product whose text runs over several lines stays one row.
 
@@ -963,7 +964,9 @@ Under **Why rows are skipped**, each reason has an ⓘ that explains it in plain
 
 **Fill in a scanned product.** Under Stock → **Add**, a barcode none of your own products has, but an imported product list has, fills in its name, brand and pack size, with a note saying which file and date they came from. Check them, change anything, then add. Your own products always win, and nothing leaves the computer.
 
-**Price check.** The **Prices** tab of **Purchases**, for admins: tap **Purchases** under **More**, then **Prices**, put it on the menu bar under **Menu bar** (on a computer it's in the side menu), or open it under **Stored data** in Import market data. You can also ask Yusri *Where could we buy cheaper?* It lists every product you bought that the market data knows, in three groups:
+**Price check.** The **Prices** tab of **Purchases**, for admins: tap **Purchases** under **More**, then **Prices**, put it on the menu bar under **Menu bar** (on a computer it's in the side menu), or open it under **Stored data** in Import market data. You can also ask Yusri *Where could we buy cheaper?* First comes **Is this the same item?** A receipt and a price list rarely write a name the same way (*Kaesaufs.* and *Käseaufschnitt*), so Yusri asks about near names, at most three per product, most bought first. Tap **Same** or **Not the same**; a different pack size is said. Nothing counts before you say same. Your answer stays, also for later receipts and new lists, and **Undo** takes it back, there or on the product's page. An empty page says why it is empty and what to do.
+
+Below, it lists every product you bought that the market data knows, in three groups:
 
 - **Cheaper elsewhere**: a market lists it for less than you usually pay, with a small line of your own prices, the saving a year on the right (*≈ 7 € a year*), or *Saving not known yet* when there are too few purchases.
 - **You already buy cheaply**: no market in your data is cheaper.
@@ -988,28 +991,42 @@ How the figures are worked out, all by code:
 
 ## More
 
-**More** is a menu. Each row opens its own page.
+**More** is a menu. **Settings** stands first, then the pages that are not on your bar, by topic: **Family**, **Stock and
+shopping**, and **Money**.
 
 | Row | What's there |
 |---|---|
 | Children, Statistics | Your data. Children also sets how early check-up reminders come |
 | Products | Two tabs: the products (every product saved, to correct its details) and **Names** (every product and category in English and German, once called Stock translation) |
 | Purchases | Two tabs: the purchases (everything bought) and **Prices**, the price check (admins, unless shared). A child never sees this row |
-| Language, colours, country | How the app looks and reads, and how receipts are read |
-| Menu bar | Tick up to 4 pages for the bar, such as Routines. The arrows set the order, on the bar and under More. Settings stay at the bottom of More. On a computer the side menu on the left also shows the next pages in that order, as many as fit the window's height, and the rest stay under More. It's saved per device |
-| People | Family members. An admin can change them: see below |
-| Shopping | Your shopping days, one or several, and the reserve |
-| Bottle deposit | Which words mean Pfand, and whether deposit and money back count as spending |
-| Reminders | How early to warn |
-| AI model | See what fits this computer, install or switch models, memory kept free, and optionally an AI server on your network |
-| Data and backup | Download purchases (CSV), make a backup, the last automatic backup, a second copy folder, calendar files and data health |
-| Price check | Your products against the market data: where they are cheaper elsewhere and what that could save a year (admins, as Market data). See [Import market data](#import-market-data) |
-| Open on your phone | The address to type in |
-| About Yusri | The version, and how much room Yusri takes on the computer, part by part: your data, market data, backups, files you brought, exports and the app itself. It also shows the free space on the disk and the size of the AI model, the licence, the open-source packages Yusri is built with, and **Open the docs** (on GitHub, so it needs the internet). The folder your data sits in on the computer, and how many receipts, products, people and market prices you have, are shown to an admin only |
+
+### Settings
+
+**More → Settings** is one list, sorted by what a setting is about, and each stands in it once. The search at the top also
+finds a setting inside a page: *PIN*, *week* or *deposit* each lead to the right one. On a wide screen the list stays beside
+the page you opened. **Household** and nearly all of **Yusri** are only for admins; a child sees only their own.
+
+| Group | Row | What's there |
+|---|---|---|
+| You | Your name | Your colour, icon and PIN, and the devices you are signed in on |
+| This device | Appearance and language | Theme, colours, light or dark, text style and size, movement, and the language you read |
+| This device | Menu bar | Tick up to 4 pages for the bar, such as Routines. Drag a page by its dots, or use the arrows, to set the order on the bar and under More. On a computer the side menu on the left also shows the next pages in that order, as many as fit the window's height. It's saved per person |
+| This device | Notifications | What this device tells you while Yusri is closed, and how early Yusri reminds everyone (admins) |
+| Household | People | Family members, what each may do, and trusting this device for the children |
+| Household | Country and currency | The country, the second language and the first day of the week |
+| Household | Shopping days | Your shopping days, one or several, and the reserve |
+| Household | Bottle deposit | Which words mean Pfand, and whether deposit and money back count as spending |
+| Household | Home extras | Small features that need no internet, each with a switch |
+| Household | Photo screensaver | Photos, albums and the display while a tablet rests |
+| Yusri | AI model | See what fits this computer, install or switch models, memory kept free, and optionally an AI server on your network |
+| Yusri | Connected features | The few features that need the internet, each with a switch |
+| Yusri | Data and backup | Backup first, then a second copy, taking your home elsewhere, storage, lists to download, data health, market data and training data |
+| Yusri | Where your data lives | Which computer keeps your home, and the addresses for the other devices |
+| Yusri | About Yusri | The version, and how much room Yusri takes on the computer, part by part: your data, market data, backups, files you brought, exports and the app itself. It also shows the free space on the disk and the size of the AI model, the licence, the open-source packages Yusri is built with, and **Open the docs** (on GitHub, so it needs the internet). The folder your data sits in on the computer, and how many receipts, products, people and market prices you have, are shown to an admin only |
 
 ### People and the admin
 
-The first grown-up added to the family is the **admin**. When an admin adds a person under **More → People**, the form asks for a full name, a unique nickname of up to 8 characters, and optionally a birth date. Yusri uses the nickname everywhere in the app; the full name is kept for account management. Adding a birth date creates a child profile and its standard check-up schedule. Tap a person to change their full name, nickname or language, make them an admin too, update a child's date, or **Remove profile**. Everyone else sees nicknames and who the admin is.
+The first grown-up added to the family is the **admin**. When an admin adds a person under **More → Settings → People**, the form asks for a full name, a unique nickname of up to 8 characters, and optionally a birth date. Yusri uses the nickname everywhere in the app; the full name is kept for account management. Adding a birth date creates a child profile and its standard check-up schedule. Tap a person to change their full name, nickname or language, make them an admin too, update a child's date, or **Remove profile**. Everyone else sees nicknames and who the admin is.
 
 - There is always one admin. To hand it over, make someone else an admin first.
 - A child can't be an admin.
@@ -1020,25 +1037,27 @@ Yusri has no passwords. Choosing your nickname signs the phone in as you; a pers
 
 ### Personal PIN and children (optional)
 
-Choosing a name signs that phone, browser or laptop in as that person. **More → My profile → Your PIN** lets any grown-up add a
-PIN of 4 to 8 digits, typed twice, with an eye to show what you typed; changing or removing it asks for your current one. Then choosing you asks
+Choosing a name signs that phone, browser or laptop in as that person. **More → Settings → My profile → Your PIN** lets any grown-up add a
+PIN of 4 to 8 digits, typed twice, with an eye to show what you typed; changing or removing it asks for your current one, signs your
+other devices out and stops your reminders there, while this device stays signed in for as long as it was. Then choosing you asks
 for it **once on each device**, which stays signed in for 30 days (untick **Stay signed in** on a phone that isn't yours: it
 signs out when the browser closes). Choosing yourself again on your own phone never asks. A private window or another browser asks again.
 
 | Once anyone has a PIN | |
 |---|---|
 | A device that isn't signed in | Sees only the list of names and nothing else |
-| Only admins open | People settings, Data and backup, AI model, Connected features, Home extras, Open on your phone, the family's settings, every download |
+| Only admins open | People settings, Data and backup, AI model, Connected features, Home extras, Notifications, Where your data lives, the household's settings, every download |
 | Children (a person with a birth date who isn't an admin) | Never see money (Statistics, Purchases, Market), the Children pages or settings, not even through Ask Yusri, and can't delete anything |
 
-- **What a child may do:** under **More → People → the child**, an admin picks one level per page. Calendar: Hidden, See, Tick tasks, Add, or Add, edit and delete. Routines: Hidden, See, Tick done, or Everything. Shopping list: Hidden, See, Tick, Add and tick, or Everything. Stock, Bins, Products and Stock translation: Hidden, See or Change. Ask Yusri and Scan receipts: On or Off. A hidden page disappears from the menu bar and More, and its buttons for changes go away below the level that allows them. At first: Calendar See, Routines Tick done, Shopping Add and tick, Stock and Bins See, Products and names Hidden, Ask On, Scan Off.
+- **What a child may do:** under **More → Settings → People → the child**, an admin picks one level per page. Calendar: Hidden, See, Tick tasks, Add, or Add, edit and delete. Routines: Hidden, See, Tick done, or Everything. Shopping list: Hidden, See, Tick, Add and tick, or Everything. Stock, Bins, Products and Stock translation: Hidden, See or Change. Ask Yusri and Scan receipts: On or Off. A hidden page disappears from the menu bar and More, and its buttons for changes go away below the level that allows them. At first: Calendar See, Routines Tick done, Shopping Add and tick, Stock and Bins See, Products and names Hidden, Ask On, Scan Off.
 - **What another grown-up may do:** the same card for a standard (non-admin) grown-up has three more rows: Contracts and papers (Hidden, See, Everything), Statistics (Hidden, See) and Price check (Hidden, See). A grown-up starts with contracts and statistics open, as before, and Price check hidden until you open it. Children never reach these three, so the rows are not shown on a child's profile.
 - **Whose entries a person sees:** under the levels the card shows everyone in the home, one icon each. A lit person means this account reaches that person's entries: what is assigned to them, their appointments, and anything tagged for several people that names them. Tap a person to turn them on or off; it saves at once, and what falls out of reach disappears from that account's calendar, routines and Home with the next page it opens. The person's own icon is always lit and can't be switched off, and an admin's profile has no list because an admin reaches the whole home. To begin with, a grown-up has the children lit and a child only themselves. What the whole family shares, with nobody named, always reaches everyone and is not in the list. Only an admin can change it.
 - **An entry for several people:** in an event or task, tap one or more names under **For whom**, such as both parents for a child's dentist appointment. Only they see it; the child doesn't. None chosen means everyone.
 - A child sees only their own plans and the family's, never another person's, and none on Home when their Calendar is hidden.
-- **Trusted devices:** once anyone has a PIN, a profile without one (a child's, or a grown-up's without a PIN) can only be chosen on a phone or tablet an admin trusted under **More → People → This device**. On any other phone it's greyed out, so a phone on your Wi-Fi can't simply choose a child and look around.
-- **Sign out on this phone** (at the end of My profile under **Your devices**, and on the page you get by tapping your name at the top): the next person chooses their name again.
-- **Sign out on other devices** (My profile → Your devices): says on how many other devices you're signed in and ends those, for example a phone you used at a friend's. This phone stays signed in. An admin can sign anyone out everywhere under **More → People → that person**.
+- **Trusted devices:** once anyone has a PIN, a profile without one (a child's, or a grown-up's without a PIN) can only be chosen on a phone or tablet an admin trusted under **More → Settings → People → This device**. On any other phone it's greyed out, so a phone on your Wi-Fi can't simply choose a child and look around.
+- **Sign out on this phone** (at the end of My profile under **Your devices**, and on the page you get by tapping your name at the top): the next person chooses their name again. Your ticks that still wait are sent first, and this phone gets no more of your reminders.
+- **Sign out on other devices** (My profile → Your devices): says on how many other devices you're signed in and ends those, for example a phone you used at a friend's. This phone stays signed in. Within about ten seconds an open page of yours closes there, with anything half typed, and your reminders stop on those devices. A device with no connection notices it once it reaches Yusri again. An admin can sign anyone out everywhere under **More → Settings → People → that person**.
+- **A lost phone:** signed in as somebody without a PIN, it stays signed in, also when others set one, until an admin opens **More → Settings → People → that person** and taps **Sign … out everywhere**.
 - **Give every admin a PIN.** Otherwise anyone can still choose an admin.
 - After 5 wrong tries, everyone waits a minute. Each further 5 wrong tries doubles the wait (2, 4, 8 … minutes, at most an hour), so nobody can guess a PIN by trying them all. The right PIN starts again at a minute.
 - Forgot it? Another admin opens your row under People and removes your PIN. If no admin remembers theirs: on the computer running Yusri, stop it and run `.venv/bin/python -m household reset-pin` (on Windows `.venv\Scripts\python -m household reset-pin`), which removes every PIN, then start it again.
@@ -1047,7 +1066,7 @@ A PIN keeps curious guests and children out. It isn't protection against an atta
 
 ### HTTPS (optional)
 
-Plain HTTP on the home Wi-Fi keeps working, and nothing needs setting up. With HTTPS, phones can also add Yusri to the home screen, keep the shopping list in the shop, read barcodes live from the camera and get notifications. **More → Phones & access** lists every address that works, best first, each with a **Copy** button, and marks the one to use with **Use this one on your phones**:
+Plain HTTP on the home Wi-Fi keeps working, and nothing needs setting up. With HTTPS, phones can also add Yusri to the home screen, keep the shopping list in the shop, read barcodes live from the camera and get notifications. **More → Settings → Where your data lives** lists every address that works, best first, each with a **Copy** button, and marks the one to use with **Use this one on your phones**:
 
 | Address | What it needs | Internet |
 |---|---|---|
@@ -1059,7 +1078,7 @@ With the start script, an admin switches **At home · secure** on there; it star
 
 **Remote access on and off without touching the computer.** Set up Tailscale Serve once on the computer: `sudo tailscale set --operator=$USER`, then `tailscale serve --bg 8080`; it stays on after restarts. From then on, **Remote access** under Connected features decides at once: while it's off, Yusri doesn't answer its Tailscale address, so nobody gets in that way; switched on, it works straight away, with no restart. With Docker, put the computer's Tailscale name in `HOUSEHOLD_TAILSCALE_NAME` (it's shown by `tailscale status`), because the container can't ask Tailscale itself.
 
-With Caddy, each phone trusts Yusri's certificate once. Open **Open on your phone** on that phone and tap **Download the certificate** (it appears after the first start with HTTPS). **Trust it on a phone** shows these steps there too:
+With Caddy, each phone trusts Yusri's certificate once. Open **Where your data lives** on that phone and tap **Download the certificate** (it appears after the first start with HTTPS). **Trust it on a phone** shows these steps there too:
 
 - **iPhone:** Settings → General → VPN & Device Management → *Yusri at home* → Install. Then Settings → General → About → Certificate Trust Settings → switch on *Yusri at home*.
 - **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate → pick `yusri-root.crt` (menu names differ a little by phone maker).
@@ -1076,7 +1095,7 @@ With HTTPS on, a phone can also:
 
 ### Connected features
 
-Yusri is offline first: everything except the features on this page works with no internet, and nothing leaves the home until an admin switches one of them on. **More → Add-ons → Connected features** lists the few optional features that need the internet. Each is off until an admin switches it on, there and nowhere else. Its ⓘ says in plain words:
+Yusri is offline first: everything except the features on this page works with no internet, and nothing leaves the home until an admin switches one of them on. **More → Settings → Connected features** lists the few optional features that need the internet. Each is off until an admin switches it on, there and nowhere else. Its ⓘ says in plain words:
 
 - what leaves the home,
 - who sees it,
@@ -1090,11 +1109,11 @@ Yusri is offline first: everything except the features on this page works with n
 | **Remote access (Tailscale)** | The computer's and the phones' internet addresses and names, to connect them; the certificate request | Tailscale, and Let's Encrypt for the certificate (the computer's Tailscale name appears in a public certificate log). Yusri's pages and data travel encrypted end to end, which they can't read |
 | **Push notifications (Web Push)** | A message to the phone through its maker's push service: with **No content** nothing at all (the phone says *Yusri has a reminder for you*), with **With reminder text** the task's or appointment's title, encrypted for that phone | Apple, Google or Mozilla see that a message went to a phone, and when. They can't read the text: only the phone can open it |
 
-With **Web Push** on, an admin chooses what a message carries, and each person taps **Notify me on this phone** on each phone (over HTTPS; on an iPhone, open Yusri from the home screen first). Under **What sends one** each phone chooses, keeping at least one: **Today's list** (once in the morning), **Task alerts** and **Appointments** at the alert time set on each (an appointment with a time and none: an hour before), and **Bins** at the bin settings' alert time. Everything but Bins starts on. If the phone also has the calendar link, its calendar rings the same alerts, so leave one of them off. Notifications also arrive away from home. **Send a test** shows what it looks like. **Stop on this phone** stops them on that phone only; other phones keep theirs. If notifications for Yusri are off in the phone's settings, or the feature was switched off and on again, the page says so and shows **Notify me on this phone** again.
+With **Web Push** on, an admin chooses what a message carries, and **Notify me on this phone** under **More → Settings → Notifications** switches it on for each phone (over HTTPS; on an iPhone, open Yusri from the home screen first). Under **What sends one** each phone chooses, keeping at least one: **Today's list** (once in the morning), **Task alerts** and **Appointments** at the alert time set on each (an appointment with a time and none: an hour before), and **Bins** at the bin settings' alert time. Everything but Bins starts on. If the phone also has the calendar link, its calendar rings the same alerts, so leave one of them off. Notifications also arrive away from home. On a device several people use, only the person who is signed in gets reminders; yours come back when you sign in there again. **Send a test** shows what it looks like. **Stop on this phone** stops them on that phone only; other phones keep theirs. If notifications for Yusri are off in the phone's settings, or the feature was switched off and on again, the page says so and shows **Notify me on this phone** again.
 
 ### Home extras
 
-**More → Add-ons → Home extras** has five small features a family may switch on. Each is off until an admin switches it on, and Yusri works the same without it. None needs the internet, so none is a connected feature.
+**More → Settings → Home extras** has five small features a family may switch on. Each is off until an admin switches it on, and Yusri works the same without it. None needs the internet, so none is a connected feature.
 
 | Extra | What it does |
 |---|---|
@@ -1142,13 +1161,13 @@ automation yusri:
 
 ### Colours
 
-Yusri starts in **Burgundy**. The page colours come from **Appearance** under **More → My profile** (see *Schedule-first Home and Appearance* above): seven palettes, and light, dark or the same as your device. Your **personal colour** (one of 17) is saved on your profile and shows behind your icon on the sign-in page; it doesn't recolour pages or calendar entries, which have their own **Family board colors**. Adding Yusri to the home screen takes the colour picked on that phone; an icon already there keeps its colour, so to change it, remove the shortcut and add it again. **Your icon** (one of 145 in groups: faces, animals, birds, cars and travel, nature, food, sport and fun, symbols) puts an animal or symbol beside your name on the sign-in page instead of your first letter, in your colour.
+Yusri starts in **Burgundy**. The page colours come from **More → Settings → Appearance and language** (see *Schedule-first Home and Appearance* above): seven palettes, and light, dark or the same as your device. Your **personal colour** (one of 17) is saved on your profile and shows behind your icon on the sign-in page; it doesn't recolour pages or calendar entries, which have their own **Family board colors**. Adding Yusri to the home screen takes the colour picked on that phone; an icon already there keeps its colour, so to change it, remove the shortcut and add it again. **Your icon** (one of 145 in groups: faces, animals, birds, cars and travel, nature, food, sport and fun, symbols) puts an animal or symbol beside your name on the sign-in page instead of your first letter, in your colour.
 
-Cards look like frosted glass over a soft wash of the page's colour. Only More glides in when you open it. Home, every other page, and any page that refreshes after a tap or a new week appear at once. If your phone has **Reduce Motion** switched on, nothing moves, and jumps to a section don't glide. Every colour, light or dark, keeps text at least 4.5 times brighter or darker than what's behind it, every button that shows only an icon has a name a screen reader says, and with a keyboard the focused control shows a ring.
+Pages are calm: a quiet background and plain cards. Your palette colours the buttons and what is highlighted, and under More each page has a small icon in its own colour. Seasonal themes keep their pictures. Home, every other page, and any page that refreshes after a tap or a new week appear at once. If your phone has **Reduce Motion** switched on, nothing moves, and jumps to a section don't glide. Every colour, light or dark, keeps text at least 4.5 times brighter or darker than what's behind it, and every button that shows only an icon has a name a screen reader says.
 
 ### Country (currency and receipts)
 
-Choose your home's **country** when you add the first person, or later under **More → Household** (admins). It sets two things at once: the **money** and the **language receipts are read in**. Choose where you shop, not the app's language: a family in Germany with Yusri in English picks **Germany**, so receipts are read as German receipts, in €, with the day first in dates, and every name gets its English word too.
+Choose your home's **country** when you add the first person, or later under **More → Settings → Country and currency** (admins). It sets two things at once: the **money** and the **language receipts are read in**. Choose where you shop, not the app's language: a family in Germany with Yusri in English picks **Germany**, so receipts are read as German receipts, in €, with the day first in dates, and every name gets its English word too.
 
 | Country | Receipts | Money |
 |---|---|---|
@@ -1165,13 +1184,13 @@ Choose your home's **country** when you add the first person, or later under **M
 
 Changing the country later: the currency is locked once any price is saved, and the main and second language are locked as soon as the home is created. Only a country that keeps the main language (Austria or Switzerland for a German home) can still be chosen. The country card says so.
 
-**Another country** covers every place not on the list: English as the main language, receipts read as printed (month first in dates), no check-up schedule filled in, and the currency is your choice from the whole list (about 150, including yen with no decimals and dinars with three). Amounts are kept exactly in the currency's smallest unit; Yusri has not yet been measured on receipts in those currencies, so check every amount before saving. Under **Second language** you pick the one language names are translated into. A home never has more than two languages. French and Spanish pages are machine-drafted and marked as such until a native speaker has read them; where a text is missing you read English.
+**Another country** covers every place not on the list: English as the main language, receipts read as printed (month first in dates), no check-up schedule filled in, and the currency is your choice from the whole list (about 150, including yen with no decimals and dinars with three). Amounts are kept exactly in the currency's smallest unit; Yusri has not yet been measured on receipts in those currencies, so check every amount before saving. Under **Second language** you pick the one language names are translated into. A home never has more than two languages. French and Spanish pages have not been read through by a native speaker yet: if a word sounds wrong, please tell us.
 
-Everyone sees the country on **More → My profile**. Once a price is saved the currency is fixed, so old amounts keep their meaning: then only countries with the same currency are offered. Yusri doesn't convert money, so enter a foreign receipt in your home currency.
+Everyone else sees the country under **More → Settings → Appearance and language**. Once a price is saved the currency is fixed, so old amounts keep their meaning: then only countries with the same currency are offered. Yusri doesn't convert money, so enter a foreign receipt in your home currency.
 
 ## AI model
 
-**More → AI model** shows your computer's memory and every model that can read receipts.
+**More → Settings → AI model** shows your computer's memory and every model that can read receipts.
 
 **For this computer** names the model that suits this computer's memory and says why. A new home starts with it: on a
 computer with 16 GB or a graphics card that is `qwen3.5:4b`, the best tested model; on an 8 GB laptop a smaller one,
@@ -1205,7 +1224,7 @@ The list is only a suggestion. Under **Another model** type any model name from 
 
 ### Preparing receipt photos (optional)
 
-Under **More → AI model → Preparing receipt photos**, an admin can switch on steps that run before the AI reads a photo: **Find the receipt** (cut away the table), **Straighten it**, **Sharpen faded print**, and **Long receipts in pieces**. All are off at first: switch on only those the benchmark showed help on your computer. **Read twice when it doesn't add up** reads a doubtful receipt once more; the review then marks only the lines read differently, for example "A second reading saw 2,79 €: check the price".
+Under **More → Settings → AI model → Preparing receipt photos**, an admin can switch on steps that run before the AI reads a photo: **Find the receipt** (cut away the table), **Straighten it**, **Sharpen faded print**, and **Long receipts in pieces**. All are off at first: switch on only those the benchmark showed help on your computer. **Read twice when it doesn't add up** reads a doubtful receipt once more; the review then marks only the lines read differently, for example "A second reading saw 2,79 €: check the price".
 
 **When it still doesn't add up, ask a bigger model** names a bigger model, installed on this computer or on the AI server (for example `qwen3.5:9b`). Only a receipt whose lines still don't add up after everything else goes to it, so it costs time only then. Its reading is kept only if it adds up; the review says which model read it, or that it couldn't fix it either. Leave it empty and it never happens.
 
@@ -1213,7 +1232,7 @@ Under **More → AI model → Preparing receipt photos**, an admin can switch on
 
 The AI model still reads every receipt photo; after that, two small helpers learn from the receipts you've saved, on this computer, with no AI, and look only at the printed text of each line. **Learned product matcher** suggests the product for a receipt line printed a little differently from before ("BIO VOLLM. 1,5% 1L" is your "Bio-Vollmilch"), as the first suggestion, with the reason: "Probably Bio-Vollmilch: from 6 earlier REWE receipts". You still tap it. **Learned categories** sorts the lines your receipts already settle, so the AI is asked about fewer lines, or none. The bottle deposit is still recognised by its words.
 
-Both are off until an admin switches them on under **More → AI model → Advanced settings → Learned from your receipts**. **Test on our receipts** first: it learns from your older receipt lines and tests on the newest fifth, and shows how many each way got right and how many it got wrong while sure. Switch a helper on when it does better than today's matching.
+Both are off until an admin switches them on under **More → Settings → AI model → Advanced settings → Learned from your receipts**. **Test on our receipts** first: it learns from your older receipt lines and tests on the newest fifth, and shows how many each way got right and how many it got wrong while sure. Switch a helper on when it does better than today's matching.
 
 What Yusri learns from, in short: only what you confirmed (saved receipts, stock, best-before dates), never photos, which are read and dropped. It learns on this computer, and nothing it learns leaves the home. The details are in [How Yusri learns](../LEARNING.md).
 
@@ -1226,7 +1245,7 @@ Yusri never trains an AI model itself. If you want the same open model to learn 
 ### Training data (optional)
 
 **Off unless an admin switches it on.** Most families never need it; with it off, nothing changes. It's for a family
-that wants to fine-tune its own model later. Open **More → Data and backup → Training data**. Each card says one short
+that wants to fine-tune its own model later. Open **More → Settings → Data and backup → Training data**. Each card says one short
 line; its **ⓘ** beside the title explains the rest:
 
 - **Collect training data** → **Switch on**. Ask Yusri then shows **✓** and **✗** under each answer. Tap ✓ when Yusri
@@ -1256,7 +1275,7 @@ reading of receipts, booklets and typed requests goes to the AI server. It needs
 
 **Set up the AI server**
 
-On Yusri's **More → AI model**, open **Set up an AI server** and choose the system the AI server runs. With Yusri at
+On Yusri's **More → Settings → AI model**, open **Set up an AI server** and choose the system the AI server runs. With Yusri at
 `192.168.1.5` as an example, the page shows:
 
 1. **Install Ollama on the AI server.** On a Mac or Windows, download it from
@@ -1297,7 +1316,7 @@ Ollama has no password: anyone on the network who can reach port 11434 can use i
 matters. On a Mac the listening setting and the firewall rule last until it restarts; run the line again after a
 restart, or use the app's own **Expose Ollama to the network** setting, which stays.
 
-**Choose it in Yusri:** an admin opens **More → AI model → Where the AI runs**, taps **AI server on your network**,
+**Choose it in Yusri:** an admin opens **More → Settings → AI model → Where the AI runs**, taps **AI server on your network**,
 types the address and taps **Check**. Yusri tries it first and saves it only once it answers; if it doesn't, nothing
 changes and the page says so. Only home addresses are accepted, such as `192.168.1.20`, `10.0.0.5`, a name ending in
 `.local` or the router's name for a machine; an address on the internet is refused, so a typo can't send family data
@@ -1318,19 +1337,19 @@ outside the home.
 **Privacy:** receipt and booklet photos and typed requests then cross your home network unencrypted, because Ollama
 speaks plain HTTP. Use this only on a network you trust. Nothing goes to the internet.
 
-## Moving to a new computer
+## Backups, and taking your home elsewhere
 
 Your data lives on this computer, so keep a recent copy somewhere else.
 
 ### How much room Yusri takes, and where
 
-**More → Data and backup → Storage** (admins) shows how much Yusri takes on this computer: your data (the database), the backups, the copies before updates and other files, and how much of the disk is still free. The page's **ⓘ** shows where each part is, with the full path and a copy button. The paths are read from the running app, so they're right on any computer; in Docker it names the folder on the server (and `/data` inside Docker). AI models are kept by Ollama, not in this folder. You can also ask Yusri: "How much space does Yusri use?" or "Where are my backups?"
+**More → Settings → Data and backup → Storage** (admins) shows how much Yusri takes on this computer: your data (the database), the backups, the copies before updates and other files, and how much of the disk is still free. The page's **ⓘ** shows where each part is, with the full path and a copy button. The paths are read from the running app, so they're right on any computer; in Docker it names the folder on the server (and `/data` inside Docker). AI models are kept by Ollama, not in this folder. You can also ask Yusri: "How much space does Yusri use?" or "Where are my backups?"
 
 ### Backups Yusri makes by itself
 
-- **Every day:** the first time anyone opens Yusri on a new day, it makes that day's backup. It keeps the last 10 backups, yours and the daily ones together; an admin can choose 3, 5, 20 or 30 instead under **More → Data and backup → Storage → Backups to keep** (fewer removes the oldest at once, after asking). **More → Data and backup** shows when the last automatic one was made.
-- **Before every update:** when a new version changes how the data is stored, Yusri first saves `before-migration-v<old>-to-v<new>-<time>.db` in `data/backups`. These are never removed by themselves. When an update went well, **Storage → Clean up backups** keeps only the newest backup and the newest copy before an update and deletes the older ones (it says how many and how much room first; your data and the second copy stay).
-- **A second copy:** all of these live on the same disk as your data, so a broken disk takes both. Under **More → Data and backup → Second copy**, an admin can type a folder: a USB drive (for example `/media/usb` on Linux, `/Volumes/USB` on a Mac, `E:\` on Windows), a second disk, or a folder another computer syncs. Every backup is then also copied there, keeping as many as Backups to keep. The page shows the last copy, or why it failed, for example when the drive is unplugged. The folder must already exist; Yusri never creates it, so an unplugged drive can't fill the computer's own disk instead.
+- **Every day:** the first time anyone opens Yusri on a new day, it makes that day's backup. It keeps the last 10 backups, yours and the daily ones together; an admin can choose 3, 5, 20 or 30 instead under **More → Settings → Data and backup → Storage → Backups to keep** (fewer removes the oldest at once, after asking). **More → Settings → Data and backup** shows when the last automatic one was made.
+- **Before an update that needs it:** when a new version changes how the data is stored, Yusri first saves `before-migration-v<old>-to-v<new>-<time>.db` in `data/backups`. These are never removed by themselves. Other updates make none, so tap **Make a backup** yourself before you update. When an update went well, **Storage → Clean up backups** keeps only the newest backup and the newest copy before an update and deletes the older ones (it says how many and how much room first; your data and the second copy stay).
+- **A second copy:** all of these live on the same disk as your data, so a broken disk takes both. Under **More → Settings → Data and backup → Second copy**, an admin can type a folder: a USB drive (for example `/media/usb` on Linux, `/Volumes/USB` on a Mac, `E:\` on Windows), a second disk, or a folder another computer syncs. Every backup is then also copied there, keeping as many as Backups to keep. The page shows the last copy, or why it failed, for example when the drive is unplugged. The folder must already exist; Yusri never creates it, so an unplugged drive can't fill the computer's own disk instead.
 
 **A weekly copy on another computer:** share or sync a folder from that computer (a shared network folder, Syncthing, or a cloud folder that computer syncs) and choose it as the second copy. Or once a week tap **Download latest backup** on that computer's browser and keep the file.
 
@@ -1338,10 +1357,12 @@ Your data lives on this computer, so keep a recent copy somewhere else.
 
 ### Moving the whole household
 
-1. Under **More → Data and backup → Moving to a new computer**, an admin taps **Make the moving backup**. It downloads
+1. Under **More → Settings → Data and backup → Take your home elsewhere**, an admin taps **Make the moving backup**. It downloads
    one file with everything.
 2. On the new computer, [install Yusri](#install-yusri) and start it (with the start script or Docker).
-3. On its first page, tap **Start from a backup** and choose that file. This works only while the new home is still
+3. On its first page, tap **Start from a backup** and choose that file. A backup made on the family's iPhones works
+   too. If it was locked with a password there (a `.yusribox` file), Yusri asks for the password; without it nobody can
+   open the file. Such a file can't be put into the `data` folder by hand. This works only while the new home is still
    empty, so nothing typed there is lost. An older backup is brought up to the new version by itself. The country, the
    main and second language and the money come back exactly as they were, and stay fixed: to use other ones, start a
    new home. The same goes for a home that started on the phone app and moves to the computer, and the other way round.
@@ -1349,16 +1370,17 @@ Your data lives on this computer, so keep a recent copy somewhere else.
 
 One backup is enough: nothing needs to be saved page by page. What isn't in it:
 
-- **Each phone's own choices:** language, light or dark look, the menu bar and who is using it are kept on each phone or browser. Pick them again there once.
+- **Each device's own choices:** who is signed in and the photo screensaver are kept on each phone or browser. Set them again there once. Language, look, menu bar and Home cards belong to each person and come along.
 - **The new address:** the new computer shows its own address when it starts. Open that on the phones.
 - **The AI model:** the start script downloads it again on the new computer, about 3 GB.
 - **Receipt photos kept for training** (only if an admin switched that on, see [Training data](#training-data-optional)):
   no backup ever holds them. Copy the `training` folder from Yusri's data folder into the new computer's data folder
-  yourself; **More → Data and backup → ⓘ** shows where it is, and the moving card reminds you when there are some.
+  yourself; **More → Settings → Data and backup → ⓘ** shows where it is, and the moving card reminds you when there are some.
   The ✓ and ✗ marks are in the database, so they move with the backup.
 
-**Never two live copies:** after the moving backup, the old computer says "The family moved" each time Yusri opens
-there, until someone chooses **Keep using this one**. To check the move, compare the counts (people, products,
+**Never two live copies:** after the moving backup (also one made long ago, before an update), the old computer says "The family moved" each time Yusri opens
+there, and it can only be read: every change is refused. A lost phone can still be signed out there, and a PIN changed. Only an admin is offered **Keep using this one**, with a
+warning that from then on the two copies drift apart; use it only if the move went wrong. To check the move, compare the counts (people, products,
 receipts, tasks, routine ticks, children's lines, bin dates) of the backup and the new computer:
 `.venv/bin/python proof/compare_db.py <backup>.db http://<new computer>:8080`. Each line should say `same`.
 
@@ -1375,7 +1397,7 @@ If you only have a routines file, use **Restore a routines file** instead.
 |---|---|
 | The phone can't open the page | Check it's on the same Wi-Fi, and that Yusri is running on the computer. Allow incoming connections if it asks. On Windows, choose private networks. On Linux, a firewall may need port 8080 opened |
 | The page only shows `unknown_host` | Yusri answers only home addresses, so another website can't reach it through a name it owns. Open the address marked **On phones and tablets** (numbers), `localhost` on the computer itself, the computer's name, or a name ending in `.local`. To use another name, such as one your router gives (`laptop.fritz.box`), start Yusri with `HOUSEHOLD_HOSTS=laptop.fritz.box ./start.sh` (on Windows, `set HOUSEHOLD_HOSTS=laptop.fritz.box` first, then `start.bat`); separate several names with commas, and `*.fritz.box` allows every name ending that way |
-| "AI model is off" pops up when you tap Capture, Upload, Ask Yusri or another button that reads with the AI | Open the Ollama app, or run the start script again. Everything else keeps working |
+| "AI model is off" pops up when you tap Capture, Upload or another button that reads with the AI, or ask Yusri something that needs it (your words stay in the box) | Open the Ollama app, or run the start script again. Everything else keeps working, questions about Yusri itself too |
 | The start script says something is missing | Install what it names, open a new window, and run it again |
 | Lines are missing | Take a sharper, flatter photo, or add them by hand |
 | The camera doesn't open | On iPhone, open **Settings**, find your browser (such as **Chrome**), and turn on **Camera**. Or tap **Photo** to use a saved photo. On a phone over plain HTTP there's no live picture: your camera app opens and takes one photo. Live scanning works on the computer running Yusri, at `localhost:8080`, and on phones over [HTTPS](#https-optional) |
@@ -1388,7 +1410,7 @@ Children see no price estimates in stock or shopping and cannot change earlier a
 
 ## Photo screensaver
 
-As an admin, open **More → Photo screensaver**. **Upload photos** selects several pictures from your phone or computer; **New album** creates an album. Photos stay on your Yusri server and never go to AI training.
+As an admin, open **More → Settings → Photo screensaver**. **Upload photos** selects several pictures from your phone or computer; **New album** creates an album. Photos stay on your Yusri server and never go to AI training.
 
 Choose an album above the grid; **Album ⋯** renames or deletes it while retaining its photos. Select photos to reveal **Add selected to album**, **More ⋯** and **Clear selection**. More shows/hides photos in playback, removes them from the chosen album or deletes them after confirmation. **Delete all photos** is directly in the toolbar and requires confirmation.
 
@@ -1399,7 +1421,7 @@ Expand **Playback settings and preview** to enable this device, set timing, choo
 
 ## Closing popups
 
-Click or tap anywhere outside a popup to close it on a computer, tablet or phone. Escape and Cancel also work. This cancels an unconfirmed action and discards unsaved input; it never confirms deletion. Already saved settings or submitted actions are not undone. The outside tap closes the popup first; tap again to use a tab or control underneath.
+Click or tap anywhere outside a popup to close it on a computer, tablet or phone. Escape and Cancel also work. If you typed or changed something, Yusri first asks whether to leave without saving: **Keep editing** or **Discard**. The same goes for the back arrow, the menu and the browser's back button on a page with a form. An unconfirmed action is cancelled, and a deletion is never confirmed that way. If a page can't be loaded, it says why and offers **Try again**. Already saved settings or submitted actions are not undone. The outside tap closes the popup first; tap again to use a tab or control underneath.
 
 On desktop, select the arrow at the bottom of the sidebar to switch between labeled pages and icons. The sidebar remembers your choice on this device.
 

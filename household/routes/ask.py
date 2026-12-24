@@ -13,10 +13,10 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import ValidationError
 from types import SimpleNamespace
 
-from .. import ask, db, names, pin, place, routines, training
+from .. import ask, db, hosts, names, pin, place, routines, training
 from ..receipts import ReaderError, UNAVAILABLE
 from ..schemas import AdditionIn, AskConfirmIn, AskIn, ChangeIn, EventIn, ReminderIn, ShoppingIn, TaskIn
-from ..server import agenda, due_reminders, find_product, home_country, home_currency, lots_left, price_history, shopping_settings
+from ..server import agenda, due_reminders, find_product, home_country, home_currency, lots_left, own_address, price_history, shopping_settings
 from ..shopping import plan
 
 
@@ -41,15 +41,26 @@ def register(app, ctx):
             return {"where": "other", "model": ctx.setting("model_other") or reader.model, "address": place.where_name(ctx.setting("ai_other"))}
         return {"where": "here", "model": reader.model, "address": None}
 
-    def ask_tools(c) -> SimpleNamespace:
+    def server_info(request: Request) -> dict:
+        """What this server knows about itself, for a question such as "is the server connected?" (yusri_questions): the
+        address this device uses, the one for other devices, since when it runs, and an AI server's last check."""
+        port, lan = hosts.public_port(), own_address()
+        url = f"http://{lan}" + ("" if port == 80 else f":{port}")
+        here = hosts.split_host(request.headers.get("host", "")) in ("", "localhost", "127.0.0.1", "::1")
+        check = ctx.ai_place["check"]
+        other = ctx.setting("ai_other") if (ctx.setting("ai_where") or "here") == "other" else None
+        return {"host": url.removeprefix("http://") if here else request.headers["host"], "url": url, "since": ctx.started,
+                "ai": {"address": place.where_name(other), "ok": bool(check["ok"]) if check else None} if other else None}
+
+    def ask_tools(c, request: Request, client: str | None = None) -> SimpleNamespace:
         settings = shopping_settings(c)
         return SimpleNamespace(
-            stock=lambda: stock(c), lots_left=lambda pid: lots_left(c, pid), agenda=lambda *a: agenda(c, *a),
+            client=client, stock=lambda: stock(c), lots_left=lambda pid: lots_left(c, pid), agenda=lambda *a: agenda(c, *a),
             price_history=lambda pid: price_history(c, pid), shopping=lambda: shopping_view(c),
             plan=lambda: plan(c, date.today(), settings["days"], settings["buffer_days"], lots_left, settings["method"]),
             find_product=lambda name: find_product(c, None, name), currency=lambda: home_currency(c), country=lambda: home_country(c),
             shown=lambda name, lang: names.shown(c, name, lang), spellings=lambda name: names.spellings(c, name),
-            write=reader.write, ai_info=ai_info, data_dir=ctx.data_dir, routines=lambda person_id: routines_for(c, person_id), routine_between=lambda r, first, last: routines.between(c, r, first, last, date.today()))
+            write=reader.write, ai_info=ai_info, server_info=lambda: server_info(request), data_dir=ctx.data_dir, routines=lambda person_id: routines_for(c, person_id), routine_between=lambda r, first, last: routines.between(c, r, first, last, date.today()))
 
     # A question with an id is answered once. A phone that left Yusri while waiting (iOS pauses the page and drops the
     # connection) asks again with the same id when it comes back: it gets the answer that was being made, or the one
@@ -86,7 +97,7 @@ def register(app, ctx):
         body.person_id = pin.actor(body.person_id)
         before = previous(body, request)
         if not body.ask_id:
-            result = ask_request(body, c, before)
+            result = ask_request(body, c, request, before)
             result.pop("_form", None)
             return result
         keep = lambda form, r: remember(body, request, form, r)  # noqa: E731
@@ -109,7 +120,7 @@ def register(app, ctx):
                 raise HTTPException(503, "other")
             return job["result"]
         try:
-            result = ask_request(body, c, before)
+            result = ask_request(body, c, request, before)
             keep(result.pop("_form", None), result)
             job["result"] = result
             return result
@@ -139,7 +150,7 @@ def register(app, ctx):
         lines = [result.get("text") or ""] + [f"- {r['text']}" + (f" ({r['sub']})" if r.get("sub") else "") for r in result.get("rows") or []]
         return "\n".join(line for line in lines if line.strip())[:1200] or None
 
-    def ask_request(body: AskIn, c, before: dict | None = None):
+    def ask_request(body: AskIn, c, request: Request, before: dict | None = None):
         """The AI fills in a form, and code does the rest. Nothing changes until a person confirms."""
         start, at, today = time.time(), db.now(), date.today()
         family = [r["name"] for r in c.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
@@ -166,13 +177,14 @@ def register(app, ctx):
         check = training.may_check(c, body.person_id) and not (me and (me["child"] or me["id"] != body.person_id))  # ML8: ✓ / ✗ under the answer
         for form in forms:  # several items are separate requests, each with its own outcome
             try:
-                answer = ask.answer(c, form, form.get("asked") or body.text, body.language, body.person_id, today, ask_tools(c))
+                answer = ask.answer(c, form, form.get("asked") or body.text, body.language, body.person_id, today, ask_tools(c, request, body.client))
             except ReaderError as exc:
                 record(form, "failed")
                 raise HTTPException(503, str(exc)) from exc
             proposed = json.dumps(answer["proposals"], ensure_ascii=False) if answer["proposals"] else None
             outcome = "refused" if answer["kind"] == "refused" else "proposed" if proposed else "answered"
-            parts.append(answer | {"request_id": record(form, outcome, proposed)} | ({"check": True} if check and form.get("action") else {}))
+            medical = answer["kind"] == "refused" and answer["text"] == ask.TEXT[ask.ask_language(body.language)]["out"]  # nobody is asked whether that was right
+            parts.append(answer | {"request_id": record(form, outcome, proposed)} | ({"check": True} if check and form.get("action") and not form.get("urgent") and not medical else {}))
         if len(parts) == 1:
             follows = {"follows": forms[0]["follows"]} if forms[0].get("follows") else {}
             return parts[0] | follows | {"ai": ai_used(), "_form": forms[0]}
