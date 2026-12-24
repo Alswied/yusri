@@ -3,10 +3,11 @@
 // The stock page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { go, page } from "../chrome.js";
-import { $, CATEGORIES, amount, api, askAmount, catName, categoryPicker, countText, el, fillNames, filterBar, home, icon, lang, oneLanguage, loadCategories, loadNames, money, niceDate, ownCategories, packMissing, packText, person, post, pricePair, problem, quietShow, setQuietShow, show, shown, soldAs, soldMode, soon, store, sure, t, toast, writtenOther, decimalMark, otherLang } from "../core.js";
+import { go, page, loadFailed } from "../chrome.js";
+import { $, CATEGORIES, amount, api, askAmount, catName, categoryPicker, countText, el, fillNames, filterBar, home, icon, lang, oneLanguage, loadCategories, loadNames, money, niceDate, ownCategories, packMissing, packText, person, post, pricePair, problem, quietShow, setQuietShow, show, shown, soldAs, soldMode, soon, store, sure, t, toast, writtenOther, decimalMark, otherLang, emptyState } from "../core.js";
 import { childMay, isChild, placeBack, placeTabs, placeTitle } from "./models.js";
-import { allFilled, barcodeButton, barcodeField, expiryRule, field, nameField, save } from "./scan.js";
+import { allFilled, barcodeButton, barcodeField, expiryRule, field, firstReceipt, nameField, save } from "./scan.js";
+import { markChanged } from "../unsaved.js";
 
 export let productsShow = "all", productsCat = "", productsSearch = "";
 export async function viewProducts() {
@@ -26,7 +27,7 @@ export async function viewProducts() {
       const q = productsSearch.trim().toLowerCase();
       const found = rows.filter((i) => (shows[productsShow] || shows.all)(i) && (!productsCat || i.category === productsCat)
         && (!q || [i.name, shown(i.name), writtenOther(i.name), i.brand, i.barcode].some((x) => x?.toLowerCase().includes(q))));
-      list.replaceChildren(found.length ? el("div", { class: "card" }, found.map(line)) : el("p", { class: "small" }, t(rows.length ? "filter_none" : "no_purchases")));
+      list.replaceChildren(found.length ? el("div", { class: "card" }, found.map(line)) : rows.length ? emptyState("search", t("filter_none")) : emptyState("tag", t("products_none")));
     };
     // The same filter bar as every list (#1): search, and what to show and the category in the Filter sheet.
     // Names is the other tab of Products (Hadi, 11 Dec 2026), no longer a row on this page.
@@ -38,7 +39,7 @@ export async function viewProducts() {
         apply: (p) => { productsShow = p.show; productsCat = p.cat; viewProducts(); } }),
       list);
     draw();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: placeTitle("products", "products"), again: viewProducts, back: placeBack("products") }); }
 }
 // Back from a change, the list is where it was, so nobody loses their place.
 export const stay = async (draw) => { const y = window.scrollY; setQuietShow(true); try { await draw(); } finally { setQuietShow(false); } window.scrollTo(0, y); };
@@ -67,7 +68,7 @@ export async function editStock(i, back = viewStock) {
       await loadNames(); toast(t("saved")); await home(); if (body.name) fillNames();
     } catch (err) { problem(err); }
   };
-  show(el("button", { class: "link", onclick: home }, icon("back"), t("stock")), el("h2", {}, t("edit_product")), el("form", { class: "card", onsubmit: save }, input(t("name_in", { l: t("receipt_lang_" + lang) }), "name", { maxlength: 200, required: true }),
+  show(el("button", { class: "link", onclick: home }, icon("back"), t("stock")), el("h2", {}, t("edit_product")), el("form", { class: "card", "data-keep": "", onsubmit: save }, input(t("name_in", { l: t("receipt_lang_" + lang) }), "name", { maxlength: 200, required: true }),
     !oneLanguage() && input(t("name_in", { l: t("receipt_lang_" + otherLang()) }), "other", { maxlength: 200 }),
     !oneLanguage() && (!otherWas || otherWas.toLowerCase() === was.toLowerCase()) && el("p", { class: "small" }, t("names_same")),
     soldAs(d), el("p", { class: "small" }, t("sold_hint")),
@@ -79,7 +80,7 @@ export async function editStock(i, back = viewStock) {
     d.category !== "medicine" && el("label", {}, t("buying"), el("select", { onchange: (e) => { d.buying = e.target.value; level.hidden = d.buying !== "regular"; } }, [["", "buying_unset"], ["regular", "buying_always"], ["one_off", "buying_once"]].map(([v, k]) => el("option", { value: v, selected: v === d.buying }, t(k))))),
     level,
     el("p", { class: "small" }, t("edit_stock_hint")),
-    el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", onclick: home }, t("cancel")), el("button", { class: "primary grow" }, t("save_item")))),
+    el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", "data-leaves": "", onclick: home }, t("cancel")), el("button", { class: "primary grow" }, t("save_item")))),
     i.quantity > 0 && el("button", { class: "link danger-link", type: "button", onclick: () => throwAway(i, home) }, icon("trash"), t("thrown")));
 }
 // Thrown away: how much went bad. It counts as waste, not as used, so the pace Yusri learns stays right.
@@ -154,11 +155,11 @@ export async function viewStock() {
         n > 0 && el("div", { class: "bulk-actions" },
           el("button", { class: "secondary", onclick: () => run((i) => patch(i, { buying: "regular" }), (i) => i.category !== "medicine") }, t("buying_always")),
           el("button", { class: "secondary", onclick: () => run((i) => patch(i, { buying: "one_off" }), (i) => i.category !== "medicine") }, t("buying_once")),
-          el("button", { class: "secondary", onclick: async () => { if (await sure(t("bulk_thrown_q", { n }))) run((i) => api(`/api/stock/${i.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: person?.id, change: -i.quantity, reason: "thrown" }) })); } }, icon("trash"), t("thrown")),
+          el("button", { class: "secondary", onclick: async () => { if (await sure(t("bulk_thrown_q", { n }), { yes: t("thrown"), danger: true })) run((i) => api(`/api/stock/${i.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: person?.id, change: -i.quantity, reason: "thrown" }) })); } }, icon("trash"), t("thrown")),
           el("label", { class: "bulk-cat" }, t("category"), el("select", { onchange: (e) => { if (e.target.value) run((i) => patch(i, { category: e.target.value })); } }, el("option", { value: "" }, "…"), [...CATEGORIES.slice(0, -1), ...ownCategories, "other"].map((c) => el("option", { value: c }, catName(c)))))));
     };
     const list = el("div");
-    const drawList = () => list.replaceChildren(!items.length ? el("p", { class: "small" }, t(everything.length ? "filter_none" : "no_stock")) : el("div", { class: "card tight" }, items.map((i) => {
+    const drawList = () => list.replaceChildren(!items.length ? (everything.length ? emptyState("search", t("filter_none")) : emptyState("stock", t("no_stock"), firstReceipt())) : el("div", { class: "card tight" }, items.map((i) => {
         const late = i.expires_on && i.expires_on < today, close = i.expires_on && i.expires_on <= soon;
         if (stockPicked) return el("label", { class: "stock-row pick" }, el("input", { type: "checkbox", checked: stockPicked.has(i.id), "aria-label": shown(i.name), onchange: (e) => { if (e.target.checked) stockPicked.add(i.id); else stockPicked.delete(i.id); drawBulk(); } }),
           el("span", { class: "stock-text" }, el("span", { class: "bold stock-name" }, shown(i.name)), el("span", { class: "tag stock-kind block" }, catName(i.category))), el("span", { class: "qty" }, countText(i)));
@@ -185,7 +186,7 @@ export async function viewStock() {
       list, bulk);
     drawList();
     drawBulk();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("stock"), again: viewStock }); }
 }
 
 async function startAdd(code) {
@@ -236,7 +237,7 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
     if (item.pack_amount && item.pack_unit) { q.set("pack_amount", item.pack_amount); q.set("pack_unit", item.pack_unit); }
     try { note.textContent = estimateText((await api(`/api/lookup?${q}`)).estimate); } catch { /* the estimate is only a help */ }
   };
-  const form = el("form", { class: "card", novalidate: true, onchange: check, onsubmit: async (e) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onchange: check, onsubmit: async (e) => {
     e.preventDefault();
     if (!allFilled()) return;
     if (packMissing(item)) { toast(t("fill_required")); return; }
@@ -248,6 +249,7 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
     nameField(item, { value: item.name, maxlength: 200, required: true, autofocus: !known && !item.other_name }, (p) => {
       Object.assign(item, { name: shown(p.name), brand: p.brand, category: p.category, unit: p.unit, pack_amount: p.pack_amount ?? null, pack_unit: p.pack_unit ?? null, barcode: item.barcode || p.barcode, similar: [] });
       drawAdd(item, code, p, estimate, null, hints);
+      markChanged();  // drawn again with what was chosen: still unsaved
     }),
     !oneLanguage() && field(t("name_in_opt", { l: t("receipt_lang_" + otherLang()) }), { value: item.other_name || writtenOther(item.name) || "", maxlength: 200 }, (v) => { item.other_name = v; otherOnly(); }),
     categoryPicker(item, () => { const f = $("view").querySelector("form"); if (f) { expiryRule(f, item); f.dispatchEvent(new Event("change")); } }),

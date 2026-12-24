@@ -31,3 +31,17 @@ test("its words exist in English and German", () => {
     for (const key of ["on_receipt", "on_receipt_edit", "on_receipt_none", "on_receipt_what", "on_receipt_fix"]) assert.match(text, new RegExp(`\\b${key}:"`), `${key} in ${file}`);
   }
 });
+
+test("a line with several doubts shows every one of them", () => {
+  const list = scan.match(/\[l\.doubt\.line && [\s\S]*?\.filter\(Boolean\)\.join\(" "\)/)[0];
+  const says = new Function("l", "t", "money", `return ${list};`);
+  const t = (key) => key, money = (n) => String(n);
+  assert.equal(says({ doubt: { total: true, price_cents: 510 } }, t, money), "doubt_total doubt_price");
+  assert.equal(says({ doubt: { total: true, line: true } }, t, money), "doubt_line doubt_total");
+  assert.equal(says({ doubt: { quantity: 1 } }, t, money), "doubt_quantity");
+  assert.equal(says({ doubt: { one_article: 249 } }, t, money), "doubt_one_article");
+  for (const lang of ["en", "de", "fr", "es", "ar"]) {
+    const words = fs.readFileSync(path.join(WEB, "i18n", `${lang}.js`), "utf8").match(/doubt_one_article:"([^"]+)"/);
+    assert.ok(words && words[1].includes("{p}"), lang);
+  }
+});

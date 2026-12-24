@@ -219,3 +219,18 @@ def test_every_source_file_states_the_licence_at_all():
             bare.append(rel)
     assert not bare, f"these source files carry no {TAG} header at all: {bare}"
     assert looked > 200, f"only {looked} source files were read, so this test has stopped looking"
+
+
+# Places as they were called before Settings became one list (24 Dec 2026). The changelog and the roadmap tell history and keep them;
+# the house rules is the lead developer's.
+OLD_PLACES = re.compile(r"Phones & access|Handys & Zugang|Téléphones (?:&|et) accès|Teléfonos y acceso|الهواتف والوصول|Moving to a new computer|Umzug auf einen neuen Computer|Déménage(?:r|ment) vers un nouvel ordinateur|"
+                        r"Mudanza a un ordenador nuevo|الانتقال إلى حاسوب جديد|(?:Open on your phone|Auf dem Handy öffnen)|More (?:→|->|,) (?:Household|Add-ons|My profile|Me|System)\b|Mehr (?:→|,) (?:Haushalt|Erweiterungen|Mein Profil|System)\b")
+
+
+def test_no_text_names_a_place_that_is_called_something_else_today():
+    kept = {"CHANGELOG.md", "the house rules", "the roadmap", "tests/test_docs.py", "tests/test_training.py"}
+    files = [p for p in ROOT.rglob("*") if p.suffix in (".md", ".py", ".js", ".sh", ".css", ".cjs", ".yml", ".json") and p.is_file()
+             and not {".venv", "node_modules", ".git", ".claude", "data"} & set(p.relative_to(ROOT).parts)]
+    assert len(files) > 200
+    found = [f"{p.relative_to(ROOT)}: {m[0]}" for p in files if str(p.relative_to(ROOT)) not in kept for m in OLD_PLACES.finditer(p.read_text(encoding="utf-8", errors="ignore"))]
+    assert found == []

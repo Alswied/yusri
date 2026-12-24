@@ -20,6 +20,7 @@ function harness(initial = {}, options = {}) {
     store: { get: (key) => storage.has(key) ? storage.get(key) : null, set: (key,value) => { if (!options.blocked) storage.set(key,value); } },
     logoSvg: (colour) => colour,
     stopRoutineCelebration: () => {},
+    themeMotion: () => {},
     applyLook: () => { ctx.applyAppearance(); }
   });
   vm.runInContext(source,ctx);
@@ -62,7 +63,7 @@ test('Family palette, mode, decoration and motion round-trip through device stor
   assert.deepEqual(plain(next.ctx.appearancePreference()), { version:1,style:'family',appearance:'dark',canvas:'rosewood',typography:'playful',decoration:'botanical',motion:'reduced',textSize:100 });
   next.ctx.setAppearance({ scheme:'rose' }); assert.equal(next.root.dataset.uiDecoration,'botanical');
   assert.equal(next.ctx.appearancePreference().decoration,'botanical');
-  assert.equal(next.tokens.get('--bg'),'#291E22');
+  assert.equal(next.tokens.get('--bg'),'#0C0909');
 });
 
 test('text size uses 90–125% bounds in five-percent steps and resets to the default', () => {
@@ -116,18 +117,18 @@ test('White keeps a white canvas and palette-tinted surfaces and restores Family
   next.ctx.applyAppearance();
   assert.equal(next.root.dataset.uiCanvas,'white');
   assert.equal(next.tokens.get('--bg'),'#FFFFFF');
-  assert.equal(next.tokens.get('--card'),'color-mix(in srgb,#FFFAF6 80%,#fff5f2)');
+  assert.equal(next.tokens.get('--card'),'#F2EFF0');
   assert.equal(next.root.dataset.uiDecoration,'none');
   assert.equal(next.ctx.appearancePreference().decoration,'botanical');
   const dark = next.media['(prefers-color-scheme: dark)'];
   dark.matches = true; dark.change();
-  assert.equal(next.tokens.get('--bg'),'#241B22');
+  assert.equal(next.tokens.get('--bg'),'#0C0809');
   assert.equal(next.root.dataset.uiDecoration,'botanical');
   dark.matches = false; dark.change();
   assert.equal(next.root.dataset.uiCanvas,'white');
   next.ctx.setAppearance({canvas:'unknown'});
   assert.equal(next.ctx.appearancePreference().canvas,'rosewood');
-  assert.equal(next.tokens.get('--bg'),'#F7F0E9');
+  assert.equal(next.tokens.get('--bg'),'#EFE9EC');
   assert.equal(next.root.dataset.uiDecoration,'botanical');
 });
 
@@ -282,15 +283,9 @@ test('Lanterns has the shiny look and its reward mark; the sidebar picture never
   // Snow left the shiny group on 10 December 2026: no gold rule may name it again.
   assert.doesNotMatch(css,/data-ui-theme=snow[^{]*--gd-/);
   assert.ok(!css.includes(':is([data-ui-theme=snow],[data-ui-theme=lanterns])'),'Snow is out of the shiny group');
-  // Hadi reversed this on 10 December 2026: the picture must NEVER be truncated. It is no longer a flex item
-  // squeezed between the menu and the ‹ button -- a long menu cut its top clean off. It is pinned to the foot
-  // of the rail at its own size, lies behind the menu, and fades out where a menu word crosses it.
-  assert.match(css,/nav::after \{\n    content:""; position:absolute; inset:auto 0 0; height:min\(var\(--th-sidebar-h,220px\),34vh\); z-index:-1; pointer-events:none;/);
-  assert.doesNotMatch(css,/nav::after \{\n    content:""; order:1; flex:/, 'the picture must not be squeezed by the menu again');
-  // And it is never dropped for want of height any more: it just draws smaller. A 1440 by 900 laptop used to
-  // show no rail picture at all in any theme.
-  assert.doesNotMatch(css,/max-height:939px\) \{\n  html\[[^\n]*nav::after \{ display:none; \}/);
-  assert.match(css,/mask-image:linear-gradient\(to bottom,transparent 0,#000 38%\);\n    -webkit-mask-image:linear-gradient\(to bottom,transparent 0,#000 38%\);/);
+  // Hadi, 23 December 2026: text stays clear. The picture stands in the free space under the last menu entry, never behind a word,
+  // and never cut or faded: where there is too little room it is left out (rail-picture.test.cjs runs the measuring).
+  assert.match(css,/nav::after \{\n    content:""; position:absolute; inset:auto 0 var\(--rail-art-foot,58px\); height:var\(--rail-art,0px\); z-index:-1; pointer-events:none;\n    background:var\(--th-sidebar\) center bottom \/ contain no-repeat;\n  \}/);
   // Every theme sets its own picture, so clicking the foot of the rail folds the bar in all of them.
   assert.equal((css.match(/--th-sidebar:url\("themes\//g)||[]).length, 7, 'all seven themes keep a rail picture');
   // ...and clicking that picture folds the bar, as the ‹ button does. It used to work only for the botanical
@@ -312,10 +307,8 @@ test('theme touch-ups (4 Dec 2026): highlight colours, Ask Yusri, notices, pictu
   const css = noModuleLines(fs.readFileSync(path.join(web,'appearance.css'), "utf8"));
   // Snow (10 December 2026): a light theme built from Hadi's mockup, so its colours are plain --family-* ones.
   assert.match(css,/--family-label:#095AA0; --family-action:#095AA0;/);
-  // Lanterns: buttons in its green. Both: Tasks strip light like Bins and List.
+  // Lanterns: buttons in its green.
   assert.match(css,/--gd-capture:linear-gradient\(100deg,#0B5C5A,#043B3C\)/);
-  assert.match(css,/\[data-ui-theme=lanterns\] \.ui-family-home \.today-card\[data-area=calendar\]:not\(#_\)/);
-  assert.equal((css.match(/--gd-tasks:linear-gradient\(90deg,#FDF0DD,#FAEBD6\)/g)||[]).length,1);
   // Ask Yusri always takes the highlighted buttons' colour.
   assert.match(css,/\.ui-ask-launcher \{\n  background:var\(--gd-capture\);/);
   assert.match(css,/background:var\(--family-action,var\(--brand\)\);/);
@@ -330,7 +323,11 @@ test('theme touch-ups (4 Dec 2026): highlight colours, Ask Yusri, notices, pictu
   // greeting, which needs 3:1, and 4.76:1 for the small date, which needs 4.5:1).
   assert.match(css,/--th-tile:url\("themes\/snow\/board\.webp"\);/);
   assert.doesNotMatch(css,/--th-tile:linear-gradient[^;]*themes\/snow\/board/);
-  assert.match(css,/\[data-ui-theme=snow\] :is\(\.ui-home-page-title,\.greet-date\) \{\n  text-shadow:0 0 3px #F4F9FFE6, 0 0 10px #F4F9FFCC, 0 1px 2px #F4F9FF;\n\}/);
+  // Since 24 December 2026 words on the sky stand on the cards' plain colour instead of a glow round the letters, which reached 1 to 4.
+  assert.doesNotMatch(css,/text-shadow:0 0 3px #F4F9FF/);
+  assert.match(css,/\[data-ui-theme=snow\] :is\(header:not\(\.ui-login-header\) h1#title:not\(:empty\), header:not\(\.ui-login-header\) \.ui-home-page-title, \.greet-date\) \{[^}]*background:var\(--family-panel\);/);
+  assert.match(css,/\[data-ui-theme=snow\] \.ui-home-controls \{[^}]*background:var\(--family-panel\); \}/);
+  assert.match(css,/@media \(min-width:778px\) \{ html\[data-ui-style\] header :is\(#help,#who,#back\) \{ background:var\(--family-panel\); \} \}/);
   // The corner branches I drew into a phone's header lay right over its controls: measured on a 375px screen the
   // right one covered x 271-375 with the ⓘ at 238-282 and the person's button at 288-363 underneath it. Nothing
   // decorative may sit on top of them, so a phone goes without (Hadi, 10 December 2026).
@@ -340,9 +337,6 @@ test('theme touch-ups (4 Dec 2026): highlight colours, Ask Yusri, notices, pictu
   assert.match(css,/\[data-ui-theme=snow\] \{\n(?:.*\n)*?  --th-top:none;/);
   assert.match(css,/--th-top:url\("themes\/lanterns\/top\.webp"\); --th-top-x:\.4; --th-top-f:\.55;/);
   assert.match(css,/url\("themes\/lanterns\/top-glow\.svg"\) var\(--th-top-pos,calc\(var\(--content-side-offset,0px\) \+ \(100vw - var\(--content-side-offset,0px\)\) \* var\(--th-top-x\) - var\(--th-top-w\) \* var\(--th-top-f,0\)\)\) 0/);
-  // Gone with the same change: the light themes used to hang the picture 24px under the menu and draw it from
-  // its top. It is drawn from its foot now, because it is pinned to the foot of the rail.
-  assert.doesNotMatch(css,/nav::after \{ margin-block-start:24px; background-position:center top; \}/);
   assert.match(css,/--rail-width:var\(--rail-fit,clamp\(164px,12vw,180px\)\);/);
   const js = noModuleLines(fs.readFileSync(path.join(web,'appearance.js'), "utf8"));
   assert.match(js,/brand:"#0B5C5A"/);
@@ -387,8 +381,8 @@ test('Ramadan lanterns glow on the board, the Next card and the sidebar, and sta
   assert.match(css,/background:url\("themes\/lanterns\/hero-glow\.svg"\) right bottom \/ auto 100% no-repeat;/);
   // The Next picture fills the card's height and takes its rounded corners, so its own edges never show.
   assert.match(css,/\.ui-family-hero::before \{ mask-image:linear-gradient\(to right,transparent,#000 22%\);/);
-  assert.match(css,/ \.ui-family-hero::after \{ inset-block:0; inset-inline:auto 0; width:60%; background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; \}/);
-  assert.match(css,/@media \(prefers-reduced-motion:no-preference\) \{\n  html\[data-ui-style\]\[data-ui-theme=lanterns\]\[data-ui-scheme\]\[data-mode\]:not\(\[data-ui-motion=reduced\]\) body::after/);
+  assert.match(css,/ \.ui-family-hero::after \{ inset-block:0; inset-inline:auto 0; width:var\(--hero-art\); background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; \}/);
+  assert.match(css,/@media \(prefers-reduced-motion:no-preference\) \{\n  html\[data-ui-glow\]\[data-ui-style\]\[data-ui-theme=lanterns\]\[data-ui-scheme\]\[data-mode\]:not\(\[data-ui-motion=reduced\]\) body::after/);
   assert.match(css,/@keyframes lantern-glow \{/);
 });
 
@@ -491,4 +485,23 @@ test('a new person starts with the normal look, burgundy, the device light or da
   const h = harness(); const p = plain(h.ctx.appearancePreference());
   assert.equal(p.appearance, 'auto'); assert.equal(p.typography, 'playful');
   assert.ok(!('theme' in p) && !('scheme' in p), 'no seasonal theme and no palette other than burgundy');
+});
+
+test("one font per page: no place has a typewriter face of its own (Hadi, 23 Dec 2026)", () => {
+  const web = path.join(__dirname, "../../household/web");
+  for (const file of ["style.css", "appearance.css"]) {
+    const css = fs.readFileSync(path.join(web, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(css, /monospace|Menlo|Consolas|Courier/, file);
+    // What names a font takes the chosen one. The two body rules before a style is set hold the plain system font.
+    for (const [, value] of css.matchAll(/font-family:([^;}]+)/g)) assert.match(value, /^(?:inherit|var\(--ui-(?:body|heading)-font)/, `${file}: ${value}`);
+  }
+  const table = fs.readFileSync(path.join(web, "appearance.js"), "utf8").match(/const UI_TYPE_STYLES = \{([\s\S]*?)\n\};/)[1];
+  for (const [, heading, body] of table.matchAll(/heading:'([^']*)', body:'([^']*)'/g)) assert.equal(heading, body, "titles and text in one font");
+});
+
+test("theme tiles: one width, the picture is the tile, the chosen one has a ring and a check mark", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../household/web/appearance.css"), "utf8");
+  assert.match(css, /\.appearance-theme-grid \{ display:grid; grid-template-columns:repeat\(auto-fill,minmax\(min\(140px,46%\),1fr\)\)/);
+  assert.match(css, /\.appearance-theme \{[^}]*background:none;[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.appearance-theme\[aria-pressed=true\] \.appearance-theme-preview::after \{ content:"✓"/);
 });

@@ -11,7 +11,7 @@ const core = readPlain(path.join(__dirname, '../../household/web/core.js'));  //
 // keeps two open boxes apart (V3).
 const modalSource = core.slice(core.indexOf('let modalTitles = 0;'), core.indexOf('// One filter bar for every list'));
 function harness() {
-  const dialogs = [];
+  const dialogs = [], typed = { changed: false, answer: Promise.resolve(false) };
   class Dialog {
     constructor() { this.handlers = {}; this.removed = false; this.closed = 0; }
     addEventListener(name, fn) { this.handlers[name] = fn; }
@@ -27,6 +27,7 @@ function harness() {
     cloneNode() { return { querySelectorAll: () => [], textContent: '' }; }
     setAttribute(name, value) { (this.attrs ||= {})[name] = value; }
     getAttribute(name) { return this.attrs?.[name] ?? null; }
+    compareDocumentPosition(other) { return dialogs.indexOf(other) > dialogs.indexOf(this) ? 4 : 2; }
     get textContent() { return ''; }
     fire(name, x = 10, y = 10, target = this, pointerType = 'mouse') {
       const event = { target, clientX: x, clientY: y, pointerType, prevented: false, stopped: false,
@@ -34,11 +35,12 @@ function harness() {
       this.handlers[name]?.(event); return event;
     }
   }
-  const ctx = vm.createContext({ document: { body: { append: (box) => dialogs.push(box) } }, el: () => new Dialog() });
+  const ctx = vm.createContext({ document: { body: { append: (box) => dialogs.push(box) }, querySelectorAll: () => dialogs.filter((d) => d.open) }, el: () => new Dialog(),
+    changedIn: () => typed.changed, leaveSure: () => typed.answer });
   vm.runInContext(modalSource, ctx);
   let finish;
   const open = () => ctx.modal((done) => { finish = done; return [{ tag: 'input' }]; });
-  return { dialogs, open, finish: (value) => finish(value) };
+  return { typed, dialogs, open, finish: (value) => finish(value) };
 }
 
 for (const pointerType of ['mouse', 'touch', 'pen']) test(`${pointerType}: outside dismissal works for a dialog with an input and consumes the click`, async () => {
@@ -85,4 +87,26 @@ test('dismissing the top dialog leaves an earlier dialog open', async () => {
   h.dialogs[1].fire('pointerdown'); h.dialogs[1].fire('click');
   assert.equal(await second, null); assert.equal(h.dialogs[0].open, true);
   h.dialogs[0].fire('cancel'); assert.equal(await first, null);
+});
+
+test('with something typed, a tap outside or Escape asks first: Keep editing leaves the box, Discard closes it (UX-01)', async () => {
+  const h = harness(), result = h.open(), box = h.dialogs[0];
+  let done = false; result.then(() => { done = true; });
+  h.typed.changed = true;
+  for (const way of [() => box.fire('cancel'), () => { box.fire('pointerdown'); box.fire('click'); }]) {
+    way(); await new Promise((r) => setTimeout(r)); assert.equal(done, false); assert.equal(box.open, true);
+  }
+  box.close(); box.fire('close');  // a browser that closes it whatever the page says: it opens again
+  await new Promise((r) => setTimeout(r)); assert.equal(box.open, true); assert.equal(done, false);
+  h.typed.answer = Promise.resolve(true);
+  box.fire('cancel'); assert.equal(await result, null); assert.equal(box.removed, true);
+});
+
+test('a browser that closes the box and the question over it at once leaves no question stuck under the box', async () => {
+  const h = harness(); h.open(); const box = h.dialogs[0];
+  h.typed.changed = true; h.typed.answer = new Promise(() => {});  // the question is still open
+  box.fire('cancel');
+  h.open(); const question = h.dialogs[1];
+  box.close(); box.fire('close');
+  assert.equal(box.open, true); assert.equal(question.open, false);
 });

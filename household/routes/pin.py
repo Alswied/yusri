@@ -25,12 +25,14 @@ class SessionIn(BaseModel):
     person_id: int
     pin: str | None = Field(None, max_length=8)
     stay: bool = True  # Stay signed in: 30 days; without it until the browser closes, at most 12 hours
+    endpoint: str | None = Field(None, max_length=1000)  # where this device gets reminders: the last person's stop here
 
 
 class PinSetIn(BaseModel):
     by: int
     pin: str | None = Field(None, max_length=8)  # None removes it
     current: str | None = Field(None, max_length=8)  # changing or removing your own PIN asks for the one you have
+    endpoint: str | None = Field(None, max_length=1000)  # where this device gets reminders: only your own PIN keeps them here
 
 
 # The icons a person may show on the sign-in page instead of their first letter, and the Look colours.
@@ -60,22 +62,34 @@ class TrustIn(BaseModel):
     by: int
 
 
+class SignOutIn(BaseModel):
+    endpoint: str | None = Field(None, max_length=1000)  # where this device gets its own reminders, so only the others' stop
+
+
+class SignOutByIn(ByIn, SignOutIn):
+    pass
+
+
+def only_mine(conn, pid: int, endpoint: str | None) -> None:
+    """On a shared device only the person who is in gets reminders: whoever got them here before no longer does. The device
+    remembers that they had them on (core.js, pushBack) and brings them back when they sign in again."""
+    if endpoint:
+        conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND person_id != ?", (endpoint, pid))
+
+
 def register(app, ctx):
     router = APIRouter()
     Db = ctx.Db
     tries = ctx.pin_tries
 
-    def secure(request: Request) -> bool:
-        """Whether the page came over HTTPS (P2), directly or through Caddy or Tailscale. Then the cookie is marked
-        Secure, so the browser never sends it over plain HTTP, where anyone on the Wi-Fi could read it."""
-        return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
-
-    def signed_in_reply(c, pid: int, body: dict, request: Request, stay: bool = True) -> JSONResponse:
+    def signed_in_reply(c, pid: int, body: dict, request: Request, stay: bool = True, like: tuple[str, str] | None = None) -> JSONResponse:
         """The answer, with this device signed in as the person in an HttpOnly cookie: for 30 days, or without
-        staying signed in until the browser closes."""
+        staying signed in until the browser closes; `like` keeps the end and the kind of the sign-in it replaces. The session the request came with ends here, whoever it belonged to (T30): a
+        device cut off before it kept the new cookie would otherwise come back with the old one, into the last person's pages
+        with no PIN. Sessions on other devices, and the trust in this one, stay."""
+        pin.sign_out(c, request.cookies.get(pin.COOKIE))
         reply = JSONResponse(body)
-        reply.set_cookie(pin.COOKIE, pin.sign_in(c, pid, stay), max_age=pin.DAYS * 86400 if stay else None, httponly=True, samesite="strict", path="/",
-                         secure=secure(request))
+        pin.set_cookie(reply, request, pin.sign_in(c, pid, stay, like), pin.cookie_age(like) if like else pin.DAYS * 86400 if stay else None)
         return reply
 
     def pin_or_403(c, pid: int, typed: str | None) -> None:
@@ -98,6 +112,8 @@ def register(app, ctx):
         """Who this device is signed in as, if anyone, and whether choosing a person can need a PIN."""
         me = pin.who(c, request.cookies.get(pin.COOKIE))
         return {"person": me and person_row(c, me["id"]) | {"child": me["child"], "may": me["may"]}, "locked": pin.any_pin(c),
+                # signed in once and no more: ended from another device, or run out. The page then never signs the last person in by itself.
+                "ended": me is None and bool(request.cookies.get(pin.COOKIE)),
                 "elsewhere": pin.devices(c, me["id"]) - 1 if me else 0,
                 "trusted": pin.trusted(c, request.cookies.get(pin.DEVICE_COOKIE))}
 
@@ -109,6 +125,7 @@ def register(app, ctx):
             row = person_row(c, body.person_id)
             me = pin.who(c, request.cookies.get(pin.COOKIE))
             if me and me["id"] == row["id"]:
+                only_mine(c, row["id"], body.endpoint)
                 return row  # already you on this device
             if pin.has_pin(c, row["id"]):
                 if not body.pin:
@@ -116,6 +133,7 @@ def register(app, ctx):
                 pin_or_403(c, row["id"], body.pin)
             elif pin.any_pin(c) and not pin.trusted(c, request.cookies.get(pin.DEVICE_COOKIE)):
                 raise HTTPException(403, "untrusted_device")  # a child's profile isn't open to any phone on the Wi-Fi
+            only_mine(c, row["id"], body.endpoint)
             return signed_in_reply(c, row["id"], row, request, body.stay)
 
     @router.delete("/api/session")
@@ -128,29 +146,32 @@ def register(app, ctx):
         return reply
 
     @router.post("/api/session/elsewhere")
-    def sign_out_elsewhere(request: Request, c: Db):
-        """Signs you out on every other device; this one stays signed in."""
+    def sign_out_elsewhere(request: Request, c: Db, body: SignOutIn | None = None):
+        """Signs you out on every other device; this one stays signed in and keeps its reminders."""
         token = request.cookies.get(pin.COOKIE)
         with db.tx(c):
             me = pin.who(c, token)
             if not me:
                 raise HTTPException(401, "who_needed")
+            pin.quiet(c, me["id"], body.endpoint if body else None)
             return {"ended": pin.sign_out_elsewhere(c, me["id"], token)}
 
     @router.post("/api/people/{pid}/sign-out")
-    def sign_out_everywhere(pid: int, body: ByIn, request: Request, c: Db):
+    def sign_out_everywhere(pid: int, body: SignOutByIn, request: Request, c: Db):
         """An admin signs a person out on every device (their own sign-in on this device stays)."""
         with db.tx(c):
             person_row(c, pid)
             ctx.admin_or_403(c, body.by)
             token = request.cookies.get(pin.COOKIE)
             me = pin.who(c, token)
-            return {"ended": pin.sign_out_elsewhere(c, pid, token if me and me["id"] == pid else None)}
+            here = bool(me and me["id"] == pid)
+            pin.quiet(c, pid, body.endpoint if here else None)
+            return {"ended": pin.sign_out_elsewhere(c, pid, token if here else None)}
 
     @router.put("/api/people/{pid}/pin")
     def set_pin(pid: int, body: PinSetIn, request: Request, c: Db):
         """A grown-up sets or removes their own PIN; an admin may remove anyone's, for a forgotten one. Other devices
-        signed in as that person sign in again; this one stays signed in."""
+        signed in as that person sign in again and stop their reminders; this one stays signed in, for as long as it was."""
         with db.tx(c):
             row = person_row(c, pid)
             if body.by != pid:
@@ -167,12 +188,13 @@ def register(app, ctx):
                     pin_or_403(c, pid, body.current)  # a phone left open can't change or remove it
             if row["born_on"] and row["role"] != "admin" and body.pin:
                 raise HTTPException(422, "child_pin")  # children choose themselves; a parent decides what they may do
+            here = pin.span(c, request.cookies.get(pin.COOKIE)) if pin.signed_in.get() else None
             try:
-                pin.set_pin(c, pid, body.pin or None)
+                pin.set_pin(c, pid, body.pin or None, body.endpoint if body.by == pid else None)
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
-            if body.by == pid and body.pin:
-                return signed_in_reply(c, pid, {"has_pin": True}, request)
+            if body.by == pid and (body.pin or here):
+                return signed_in_reply(c, pid, {"has_pin": bool(body.pin)}, request, like=here)
         return {"has_pin": bool(body.pin)}
 
     @router.put("/api/people/{pid}/may")
@@ -210,8 +232,7 @@ def register(app, ctx):
         with db.tx(c):
             ctx.admin_or_403(c, body.by)
             reply = JSONResponse({"trusted": True})
-            reply.set_cookie(pin.DEVICE_COOKIE, pin.trust(c, body.by), max_age=pin.DEVICE_DAYS * 86400, httponly=True, samesite="strict", path="/",
-                             secure=secure(request))
+            pin.set_cookie(reply, request, pin.trust(c, body.by), pin.DEVICE_DAYS * 86400, pin.DEVICE_COOKIE)
         return reply
 
     @router.delete("/api/device/trust")

@@ -80,7 +80,7 @@ class FakeOllama:
 
     def __init__(self):
         self.hosts = {"127.0.0.1:11434": {"tags": ["qwen3.5:4b", "qwen3.5:2b"], "loaded": {}, "vision": True}}
-        self.down, self.chats = set(), []
+        self.down, self.chats, self.contexts = set(), [], []
 
     def handler(self, request):
         host = f"{request.url.host}:{request.url.port}"
@@ -101,6 +101,12 @@ class FakeOllama:
         if path == "/api/chat":
             if body["model"] not in state["tags"]:
                 return httpx.Response(404, json={"error": f"model '{body['model']}' not found"})
+            # As Ollama does: a call longer than the context it asks for is refused (PLAN-D4). Four characters a
+            # token, near what qwen3.5 counts for English, so the reader's own estimate of three is on the safe side.
+            used = sum(len(m.get("content") or "") for m in body["messages"]) // 4
+            self.contexts.append((host, body["options"].get("num_ctx"), used))
+            if used > body["options"].get("num_ctx", 2048):
+                return httpx.Response(400, json={"error": "the input length exceeds the context length"})
             self.chats.append((host, body["model"], body.get("keep_alive")))
             state["loaded"][body["model"]] = 3.0
             wants = (body.get("format") or {}).get("properties", {})
@@ -513,3 +519,57 @@ def test_ollama_url_for_this_computer_or_outside_the_home_is_not_another_compute
     monkeypatch.setattr(server, "hardware", lambda: M1_16GB)
     monkeypatch.setenv("OLLAMA_URL", url)
     assert TestClient(create_app(tmp_path)).get("/api/ai-place").json()["where"] == "here"
+
+
+def many_products(c, admin, n=700):
+    """A made-up home with a long stock list in many family categories: its facts once passed 4096 tokens."""
+    for i in range(n):
+        assert c.post("/api/additions", json={"name": f"Produkt Nummer {i} extra lang", "quantity": 2, "category": f"Regal {i % 35}",
+                                              "expires_on": "2027-01-15", "person_id": admin}).status_code == 201
+
+
+@pytest.mark.parametrize("question", ["tell me a joke", "what can I cook with what I have?"])
+def test_a_long_question_is_answered_by_the_chosen_ai_server(home, question):
+    """PLAN-D4: with many products the facts passed 4096 tokens, Ollama refused (400), and Yusri took that for 'the AI
+    server is away' and used this computer for a minute. Now the call is sized to fit, and the server answers it."""
+    c, admin, ollama, _ = home
+    use_other(c, admin)
+    many_products(c, admin)
+    ollama.hosts[OTHER]["answer"] = {"action": "chat" if "joke" in question else "advise"}
+    answer = c.post("/api/ask", json={"text": question, "language": "en"}).json()
+    assert answer["ai"] == {"host": OTHER, "model": "qwen3.5:9b", "fell_back": False}, answer
+    long_ones = [(size, used) for host, size, used in ollama.contexts if used > 3000]
+    assert long_ones and all(size == 8192 and used <= size for size, used in long_ones)  # sized up, and it fits
+    assert {h for h, _, _ in ollama.chats} == {OTHER}
+
+
+def test_a_refusal_from_the_ai_server_is_not_taken_for_away(home):
+    """An AI server that answers 'no' to a call is there: the next question still goes to it, not to this computer."""
+    _, _, ollama, _ = home
+    from household.receipts import Reader, ReaderError
+    r = Reader()
+    r.other, r.other_model, r.other_ok = f"http://{OTHER}", "qwen3.5:9b", True
+    too_long = [{"role": "user", "content": "x" * 40000}]
+    with pytest.raises(ReaderError, match="model_unavailable"):
+        r.send({"model": "qwen3.5:4b", "stream": False, "messages": too_long, "options": {"num_ctx": 4096}})
+    assert r.away_until == 0.0 and r.other_ok  # still counted as there
+    assert [h for h, _, _ in ollama.contexts] == [OTHER]  # and this computer was not asked to try the same call
+
+
+def test_a_call_is_sent_with_a_context_that_holds_it():
+    from household.receipts import CONTEXT_SIZES, context_for
+    assert context_for([{"role": "user", "content": "Milch"}], 150) == 4096  # every short call as measured so far
+    assert context_for([{"role": "system", "content": "x" * 20000}, {"role": "user", "content": "?"}], 260) == 8192
+    assert context_for([{"role": "user", "content": "read this", "images": ["..."]}], 1600) == 4096  # receipts unchanged
+    assert context_for([{"role": "user", "content": "x" * 100000}], 260) == CONTEXT_SIZES[-1]  # never past the largest
+
+
+def test_the_facts_are_cut_to_fit_and_every_page_keeps_its_line():
+    from household.ask import CUT_MARK, fit_facts
+    lines = ["Today is 2026-12-23.", "Family: Hanna, Selim",
+             "In stock, food: " + "; ".join(f"item {i} 2" for i in range(2000)), "Open tasks: " + "; ".join(f"task {i}" for i in range(300))]
+    fitted = fit_facts(lines, 5000)
+    assert sum(len(x) + 1 for x in fitted) <= 5000 and len(fitted) == 4
+    assert fitted[:2] == lines[:2]  # short lines are never touched
+    assert fitted[2].startswith("In stock, food: item 0 2; item 1 2") and fitted[2].endswith(CUT_MARK)
+    assert fit_facts(lines[:2], 5000) == lines[:2]

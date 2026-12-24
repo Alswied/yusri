@@ -17,6 +17,7 @@ const queue = core.slice(core.indexOf("let offlineSince = null;"), core.indexOf(
 async function tickInTheShopThenComeHome(code, status) {
   const kept = { ticks: "[]" }, said = [];
   const ctx = vm.createContext({
+    person: { id: 1 },
     crypto: { randomUUID: () => "op-" + said.length + "-" + Math.random().toString(36).slice(2) },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
     toast: (m) => said.push(m), t: (k) => k,
@@ -58,6 +59,7 @@ test("a tick waits through anything that passes, and is never dropped without a 
 test("a tick that goes through is sent once and the person is told", async () => {
   const kept = { ticks: "[]" }, said = [], sentWith = [];
   const ctx = vm.createContext({
+    person: { id: 1 },
     crypto: { randomUUID: () => "op-1" },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
     toast: (m) => said.push(m), t: (k) => k,
@@ -87,6 +89,7 @@ async function tickTheseThenComeHome(items) {
   const kept = { ticks: "[]" }, said = [];
   let n = 0, home = false;
   const ctx = vm.createContext({
+    person: { id: 1 },
     crypto: { randomUUID: () => "op-" + (n += 1) },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
     toast: (m) => said.push(m),
@@ -143,6 +146,7 @@ test("a tick kept by an older version of the app still gets reported, by its num
   // dropped in silence, even if all Yusri can say is the line's number.
   const kept = { ticks: JSON.stringify([{ id: 42, ticked: true, op: "old-op" }]) }, said = [];
   const ctx = vm.createContext({
+    person: { id: 1 },
     crypto: { randomUUID: () => "op-new" },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
     toast: (m) => said.push(m), t: (k, vars) => k + "(" + JSON.stringify(vars || {}) + ")",

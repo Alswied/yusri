@@ -22,8 +22,9 @@ It also stops the clock, which has to happen here and before anything else is im
 # suite about what today is stays true, and only the drift during a run is gone. `datetime.now()` is left alone;
 # it is used for backup filenames and timestamps, never for counting days.
 import datetime as _datetime
+import os as _os
 
-_ONE_DAY = _datetime.date.today()
+_ONE_DAY = _datetime.date.fromisoformat(_os.environ["YUSRI_TEST_DAY"]) if _os.environ.get("YUSRI_TEST_DAY") else _datetime.date.today()
 
 
 class _StoppedDate(_datetime.date):
@@ -35,6 +36,7 @@ class _StoppedDate(_datetime.date):
 _real_date = _datetime.datetime.__mro__[1]
 _datetime.date = _StoppedDate
 
+import sqlite3  # noqa: E402
 import sys  # noqa: E402
 
 # Replacing it in `datetime` only reaches modules imported AFTER this line. That is every one of them today -
@@ -48,6 +50,29 @@ assert not _early, (f"{_early} was imported before conftest stopped the clock, s
 
 import httpx  # noqa: E402
 import pytest
+
+from household import db as _db  # noqa: E402
+
+# One day is read by SQLite itself, not by Python: the migration that starts the stars writes date('now', 'localtime'). A run
+# from 23:52 to 00:03 on 23 December 2026 therefore had stars that began "tomorrow", and eight tests of test_stars.py failed.
+# So SQLite's date() is told the same day. YUSRI_TEST_DAY=2027-03-01 runs the tests on another day, to prove it.
+_plain_sqlite = sqlite3.connect(":memory:", check_same_thread=False)
+_real_connect = _db.connect
+
+
+def _sqlite_date(*args):
+    if args == ("now", "localtime"):
+        return _ONE_DAY.isoformat()
+    return _plain_sqlite.execute(f"SELECT date({','.join('?' * len(args))})", args).fetchone()[0]
+
+
+def _stopped_connect(path):
+    conn = _real_connect(path)
+    conn.create_function("date", -1, _sqlite_date, deterministic=True)
+    return conn
+
+
+_db.connect = _stopped_connect
 
 from shared import *  # noqa: F403
 

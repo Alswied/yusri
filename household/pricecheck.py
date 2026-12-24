@@ -16,6 +16,8 @@ The rules (the data scientist's spec, Market data → Price check):
 - A year's amount comes from the last 365 days, scaled to a year when the first purchase is younger, and only with at
   least 3 purchases spread over 60 days or more. Saving a year = (typical - lowest normal price) x that amount. Offers
   never count in a saving; under 2 € a year none is shown.
+- A bought product no list entry is known for may still have a near name there (household/same_name.py). It is asked about
+  under `maybe`, most bought first, and counts in no price, group or saving until a person says it is the same.
 - A market price older than 26 weeks is old: shown greyed, never the best. One older than 8 weeks may be out of date.
   An offer that ended is never shown; one with no end date counts for 14 days from its date.
 - Receipts, spending and stock are only read, never changed.
@@ -28,9 +30,8 @@ from . import market
 from .details import home_currency, minor
 
 TYPICAL_LAST = 3
-OLD_DAYS = 26 * 7  # older market prices are shown greyed and never count
+OLD_DAYS, OFFER_OPEN_DAYS = market.OLD_DAYS, market.OFFER_OPEN_DAYS  # half a year; two weeks
 STALE_DAYS = market.STALE_DAYS  # 8 weeks: "may be out of date"
-OFFER_OPEN_DAYS = 14  # an offer without an end date counts this long from its date
 YEAR = 365
 YEAR_LEAST = 3  # purchases needed for a year's amount
 YEAR_SPREAD = 60  # days those purchases must spread over
@@ -232,16 +233,16 @@ def overview(conn, today: date, euro_home: bool = True) -> dict:
     bought = [r["id"] for r in conn.execute(
         "SELECT DISTINCT product_id AS id FROM v_purchases WHERE price_cents > 0 AND quantity > 0 AND currency = 'EUR' AND COALESCE(category, '') <> 'deposit' "
         + ("UNION SELECT product_id FROM v_additions WHERE price_source = 'entered' AND price_cents > 0 AND COALESCE(category, '') <> 'deposit'" if euro_home else ""))]
-    rows, without = [], 0
+    rows, without = [], []
     barcodes = {r["id"]: r["barcode"] for r in conn.execute("SELECT id, barcode FROM products")}
     for pid in bought:
         # The market side first: a product with no usable market price is only counted, without reading its purchases.
         if not any(not p["old"] for p in _market(conn, pid, barcodes.get(pid), None, today)):
-            without += 1
+            without.append(pid)
             continue
         found = assess(conn, pid, today, euro_home)
         if found is None:
-            without += 1
+            without.append(pid)
             continue
         rows.append({k: found[k] for k in ("product_id", "name", "group", "why", "per", "typical", "paid", "best", "best_normal", "evidence", "gap", "saving_year", "saving_small", "score", "purchases", "all_purchases", "few")}
                     | {"spark": found["spark"] if found["group"] == "cheaper" else None,
@@ -255,4 +256,47 @@ def overview(conn, today: date, euro_home: bool = True) -> dict:
         groups[g].sort(key=lambda r: r["name"].casefold())
     savings = [r["saving_year"] for r in groups["cheaper"] if r["saving_year"]]
     sources = [dict(r) for r in conn.execute("SELECT filename, data_date FROM market_imports WHERE undone_at IS NULL AND kind = 'prices' ORDER BY id DESC LIMIT 3")]
-    return {"groups": groups, "possible_year": sum(savings), "possible_count": len(savings), "without": without, "sources": sources}
+    maybe = _maybe(conn, without, today, euro_home)
+    return {"groups": groups, "possible_year": sum(savings), "possible_count": len(savings), "without": len(without), "sources": sources,
+            "maybe": maybe, "why_empty": None if rows or maybe else _why_empty(conn, bool(bought), today, euro_home)}
+
+
+def _maybe(conn, products: list[int], today: date, euro_home: bool) -> list[dict]:
+    """The bought products with an entry that may be the same thing, most bought first, each with what was paid last and what
+    the entry costs, so a person can tell. Nothing of this is in a group or a saving."""
+    marks = ", ".join("?" * len(products))
+    asked = [dict(r) for r in conn.execute(f"SELECT id, name, brand, pack_amount, pack_unit FROM products WHERE id IN ({marks})", products)]
+    questions = market.ask_about(conn, asked, today)
+    out = []
+    for p in asked:
+        if p["id"] not in questions:
+            continue
+        own = purchases(conn, p["id"], euro_home)
+        for entry in questions[p["id"]]:
+            entry["prices"] = [{"market": r["market"], "price_cents": r["price_cents"], "kind": r["kind"]} for r in _priced_at(conn, entry["key"], today)[:2]]
+        out.append({"product_id": p["id"], "name": p["name"], "times": len(own), "size": [p["pack_amount"], p["pack_unit"]] if p["pack_amount"] else own[-1]["size"],
+                    "paid": {"store": own[-1]["store"], "on": own[-1]["day"], "item": round(own[-1]["item"])}, "entries": questions[p["id"]]})
+    out.sort(key=lambda r: r["name"].casefold())
+    out.sort(key=lambda r: (r["times"], r["paid"]["on"]), reverse=True)
+    return out
+
+
+def _priced_at(conn, key: str, today: date) -> list:
+    """The entry's prices that still count, cheapest first."""
+    old, open_end = ((today - timedelta(days=d)).isoformat() for d in (OLD_DAYS, OFFER_OPEN_DAYS))
+    return conn.execute("SELECT market, kind, price_cents FROM market_prices WHERE key = ? AND data_date >= ? AND (kind = 'normal' OR "
+                        "(COALESCE(valid_from, '') <= ? AND CASE WHEN valid_to IS NULL THEN data_date >= ? ELSE valid_to >= ? END)) "
+                        "ORDER BY price_cents, market COLLATE NOCASE", (key, old, today.isoformat(), open_end, today.isoformat())).fetchall()
+
+
+def _why_empty(conn, bought: bool, today: date, euro_home: bool) -> str:
+    """Why there is nothing to show, for the page and the iPhone app to say what to do about it. "euro_only": only euro
+    prices are compared, and this home has none, however many receipts it scanned in its own money (T15)."""
+    if not bought:
+        other = not euro_home or conn.execute("SELECT EXISTS (SELECT 1 FROM v_purchases WHERE price_cents > 0 AND currency <> 'EUR')").fetchone()[0]
+        return "euro_only" if other else "no_purchases"
+    if not conn.execute("SELECT EXISTS (SELECT 1 FROM market_products)").fetchone()[0]:
+        return "no_list"
+    if not conn.execute("SELECT EXISTS (SELECT 1 FROM market_prices)").fetchone()[0]:
+        return "no_prices"
+    return "no_near" if market.priced(conn, today) else "old_prices"

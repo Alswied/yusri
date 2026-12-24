@@ -1,8 +1,9 @@
 # Yusri's API
 
-Yusri's page talks to the server over a JSON API under `/api/`. Almost every route is for that page only. Two are made
-for other programs: the **Home Assistant summary** and the **calendar link** for phones. Both are described in full
-below, and nothing else should be called from outside.
+Yusri's page talks to the server over a JSON API under `/api/`. The iPhone app uses the same routes as the page, plus
+the few described under [For the iPhone app](#for-the-iphone-app). Two are made for other programs: the **Home
+Assistant summary** and the **calendar link** for phones. All of these are described in full below, and nothing else
+should be called from outside.
 
 The first part of this page is written by hand: the rules every route follows. The second part, from
 [Every route](#every-route), is written by `scripts/api_docs.py` from the code: each route, who may call it, what it
@@ -23,7 +24,8 @@ Names the family adds go in `HOUSEHOLD_HOSTS`. `household/hosts.py` decides.
 
 **Who is calling.** A device signs in as a person with `POST /api/session` (`person_id`, and `pin` if that person has
 one). The answer sets the cookie `yusri_who`, kept 30 days with `stay`, otherwise until the browser closes (at most 12
-hours). The `who_guard` middleware in `household/server.py` then applies `household/pin.py`:
+hours). Changing or removing one's own PIN answers with a new cookie of the same kind and end, and ends that person's other
+sign-ins with their reminders. The `who_guard` middleware in `household/server.py` then applies `household/pin.py`:
 
 | Case | Answer |
 |---|---|
@@ -35,13 +37,21 @@ hours). The `who_guard` middleware in `household/server.py` then applies `househ
 A profile without a PIN can only be chosen on a device an admin trusted. Routes that act for an admin also take `by`,
 the acting person's id, and check it.
 
+**A home that moved away is read only** (FN-12). After `POST /api/move/out` every change answers `409 moved_away`,
+except signing in and out, also from afar (`/api/session/elsewhere`, `/api/people/{id}/sign-out`), a PIN
+(`/api/people/{id}/pin`), `DELETE /api/device/trust`, `POST /api/push/unsubscribe`, a person's look and prefs, `POST /api/ask`, `POST /api/backup`, `POST /api/restore` (which
+keeps its own `home_not_empty`), `POST /api/move/out` and `/stay`, and `POST /api/sync`, which answers but refuses each
+change it is sent with `moved_away`. `POST /api/move/stay` takes `by` and needs an admin. `household/moving.py`
+(`WHILE_MOVED`) holds the list.
+
 **Conventions.**
 - Dates are `YYYY-MM-DD`, times `HH:MM`, moments ISO 8601 with a time zone.
 - Money is a whole number of cents, in the home's currency (`GET /api/settings/currency`). Yusri never converts.
 - `person_ids` is "these people only"; empty or missing means everyone. One person is also stored as `person_id`.
 - Product and category names are stored once and shown in the reader's language, through `GET /api/names` and `GET /api/categories`.
 - Lists come in the order they are shown. A read the page no longer needs may be dropped by the page (`stale`).
-- `GET /api/changes` returns a number that grows with every saved change. Pages poll it to know when to refresh.
+- `GET /api/changes` returns a number that grows with every saved change. Pages poll it to know when to refresh. `who` is
+  the person the device is signed in as, or `null`; in a home without PINs the answer may renew a 30-day sign-in's cookie.
 
 **Errors.** A refused request answers `{"detail": "<code>"}`. A request whose fields fail a check answers 422 with
 FastAPI's list. The list's first `msg` is `Value error, <code>` when Yusri's own check failed, such as
@@ -52,7 +62,7 @@ FastAPI's list. The list's first `msg` is `Value error, <code>` when Yusri's own
 ### Home Assistant summary
 
 `GET /api/ha/summary` with `Authorization: Bearer <token>`. It is switched on, and the token made, under
-More → Add-ons → Home extras → Home Assistant. That card also gives ready-made lines for `configuration.yaml` and a
+More → Settings → Home extras → Home Assistant. That card also gives ready-made lines for `configuration.yaml` and a
 dashboard card.
 
 | Answer | When |
@@ -92,6 +102,61 @@ No prices, medicine names, notes or receipts are ever in it. An example, from th
  "plans_tomorrow": [], "on_list": 3}
 ```
 
+### For the iPhone app
+
+The iPhone app is signed in like the page and keeps the same rules. These parts are there for it.
+
+**What kind of home this is** (FN-08). `GET /api/status` (open, so a phone can ask before signing in) and
+`GET /api/version` both carry:
+
+| Field | What |
+|---|---|
+| `home` | Always `server`: a home this code answers lives on a server, never on a phone alone |
+| `features` | What this server can do that an older one could not, as words. Today: `receipts.save`, `restore.locked` |
+
+A server older than this sends neither key. The app takes a missing `home` as `server` and a missing `features` as an
+empty list, and then keeps its older way. A new feature word is added in `server.FEATURES` in the same change that adds
+the feature; `tests/test_installable.py` checks that each word's route is there.
+
+**A backup locked with a password** (FN-10, feature `restore.locked`). `POST /api/restore` also takes the iPhone's
+`.yusribox` file, with the form field `password`. Without one the answer is 422 `backup_locked`; `backup_password` means a
+wrong password or a damaged file, never which. A later kind of box is `backup_newer`. The format is in
+`household/backup_box.py`.
+
+**Why Price check is empty.** When `GET /api/market/check` has nothing to show, `why_empty` says why, for the app to choose its
+own words: `no_purchases`, `euro_only` (only euro prices are compared, and this home has none), `no_list`, `no_prices`,
+`old_prices` or `no_near`. It is `null` when there is something to show. An unknown value means: nothing to compare yet.
+
+**A draft's lines** carry `each_cents` when the receipt prints the price for one piece or per kilo beside quantity and
+price (1,99 for "0,842 kg x 1,99 EUR/kg"). It is for showing only: confirming takes no such field.
+
+**A receipt the phone read itself** (FN-07, feature `receipts.save`). `POST /api/receipts` takes the same fields as
+confirming a draft (`store`, `date`, `lines`, and `branch`, `total_cents`, `person_id` if known), plus `uuid`, the
+phone's own id for this receipt. It is saved exactly as a confirmed draft is: a purchase per line, stock for each line
+in stock, the shopping list ticked off. `currency` may be left out or `null`: the receipt is in the home's currency. Another
+currency than the home's is refused: the amounts would be counted as the home's money.
+
+| Answer | When |
+|---|---|
+| `201 {"id": n, "again": false}` | Saved |
+| `200 {"id": n, "again": true}` | A receipt with this `uuid` is already saved: nothing new is saved, so sending again after a lost answer is safe |
+| `410 not_found` | A receipt with this `uuid` was deleted for good on another device: it does not come back |
+| `403 child_not_allowed` | A child whose parent has not given the scan right |
+| `422 other_currency` | The receipt names another currency than the home's |
+| `422` | A field fails its check, as for a draft |
+
+Without a `uuid` every request saves a new receipt. The receipt is always saved on the signed-in person's name, whatever
+`person_id` says.
+
+**`/api/sync` is not for a server home's phones** (FN-14). `POST /api/sync` and `GET /api/sync/tables` (MS1,
+`household/sync.py`) were built for phones that keep their own copy of a home and work beside the server: a phone
+sends what it changed and gets back what it has not seen, and the server decides every clash. A home now lives on a
+server or on the iPhones, chosen once, so no phone should keep a second copy of a server home: an iPhone in a server
+home reads and writes through the same routes as the page. Up to server 1.2.2 the iPhone used `/api/sync` only to save
+a receipt it read itself (an empty receipt, then corrected); with `receipts.save` in `features` it uses
+`POST /api/receipts` instead. The route stays, with its rules, for those older apps and a possible Android app;
+whether to close it later is still to be decided.
+
 ### Calendar link for phones
 
 `GET /cal/<token>.ics` is one person's calendar as an iCalendar file (RFC 5545), read by the phone's own calendar app
@@ -106,7 +171,7 @@ feed is one-way: changes on the phone don't come back. `household/feeds.py` buil
 
 ## Every route
 
-268 routes, grouped by feature.
+270 routes, grouped by feature.
 
 Routes are listed in the order requests are matched. **Who** and **Child** come from `household/pin.py`; routes that act for an admin also check the `by` they are sent. Answers are JSON unless a file is named.
 
@@ -117,7 +182,7 @@ Routes are listed in the order requests are matched. **Who** and **Child** come 
 | [Home](#home) | 1 |
 | [People](#people) | 5 |
 | [Sign-in and PINs](#sign-in-and-pins) | 13 |
-| [Receipts and adding products](#receipts-and-adding-products) | 15 |
+| [Receipts and adding products](#receipts-and-adding-products) | 16 |
 | [Stock](#stock) | 9 |
 | [Shopping list and deposit](#shopping-list-and-deposit) | 12 |
 | [Stock translation](#stock-translation) | 10 |
@@ -129,7 +194,7 @@ Routes are listed in the order requests are matched. **Who** and **Child** come 
 | [Bins](#bins) | 7 |
 | [Contracts, papers and warranties](#contracts-papers-and-warranties) | 14 |
 | [Statistics](#statistics) | 8 |
-| [Market data](#market-data) | 11 |
+| [Market data](#market-data) | 12 |
 | [Ask Yusri and reminders](#ask-yusri-and-reminders) | 4 |
 | [AI model and AI server](#ai-model-and-ai-server) | 19 |
 | [Household settings](#household-settings) | 8 |
@@ -172,9 +237,9 @@ What they take:
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
-| GET | `/api/version` | signed in | yes | The app's own files and a fingerprint of them. A phone keeps them and opens Yusri from its copy; when the fingerprint changes, it fetches them all again, together, so a page never mixes two versions. |
-| GET | `/api/changes` | signed in | yes | A number that grows with every saved change, so open pages know when to refresh. |
-| GET | `/api/status` | anyone at home, no sign-in | yes | Whether the AI model is ready, this computer's home address, and where receipts are read now. |
+| GET | `/api/version` | signed in | yes | The app's own files and a fingerprint of them. A phone keeps them and opens Yusri from its copy; when the fingerprint changes, it fetches them all again, together, so a page never mixes two versions. Also the kind of home and what this server can do (FN-08). |
+| GET | `/api/changes` | signed in | yes | A number that grows with every saved change, so open pages know when to refresh. Asked by every open page, so it is also where a sign-in in a home without PINs is renewed. |
+| GET | `/api/status` | anyone at home, no sign-in | yes | Whether the AI model is ready, this computer's home address, where receipts are read now, and the kind of home with what this server can do (FN-08). |
 
 ### Home
 
@@ -210,9 +275,9 @@ What they take:
 | GET | `/api/session` | anyone at home, no sign-in | yes | Who this device is signed in as, if anyone, and whether choosing a person can need a PIN. |
 | POST | `/api/session` | anyone at home, no sign-in | yes | Choosing who you are. A person with a PIN types it once per device; choosing yourself again on a device already signed in as you never asks. After 5 wrong tries everyone waits a minute, and each further 5 doubles the wait, up to an hour. |
 | DELETE | `/api/session` | anyone at home, no sign-in | yes | Sign out on this device: the next person chooses themselves again. |
-| POST | `/api/session/elsewhere` | anyone at home, no sign-in | yes | Signs you out on every other device; this one stays signed in. |
+| POST | `/api/session/elsewhere` | anyone at home, no sign-in | yes | Signs you out on every other device; this one stays signed in and keeps its reminders. |
 | POST | `/api/people/{pid}/sign-out` | admin | never | An admin signs a person out on every device (their own sign-in on this device stays). |
-| PUT | `/api/people/{pid}/pin` | signed in | never | A grown-up sets or removes their own PIN; an admin may remove anyone's, for a forgotten one. Other devices signed in as that person sign in again; this one stays signed in. |
+| PUT | `/api/people/{pid}/pin` | signed in | never | A grown-up sets or removes their own PIN; an admin may remove anyone's, for a forgotten one. Other devices signed in as that person sign in again and stop their reminders; this one stays signed in, for as long as it was. |
 | PUT | `/api/people/{pid}/may` | admin | never | An admin chooses page access for a child or standard adult profile. |
 | PUT | `/api/people/{pid}/may-see` | admin | never | An admin chooses whose data this account may see, by tapping the people on its access card. |
 | POST | `/api/device/trust` | admin | never | A parent trusts this device: profiles without a PIN, such as the children's, may be chosen on it. |
@@ -224,7 +289,8 @@ What they take:
 What they take:
 
 - `POST /api/session`: body [SessionIn](#sessionin); answers 200.
-- `POST /api/people/{pid}/sign-out`: body [ByIn](#byin); answers 200.
+- `POST /api/session/elsewhere`: body `body` ([SignOutIn](#signoutin) or null) as a form; answers 200.
+- `POST /api/people/{pid}/sign-out`: body [SignOutByIn](#signoutbyin); answers 200.
 - `PUT /api/people/{pid}/pin`: body [PinSetIn](#pinsetin); answers 200.
 - `PUT /api/people/{pid}/may`: body [MayIn](#mayin); answers 200.
 - `PUT /api/people/{pid}/may-see`: body [MaySeeIn](#mayseein); answers 200.
@@ -244,6 +310,7 @@ What they take:
 | GET | `/api/drafts` | signed in | yes | Receipts read but not yet confirmed. A child sees them only when a parent lets them scan (they hold prices). |
 | DELETE | `/api/drafts/{did}` | signed in | scan ≥ on | Throws away a receipt read but not confirmed. |
 | POST | `/api/drafts/{did}/confirm` | signed in | scan ≥ on | The one place a receipt becomes data: a purchase row per line and a stock event per stocked line. |
+| POST | `/api/receipts` | signed in | scan ≥ on | A receipt the phone read itself, saved in one step like a confirmed draft (FN-07). Sent again with the same `uuid`, it saves nothing new and answers the first receipt's id with `again: true`. A currency that isn't the home's answers 422 `other_currency`: its amounts would be saved as the home's money. |
 | GET | `/api/stores` | signed in | never | Each store and address from saved receipts, most used first, so the review screen can offer them. |
 | GET | `/api/receipts` | signed in | never | Saved receipts, newest first. |
 | GET | `/api/receipts/{rid}` | signed in | never | One saved receipt with its lines. |
@@ -260,6 +327,7 @@ What they take:
 - `POST /api/scan`: body `file` (file), `person_id` (number or null), `language` (text or null) as a form; answers 200.
 - `POST /api/scan/translate`: body [LineTranslateIn](#linetranslatein); answers 200.
 - `POST /api/drafts/{did}/confirm`: body [ConfirmIn](#confirmin); answers 201.
+- `POST /api/receipts`: body [ReceiptIn](#receiptin); answers 201.
 - `PUT /api/additions/{aid}`: body [AdditionIn](#additionin); answers 200.
 - `DELETE /api/additions/{aid}`: query `person_id` (number, optional); answers 200.
 - `PUT /api/receipts/{rid}`: body [ConfirmIn](#confirmin); answers 200.
@@ -344,7 +412,7 @@ What they take:
 |---|---|---|---|---|
 | GET | `/api/next-up` | signed in | calendar ≥ see | The next permitted timed event in the household timezone, with owners; signed-in calendar readers only. |
 | GET | `/api/agenda` | signed in | calendar ≥ see | Events, tasks and ticks between two dates (at most 62 days), for everyone or one person, plus overdue and undated tasks. A repeating task's later dates carry `later`. |
-| GET | `/api/agenda/search` | signed in | calendar ≥ see | Events and tasks whose title, place, note or person holds every typed word, from any date. |
+| GET | `/api/agenda/search` | signed in | calendar ≥ see | Events and tasks whose title, place, note or person holds every typed word, from any date. A family member's name also finds what is for the whole family. |
 | POST | `/api/events` | signed in | calendar ≥ add | Adds an event: a title and a date, with optional times, place, repeat, people, priority and phone alert. |
 | PUT | `/api/events/{eid}` | signed in | calendar ≥ all | Changes an event; for a repeating one, every date of the series. |
 | DELETE | `/api/events/{eid}` | signed in | calendar ≥ all | Removes an event, with every date of its series. |
@@ -591,6 +659,7 @@ What they take:
 | GET | `/api/market/check` | signed in | never | Price check: every bought product the market data knows, grouped and ranked by what could be saved a year. |
 | PUT | `/api/market/pack/{product_id}` | signed in | never | A grown-up says what one pack of a bought product holds. It's kept on the product, so Price check can compare the purchases that had no size; the receipts themselves stay as they are. |
 | POST | `/api/market/matches` | signed in | never | A person's own answer: this market entry is our product, or it isn't. Kept for good. |
+| DELETE | `/api/market/matches` | signed in | never | Takes such an answer back, so Price check asks again. |
 
 What they take:
 
@@ -602,6 +671,7 @@ What they take:
 - `GET /api/market/compare`: query `product_id` (number); answers 200.
 - `PUT /api/market/pack/{product_id}`: body [PackSizeIn](#packsizein); answers 200.
 - `POST /api/market/matches`: body [MarketMatchIn](#marketmatchin); answers 201.
+- `DELETE /api/market/matches`: query `product_id` (number), `key` (text); answers 200.
 
 ### Ask Yusri and reminders
 
@@ -684,7 +754,7 @@ What they take:
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | GET | `/api/export/purchases.csv` | admin | never | Every purchase as a CSV file. |
-| POST | `/api/backup` | admin | never | Makes a backup of the whole database now. |
+| POST | `/api/backup` | admin | never | Makes a backup of the whole database now. On a full disk it answers 507 `disk_full` and leaves nothing behind. |
 | GET | `/api/backup/info` | admin | never | When the last backup was made and where copies go. |
 | GET | `/api/storage` | admin | never | How much room Yusri takes, part by part, where each part is, and the disk's free space. |
 | POST | `/api/backup/clean` | admin | never | Keeps the newest backup and the newest copy before an update, and deletes the older ones. |
@@ -692,8 +762,8 @@ What they take:
 | PUT | `/api/backup/copy-folder` | admin | never | Sets a folder, such as a USB stick, that gets a copy of every backup. |
 | GET | `/api/data/counts` | admin | never | What this home holds, to compare an old and a new computer after a move (proof/compare_db.py). |
 | POST | `/api/move/out` | admin | never | The backup for moving. This computer is marked as the old one first, so on its next start it says the family moved instead of carrying on as a second live copy. The mark is cleared on the new computer when it restores. |
-| POST | `/api/move/stay` | admin | never | Someone chose to keep using this computer after all. |
-| POST | `/api/restore` | anyone at home, no sign-in | yes | Start a new home from a backup: only while this home is empty, so nothing the family typed here is lost. The file is checked, brought up to this version, and becomes this computer's data. |
+| POST | `/api/move/stay` | admin | never | An admin chose to keep using this computer after all (FN-12): it becomes a live home again, beside the new one, and the page warns first that the two then drift apart. |
+| POST | `/api/restore` | anyone at home, no sign-in | yes | Start a new home from a backup: only while this home is empty, so nothing the family typed here is lost. The file is checked, brought up to this version, and becomes this computer's data. A backup the iPhone locked needs its password: `backup_locked` without one, `backup_password` when it doesn't open the file. |
 | GET | `/api/backup` | admin | never | Downloads the latest backup file. |
 
 What they take:
@@ -702,7 +772,8 @@ What they take:
 - `PUT /api/settings/backup-keep`: body [KeepIn](#keepin); answers 200.
 - `PUT /api/backup/copy-folder`: body [CopyFolderIn](#copyfolderin); answers 200.
 - `POST /api/move/out`: body [ByIn](#byin); answers 200.
-- `POST /api/restore`: body `file` (file) as a form; answers 200.
+- `POST /api/move/stay`: body [ByIn](#byin); answers 200.
+- `POST /api/restore`: body `file` (file), `password` (text) as a form; answers 200.
 
 ### Training data
 
@@ -878,6 +949,7 @@ topic: a page's "ask Yusri" link names its help topic, so the written help comes
 | `person_id` | number or null | no |  |
 | `topic` | text or null | no | matches `^(photos\|imports\|kids\|waste\|contracts\|names\|routines\|receipts\|stock\|shopping\|calendar\|medicines\|reminders\|statistics\|market\|ask\|settings\|backup\|online\|extras\|inside\|finetune\|ai\|setup\|general)$` |
 | `ask_id` | text or null | no | matches `^[\w-]{8,64}$` |
+| `client` | text or null | no | at most 20 long |
 | `follows` | text or null | no | matches `^[\w-]{8,64}$` |
 
 ### BoardColorIn
@@ -1464,6 +1536,7 @@ Checked rows from a calendar, or one typed in. replace: this calendar takes over
 | `by` | number | yes |  |
 | `pin` | text or null | no | at most 8 long |
 | `current` | text or null | no | at most 8 long |
+| `endpoint` | text or null | no | at most 1000 long |
 
 ### PlaceCheckIn
 
@@ -1507,6 +1580,21 @@ Settings that belong to a person rather than a device (household/routes/pin.py `
 | `steps` | list of text | no, default `[]` | at most 8 long |
 | `reread` | true/false | no, default `false` |  |
 | `bigger` | text or null | no | at most 80 long, matches `^[\w.:/-]*$` |
+
+### ReceiptIn
+
+A receipt the phone read itself, saved in one step (FN-07). `uuid` is the phone's own name for it: sending the same one again saves nothing new, so a phone that lost the answer can simply send again. The currency may be left out: like a confirmed draft, the receipt is saved in the home's currency. Another one is refused.
+
+| Field | Type | Needed | Limits |
+|---|---|---|---|
+| `person_id` | number or null | no |  |
+| `store` | text | yes | at most 120 long |
+| `branch` | text or null | no | at most 200 long |
+| `currency` | text or null | no | matches `^[A-Z]{3}$` |
+| `date` | text | yes |  |
+| `total_cents` | number or null | no |  |
+| `lines` | list of [LineIn](#linein) | yes | at least 1 long, at most 300 long |
+| `uuid` | text or null | no | matches `^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$` |
 
 ### ReminderIn
 
@@ -1598,6 +1686,7 @@ One person's routines, in the order they should be listed everywhere.
 | `person_id` | number | yes |  |
 | `pin` | text or null | no | at most 8 long |
 | `stay` | true/false | no, default `true` |  |
+| `endpoint` | text or null | no | at most 1000 long |
 
 ### ShoppingChange
 
@@ -1642,6 +1731,19 @@ The family's shopping days (0 is Monday), one or several. `day` is how a single 
 | `check` | 'reads_differ' / 'same_sticker' or null | no |  |
 | `other_on` | text or null | no |  |
 
+### SignOutByIn
+
+| Field | Type | Needed | Limits |
+|---|---|---|---|
+| `endpoint` | text or null | no | at most 1000 long |
+| `by` | number | yes |  |
+
+### SignOutIn
+
+| Field | Type | Needed | Limits |
+|---|---|---|---|
+| `endpoint` | text or null | no | at most 1000 long |
+
 ### SkipIn
 
 skip: not planned, with an optional short reason; false plans the line again.
@@ -1681,6 +1783,7 @@ Only what was sent changes. The name comes in the person's language, as they saw
 | `endpoint` | text | yes | at most 1000 long |
 | `p256dh` | text | yes | at most 200 long |
 | `auth` | text | yes | at most 100 long |
+| `kinds` | list of text or null | no | at least 1 long, at most 4 long |
 
 ### SuggestIn
 
@@ -1833,15 +1936,16 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `board_color_taken` | 409 | This color is already assigned. Choose another color. |
 | `category_too_long` | 422 | That category name is too long. Please shorten it. |
 | `child_admin` | 422 | A child can't be an admin. |
-| `child_not_allowed` | 403 | A parent hasn't allowed this. They can change it under More, People. |
+| `child_not_allowed` | 403 | A parent hasn't allowed this. They can change it under More, Settings, People. |
 | `child_pin` | 422 | Children have no PIN: a parent decides what they may do. |
 | `currency_fixed` | 409 | The currency can't change once prices are saved. |
 | `deposit_not_stock` | 422 | A bottle deposit can't go in stock. Choose another category. |
+| `disk_full` | 507 | The disk of the computer Yusri runs on is full. Nothing was written. Free some space there, then try again. |
 | `empty_name` | 422 | Type a name first. |
 | `end_before_start` | 422 | The end is before the start. |
 | `ends_before` | 422 | The end can't be before the day you cancelled. |
 | `erase_name` | 422 | The name doesn't match. Type the child's name exactly as it is shown. |
-| `extra_off` | 404 | This extra is switched off. An admin can switch it on under More, Add-ons. |
+| `extra_off` | 404 | This extra is switched off. An admin can switch it on under More, Settings, Home extras. |
 | `family_routine_exists` | 409 | A family routine with this name already exists. |
 | `folder_missing` | 422 | That folder doesn't exist on this computer. |
 | `folder_not_absolute` | 422 | Write the whole path, starting with / (or C:\\ on Windows). |
@@ -1849,7 +1953,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `home_not_empty` | 409 | This home already has people, so a backup can't replace it here. |
 | `keep_choice` | 422 | Choose 3, 5, 10, 20 or 30. |
 | `kid_taken` | 409 | This name is already a child or a parent here. Type the child's own name. |
-| `language_fixed` | 409 | The main and second language are fixed once the home is created. To start over, tap ⓘ on the Household page. |
+| `language_fixed` | 409 | The main and second language are fixed once the home is created. To start over, open More, Settings, Country and currency and tap ⓘ beside the second language. |
 | `last_admin` | 409 | There must be one admin. Make someone else an admin first. |
 | `length_needed` | 411 | The upload didn't say how big it is. Try again from the app. |
 | `market_no_file` | 404 | The file is no longer there. Choose it again. |
@@ -1860,6 +1964,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `missing_field` | 422 | Please fill in every required field. |
 | `model_in_use` | 409 | That model is in use. |
 | `model_unavailable` | 503 | The AI model isn't available right now. |
+| `moved_away` | 409 | The family moved to another computer, so this copy can only be read. Open Yusri on the new computer to make changes. |
 | `name_taken` | 409 | Another product already has this name. |
 | `needs_expiry` | 422 | Add the expiry date. |
 | `needs_when` | 422 | Give an age or a date. |
@@ -1867,7 +1972,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `nickname_taken` | 409 | That nickname is already used. Choose another one. |
 | `no_backup` | 404 | There is no backup to use yet. |
 | `no_barcode` | 422 | No barcode found. Get closer, use more light, or type the number. |
-| `no_certificate` | 404 | There is no certificate yet. Switch on HTTPS first under More, Phones & access. |
+| `no_certificate` | 404 | There is no certificate yet. Switch on HTTPS first under More, Settings, Where your data lives. |
 | `no_date_column` | 422 | No date column found. The first row needs a header such as Date or Datum. |
 | `no_dates` | 422 | No collection dates found. Try a sharper photo. |
 | `no_entries` | 422 | No entries with a date were found in the file. |
@@ -1878,7 +1983,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `not_a_backup` | 422 | That file isn't a Yusri backup. |
 | `not_a_push_service` | 422 | That isn't a push service this phone could use. |
 | `not_enough_stars` | 409, 422 | Not enough stars for this reward yet. |
-| `not_found` | 404 | It isn't there any more. Maybe someone changed it on another phone: reload the page. |
+| `not_found` | 404, 410 | It isn't there any more. Maybe someone changed it on another phone: reload the page. |
 | `not_home` | 422 | Only an address in your home is accepted, such as 192.168.1.20 or a name ending in .local, so nothing can be sent to the internet by mistake. |
 | `not_installed` | 409 | Install that model first. |
 | `not_loaded` | 409 | It isn't in memory. |
@@ -1893,6 +1998,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `one_language` | 409 | This home has one language, so nothing is translated. |
 | `online_extra_off` | 409 | This needs a connected feature that an admin hasn't switched on. |
 | `other` | 503 | Something went wrong. Please try again. |
+| `other_currency` | 422 | This receipt is in another currency than your home's, so it wasn't saved. |
 | `other_origin` | 403 | This request came from another website and was blocked. |
 | `own_pin_only` | 403 | Only the person can choose their own PIN. |
 | `parent_required` | 409 | Add an adult profile before adding a child. |
@@ -1926,13 +2032,13 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `training_off` | 404 | Training data isn't collected any more. |
 | `unknown_bin` | 422 | Choose a bin for every ticked row. |
 | `unknown_file` | 422 | Yusri reads CSV, TSV, .ics, .zip, PDF files and photos. |
-| `unknown_host` | 400 | This address isn't known to Yusri. Open the address shown under More, Phones & access. |
+| `unknown_host` | 400 | This address isn't known to Yusri. Open the address shown under More, Settings, Where your data lives. |
 | `unknown_person` | 422 | That person no longer exists. |
 | `unknown_purchase` | 422 | That receipt line no longer exists. |
 | `unknown_time` | 422 | That time isn't part of this routine. |
 | `unreadable_file` | 422 | That file couldn't be read. |
 | `unreadable_image` | 422 | That file couldn't be read. Try another photo. |
 | `until_before_start` | 422 | 'Until' is before the first date. |
-| `untrusted_device` | 403 | A parent must trust this device first, under More, People. |
+| `untrusted_device` | 403 | A parent must trust this device first, under More, Settings, People. |
 | `who_needed` | 401 | Please choose who you are first. |
 | `wrong_pin` | 403 | That PIN isn't right. |

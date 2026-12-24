@@ -213,7 +213,7 @@ def switch_on(folder, admin, name="webpush"):
 def test_nothing_is_subscribed_or_sent_while_the_extra_is_off(home, tmp_path):
     c, admin, lena, folder = home
     phone = Phone()
-    assert c.get(f"/api/push?person_id={lena}").json() == {"on": False, "mode": "plain", "key": None, "phones": 0, "this_phone": False, "kinds": []}
+    assert c.get(f"/api/push?person_id={lena}").json() == {"on": False, "since": None, "mode": "plain", "key": None, "phones": 0, "this_phone": False, "kinds": []}
     assert c.post("/api/push/subscribe", json={"person_id": lena, **phone.sub}).json()["detail"] == "online_extra_off"
     sent = []
     app_ctx(c).push_sender["post"] = lambda url, headers, body: sent.append(url) or 201
@@ -398,3 +398,37 @@ def test_the_page_names_its_scripts_by_version(client):
     assert f'"./core.js": "./core.js?v={__version__}"' in page and '<script type="importmap">' in page
     assert 'href="icon.svg"' in page and page.count(f"?v={__version__}") >= 20  # every file, and style; icons as they are
     assert c.get(f"/core.js?v={__version__}").status_code == 200 and c.get("/index.html").text == page
+
+
+def test_the_server_says_what_kind_of_home_it_is_and_what_it_can_do(client):
+    """FN-08: the iPhone asks for a word instead of guessing from an error text. /api/status answers it before anybody
+    signs in (it is open), /api/version to a signed-in phone that keeps the app's files; both say the same."""
+    c, _ = client
+    status, version = c.get("/api/status").json(), c.get("/api/version").json()
+    assert status["home"] == version["home"] == "server"
+    assert status["features"] == version["features"] == list(server.FEATURES)
+    assert "receipts.save" in status["features"]
+    assert len(version["version"]) == 16 and version["files"][0] == "/"  # the service worker's part is unchanged
+
+
+def test_every_feature_the_server_names_is_really_there(client):
+    """A feature named but not served would send the app to a route that answers 404 or 405."""
+    c, _ = client
+    needs = {"receipts.save": ("POST", "/api/receipts"), "restore.locked": ("POST", "/api/restore")}
+    assert set(server.FEATURES) == set(needs), "say which route each feature needs"
+    for feature in server.FEATURES:
+        method, path = needs[feature]
+        assert c.request(method, path, json={}).status_code == 422, feature  # there, and checking what it is sent
+
+
+def test_the_kind_of_home_gives_a_signed_out_phone_nothing_personal(tmp_path, ollama):
+    """/api/status is in pin.OPEN: with PINs set, a phone that has not signed in still learns the kind of home, and
+    the two new keys hold nothing about the family."""
+    app = create_app(tmp_path, FakeReader())
+    admin = TestClient(app)
+    pid = admin.post("/api/people", json={"name": "Hanna", "language": "de"}).json()["id"]
+    admin.post("/api/session", json={"person_id": pid})
+    admin.put(f"/api/people/{pid}/pin", json={"by": pid, "pin": "2468"})
+    stranger = TestClient(app).get("/api/status").json()
+    assert {k: stranger[k] for k in ("home", "features")} == server.what_home()
+    assert "Hanna" not in json.dumps(server.what_home())

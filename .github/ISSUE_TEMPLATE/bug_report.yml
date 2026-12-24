@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Yusri version
-      description: Shown under More → About Yusri.
+      description: Shown under More → Settings → About Yusri.
       placeholder: 0.1.50
     validations:
       required: true

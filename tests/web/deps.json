@@ -10,7 +10,9 @@
   "date-picker.js",
   "celebration.js",
   "appearance.js",
+  "theme-motion.js",
   "chrome.js",
+  "unsaved.js",
   "pages/names.js",
   "pages/home.js",
   "pages/scan.js",
@@ -122,6 +124,7 @@
     "nextLive",
     "nextPage",
     "ownChange",
+    "pageDrawn",
     "setLive",
     "setNextLive",
     "setNextPage",
@@ -140,6 +143,7 @@
     "homeOrder"
    ],
    "pages/models.js": [
+    "besideSettings",
     "isAdmin",
     "viewMore"
    ],
@@ -157,6 +161,11 @@
    ],
    "screensaver.js": [
     "photoSaverStop"
+   ],
+   "unsaved.js": [
+    "changedIn",
+    "leaveSure",
+    "letBack"
    ]
   },
   "time-picker.js": {
@@ -206,8 +215,12 @@
     "store",
     "t",
     "toast"
+   ],
+   "theme-motion.js": [
+    "themeMotion"
    ]
   },
+  "theme-motion.js": {},
   "chrome.js": {
    "core.js": [
     "$",
@@ -226,6 +239,7 @@
     "modal",
     "navSeq",
     "offlineSince",
+    "openAfresh",
     "person",
     "personColour",
     "personMark",
@@ -241,11 +255,16 @@
     "shopTimer",
     "show",
     "shownKey",
+    "stillHere",
+    "stillMe",
     "store",
     "t",
     "tab",
     "titleRow",
     "toast"
+   ],
+   "i18n/en.js": [
+    "TEXT"
    ],
    "pages/calendar.js": [
     "calFindOpen",
@@ -284,11 +303,14 @@
    "pages/models.js": [
     "PLACES",
     "backTo",
+    "moreIsSettings",
     "moreY",
     "pageAllowed",
     "placeOf",
     "setBackTo",
     "setMoreY",
+    "settingOf",
+    "settingsParent",
     "viewHousehold",
     "viewMore"
    ],
@@ -340,8 +362,18 @@
     "restoreBackup"
    ]
   },
+  "unsaved.js": {
+   "core.js": [
+    "$",
+    "el",
+    "sure",
+    "t",
+    "tab"
+   ]
+  },
   "pages/names.js": {
    "chrome.js": [
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -350,6 +382,7 @@
     "api",
     "catWords",
     "el",
+    "emptyState",
     "filterBar",
     "icon",
     "infoTip",
@@ -387,6 +420,7 @@
     "drawChrome",
     "go",
     "lives",
+    "loadFailed",
     "nextPage",
     "page",
     "setNextPage"
@@ -400,7 +434,9 @@
     "askPersonPin",
     "categoryPicker",
     "checkAi",
+    "dragHandle",
     "el",
+    "forgetKeptData",
     "home",
     "icon",
     "lang",
@@ -411,12 +447,17 @@
     "nameKey",
     "navSeq",
     "niceDate",
+    "openAfresh",
     "person",
+    "personGone",
     "post",
     "prefsTimer",
     "prefsWaiting",
     "problem",
+    "pushBack",
+    "pushHere",
     "sendPersonPrefs",
+    "sendWaiting",
     "setAiOff",
     "setLang",
     "setPerson",
@@ -426,7 +467,8 @@
     "soon",
     "store",
     "t",
-    "unreachable"
+    "unreachable",
+    "waitingTicks"
    ],
    "pages/calendar.js": [
     "fromIso",
@@ -440,7 +482,8 @@
     "viewContracts"
    ],
    "pages/data.js": [
-    "viewData"
+    "viewData",
+    "viewPhone"
    ],
    "pages/extras.js": [
     "digestCard",
@@ -458,7 +501,8 @@
    "pages/models.js": [
     "childMay",
     "isChild",
-    "pageAllowed"
+    "pageAllowed",
+    "viewModels"
    ],
    "pages/photos.js": [
     "viewPhotos"
@@ -515,6 +559,7 @@
     "icon",
     "inLanguage",
     "infoTip",
+    "keepPrinted",
     "lang",
     "loadCategories",
     "money",
@@ -544,6 +589,9 @@
    "i18n/en.js": [
     "TEXT"
    ],
+   "pages/models.js": [
+    "childMay"
+   ],
    "pages/purchases.js": [
     "openReceipt"
    ],
@@ -552,11 +600,15 @@
    ],
    "time-picker.js": [
     "timeField"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/stock.js": {
    "chrome.js": [
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -570,6 +622,7 @@
     "countText",
     "decimalMark",
     "el",
+    "emptyState",
     "fillNames",
     "filterBar",
     "home",
@@ -613,12 +666,17 @@
     "barcodeField",
     "expiryRule",
     "field",
+    "firstReceipt",
     "nameField"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/shop.js": {
    "chrome.js": [
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -626,11 +684,14 @@
     "LANG_NAMES",
     "api",
     "decimalMark",
+    "dotted",
     "el",
+    "emptyState",
     "fillNames",
     "filterBar",
     "icon",
     "lang",
+    "leftToRight",
     "modal",
     "money",
     "niceDate",
@@ -674,12 +735,14 @@
    "chrome.js": [
     "go",
     "lives",
+    "loadFailed",
     "page"
    ],
    "core.js": [
     "$",
     "api",
     "el",
+    "emptyState",
     "filterBar",
     "home",
     "icon",
@@ -850,12 +913,14 @@
    "chrome.js": [
     "backToMore",
     "lives",
+    "loadFailed",
     "page"
    ],
    "core.js": [
     "$",
     "api",
     "el",
+    "emptyState",
     "icon",
     "infoTip",
     "modal",
@@ -903,6 +968,9 @@
    ],
    "time-picker.js": [
     "timeField"
+   ],
+   "unsaved.js": [
+    "startsHere"
    ]
   },
   "pages/stats.js": {
@@ -910,6 +978,7 @@
     "areaChip",
     "backToMore",
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -984,6 +1053,7 @@
    "chrome.js": [
     "cardTitle",
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -994,6 +1064,7 @@
     "categoryPicker",
     "decimalMark",
     "el",
+    "emptyState",
     "fillNames",
     "filterBar",
     "icon",
@@ -1035,6 +1106,7 @@
    ],
    "pages/scan.js": [
     "field",
+    "firstReceipt",
     "productField"
    ],
    "pages/shop.js": [
@@ -1051,6 +1123,7 @@
    ],
    "chrome.js": [
     "MOST_TABS",
+    "SIDE_MENU",
     "TAB_AREAS",
     "TAB_ICONS",
     "TAB_LABELS",
@@ -1059,6 +1132,8 @@
     "countryName",
     "drawChrome",
     "go",
+    "loadFailed",
+    "nextPage",
     "page",
     "tabPlan"
    ],
@@ -1067,7 +1142,9 @@
     "LANG_NAMES",
     "api",
     "dec",
+    "dragHandle",
     "el",
+    "emptyState",
     "home",
     "homeLanguages",
     "icon",
@@ -1081,10 +1158,12 @@
     "person",
     "post",
     "problem",
+    "pushHere",
     "putJson",
     "setLang",
     "setTab",
     "show",
+    "shownKey",
     "store",
     "sure",
     "t",
@@ -1121,6 +1200,7 @@
     "viewNames"
    ],
    "pages/online.js": [
+    "viewNotifications",
     "viewOnline"
    ],
    "pages/photos.js": [
@@ -1147,7 +1227,6 @@
     "viewAbout",
     "viewDepositSettings",
     "viewPeople",
-    "viewReminderSettings",
     "viewShoppingSettings"
    ],
    "pages/stats.js": [
@@ -1164,6 +1243,7 @@
    "chrome.js": [
     "askHelp",
     "drawChrome",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1186,12 +1266,14 @@
     "pinBox",
     "post",
     "problem",
+    "pushHere",
     "putJson",
     "setLang",
     "setPerson",
     "show",
     "store",
     "sure",
+    "switchRow",
     "t",
     "titleRow",
     "toast"
@@ -1213,6 +1295,7 @@
     "GROWN_UP_PAGES",
     "MAY_ADULT_DEFAULT",
     "MAY_LEVELS",
+    "backLink",
     "isAdmin",
     "subPage",
     "viewProfile"
@@ -1229,6 +1312,8 @@
   },
   "pages/market.js": {
    "chrome.js": [
+    "failedCard",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1236,15 +1321,18 @@
     "amount",
     "api",
     "decimalMark",
+    "dotted",
     "el",
     "filterBar",
     "home",
     "icon",
     "lang",
+    "leftToRight",
     "localeTag",
     "modal",
     "money",
     "niceDate",
+    "onItsOwn",
     "person",
     "post",
     "problem",
@@ -1284,6 +1372,7 @@
   },
   "pages/data.js": {
    "chrome.js": [
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1314,6 +1403,7 @@
     "viewMarket"
    ],
    "pages/models.js": [
+    "backLink",
     "backTo",
     "isAdmin",
     "menuRow",
@@ -1330,6 +1420,7 @@
   },
   "pages/training.js": {
    "chrome.js": [
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1355,6 +1446,7 @@
     "paintAsk"
    ],
    "pages/models.js": [
+    "backLink",
     "isAdmin",
     "subPage"
    ]
@@ -1362,13 +1454,15 @@
   "pages/kids.js": {
    "chrome.js": [
     "drawChrome",
-    "lives"
+    "lives",
+    "loadFailed"
    ],
    "core.js": [
     "$",
     "aiJob",
     "api",
     "el",
+    "emptyState",
     "icon",
     "infoTip",
     "lang",
@@ -1412,12 +1506,16 @@
    ],
    "pages/stock.js": [
     "stay"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/waste.js": {
    "chrome.js": [
     "drawChrome",
     "lives",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1425,6 +1523,7 @@
     "aiJob",
     "api",
     "el",
+    "emptyState",
     "icon",
     "keepPlace",
     "lang",
@@ -1457,6 +1556,7 @@
     "weekdayDate"
    ],
    "pages/models.js": [
+    "childMay",
     "viewMore"
    ],
    "pages/scan.js": [
@@ -1466,18 +1566,23 @@
    ],
    "pages/stock.js": [
     "stay"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/contracts.js": {
    "chrome.js": [
     "backToMore",
     "lives",
+    "loadFailed",
     "page"
    ],
    "core.js": [
     "$",
     "api",
     "el",
+    "emptyState",
     "euros",
     "filterBar",
     "icon",
@@ -1514,6 +1619,7 @@
    "pages/models.js": [
     "backLink",
     "backTo",
+    "childMay",
     "isAdmin"
    ],
    "pages/purchases.js": [
@@ -1524,11 +1630,15 @@
     "field",
     "fileButton",
     "shrink"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/imports.js": {
    "chrome.js": [
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1563,24 +1673,33 @@
    ],
    "time-picker.js": [
     "timeField"
+   ],
+   "unsaved.js": [
+    "markChanged"
    ]
   },
   "pages/online.js": {
    "chrome.js": [
+    "loadFailed",
     "page"
    ],
    "core.js": [
     "$",
     "api",
+    "catName",
     "el",
+    "forgetPush",
     "icon",
     "infoTip",
+    "keyBytes",
     "niceWhen",
     "person",
     "post",
     "problem",
     "putJson",
+    "rememberPush",
     "sure",
+    "switchRow",
     "t",
     "titleRow",
     "toast"
@@ -1589,6 +1708,7 @@
     "needsNet"
    ],
    "pages/models.js": [
+    "backLink",
     "isAdmin",
     "subPage"
    ]
@@ -1596,6 +1716,7 @@
   "pages/extras.js": {
    "chrome.js": [
     "cardTitle",
+    "loadFailed",
     "page"
    ],
    "core.js": [
@@ -1614,6 +1735,7 @@
     "problem",
     "putJson",
     "sure",
+    "switchRow",
     "t",
     "titleRow",
     "toast"
@@ -1628,6 +1750,7 @@
     "reminderText"
    ],
    "pages/models.js": [
+    "backLink",
     "isAdmin",
     "subPage"
    ],
@@ -1641,12 +1764,14 @@
   "pages/photos.js": {
    "chrome.js": [
     "go",
+    "loadFailed",
     "page"
    ],
    "core.js": [
     "$",
     "api",
     "el",
+    "emptyState",
     "filterBar",
     "icon",
     "lang",
@@ -1661,6 +1786,7 @@
     "sizeText"
    ],
    "pages/models.js": [
+    "backLink",
     "backTo",
     "isAdmin",
     "isChild",
@@ -1711,6 +1837,7 @@
     "checkAi",
     "el",
     "fillNames",
+    "forgetKeptData",
     "icon",
     "lang",
     "loadCurrency",
@@ -1722,11 +1849,15 @@
     "niceWhen",
     "offlineSince",
     "person",
+    "pinBox",
     "post",
     "problem",
+    "pushBack",
+    "pushHere",
     "sendWaiting",
     "setLang",
     "setPerson",
+    "stillMe",
     "store",
     "sure",
     "t",
@@ -1740,10 +1871,15 @@
     "viewImports"
    ],
    "pages/models.js": [
+    "isAdmin",
     "pageAllowed"
    ],
    "pages/scan.js": [
     "scan"
+   ],
+   "unsaved.js": [
+    "mayLeave",
+    "pageChanged"
    ]
   }
  },
@@ -1778,13 +1914,15 @@
    "pages/purchases.js",
    "pages/routines.js",
    "pages/scan.js",
-   "screensaver.js"
+   "screensaver.js",
+   "unsaved.js"
   ],
   "celebration.js": [
    "appearance.js"
   ],
   "appearance.js": [
-   "chrome.js"
+   "chrome.js",
+   "theme-motion.js"
   ],
   "chrome.js": [
    "pages/calendar.js",
@@ -1827,6 +1965,7 @@
    "schedule-ui.js"
   ],
   "pages/scan.js": [
+   "pages/models.js",
    "pages/purchases.js",
    "schedule-ui.js"
   ],

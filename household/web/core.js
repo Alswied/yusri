@@ -5,20 +5,21 @@
 // from it is marked export. See docs/dev/README.md.
 import { applyAppearance } from "./appearance.js";
 import { stopRoutineCelebration } from "./celebration.js";
-import { PAGE_TITLES, choosePerson, drawChrome, fitRail, go, live, nextLive, nextPage, ownChange, setLive, setNextLive, setNextPage, setOwnChange, topBar } from "./chrome.js";
+import { PAGE_TITLES, choosePerson, drawChrome, fitRail, go, live, nextLive, nextPage, ownChange, pageDrawn, setLive, setNextLive, setNextPage, setOwnChange, topBar } from "./chrome.js";
 import { TEXT } from "./i18n/en.js";
 import { colour, people } from "./pages/calendar.js";
 import { homeHidden, homeOrder, pick } from "./pages/home.js";
-import { isAdmin, viewMore } from "./pages/models.js";
+import { besideSettings, isAdmin, viewMore } from "./pages/models.js";
 import { clock } from "./pages/purchases.js";
 import { stats } from "./pages/routines.js";
 import { field, savedCache, scan, setSavedCache } from "./pages/scan.js";
 import { stay } from "./pages/stock.js";
 import { photoSaverStop } from "./screensaver.js";
+import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.2.3";
+export const APP_VERSION = "1.3.0";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -79,6 +80,10 @@ const ICONS = {
   fullscreen: "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6",
   people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a7 7 0 0 1 14 0v1 M16 3.5a4 4 0 0 1 0 7 M18 14a7 7 0 0 1 4 6v1", bell: "M6 16.5v-5a6 6 0 1 1 12 0v5l1.6 1.8a.4.4 0 0 1-.3.7H4.7a.4.4 0 0 1-.3-.7z M10 21.5h4",
   cpu: "M8.5 7h7A1.5 1.5 0 0 1 17 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 15.5v-7A1.5 1.5 0 0 1 8.5 7z M10 3.5V7 M14 3.5V7 M10 17v3.5 M14 17v3.5 M3.5 10H7 M3.5 14H7 M17 10h3.5 M17 14h3.5", data: "M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0z M4 6c0 2 16 2 16 0 M4 12c0 2 16 2 16 0",
+  server: "M5 4h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M5 13h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z M8 7.5h.01 M8 16.5h.01",
+  settings: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z M9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z",
+  wifi: "M4 9.5a12 12 0 0 1 16 0 M7 13a7.5 7.5 0 0 1 10 0 M10 16.4a3 3 0 0 1 4 0 M12 19.5h.01",
+  grip: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3.5 12h17 M12 3c2.4 2.5 3.5 5.5 3.5 9s-1.1 6.5-3.5 9 M12 3c-2.4 2.5-3.5 5.5-3.5 9s1.1 6.5 3.5 9",
   phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 18h.01",
   check: "M4 12l5 5L20 6", search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.3 15.3L20 20", translate: "M3 5h9 M7.5 3v2 M5 9c1.5 2.5 3.5 4.5 6 5.5 M10.5 5c-1 4-3.5 7.5-7 9.5 M12 21l4.5-10 4.5 10 M13.5 17.5h6", bin: "M4.5 7h15 M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2 M6.5 7l.8 11.6A1.5 1.5 0 0 0 8.8 20h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7 M10 11v5 M14 11v5", child: "M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 12l6-2 6 2 M12 10v6 M8 22l4-6 4 6", repeat: "M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3", tag: "M3.5 11.6V5A1.5 1.5 0 0 1 5 3.5h6.6a1.5 1.5 0 0 1 1.06.44l7.4 7.4a1.5 1.5 0 0 1 0 2.12l-6.6 6.6a1.5 1.5 0 0 1-2.12 0l-7.4-7.4a1.5 1.5 0 0 1-.44-1.06z M8 8h.01" };
@@ -104,7 +109,7 @@ export const LEGENDS = {
   routines: { rows: [["plus", "leg_rt_add", "add_routine"], ["back", "leg_rt_days", "earlier"], ["check", "leg_rt_tick", "done"], ["edit", "leg_rt_edit", "edit"], ["up", "leg_rt_move_up", "routine_move_up"], ["down", "leg_rt_move_down", "routine_move_down"]] },
   waste: { rows: [["bin", "leg_waste_bins", "waste_settings_btn"], ["plus", "leg_waste_add", "waste_add_btn"], ["spark", "leg_waste_check", "waste_check"],
     ["check", "leg_waste_save", "waste_save"]] },
-  contracts: { rows: [["filter", "leg_con_filter", "filter"], ["camera", "leg_con_scan", "con_scan"], ["edit", "leg_con_type", "con_type"], [{ text: "con_price" }, "leg_con_price", "con_price"],
+  contracts: { rows: [["filter", "leg_con_filter", "filter"], ["camera", "leg_con_scan", "con_scan"], ["edit", "leg_con_type", "con_type"], ["edit", "leg_con_edit", "edit"], [{ text: "con_price" }, "leg_con_price", "con_price"],
     [{ text: "con_cancelled" }, "leg_con_cancelled", "con_cancelled"], [{ text: "con_more" }, "leg_con_more", "con_more"], ["chart", "leg_con_year", "con_year"]], foot: "leg_con_foot" },
   calendar: { rows: [["plus", "leg_schedule_add", "ui_add"], ["check", "leg_cal_tick", "done"], ["repeat", "leg_cal_later", "repeats"], [{ text: "task_undo" }, "leg_cal_undo", "task_undo"], ["phone", "leg_cal_feed", "feed_mine"]], foot: "leg_cal_alert" },
   imports: { rows: [["file", "leg_imp_file", "legn_imp_file"], [{ text: "imp_c_both" }, "leg_imp_both", "imp_c_both"], [{ text: "imp_c_reminder" }, "leg_imp_reminder", "imp_c_reminder"],
@@ -116,38 +121,52 @@ export const LEGENDS = {
   models: { rows: [[{ text: "install" }, "leg_m_install", "install"], [{ text: "use_model" }, "leg_m_use", "use_model"], [{ text: "free_memory" }, "leg_m_free", "free_memory"],
     [{ text: "remove_model" }, "leg_m_remove", "remove_model"], [{ text: "ai_check" }, "leg_m_check", "ai_check"], [{ text: "ai_find" }, "leg_m_find", "ai_find"],
     [{ text: "ai3_test" }, "leg_m_test", "ai3_test"]] },
-  online: { rows: [[{ text: "needs_internet" }, "leg_online_net", "needs_internet"], [{ text: "online_on_btn" }, "leg_online_on", "online_on_btn"],
-    [{ text: "online_off_btn" }, "leg_online_off", "online_off_btn"], [{ text: "online_check" }, "leg_online_check", "online_check"],
-    [{ text: "push_phone_btn" }, "leg_push_phone", "push_phone_btn"], [{ text: "push_test" }, "leg_push_test", "push_test"], [{ text: "push_phone_off" }, "leg_push_off", "push_phone_off"]] },
+  online: { rows: [[{ text: "needs_internet" }, "leg_online_net", "needs_internet"], [{ text: "switch_name" }, "leg_online_on", "switch_name"], [{ text: "online_check" }, "leg_online_check", "online_check"]] },
+  reminders: { rows: [[{ text: "push_phone_btn" }, "leg_push_phone", "push_phone_btn"], [{ text: "push_test" }, "leg_push_test", "push_test"], [{ text: "push_phone_off" }, "leg_push_off", "push_phone_off"]] },
   training: { rows: [[{ text: "extra_on_btn" }, "leg_training_on", "extra_on_btn"], ["trash", "leg_training_delete", "training_delete"]] },
-  extras: { rows: [[{ text: "extra_on_btn" }, "leg_extra_on", "extra_on_btn"], [{ text: "extra_off_btn" }, "leg_extra_off", "extra_off_btn"],
+  extras: { rows: [[{ text: "switch_name" }, "leg_extra_on", "switch_name"],
     ["copy", "leg_ha_copy", "setup_copy"], [{ text: "ha_new_token" }, "leg_ha_token", "ha_new_token"]] },
   shop: { rows: [["cart", "leg_make", "legn_fill"], ["copy", "leg_copy", "legn_copy"], ["minus", "leg_less", "legn_less"], ["plus", "leg_more", "legn_more"], ["edit", "leg_shop_edit", "legn_edit"], ["x", "leg_remove", "legn_remove"], ["plus", "leg_shop_add", "legn_add_item"]], foot: "leg_shop_foot" },
 };
-// Every popup dismisses on an outside tap or Escape. Dismissal resolves as Cancel (null).
+// Every popup dismisses on an outside tap or Escape. Dismissal resolves as Cancel (null). Once something in it was
+// changed, it asks first (UX-01, unsaved.js).
 // Consume the wake/dismiss click; dragging from inside a dialog onto its backdrop is not an outside tap.
 let modalTitles = 0;  // so two boxes open at once never share an id
 export function modal(build, labelId = null) {
   return new Promise((done) => {
-    const box = el("dialog", { class: "legend-box", "aria-labelledby": labelId });
-    let settled = false, startedOutside = null;
+    const box = el("dialog", { class: "legend-box", "aria-labelledby": labelId, "data-keep": "" });
+    let settled = false, startedOutside = null, asking = false;
     const finish = (value) => {
       if (settled) return;
       settled = true;
       box.close(); box.remove(); done(value);
+    };
+    const dismiss = () => {
+      if (settled || asking) return;
+      if (!changedIn(box)) return finish(null);
+      asking = true;
+      leaveSure().then((ok) => { asking = false; if (ok) finish(null); });
     };
     const isOutside = (e) => {
       if (e.target !== box) return false;
       const r = box.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-    box.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
-    box.addEventListener("close", () => finish(null));
+    box.addEventListener("cancel", (e) => { e.preventDefault(); dismiss(); });
+    // A browser may close a box on a second Escape whatever the page says: with something typed in it, it opens again.
+    // It may close the question over it in the same breath. A box opened again lies on top, so a question still open
+    // would be stuck under it: it goes, which means Keep editing.
+    box.addEventListener("close", () => {
+      if (settled || !changedIn(box)) return dismiss();
+      box.showModal();
+      if (!asking) return dismiss();
+      for (const over of document.querySelectorAll("dialog[open]")) if (box.compareDocumentPosition(over) & 4) over.close();
+    });
     box.addEventListener("pointerdown", (e) => { startedOutside = isOutside(e); });
     box.addEventListener("pointercancel", () => { startedOutside = false; });
     box.addEventListener("click", (e) => {
       if (startedOutside !== false && isOutside(e)) {
-        e.preventDefault(); e.stopPropagation(); finish(null);
+        e.preventDefault(); e.stopPropagation(); dismiss();
       }
       startedOutside = null;
     });
@@ -183,7 +202,7 @@ export function filterBar({ search = null, groups = [], apply, extra = null, aft
   const changed = groups.filter((g) => g.value !== g.start);
   const now = () => Object.fromEntries(groups.map((g) => [g.key, g.value]));
   const sheet = () => modal((finish) => {
-    const picks = now(), body = el("div");
+    const picks = now(), body = el("div", { "data-keep": "off" });  // choices, not typing: a tap beside the sheet just closes it
     const draw = () => body.replaceChildren(...groups.map((g) => el("div", { class: "sheet-group" }, el("div", { class: "small bold" }, g.title),
       el("div", { class: "row wrap filter-chips" }, g.options.map(([v, text]) => el("button", { type: "button", class: "chip" + (picks[g.key] === v ? " on" : ""),
         "aria-pressed": String(picks[g.key] === v), onclick: () => { picks[g.key] = v; draw(); } }, text))))));
@@ -204,16 +223,33 @@ export function filterBar({ search = null, groups = [], apply, extra = null, aft
 export const infoTip = (title, body) => el("button", { class: "mini info-tip", type: "button", "aria-label": `${t("info_title")}: ${title}`,
   onclick: () => modal((finish) => [el("h3", { class: "row" }, icon("info"), title), ...body().flat().filter(Boolean), el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]) }, icon("info"));
 export const titleRow = (tag, title, ...after) => el("div", { class: "title-row" }, el(tag, { class: tag === "h3" ? "grow" : "bold grow" }, title, ...after.slice(0, -1)), after[after.length - 1]);
-export const sure = (text) => modal((finish) => [el("p", {}, text), el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("cancel")), el("button", { class: "primary grow", onclick: () => finish(true) }, t("yes")))]);
+// A list with nothing in it (UX-03): a picture, one sentence and, when there is something the person may do about it,
+// one button. action: [words, what the tap does], a button of its own, or false for someone who may only look.
+export const emptyState = (name, text, action = null) => el("div", { class: "empty-state" }, el("span", { class: "empty-icon", "aria-hidden": "true" }, icon(name)),
+  el("p", {}, text), Array.isArray(action) ? el("button", { class: "primary", type: "button", onclick: action[1] }, action[0]) : action);
+// A question before something happens (UX-05): the question itself is the title, what follows from it stands below, and
+// the button says what it does ("Delete"), never "Yes"; red when something goes away. The text is one sentence or
+// more: the question is found in it, so no text needs a second key.
+export function questionParts(text) {
+  const first = /^(.*?[?\u061f])\s+(\S.*)$/s.exec(text);
+  if (first) return [first[1], first[2]];
+  const last = /^(.*[.!])\s+(\S[^.!]*[?\u061f])$/s.exec(text);
+  return last ? [last[2], last[1]] : [text, ""];
+}
+export const sure = (text, { yes, no = t("cancel"), danger = false }) => modal((finish) => {
+  const [title, more] = questionParts(text);
+  return [el("h3", {}, title), more && el("p", {}, more), el("div", { class: "row gap sure-acts" }, el("button", { class: "secondary grow", type: "button", onclick: () => finish(false) }, no),
+    el("button", { class: (danger ? "danger" : "primary") + " grow", type: "button", onclick: () => finish(true) }, yes))];
+});
 export const askAmount = (text, most) => modal((finish) => {
   const input = el("input", { value: "1", inputmode: "decimal", "aria-label": text, oninput: (e) => oneSeparator(e.target) });
   const go_on = () => { const n = parseFloat(input.value.replace(",", ".")); if (n > 0) finish(Math.min(n, most)); };
-  return [el("label", {}, text, input), el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow", onclick: go_on }, t("save_item")))];
+  return [el("label", {}, text, input), el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow", onclick: go_on }, t("save_item")))];
 });
 // A PIN box with an eye to show what was typed: personal PINs (P1) are typed rarely, so seeing them avoids mistakes.
-export function pinBox(label, attrs = {}) {
+export function pinBox(label, attrs = {}, show = "pin_show") {
   const input = el("input", { type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: 8, autocomplete: "off", "aria-label": label, ...attrs });
-  const eye = el("button", { type: "button", class: "mini pin-eye", "aria-label": t("pin_show"), "aria-pressed": "false",
+  const eye = el("button", { type: "button", class: "mini pin-eye", "aria-label": t(show), "aria-pressed": "false",
     onclick: () => { const shown = input.type === "password"; input.type = shown ? "text" : "password"; eye.setAttribute("aria-pressed", String(shown)); } }, icon("eye"));
   return { input, field: el("label", {}, label, el("span", { class: "pin-field" }, input, eye)) };
 }
@@ -221,10 +257,10 @@ export function pinBox(label, attrs = {}) {
 export const askPersonPin = (p) => modal((finish) => {
   const { input, field } = pinBox(t("pin"));
   const note = el("p", { class: "small", role: "status" }, t("pin_ask_hint", { n: p.name }));
-  const stay = el("input", { type: "checkbox", checked: true });
+  const stay = el("input", { type: "checkbox", checked: true, "data-keep": "off" });
   const enter = async () => {
     let res;
-    try { res = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: p.id, pin: input.value, stay: stay.checked }) }); }
+    try { res = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: p.id, pin: input.value, stay: stay.checked, endpoint: (await pushHere())?.endpoint }) }); }
     catch { note.textContent = t("err_network"); return; }
     if (res.ok) return finish(true);
     let code = "other"; try { code = (await res.json()).detail; } catch { /* keep other */ }
@@ -526,8 +562,10 @@ export const soldMode = (o) => ["g", "kg"].includes(plainUnit(o.unit)) ? "weight
   : plainUnit(o.unit) ? "other" : o.pack_unit ? "pack" : "piece";
 export const shortUnit = (u) => !plainUnit(u) || u === "piece" ? t("unit_piece") : plainUnit(u);
 // The amount as the Stock list shows it: 3 Stk., 1 Pkg., 1,25 kg.
-export const countText = (i) => `${amount(i.quantity)} ${soldMode(i) === "pack" ? t("unit_pack") : shortUnit(i.unit)}`;
-export const packText = (i) => soldMode(i) === "pack" && i.pack_amount ? t("pack_inside", { n: amount(i.pack_amount), u: shortUnit(i.pack_unit) }) : "";
+export const countText = (i) => (soldMode(i) === "pack" ? `${amount(i.quantity)} ${t("unit_pack")}` : sized(i.quantity, i.unit));
+// "500 g" in one piece, also in an Arabic line; an Arabic word for a piece simply follows its number.
+const sized = (n, unit) => { const text = `${amount(n)} ${shortUnit(unit)}`; return !plainUnit(unit) || unit === "piece" ? text : leftToRight(text); };
+export const packText = (i) => soldMode(i) === "pack" && i.pack_amount ? t("pack_inside", { n: amount(i.pack_amount), u: shortUnit(i.pack_unit) }).replace(`${amount(i.pack_amount)} ${shortUnit(i.pack_unit)}`, () => sized(i.pack_amount, i.pack_unit)) : "";
 export const typedNumber = (v) => { const n = parseFloat(String(v).replace(",", ".")); return n > 0 ? n : null; };
 export const shownNumber = (n) => n == null ? "" : String(Math.round(n * 1000) / 1000).replace(".", decimalMark());
 export function soldAs(o, changed = () => {}) {
@@ -557,6 +595,15 @@ export function soldAs(o, changed = () => {}) {
 }
 // A pack needs what's inside it: true when that's missing.
 export const packMissing = (o) => soldMode(o) === "pack" && !(o.pack_amount > 0);
+// The price of one, or per kilo or litre, as the receipt prints it, while quantity, unit and price are as they were read and it
+// fits the total within a cent. Worked out from the total it can be a cent off: 1,68 for 0,842 kg gives 2,00, printed is 1,99 (D10).
+// o.printed is kept by keepPrinted() before anyone types.
+export const keepPrinted = (o) => { if (o.each_cents != null && !o.printed) o.printed = { each: o.each_cents, quantity: o.quantity, unit: plainUnit(o.unit), price: o.price_cents }; };
+export function printedEach(o) {
+  const was = o.printed;
+  if (!was || soldMode(o) === "pack" || o.quantity !== was.quantity || plainUnit(o.unit) !== was.unit || o.price_cents !== was.price) return null;
+  return Math.abs(Math.round(was.quantity * was.each) - was.price) <= 1 ? was.each : null;
+}
 // Two price boxes that fill each other: the price of one (piece, pack, kg or litre) and the total. Whichever was typed
 // last counts; a changed amount works the other one out again. o.price_cents is always the total.
 export function pricePair(o, required = false, changed = () => {}) {
@@ -564,14 +611,15 @@ export function pricePair(o, required = false, changed = () => {}) {
   const per = () => { const m = soldMode(o), q = o.quantity || 0;  // per kg and per litre, also when counted in g or ml
     const f = { g: 1000, ml: 1000, cl: 100 }[o.unit] || 1;
     return { q: q / f, u: m === "pack" ? t("unit_pack") : m === "piece" ? t("unit_piece") : { g: "kg", ml: "l", cl: "l" }[o.unit] || o.unit }; };
-  const one = field(t("price_per", { u: per().u }), { value: o.price_cents != null && per().q > 0 ? euros(Math.round(o.price_cents / per().q)) : "", inputmode: "decimal" }, () => { from = "one"; sync(); });
+  const each = () => (o.price_cents == null || !(per().q > 0) ? "" : euros(printedEach(o) ?? Math.round(o.price_cents / per().q)));
+  const one = field(t("price_per", { u: per().u }), { value: each(), inputmode: "decimal" }, () => { from = "one"; sync(); });
   const all = field(t("price_total"), { value: euros(o.price_cents), inputmode: "decimal", required }, () => { from = "total"; sync(); });
   const [a, b] = [one.querySelector("input"), all.querySelector("input")];
   function sync() {
     const { q, u } = per();
     one.querySelector("span").textContent = t("price_per", { u });
     if (from === "one") { const c = a.value.trim() ? toCents(a.value) : null; o.price_cents = c == null || !q ? null : Math.round(c * q); b.value = o.price_cents == null ? "" : euros(o.price_cents); b.classList.remove("missing"); }
-    else { o.price_cents = b.value.trim() ? toCents(b.value) : null; a.value = o.price_cents == null || !q ? "" : euros(Math.round(o.price_cents / q)); }
+    else { o.price_cents = b.value.trim() ? toCents(b.value) : null; a.value = each(); }
     changed();
   }
   // A price a person tapped (a market price hint): into Price per …, and the total follows.
@@ -583,7 +631,14 @@ export const amount = (n) => n == null ? "" : (Math.round(n * 100) / 100).toLoca
 // Money is whole smallest units of the home currency: its exponent says how many decimals that is (0 yen, 2 euro, 3 dinar).
 export const exponent = () => (Number.isInteger(home.exponent) ? home.exponent : 2);
 export const euros = (cents) => cents == null ? "" : (cents / 10 ** exponent()).toFixed(exponent()).replace(".", decimalMark());
-export const money = (c) => c == null ? "" : home.before ? `${home.symbol}${euros(c)}` : `${euros(c)} ${home.symbol}`;
+// In a line written right to left, "1,49 €", "500 g" or "Lidl 1,49 €" would be taken apart and its pieces change places ("€ Lidl
+// 1,49", T16). leftToRight keeps an amount in its own order; onItsOwn does so for a part of a line, whichever way its words run;
+// dotted joins such parts with a dot between them. In other languages nothing is added.
+const rightToLeft = () => RTL_LANGS.includes(lang);
+export const leftToRight = (text) => (rightToLeft() && text ? `\u2066${text}\u2069` : text);
+export const onItsOwn = (text) => (rightToLeft() && text ? `\u2068${text}\u2069` : text);
+export const dotted = (parts, between = " · ") => parts.filter(Boolean).map(onItsOwn).join(between);
+export const money = (c) => c == null ? "" : leftToRight(home.before ? `${home.symbol}${euros(c)}` : `${euros(c)} ${home.symbol}`);
 // Typed money to whole smallest units. With no decimals (yen) a point or comma is only a thousands sign: 1.234 is 1234.
 export const toCents = (text) => {
   const plain = String(text).replace(/[^\d,.-]/g, ""), n = parseFloat(exponent() === 0 ? plain.replace(/[.,](?=\d{3}(?!\d))/g, "") : plain.replace(",", "."));
@@ -591,13 +646,19 @@ export const toCents = (text) => {
 };
 export const niceWhen = (iso) => iso ? new Date(iso).toLocaleString(localeTag(), { dateStyle: "medium", timeStyle: "short" }) : "";
 export const niceDate = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString(localeTag()) : "";
-// A short note at the bottom. With an action (such as Undo after a tick) it has a button and stays a little longer.
+// Long enough to read: 3.5 seconds for a word or two, up to 10 for the longest (about 60 ms a letter).
+export const readingTime = (text) => Math.min(10000, Math.max(3500, 1000 + String(text).length * 60));
+// A short note at the bottom. With an action (such as Undo after a tick) it has a button and stays a little longer. They stand in the
+// same place, so a new one takes the older ones away. Only an Undo stays until its time is up: a plain note stands above it, and
+// the next Undo takes its place.
 export function toast(message, action, ms) {
-  document.querySelectorAll(".toast.has-action").forEach((old) => old.remove());  // one Undo at a time: the newest
+  document.querySelectorAll(action ? ".toast" : ".toast:not(.has-action)").forEach((old) => old.remove());
+  const undo = document.querySelector(".toast.has-action");
   const n = el("div", { class: "toast" + (action ? " has-action" : ""), role: "status" }, el("span", { class: "grow" }, message),
     action && el("button", { class: "toast-act", type: "button", onclick: () => { n.remove(); action.run(); } }, action.label));
+  if (undo) n.style.marginBottom = `${undo.offsetHeight + 8}px`;
   document.body.append(n);
-  setTimeout(() => n.remove(), ms || (action ? 7000 : 3500));
+  setTimeout(() => n.remove(), ms || Math.max(action ? 7000 : 0, readingTime(message)));
 }
 
 // Each page that opens gets the next number (page() counts). An answer that was asked for by an earlier page comes back
@@ -613,6 +674,71 @@ function readOnce(path) {
   }
   return readsInFlight.get(path);
 }
+// This device is no longer this person's (T19, 23 Dec 2026): their session was ended from another device, they signed out, or
+// somebody else signed in, here or in another tab. Everything of theirs goes at once: the page, an open pop-up, what was typed,
+// asked or searched, and the copies kept for a journey. Yusri then opens afresh, because only a new page surely remembers nothing.
+let signedHere = false;  // the server has said at least once that this device is signed in as this person
+export function forgetKeptData() {
+  try { navigator.serviceWorker?.controller?.postMessage({ forget: true }); } catch { /* no service worker here */ }
+  store.set("yusri-scan", ""); store.set("yusri-booklet", "");  // a receipt or a page still being read was theirs
+}
+export function openAfresh() {
+  person = null; clearTimeout(prefsTimer); prefsWaiting = {};
+  forgetKeptData();
+  document.querySelectorAll("dialog, .toast").forEach((n) => n.remove());
+  $("view").replaceChildren();
+  location.replace("/");
+}
+// `now` is who is signed in here instead, if anyone. Their name is kept, never wiped: another tab of theirs would take that for a sign-out.
+export function personGone(now = null) { person = null; store.set("person", now == null ? "" : String(now)); openAfresh(); }
+// The server refused a request because its session has ended. That may be an answer to a question from before somebody signed in
+// here (T30), so the server is asked once who is in now, however many answers come back like this. No answer in 3 seconds: nobody.
+let whoAsked = null;
+const whoIsIn = () => (whoAsked ||= Promise.race([fetch("/api/session").then(async (r) => (r.ok ? (await r.json()).person?.id ?? null : null)).catch(() => null),
+  new Promise((done) => setTimeout(() => done(null), 3000))]).finally(() => { whoAsked = null; }));
+// `id` is who the server says this device is, or null for nobody. A browser that keeps no cookies is never signed in, so
+// nobody counts as "ended" only after the server has known this person here.
+export function stillMe(id) {
+  if (!person) return true;
+  if (id === person.id) { signedHere = true; return true; }
+  if (id == null && !signedHere) return true;
+  personGone(id);
+  return false;
+}
+// The ten-second look says nobody is in. It may have been asked with the cookie from just before a new PIN, so the server is asked
+// once more, never again for the same look. Whoever is not in by that answer, or without one, is out.
+export async function stillHere(id) {
+  if (id != null || !person || !signedHere) return stillMe(id);
+  const me = person.id, now = await whoIsIn();
+  return person?.id === me && stillMe(now);
+}
+// The reminders a phone gets while Yusri is closed belong to a person too.
+export async function pushHere() {
+  try { return await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription() || null; } catch { return null; }
+}
+// On a shared device only the person who is in gets reminders (24 Dec 2026, as on the iPhone). The server stops the last person's when
+// somebody signs in or out. That they had them on, and which kinds, stays on this device under their number, so theirs come back
+// when they sign in again, with no question. Never for somebody who stopped them, after an admin switched the feature off (`since`
+// then differs), or once the browser no longer allows notifications: then the note is wiped.
+const pushKey = (id) => "push:" + id;
+export const rememberPush = (kinds, since) => { if (person) store.set(pushKey(person.id), JSON.stringify({ kinds, since })); };
+export const forgetPush = () => { if (person) store.set(pushKey(person.id), ""); };
+export const keyBytes = (b64) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (b64.length % 4)) % 4)), (ch) => ch.charCodeAt(0));
+export async function pushBack() {
+  if (!person || offlineSince) return;
+  const me = person.id, sub = await pushHere();
+  let had = null; try { had = JSON.parse(store.get(pushKey(me)) || "null"); } catch { /* unreadable: as if never on */ }
+  if (!sub && !had) return;
+  try {
+    const s = await api(`/api/push?person_id=${me}` + (sub ? `&endpoint=${encodeURIComponent(sub.endpoint)}` : ""));
+    if (person?.id !== me) return;
+    if (s.this_phone) return rememberPush(s.kinds, s.since);  // on already; also how a phone from before this learns to remember it
+    if (!had) return;
+    if (!s.on || had.since !== s.since || window.Notification?.permission !== "granted") return forgetPush();
+    const made = (sub || await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(s.key) })).toJSON();
+    if (person?.id === me) await post("/api/push/subscribe", { person_id: me, endpoint: made.endpoint, p256dh: made.keys.p256dh, auth: made.keys.auth, kinds: had.kinds });
+  } catch { /* not now: the note stays, and the next opening tries again */ }
+}
 export async function api(path, options = {}, again = false) {
   const asked = navSeq, reads = !options.method || options.method === "GET";
   let res;
@@ -626,7 +752,15 @@ export async function api(path, options = {}, again = false) {
       if (typeof d === "string") code = d;
       else if (Array.isArray(d) && /^Value error, \w+$/.test(d[0]?.msg || "")) code = d[0].msg.slice(13);  // a form check's own reason, e.g. repeat_needs_date
     } catch { /* keep other */ }
-    if (code === "who_needed") { person = null; store.set("person", ""); drawChrome(); choosePerson(); throw new Error("stale"); }  // signed out, or a PIN came in (P1)
+    if (code === "who_needed") {  // signed out, or a PIN came in (P1)
+      const was = person, id = await whoIsIn();
+      if (was && !person) throw new Error("stale");  // another answer like this has closed the page already
+      if (person && id === person.id) { if (!again) return api(path, options, true); }  // still me, with a newer sign-in: once more
+      else if (person) personGone(id);
+      else if (id != null) openAfresh();  // somebody is signed in here: their page, not the list of names
+      else { store.set("person", ""); drawChrome(); choosePerson(); }
+      throw new Error("stale");
+    }
     const failed = new Error(code);
     failed.status = res.status;  // a tick that waits needs to know a passing trouble from a final no
     throw failed;
@@ -650,8 +784,12 @@ export const post = async (path, body) => {
 // shop waits on this phone with its own id, sent once the phone is home again. The server counts each id once.
 export let offlineSince = null;
 const newOp = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
-export const waitingTicks = () => { try { return JSON.parse(store.get("ticks") || "[]"); } catch { return []; } };
-const keepTicks = (list) => store.set("ticks", JSON.stringify(list));
+// A tick carries who made it: it waits for that person and is never shown to, or sent as, somebody else on this phone (T19).
+// One kept by an older version names nobody and goes with whoever is signed in, as before.
+const allTicks = () => { try { return JSON.parse(store.get("ticks") || "[]"); } catch { return []; } };
+const myTick = (q) => !!person && (q.who == null || q.who === person.id);
+export const waitingTicks = () => allTicks().filter(myTick);
+const keepTicks = (mine) => store.set("ticks", JSON.stringify([...allTicks().filter((q) => !myTick(q)), ...mine]));
 // A tick that gets no answer in a few seconds waits on the phone like one with no connection: away from home the home
 // address may neither answer nor fail. If it did arrive after all, the server counts its id only once.
 const patchTick = async (q) => {
@@ -662,7 +800,7 @@ const patchTick = async (q) => {
 export async function sendTick(id, ticked, name) {
   // The thing's name travels with the tick. Without it, a tick Yusri later refuses could only be counted, and a
   // count tells nobody what to go and look at. A tick kept by an older version has no name and is named by its line.
-  const q = { id, ticked, op: newOp(), name };
+  const q = { id, ticked, op: newOp(), name, who: person?.id };
   if (offlineSince) { keepTicks([...waitingTicks().filter((x) => x.id !== id), q]); sendWaiting(); return; }  // showing the kept copy: home isn't reachable, don't wait
   if (waitingTicks().length) { keepTicks([...waitingTicks().filter((x) => x.id !== id), q]); return sendWaiting(); }  // keep the order
   try { await patchTick(q); }
@@ -704,7 +842,8 @@ export const problem = (e) => {
   toast(TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other"));
 };
 // When the AI model is off (Hadi, 4 Dec 2026): a button that needs it says so in a pop-up when tapped, instead of a
-// notice on the page. Buttons and photo inputs that need the AI carry data-needs-ai; the state is checked at start,
+// notice on the page. Ask Yusri is not one of them (Hadi, 23 Dec 2026): it opens, and only a question the AI must read
+// brings the pop-up, when the server says so (problem). Buttons and photo inputs that need the AI carry data-needs-ai; the state is checked at start,
 // on Home, and again every minute while it is off, so the buttons work again as soon as the model runs.
 export let aiOff = false, aiTimer = null;
 export async function checkAi() {
@@ -749,6 +888,40 @@ export function keepPlace(root, redraw) {
   if (caret) try { const end = (now.value ?? "").length; now.setSelectionRange(Math.min(caret[0], end), Math.min(caret[1], end)); } catch { /* not every box has a caret */ }
 }
 
+// One switch for everything that is on or off (UX-48): what it is on the left, the switch on the right, as on the iPhone. `change`
+// answers false when nothing was changed (the question was answered with Cancel), and the switch goes back.
+export function switchRow(label, on, change, { disabled = false, hint = "" } = {}) {
+  return el("label", { class: "switch-row" }, el("span", { class: "grow" }, el("span", { class: "bold block" }, label), hint && el("span", { class: "tag block" }, hint)),
+    el("input", { type: "checkbox", role: "switch", checked: on, disabled, "aria-label": label, title: t("switch_name"), onchange: async (e) => {
+      const box = e.currentTarget, wanted = box.checked;
+      let kept = false;
+      box.disabled = true;
+      try { kept = (await change(wanted)) !== false; } finally { if (!kept) box.checked = !wanted; box.disabled = false; }
+    } }));
+}
+// Rows put in order by dragging their handle, with finger or mouse (UX-15); the arrows beside it do the same by keyboard. The rows
+// move while you drag; `dropped(from, to)` is told once, when the finger is lifted.
+export function dragHandle(label, dropped) {
+  const down = (e) => {
+    const handle = e.currentTarget, row = handle.closest("[data-drag-row]"), box = row.parentElement, rows = () => [...box.children].filter((x) => x.matches("[data-drag-row]"));
+    const from = rows().indexOf(row);
+    e.preventDefault(); handle.setPointerCapture?.(e.pointerId); row.classList.add("is-dragged");
+    const move = (m) => {
+      const list = rows(), at = list.indexOf(row), before = list[at - 1]?.getBoundingClientRect(), after = list[at + 1]?.getBoundingClientRect();
+      if (before && m.clientY < before.top + before.height / 2) row.after(list[at - 1]);
+      else if (after && m.clientY > after.top + after.height / 2) row.before(list[at + 1]);
+    };
+    const end = (done) => {
+      handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", stop);
+      row.classList.remove("is-dragged");
+      const to = rows().indexOf(row);
+      if (done && to !== from) dropped(from, to); else if (to !== from) { const list = rows().filter((x) => x !== row); box.insertBefore(row, list[from] || null); }
+    };
+    const up = () => end(true), stop = () => end(false);
+    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", stop);
+  };
+  return el("span", { class: "drag-handle", title: label, "aria-hidden": "true", onpointerdown: down }, icon("grip"));
+}
 export function show(...nodes) {
   stopBoardLayout();
   stopBoardLayout = () => {};
@@ -756,7 +929,9 @@ export function show(...nodes) {
   stopReturn();  // a page opened meanwhile: never jump on it to a place meant for another
   const fromStart = shownKey != null && $("back").hidden, startY = window.scrollY;  // leaving a tab's own page?
   const shown = nodes.flat().filter(Boolean), key = nextPage;
-  if (key !== "home") stopRoutineCelebration();
+  // Leaving a page ends what is playing; the same page drawn again after a quick second tick does not (D9).
+  if (key !== "home" && (key === null || key !== shownKey)) stopRoutineCelebration();
+  pageDrawn(key);
   setNextPage(null);
   // Every page's title and back arrow live in the top bar, with one i for the page. So every page looks the same.
   const isBack = (n) => n?.tagName === "BUTTON" && n.firstChild?.firstChild?.getAttribute?.("d") === ICONS.back;
@@ -764,6 +939,8 @@ export function show(...nodes) {
   const title = at >= 0 && at <= 2 ? shown.splice(at, 1)[0].textContent : null;
   const backAt = shown.findIndex((n, i) => i <= 1 && isBack(n));
   const back = backAt >= 0 ? shown.splice(backAt, 1)[0] : null;
+  // On a wide screen the list of settings stands beside the chosen one (UX-14).
+  if (typeof besideSettings === "function") shown.splice(0, shown.length, ...besideSettings(key, [...shown]));
   topBar(title || (key && PAGE_TITLES[key] ? t(PAGE_TITLES[key]) : "Yusri"), back && back.tapped, key, back?.tapped === viewMore);
   // style.css: only More rises in, and only when you open it. Every other page, and every redraw
   // (a new week, a tick, + or −), shows at once.
@@ -774,6 +951,7 @@ export function show(...nodes) {
   $("view").classList.toggle("enter", arrives);
   const paint = () => { $("view").replaceChildren(...shown); window.scrollTo(0, again ? y : 0); };
   if (again) keepPlace($("view"), paint); else paint();  // the same page drawn again keeps the place someone was in
+  letBack();
   // A page you opened is where you are. Its title takes the focus, so a screen reader says which page this is, and
   // the next Tab goes into the page instead of back through the bars. Measured before this: opening More by keyboard
   // left the focus on <body>, and reaching the page took seven Tabs through the tab bar and the top row, every time.

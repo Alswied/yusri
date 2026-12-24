@@ -7,11 +7,11 @@ import io
 import os
 import pathlib
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from .. import backups, db, moving, storage
+from .. import backup_box, backups, db, moving, storage
 from ..details import minor_sql
 from ..schemas import ByIn, CopyFolderIn, KeepIn
 from ..server import MAX_BACKUP, WEB
@@ -48,10 +48,16 @@ def register(app, ctx):
         return Response(out.getvalue(), media_type="text/csv",
                         headers={"content-disposition": 'attachment; filename="yusri-purchases.csv"'})
 
+    def backup_now() -> pathlib.Path:
+        try:
+            return backups.make(data_dir)
+        except db.DiskFull as exc:
+            raise HTTPException(507, "disk_full") from exc
+
     @router.post("/api/backup")
     def make_backup():
-        """Makes a backup of the whole database now."""
-        target = backups.make(data_dir)
+        """Makes a backup of the whole database now. On a full disk it answers 507 `disk_full` and leaves nothing behind."""
+        target = backup_now()
         return {"name": target.name}
 
     @router.get("/api/backup/info")
@@ -100,21 +106,34 @@ def register(app, ctx):
         """The backup for moving. This computer is marked as the old one first, so on its next start it says the family
         moved instead of carrying on as a second live copy. The mark is cleared on the new computer when it restores."""
         admin_or_403(c, body.by)
+        before = setting("moved_out_at")
         with db.tx(c):
             save_setting(c, "moved_out_at", db.now())
-        target = backups.make(data_dir)
+        try:
+            target = backup_now()
+        except BaseException:  # no backup, so nothing changed: a home still in use stays so, and one that moved earlier stays moved
+            with db.tx(c):
+                if before is None:
+                    c.execute("DELETE FROM settings WHERE key = 'moved_out_at'")
+                else:
+                    save_setting(c, "moved_out_at", before)
+            raise
         return {"name": target.name, "counts": moving.counts(c)}
 
     @router.post("/api/move/stay")
-    def move_stay(c: Db):
-        """Someone chose to keep using this computer after all."""
-        c.execute("DELETE FROM settings WHERE key = 'moved_out_at'")
+    def move_stay(body: ByIn, c: Db):
+        """An admin chose to keep using this computer after all (FN-12): it becomes a live home again, beside the new
+        one, and the page warns first that the two then drift apart."""
+        admin_or_403(c, body.by)
+        with db.tx(c):
+            c.execute("DELETE FROM settings WHERE key = 'moved_out_at'")
         return {"ok": True}
 
     @router.post("/api/restore")
-    async def restore(file: UploadFile = File(...)):
+    async def restore(file: UploadFile = File(...), password: str = Form("")):
         """Start a new home from a backup: only while this home is empty, so nothing the family typed here is lost.
-        The file is checked, brought up to this version, and becomes this computer's data."""
+        The file is checked, brought up to this version, and becomes this computer's data. A backup the iPhone locked
+        needs its password: `backup_locked` without one, `backup_password` when it doesn't open the file."""
         c = db.connect(path)
         try:
             if not moving.is_empty(c):
@@ -122,29 +141,69 @@ def register(app, ctx):
         finally:
             c.close()
         incoming = data_dir / ".restore.db"
+
+        def drop_incoming():
+            for left in ("", "-wal", "-shm", "-journal"):  # SQLite's own files beside it as well
+                pathlib.Path(f"{incoming}{left}").unlink(missing_ok=True)
+
+        copies = lambda: set((data_dir / "backups").glob("before-migration-*"))  # noqa: E731
+        before = copies()
+
+        def undo():
+            """Nothing was restored, so nothing of the try stays: neither the file nor its copy from before the migration."""
+            drop_incoming()
+            for made in copies() - before:
+                made.unlink(missing_ok=True)
         size, checked = 0, False
+        locked = backup_box.is_box(await file.read(len(backup_box.MAGIC)))
+        await file.seek(0)
         try:
-            with open(incoming, "wb") as out:
-                while chunk := await file.read(1024 * 1024):
-                    size += len(chunk)
-                    if size > MAX_BACKUP:
-                        raise HTTPException(413, "too_large")
-                    out.write(chunk)
-                    # A holiday photo or a film is known from its first bytes. Waiting for the whole upload wrote
-                    # gigabytes of it to a disk that may not have gigabytes, and on a home computer that matters.
-                    if size >= len(moving.SQLITE_HEADER) and not checked:
-                        checked = True
-                        out.flush()
-                        if open(incoming, "rb").read(len(moving.SQLITE_HEADER)) != moving.SQLITE_HEADER:
-                            raise HTTPException(422, "not_a_backup")
+            if locked:  # opened straight from the upload, so the disk holds the backup no more often than a plain one
+                if file.size > MAX_BACKUP:
+                    raise HTTPException(413, "too_large")
+                try:
+                    await run_in_threadpool(backup_box.open_box, file.file, file.size, incoming, password)
+                except moving.NotABackup as exc:
+                    raise HTTPException(422, str(exc)) from exc
+            else:
+                with open(incoming, "wb") as out:
+                    while chunk := await file.read(1024 * 1024):
+                        size += len(chunk)
+                        if size > MAX_BACKUP:
+                            raise HTTPException(413, "too_large")
+                        out.write(chunk)
+                        # A holiday photo or a film is known from its first bytes. Waiting for the whole upload wrote
+                        # gigabytes of it to a disk that may not have gigabytes, and on a home computer that matters.
+                        if size >= len(moving.SQLITE_HEADER) and not checked:
+                            checked = True
+                            out.flush()
+                            if open(incoming, "rb").read(len(moving.SQLITE_HEADER)) != moving.SQLITE_HEADER:
+                                raise HTTPException(422, "not_a_backup")
         except HTTPException:
-            incoming.unlink(missing_ok=True)
+            drop_incoming()
+            raise
+        except OSError as exc:
+            drop_incoming()
+            if db.is_disk_full(exc, data_dir):
+                raise HTTPException(507, "disk_full") from exc
             raise
         try:
             await run_in_threadpool(moving.check_backup, incoming)
         except moving.NotABackup as exc:
-            incoming.unlink(missing_ok=True)
+            drop_incoming()
             raise HTTPException(422, str(exc)) from exc
+        try:
+            saved = db.create(incoming)  # an older backup is migrated, with its own before-migration copy, before it takes the home's place
+            whole = db.connect(incoming)
+            try:
+                whole.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # everything in the one file that is moved, nothing in a log beside it
+            finally:
+                whole.close()
+        except BaseException as exc:
+            undo()
+            if isinstance(exc, db.DiskFull) or db.is_disk_full(exc, data_dir):  # the copy before the migration, or the migration itself
+                raise HTTPException(507, "disk_full") from exc
+            raise
         # Empty when the upload started is not empty now. A big backup takes a while to arrive, and somebody
         # sitting at the computer can add themselves in that time; before this check their row was quietly
         # overwritten, against this route's own promise. They typed something real and a backup can be restored
@@ -152,14 +211,14 @@ def register(app, ctx):
         c = db.connect(path)
         try:
             if not moving.is_empty(c):
-                incoming.unlink(missing_ok=True)
+                undo()
                 raise HTTPException(409, "home_not_empty")
         finally:
             c.close()
         for extra in ("-wal", "-shm"):
             pathlib.Path(f"{path}{extra}").unlink(missing_ok=True)
         os.replace(incoming, path)
-        saved = db.create(path)  # an older backup is migrated, with its own before-migration copy
+        drop_incoming()
         if saved:
             backups.copy(data_dir, saved)
         c = db.connect(path)

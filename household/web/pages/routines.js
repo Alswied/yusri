@@ -5,8 +5,8 @@
 // from it is marked export. See docs/dev/README.md.
 import { themedArt, uiTheme } from "../appearance.js";
 import { REWARD_EFFECTS, celebrateRoutine } from "../celebration.js";
-import { backToMore, lives, page } from "../chrome.js";
-import { $, api, el, icon, infoTip, modal, niceDate, person, personMark, post, problem, putJson, show, store, sure, t, titleRow, toast } from "../core.js";
+import { backToMore, lives, page, loadFailed } from "../chrome.js";
+import { $, api, el, icon, infoTip, modal, niceDate, person, personMark, post, problem, putJson, show, store, sure, t, titleRow, toast, emptyState } from "../core.js";
 import { TEXT } from "../i18n/en.js";
 import { dayName, fromIso, isoDay, locale, nameOf, people, personSelectOne, plusDays, rank, setPeople } from "./calendar.js";
 import { openPage } from "./home.js";
@@ -14,6 +14,7 @@ import { childMay, isAdmin, isChild } from "./models.js";
 import { allFilled, field, save } from "./scan.js";
 import { familyAvatar, familyTone } from "../schedule-ui.js";
 import { timeField } from "../time-picker.js";
+import { startsHere } from "../unsaved.js";
 
 // Routines: what someone does regularly and how often they really did. The server does all the counting.
 // Two letters of the day name. In Arabic the first two letters are always the article "ال", so they would look the same on every
@@ -52,7 +53,7 @@ function routineLabel(name) {
 }
 const routineName = (r) => `${routineLabel(r.name)} · ${r.person_id ? nameOf(r.person_id) : t("everyone")}`;
 async function removeRoutine(r) {
-  if (!(await sure(t("routine_remove_q")))) return;
+  if (!(await sure(t("routine_remove_q"), { yes: t("remove"), danger: true }))) return;
   try { await api(`/api/routines/${r.id}`, {method:"DELETE"}); viewRoutines(); } catch (error) { problem(error); }
 }
 export function progressText(p) {
@@ -179,7 +180,7 @@ function routinePresetPicker(members, existing, returnTo=viewRoutines) {
     };
     const actions = el("div", {class:"row gap wrap"},
       el("button", {type:"button",class:"primary grow",onclick:add}, t("routine_presets_add")),
-      el("button", {type:"button",class:"secondary",onclick:()=>finish(null)}, t("cancel")));
+      el("button", {type:"button",class:"secondary","data-leaves":"",onclick:()=>finish(null)}, t("cancel")));
     return [el("h3", {id:"routine-presets-title"}, t("routine_presets")), el("p", {class:"small"}, t("routine_presets_hint")), personSelect, list, status, actions];
   }, "routine-presets-title");
 }
@@ -239,7 +240,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
           el("button", {type:"button", class:"mini secondary", "aria-label":t("family_routine_remove", {r:routineLabel(item.name)}),
             title:t("family_routine_remove", {r:routineLabel(item.name)}), onclick:async (event) => {
               event.preventDefault(); event.stopPropagation();
-              if (!(await sure(t("family_routine_remove_q")))) return;
+              if (!(await sure(t("family_routine_remove_q"), { yes: t("remove"), danger: true }))) return;
               try { await api(`/api/routines/family/${item.id}`, {method:"DELETE"}); selected.delete(item.id); await load(); } catch (error) { problem(error); }
             }}, icon("x"))));
       }));
@@ -263,6 +264,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
       editing = item; newName.value = item.name.startsWith("routine_preset_") ? routineLabel(item.name) : item.name; newStars.value = item.stars;
       fileInput.value = ""; picked = null; preview.hidden = !item.has_image; if (item.has_image) preview.src = `/api/routines/family/${item.id}/icon`;
       formHint.hidden = false; form.hidden = false; if (newButton) newButton.hidden = true; newName.focus(); form.scrollIntoView?.({block:"nearest"});
+      startsHere(form);
     };
     const create = async () => {
       const name = newName.value.trim(), stars = Math.max(0, Math.min(10, Number(newStars.value) || 0));
@@ -281,7 +283,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
       el("div", {class:"row gap ui-family-routine-name"}, newName, el("label", {class:"row ui-family-routine-stars"}, newStars, "⭐")),
       el("div", {class:"row gap ui-routine-custom-icon-preview-row"}, el("label", {class:"ui-routine-icon-upload"}, t("routine_custom_icon"), fileInput), preview),
       el("div", {class:"row gap"}, el("button", {type:"button", class:"primary", onclick:create}, t("save")),
-        el("button", {type:"button", class:"secondary", onclick:closeForm}, t("cancel"))));
+        el("button", {type:"button", class:"secondary", "data-leaves":"", onclick:closeForm}, t("cancel"))));
     const newButton = allowed && el("button", {type:"button", class:"secondary ui-family-routine-new-btn", onclick:() => { closeForm(); form.hidden = false; newButton.hidden = true; newName.focus(); }}, icon("plus"), t("family_routine_new"));
     const add = async () => {
       if (!selected.size) { status.textContent=t("routine_presets_choose"); return; }
@@ -298,7 +300,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
     };
     const actions = el("div", {class:"row gap wrap"},
       el("button", {type:"button", class:"primary grow", onclick:add}, t("routine_presets_add")),
-      el("button", {type:"button", class:"secondary", onclick:() => finish(null)}, t("cancel")));
+      el("button", {type:"button", class:"secondary", "data-leaves":"", onclick:() => finish(null)}, t("cancel")));
     load().catch(problem);
     return [titleRow("h3", el("span", {id:"family-routines-title"}, t("family_routines")), infoTip(t("family_routines"), () => [el("p", {class:"small"}, t("family_routines_info"))])),
       personSelect, searchBox, list, newButton, form, status, actions];
@@ -422,6 +424,15 @@ export function routineColumnsCard(list, members, redraw) {
   return board;
 }
 // Stars and rewards (KR1). Stars are counted by the server from ticks; a parent sets rewards and marks one as given.
+// Why a tick on this routine earns no stars and plays no celebration, or null when it does (D7, the same reasons as in the iPhone app):
+// the server counts stars only for a person with a date of birth who is not an admin (household/stars.py).
+export function whyNoStars(r) {
+  const p = r.person_id == null ? null : (people || []).find((x) => x.id === r.person_id);
+  if (!p) return r.person_id == null ? t("stars_why_everyone") : null;
+  if (p.role === "admin") return t("stars_why_admin", { name: p.name });
+  if (!p.child) return t("stars_why_no_birthday", { name: p.name });
+  return r.stars > 0 ? null : t("stars_why_zero");
+}
 const isChildId = (pid) => { const p = (people || []).find((x) => x.id === pid); return !!p && p.child && p.role !== "admin"; };
 const starsNextText = (n) => (n.reached ? t("stars_reached", { r: n.name }) : t(n.missing === 1 ? "stars_next_one" : "stars_next", { r: n.name, n: n.missing }));
 function starCard(s, back=viewRoutines) {
@@ -439,16 +450,16 @@ function rewardEffectSelect(value, onchange = null, name = null) {
       el("option", {value:effect, selected:effect === (value || "stars")}, t("ui_reward_effect_" + effect)))));
 }
 export async function viewStars(pid, back = viewRoutines, backLabel = "routines") {
-  page("routines");
+  page("routines", "stars" + pid);
   try {
     const s = await api(`/api/stars/${pid}`), grown = !isChild() && childMay("routines", "all");
     const again = () => viewStars(pid, back, backLabel);
-    const give = async (w) => { if (!(await sure(t("stars_give_q", { r: w.name, n: w.stars })))) return; try { await post(`/api/rewards/${w.id}/redeem${person ? "?person_id=" + person.id : ""}`, {}); toast(t("stars_given", { r: w.name })); again(); } catch (e) { problem(e); } };
-    const drop = async (w) => { if (!(await sure(t("stars_drop_q", { r: w.name })))) return; try { await api(`/api/rewards/${w.id}`, { method: "DELETE" }); again(); } catch (e) { problem(e); } };
+    const give = async (w) => { if (!(await sure(t("stars_give_q", { r: w.name, n: w.stars }), { yes: t("ui_mark_collected") }))) return; try { await post(`/api/rewards/${w.id}/redeem${person ? "?person_id=" + person.id : ""}`, {}); toast(t("stars_given", { r: w.name })); again(); } catch (e) { problem(e); } };
+    const drop = async (w) => { if (!(await sure(t("stars_drop_q", { r: w.name }), { yes: t("remove"), danger: true }))) return; try { await api(`/api/rewards/${w.id}`, { method: "DELETE" }); again(); } catch (e) { problem(e); } };
     // Rewards as one table (Hadi, 4 Dec 2026): Reward, Stars and Celebration, an ✕ on each row, and one Edit and one
     // Save for the whole table. Mark collected stays on a reached reward.
     let editing = false;
-    const table = el("div", { class: "reward-table-wrap" });
+    const table = el("div", { class: "reward-table-wrap", "data-keep": "" });
     const cell = (w, f) => editing
       ? f === "name" ? el("input", { name: "rname", maxlength: 80, value: w.name, "aria-label": t("stars_reward"), "data-id": w.id, "data-clear": "off" })
         : f === "stars" ? el("input", { name: "rstars", inputmode: "numeric", maxlength: 4, value: String(w.stars), class: "star-n", "aria-label": t("stars_needed"), "data-id": w.id, "data-clear": "off" })
@@ -465,7 +476,7 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
             !editing && w.reached && el("button", { type: "button", class: "primary mini-text", onclick: () => give(w) }, t("ui_mark_collected")),
             el("button", { type: "button", class: "mini", "aria-label": t("ui_reward_remove", { r: w.name }), title: t("remove"), onclick: () => drop(w) }, icon("x"))))))),
       grown && el("div", { class: "row gap reward-table-buttons" }, editing
-        ? [el("button", { type: "button", class: "secondary grow", onclick: () => { editing = false; drawTable(); } }, t("cancel")),
+        ? [el("button", { type: "button", class: "secondary grow", "data-leaves": "", onclick: () => { editing = false; drawTable(); } }, t("cancel")),
            el("button", { type: "button", class: "primary grow", onclick: saveAll }, t("save"))]
         : el("button", { type: "button", class: "secondary grow", onclick: () => { editing = true; drawTable(); } }, icon("edit"), t("edit"))));
     const saveAll = async () => {
@@ -480,7 +491,7 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
         toast(t("saved")); again();
       } catch (err) { problem(err); }
     };
-    const add = el("form", { class: "row wrap gap star-add", onsubmit: async (e) => {
+    const add = el("form", { class: "row wrap gap star-add", "data-keep": "", onsubmit: async (e) => {
       e.preventDefault();
       const name = e.target.elements.rname.value.trim(), n = parseInt(e.target.elements.rstars.value, 10);
       if (!name || !(n > 0)) { toast(t("fill_required")); return; }
@@ -503,7 +514,7 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
         el("span", { class: "small" }, `${niceDate(h.day)} · ${h.name}${h.kind === "redeemed" ? " · " + t("ui_reward_collected") : ""}`),
         el("span", { class: h.kind === "redeemed" ? "bold star-minus" : "bold star-plus" }, (h.n > 0 ? "+" : "−") + Math.abs(h.n))))
         : el("p", { class: "small" }, t("stars_history_none", { d: niceDate(s.since) }))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("stars_rewards"), again: () => viewStars(pid, back, backLabel), back: el("button", { class: "link", onclick: back }, icon("back"), t(backLabel)) }); }
 }
 export let routineBackY = null;
 export async function viewRoutines() {
@@ -562,7 +573,7 @@ export async function viewRoutines() {
       el("div",{class:"ui-routine-filter-bar"},search,filterTools),
       el("div", { class: "card" }, el("div", { class: "row between" }, el("h3", {}, t("routine_planned_day")), summary),
         orderedDay.length>1&&el("p",{class:"small ui-routine-order-hint"},t("routine_order_hint")),
-        orderedDay.length ? dayItems : el("p", { class: "small" }, filteredPlanned().length===0&&(planned.length>0||routineSearchText.trim())?t("routine_filter_no_day"):list.length ? t("routine_nothing_day") : t("routines_none")),
+        orderedDay.length ? dayItems : !list.length ? emptyState("repeat", t("routines_none"), childMay("routines", "all") && [t("add_routine"), () => routineForm({ days: "", weeks: "all" })]) : el("p", { class: "small" }, filteredPlanned().length===0&&(planned.length>0||routineSearchText.trim())?t("routine_filter_no_day"):t("routine_nothing_day")),
         routineDay > today && orderedDay.length > 0 && el("p", { class: "small" }, t("routine_future"))),
       filteredList().length > 0 && el("h3", { class: "group" }, t("routine_progress_month")),
       filteredList().length > 0 && el("div", { class: "row between" }, el("button", { class: "secondary", "aria-label": t("earlier"), onclick: () => move(-1) }, icon("back")), el("span", { class: "bold" }, title),
@@ -574,10 +585,11 @@ export async function viewRoutines() {
         childMay("routines", "all") && el("button", {type:"button", class:"mini danger", "aria-label":t("remove"),
           title:t("remove"), onclick:() => removeRoutine(r)}, icon("trash"))))));
     if (routineBackY !== null) { window.scrollTo(0, routineBackY); routineBackY = null; }  // back from a routine: where it was
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("routines"), again: viewRoutines }); }
 }
+const routinesBack = () => el("button", { class: "link", onclick: viewRoutines }, icon("back"), t("routines"));
 async function viewPersonRoutines(pid) {
-  page("routines"); lives(()=>viewPersonRoutines(pid));
+  page("routines", "person" + pid); lives(()=>viewPersonRoutines(pid));
   try {
     setPeople(await api("/api/people")); const member=people.find((profile)=>profile.id===pid);
     if(!member){viewRoutines();return;}
@@ -617,7 +629,7 @@ async function viewPersonRoutines(pid) {
         finish(true);selectedRoutines.clear();selecting=false;viewPersonRoutines(pid);
         if(failed)toast(t("routine_bulk_failed",{n:failed}));
       };
-      const actions=el("div",{class:"row gap wrap"},el("button",{type:"button",class:"primary grow",onclick:save},t("save")),el("button",{type:"button",class:"secondary",onclick:()=>finish(null)},t("cancel")));
+      const actions=el("div",{class:"row gap wrap"},el("button",{type:"button",class:"primary grow",onclick:save},t("save")),el("button",{type:"button",class:"secondary","data-leaves":"",onclick:()=>finish(null)},t("cancel")));
       return [el("h3",{id:"routine-bulk-title"},t("routine_bulk_edit")),el("label",{},t("routine_bulk_stars"),starSelect),el("div",{class:"field-label"},t("routine_days")),el("p",{class:"small"},t("routine_bulk_days_hint")),dayBox,actions];
     },"routine-bulk-title");
     const kindButtons=el("div",{class:"ui-routine-kind-buttons",role:"group","aria-label":t("routine_filter_type")});
@@ -638,7 +650,7 @@ async function viewPersonRoutines(pid) {
       const personOrderIndex=orderedOwned().findIndex((item)=>item.id===routine.id),personOrderCount=orderedOwned().length;
       const selector=selecting&&el("label",{class:"ui-routine-select"},el("input",{type:"checkbox",checked:selectedRoutines.has(String(routine.id)),"aria-label":t("select_routine",{name:routineLabel(routine.name)}),onchange:(event)=>setRoutineSelected(routine.id,event.target.checked)}));
       const actions=allowed?[
-        el("button",{class:"mini danger","aria-label":t("remove"),onclick:async()=>{if(await sure(t("routine_remove_q"))){try{await api(`/api/routines/${routine.id}`,{method:"DELETE"});viewPersonRoutines(pid);}catch(error){problem(error);}}}},icon("trash"))
+        el("button",{class:"mini danger","aria-label":t("remove"),onclick:async()=>{if(await sure(t("routine_remove_q"), { yes: t("remove"), danger: true })){try{await api(`/api/routines/${routine.id}`,{method:"DELETE"});viewPersonRoutines(pid);}catch(error){problem(error);}}}},icon("trash"))
       ].filter(Boolean):[];
       const order=el("div",{class:"ui-routine-person-order"},
         el("button",{type:"button",class:"mini secondary","aria-label":t("routine_move_top"),title:t("routine_move_top"),disabled:personOrderIndex===0,onclick:()=>moveOwned(routine,0)},icon("top")),
@@ -676,10 +688,10 @@ async function viewPersonRoutines(pid) {
       el("div",{class:"ui-routine-person-filters"},filterActions),itemList);
     drawItems();
     show(el("button",{class:"link",onclick:viewRoutines},icon("back"),t("routines")),el("h2",{},member.name),detail);
-  } catch(error){problem(error);}
+  } catch(error){loadFailed(error, { title: t("routines"), again: () => viewPersonRoutines(pid), back: routinesBack() });}
 }
 async function viewRoutine(id) {
-  page("routines");
+  page("routines", id);
   lives(() => viewRoutine(id));
   try {
     const r = (await api(`/api/routines?month=${routineMonth}`)).find((x) => x.id === id);
@@ -699,7 +711,7 @@ async function viewRoutine(id) {
       el("div", { class: "row between" }, el("button", { class: "secondary", "aria-label": t("earlier"), onclick: () => move(-1) }, icon("back")), el("span", { class: "bold" }, title),
         el("button", { class: "secondary", "aria-label": t("later_month"), onclick: () => move(1) }, icon("forward"))), el("p"),
       el("div", { class: "card" }, el("div", { class: "month" }, [0, 1, 2, 3, 4, 5, 6].map((n) => el("div", { class: "tag center" }, shortDay(n))), Array.from({ length: blanks }, () => el("span")), p.days.map(cell)),
-        el("p", { class: "small" }, t(several ? "routine_tap_hint_times" : "routine_tap_hint")), el("div", { class: "legend" }, el("span", {}, el("span", { class: "key did" }), t("routine_day_done")), several && el("span", {}, el("span", { class: "key part" }), t("routine_day_part")), el("span", {}, el("span", { class: "key due" }), t("routine_day_due")))),
+        el("p", { class: "small" }, t(several ? "routine_tap_hint_times" : "routine_tap_hint")), !isChild() && whyNoStars(r) && el("p", { class: "small" }, whyNoStars(r)), el("div", { class: "legend" }, el("span", {}, el("span", { class: "key did" }), t("routine_day_done")), several && el("span", {}, el("span", { class: "key part" }), t("routine_day_part")), el("span", {}, el("span", { class: "key due" }), t("routine_day_due")))),
       el("div", { class: "card" }, el("h3", {}, t("routine_month")),
         el("div", { class: "item" }, t("routine_planned"), el("span", { class: "bold" }, String(p.planned))),
         el("div", { class: "item" }, t("routine_done"), el("span", { class: "bold" }, `${p.done} / ${p.planned_so_far}${p.percent != null ? ` · ${p.percent} %` : ""}`)),
@@ -707,12 +719,14 @@ async function viewRoutine(id) {
         p.minutes > 0 && el("div", { class: "item" }, t("routine_time"), el("span", { class: "bold" }, hours(p.minutes))),
         el("div", { class: "item" }, t("routine_streak"), el("span", { class: "bold" }, String(p.streak)))),
       childMay("routines", "all") && el("button", { class: "secondary wide", onclick: () => routineForm(r) }, icon("edit"), t("edit")));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("routines"), again: () => viewRoutine(id), back: routinesBack() }); }
 }
 function routineForm(routine, returnTo=viewRoutines, options={}) {
   const r = { ...routine }, days = new Set(r.days ? r.days.split(",").map(Number) : []);
   let isNew = !r.id, selectedIcon = null, removeIcon = false, previewUrl = null;
   if(isNew&&!Number.isInteger(r.stars))r.stars=0;
+  const why = el("p", { class: "small", role: "status" }), sayWhy = () => { why.textContent = whyNoStars(r) || ""; why.hidden = !why.textContent; };
+  sayWhy();
   if (isNew && isChild()) r.person_id = person.id;
   const chosen = new Set(/^[1-5]/.test(r.weeks) ? r.weeks.split(",") : []);
   let kind = /^[1-5]/.test(r.weeks) ? "month" : r.weeks || "all";
@@ -759,7 +773,7 @@ function routineForm(routine, returnTo=viewRoutines, options={}) {
   const nameField=field(t("routine_name"),{value:r.name||"",maxlength:120,required:true},(v)=>{r.name=v;updateIconVisibility();});
   updateIconVisibility();
   const heading=el("h2",{},isNew?t("add_routine"):t("edit"));
-  const form = el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (!allFilled()) return;
     if (!days.size || (kind === "month" && !chosen.size)) { toast(t("routine_needs_days")); return; }
@@ -777,7 +791,7 @@ function routineForm(routine, returnTo=viewRoutines, options={}) {
     } catch (err) { problem(err); }
   } },
     nameField,iconSection,
-    !isChild() && personSelectOne(r.person_id, (v) => { r.person_id = v; }),
+    !isChild() && personSelectOne(r.person_id, (v) => { r.person_id = v; sayWhy(); }),
     el("div", { class: "field-label required" }, t("routine_days")), dayBox,
     el("label", {}, t("routine_weeks"), el("select", { onchange: (e) => { kind = e.target.value; drawWeeks(); } }, [["all", "weeks_all"], ["other", "weeks_other"], ["month", "weeks_month"]].map(([v, k]) => el("option", { value: v, selected: v === kind }, t(k))))),
     weekBox,
@@ -785,9 +799,9 @@ function routineForm(routine, returnTo=viewRoutines, options={}) {
     el("div", { class: "grid2" }, field(t("start_time"), { type: "time", value: r.start_time || "" }, (v) => { r.start_time = v; }), field(t("routine_minutes"), { value: r.duration_minutes || "", inputmode: "numeric" }, (v) => { r.duration_minutes = v; })),
     el("div", { class: "grid2" }, field(t("routine_from"), { type: "date", value: r.starts_on || "" }, (v) => { r.starts_on = v; }), field(t("routine_until"), { type: "date", value: r.ends_on || "" }, (v) => { r.ends_on = v; })),
     field(t("note"), { value: r.note || "", maxlength: 500 }, (v) => { r.note = v; }),
-    !isChild() && el("label", {}, t("stars_per_tick"), el("select", { "aria-label": t("stars_per_tick"), onchange: (e) => { r.stars = Number(e.target.value); } },
+    !isChild() && el("label", {}, t("stars_per_tick"), el("select", { "aria-label": t("stars_per_tick"), onchange: (e) => { r.stars = Number(e.target.value); sayWhy(); } },
       Array.from({ length: 11 }, (_, n) => el("option", { value: n, selected: n === (r.stars ?? 0) }, n ? "⭐".repeat(Math.min(n, 3)) + (n > 3 ? ` ${n}` : "") : t("stars_none"))))),
-    el("p", { class: "small" }, t("stars_per_tick_hint")),
+    el("p", { class: "small" }, t("stars_per_tick_hint")), !isChild() && why,
     el("button", { class: "primary wide" }, t("save")));
   show(el("button", { class: "link", onclick: returnTo }, icon("back"), t("routines")), heading, form,
     !isNew && el("button", { class: "danger wide", onclick: () => removeRoutine(r) }, t("remove")),

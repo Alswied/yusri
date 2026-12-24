@@ -135,7 +135,8 @@ def join_strips(readings: list[list[dict]]) -> list[dict]:
 
 def doubtful(first: list[dict], second: list[dict]) -> None:
     """Marks on each line of the first reading the fields the second reading saw differently (`doubt`), and what it
-    saw. Lines are paired by their names, so one line read only once doesn't shift the rest."""
+    saw. Lines are paired by their names, so one line read only once doesn't shift the rest. A mark a line already has,
+    such as "costs the whole total" (receipts.total_lines), stays beside the new ones."""
     names = SequenceMatcher(None, [x["name"].casefold() for x in first], [x["name"].casefold() for x in second], autojunk=False)
     paired = {}
     for a, b, size in names.get_matching_blocks():
@@ -151,7 +152,7 @@ def doubtful(first: list[dict], second: list[dict]) -> None:
     for i, line in enumerate(first):
         other = second[paired[i]] if i in paired else None
         if other is None:
-            line["doubt"] = {"line": True}
+            line["doubt"] = (line.get("doubt") or {}) | {"line": True}
             continue
         doubt = {}
         if other["price_cents"] != line["price_cents"]:
@@ -161,4 +162,4 @@ def doubtful(first: list[dict], second: list[dict]) -> None:
         if other.get("quantity", 1) != line.get("quantity", 1):
             doubt["quantity"] = other.get("quantity", 1)
         if doubt:
-            line["doubt"] = doubt
+            line["doubt"] = (line.get("doubt") or {}) | doubt

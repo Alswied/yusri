@@ -84,7 +84,7 @@ test("every name a file imports is exported where it comes from", () => {
 // Assignments looked at one by one: the name is also a local of the file, declared on another line inside the same
 // function, so the assignment writes that local and not the imported name. Each is named here rather than the check
 // being loosened, because every other such line really would throw in the browser.
-const OWN_LOCAL = ["pages/kids.js:71 assigns to page, which it imports from chrome.js"];
+const OWN_LOCAL = ["pages/kids.js:72 assigns to page, which it imports from chrome.js"];
 
 test("no file assigns to a name it imported", () => {
   const wrong = [];

@@ -4,10 +4,12 @@
 copied to a second folder the family chose, such as a USB drive or a folder another computer syncs."""
 
 import json
+import logging
 import pathlib
 import re
 import shutil
 import sqlite3
+import time
 from datetime import date, datetime
 
 from . import db
@@ -61,10 +63,24 @@ def rotate(where: pathlib.Path, most: int = KEEP_BACKUPS) -> int:
     return len(gone)
 
 
+OLD_PART = 3600  # seconds without a change: nobody is writing it any more
+
+
+def sweep(where: pathlib.Path) -> None:
+    """Half-written backups a power cut left behind (db.save_copy, copy): as big as the database, and shown nowhere. One that
+    still grows belongs to a backup being made, so only an old one goes."""
+    for part in where.glob("*.db.part*") if where.is_dir() else ():
+        try:
+            if re.match(r"(?:household|before)-", part.name) and time.time() - part.stat().st_mtime > OLD_PART:
+                part.unlink()
+        except OSError:  # gone already, or a drive that can only be read
+            continue
+
+
 def make(data_dir: pathlib.Path, auto: bool = False) -> pathlib.Path:
     """One backup in data/backups, rotated, and copied to the second folder if one is set."""
     where = folder(data_dir)
-    where.mkdir(exist_ok=True)
+    sweep(where)
     target = where / f"household-{datetime.now():%Y%m%d-%H%M%S}{'-auto' if auto else ''}.db"
     if target.exists():  # two in the same second
         target = target.with_name(f"{target.stem}-{datetime.now():%f}.db")
@@ -133,7 +149,13 @@ def copy(data_dir: pathlib.Path, file: pathlib.Path) -> dict | None:
         try:
             if not where.is_dir():
                 raise FileNotFoundError(target)
-            shutil.copy2(file, where / file.name)
+            sweep(where)
+            part = where / (file.name + ".part")  # its name only once it is whole, as in db.save_copy
+            try:
+                shutil.copy2(file, part)
+                part.replace(where / file.name)
+            finally:
+                part.unlink(missing_ok=True)
             rotate(where, keep(data_dir))
         except FileNotFoundError:
             status["error"] = "folder_missing"
@@ -141,7 +163,10 @@ def copy(data_dir: pathlib.Path, file: pathlib.Path) -> dict | None:
             status["error"] = "not_allowed"
         except OSError:
             status["error"] = "copy_failed"  # full, read-only or the drive went away mid-copy
-        _save(conn, COPY_STATUS, json.dumps(status))
+        try:
+            _save(conn, COPY_STATUS, json.dumps(status))
+        except sqlite3.Error:  # the backup itself is made: a note that can't be kept doesn't undo it
+            logging.getLogger("yusri").exception("the result of the second copy was not kept")
         return status
     finally:
         conn.close()

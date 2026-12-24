@@ -8,7 +8,7 @@ valid.jsonl, the newest fifth held back for checking:
 
   ask       Typed questions from a copy of Yusri's database (the requests table) and the action that answered them.
             With --checked: only the questions a person marked under Ask while an admin had Training data on
-            (More → Data and backup → Training data): ✓ keeps the action that answered, ✗ the action they chose.
+            (More → Settings → Data and backup → Training data): ✓ keeps the action that answered, ✗ the action they chose.
             No CSV to edit. Without it, the first run writes ask_review.csv of every question: correct the action
             column where it is wrong (or delete the row), then run again with --ask-csv to build the files. Only what
             a person checked is worth training on. A child's questions are never exported.
@@ -110,7 +110,7 @@ def ask_checked(db: pathlib.Path, out: pathlib.Path) -> None:
     if skipped:
         print(f"skipped {skipped} checked questions answered by code only (contracts, storage, devices): the model never picks those")
     if not rows:
-        print("no checked questions yet: switch on More → Data and backup → Training data and mark answers with ✓ or ✗")
+        print("no checked questions yet: switch on More → Settings → Data and backup → Training data and mark answers with ✓ or ✗")
     write(out, rows)
 
 

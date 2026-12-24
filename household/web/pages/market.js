@@ -3,8 +3,8 @@
 // The market page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { page } from "../chrome.js";
-import { $, amount, api, el, filterBar, home, icon, lang, modal, money, niceDate, person, post, problem, putJson, quietShow, setQuietShow, shortUnit, show, shown, shownNumber, sure, t, tab, toast, typedNumber, decimalMark, localeTag } from "../core.js";
+import { page, loadFailed, failedCard } from "../chrome.js";
+import { $, amount, api, el, filterBar, home, icon, lang, modal, money, niceDate, dotted, leftToRight, onItsOwn, person, post, problem, putJson, quietShow, setQuietShow, shortUnit, show, shown, shownNumber, sure, t, tab, toast, typedNumber, decimalMark, localeTag } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { colour } from "./calendar.js";
 import { chartTable } from "./charts.js";
@@ -19,7 +19,9 @@ export const num = (n) => Number(n || 0).toLocaleString(localeTag());
 const marketBusy = () => show(el("div", { class: "busy", role: "status" }, el("div", { class: "spin" }), el("div", { class: "bold" }, t("mk_reading")), el("div", { class: "small" }, t("mk_reading_hint"))));
 const marketCounts = (c) => t("mk_counts", { a: num(c.new), b: num(c.updated), u: num(c.unchanged), s: num(c.skipped) });
 const marketBack = () => el("button", { class: "link", onclick: viewMarket }, icon("back"), t("market_title"));
-const marketSize = (m) => m.pack_amount ? `${String(m.pack_amount).replace(".", decimalMark())} ${m.pack_unit === "piece" ? t(m.pack_amount === 1 ? "unit_piece_one" : "unit_piece") : m.pack_unit}` : m.pack_text;
+const marketSize = (m) => { if (!m.pack_amount) return m.pack_text;
+  const n = String(m.pack_amount).replace(".", decimalMark());
+  return m.pack_unit === "piece" ? `${n} ${t(m.pack_amount === 1 ? "unit_piece_one" : "unit_piece")}` : leftToRight(`${n} ${m.pack_unit}`); };
 export async function viewMarket() {
   page("market");
   try {
@@ -50,11 +52,11 @@ export async function viewMarket() {
           el("div", { class: "tag" }, marketCounts({ new: i.rows_new, updated: i.rows_updated, unchanged: i.rows_unchanged, skipped: i.rows_skipped }))),
           // The newest is taken back exactly (Undo); an older one loses only what it alone brought (Remove).
           i.can_undo && el("button", { class: "secondary", onclick: async () => {
-            if (!(await sure(t(i.newest ? "mk_undo_sure" : "mk_remove_sure")))) return;
+            if (!(await sure(t(i.newest ? "mk_undo_sure" : "mk_remove_sure"), { yes: t(i.newest ? "mk_undo" : "mk_remove"), danger: true }))) return;
             try { await post(`/api/market/imports/${i.id}/undo`, {}); toast(t(i.newest ? "mk_undone" : "mk_removed")); } catch (e) { problem(e); }
             viewMarket();
           } }, t(i.newest ? "mk_undo" : "mk_remove"))))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("market_title"), again: viewMarket, back: backLink() }); }
 }
 async function marketPreview(state) {
   marketBusy();
@@ -128,17 +130,24 @@ const skipInfo = (why, n) => modal((finish) => [el("h3", { class: "row" }, icon(
 const marketPickAt = { q: "", show: "all", y: 0 };
 export let pcFromMore = false;  // opened as a tab of Purchases: its back link goes to More, not to Import market data
 const PC_GROUPS = ["cheaper", "cheap", "unclear"];
+// The questions answered during this visit stay on the page with a way back, so a wrong tap costs one more tap.
+let pcSaid = [];
+const PC_ASK_FIRST = 10;  // questions shown at once; the rest come on a tap
 const PC_COLOURS = ["var(--brand)", "var(--series-1)", "var(--series-2)", "var(--warn)", "var(--soft)"];
-const pcWhole = (n) => home.before ? `${home.symbol}${n}` : `${n}\u00a0${home.symbol}`;
+const pcWhole = (n) => leftToRight(home.before ? `${home.symbol}${n}` : `${n}\u00a0${home.symbol}`);
 const pcUnit = (u) => (u === "piece" ? t("unit_piece_one") : u);
 const pcSize = (per) => marketSize({ pack_amount: per.size[0], pack_unit: per.size[1] });
 // A price as the product shows it: per pack when every purchase had the same size, with that size (1,79 €/250 g),
 // since a market's pack may differ; else per kg, litre or piece.
-const pcMoney = (v, per) => (v == null ? "–" : (per && !per.pack ? `${money(v)}/${pcUnit(per.unit)}` : per?.size ? `${money(v)}/${pcSize(per)}` : money(v)).replace(/ /g, "\u00a0"));
+const pcMoney = (v, per) => {
+  if (v == null) return "–";
+  const text = per && !per.pack ? `${money(v)}/${pcUnit(per.unit)}` : per?.size ? `${money(v)}/${pcSize(per)}` : money(v);
+  return leftToRight(text).replace(/ /g, "\u00a0");
+};
 const pcScale = (per) => (per.pack ? (per.size ? t("pc_per_pack", { s: pcSize(per) }) : t("pc_per_item")) : t("pc_per", { u: pcUnit(per.unit) }));
 // How many purchases a figure stands on; "3 of 5" when some had no size, or one in another unit, and are left out.
 const pcBased = (n, m = n) => (m > n ? t("pc_based_of", { n, m }) : n === 1 ? t("pc_based_one") : t("pc_based", { n }));
-const pcSources = (list) => list.length > 0 && el("p", { class: "small pc-caveat" }, t("pc_sources", { f: list.map(([f, d]) => `${f} (${niceDate(d)})`).join(", ") }));
+const pcSources = (list) => list.length > 0 && el("p", { class: "small pc-caveat" }, t("pc_sources", { f: dotted(list.map(([f, d]) => `${f} (${niceDate(d)})`), ", ") }));
 const svgOf = (W, H, label) => {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); if (label) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label); } else svg.setAttribute("aria-hidden", "true");
@@ -159,33 +168,34 @@ function pcSpark(values, best) {
 }
 export async function viewMarketPick(back = false) {
   page("pricecheck");
-  if (back !== true) Object.assign(marketPickAt, { q: "", y: 0 });
+  if (back !== true) { Object.assign(marketPickAt, { q: "", y: 0, all: false }); pcSaid = []; }
   let o;
-  try { o = await api("/api/market/check"); } catch (e) { return problem(e); }
-  const all = PC_GROUPS.flatMap((g) => o.groups[g]);
+  try { o = await api("/api/market/check"); } catch (e) { return loadFailed(e, { title: placeTitle("pricecheck", "pc_title"), again: () => viewMarketPick(back), back: placeBack("pricecheck") }); }
+  const all = PC_GROUPS.flatMap((g) => o.groups[g]), unknown = o.without - o.maybe.length;
   // Wide screens: the summary and "cheaper elsewhere" on the left, the other two groups on the right.
-  const left = el("div", {class:"pc-results"}), right = el("div"), list = el("div", {class:"pc-list"});
+  const left = el("div", {class:"pc-results"}), right = el("div"), asking = el("div"), list = el("div", {class:"pc-list"});
   const row = (r) => {
     const you = pcMoney(r.typical, r.per), b = r.best;
     // The group comes from normal prices; a cheaper offer is named beside them, never counted.
     const offer = b && b.offer && b.value < r.typical ? t("pc_r_offer", { m: b.market, v: pcMoney(b.value, r.per), d: niceDate(b.valid_to) }) : null;
-    const sub = r.group === "cheaper" ? [t("pc_r_at", { m: r.best_normal.market, v: pcMoney(r.best_normal.value, r.per), y: you }), offer].filter(Boolean).join(" · ")
-      : r.group === "cheap" ? [t("pc_r_cheap", { y: you }), offer].filter(Boolean).join(" · ")
-      : [t("pc_r_you", { s: r.paid.store || t("pc_by_hand"), y: money(r.paid.item) }), ...(r.side || []).map((p) => `${p.market} ${money(p.price_cents)}${p.size ? ` (${marketSize({ pack_amount: p.size[0], pack_unit: p.size[1] })})` : ""}`)].join(" · ");
+    const sub = r.group === "cheaper" ? dotted([t("pc_r_at", { m: r.best_normal.market, v: pcMoney(r.best_normal.value, r.per), y: you }), offer])
+      : r.group === "cheap" ? dotted([t("pc_r_cheap", { y: you }), offer])
+      : dotted([t("pc_r_you", { s: r.paid.store || t("pc_by_hand"), y: money(r.paid.item) }), ...(r.side || []).map((p) => `${p.market} ${money(p.price_cents)}${p.size ? ` (${marketSize({ pack_amount: p.size[0], pack_unit: p.size[1] })})` : ""}`)]);
     const open = r.group === "cheaper" && !r.saving_year ? (r.saving_small ? t("pc_small", { e: pcWhole(2) }) : t("pc_year_unknown")) : null;
     const basis = r.group !== "unclear" && r.evidence ? t(r.evidence.typical_purchases === 1 ? "pc_basis_one" : "pc_basis", { n: r.evidence.typical_purchases }) : null;
-    const freshness = r.evidence && [t("pc_market_date", { d: niceDate(r.evidence.data_date) }), r.evidence.stale ? t("pc_market_stale", { w: r.evidence.weeks }) : null].filter(Boolean).join(" · ");
+    const freshness = r.evidence && dotted([t("pc_market_date", { d: niceDate(r.evidence.data_date) }), r.evidence.stale ? t("pc_market_stale", { w: r.evidence.weeks }) : null]);
     const gap = r.group === "cheaper" && r.gap > 0 ? t("pc_gap", { d: pcMoney(r.gap, r.per) }) : null;
-    const note = [r.group === "unclear" ? t("pc_why_" + r.why) : null, gap, open, basis,
-      r.all_purchases > r.purchases ? pcBased(r.purchases, r.all_purchases) : null, freshness].filter(Boolean).join(" · ");
+    const note = dotted([r.group === "unclear" ? t("pc_why_" + r.why) : null, gap, open, basis,
+      r.all_purchases > r.purchases ? pcBased(r.purchases, r.all_purchases) : null, freshness]);
     const right = r.group === "cheaper" && r.saving_year ? el("div", { class: "pc-save" }, `≈ ${pcWhole(r.saving_year)}`, el("span", { class: "tag" }, t("pc_year"))) : null;
-    const summary = el("span", {class:"tag pc-row-text"}, sub);
-    const evidence = note && el("div", {class:"tag pc-row-text pc-evidence" + (open && !r.saving_small ? " pc-open" : "")}, note);
+    // The whole line shows, over as many lines as it needs; only an amount, its currency
+    // and its size never part (Hadi, 23 Dec 2026): \u2060 after a slash keeps "5.51 €/500 g" together, also in Arabic.
+    const whole = (text) => text && text.replaceAll(` ${home.symbol}`, `\u00a0${home.symbol}`).replaceAll("/", "/\u2060");
+    const summary = el("span", {class:"tag pc-row-text"}, whole(sub));
+    const evidence = note && el("div", {class:"tag pc-row-text pc-evidence" + (open && !r.saving_small ? " pc-open" : "")}, whole(note));
     const open_ = () => {
       marketPickAt.y = window.scrollY;
-      const expandedText = [summary,evidence].filter((line) => line && line.scrollWidth > line.clientWidth)
-        .map((line) => line.textContent);
-      viewMarketCompare({id:r.product_id,name:r.name,expandedText});
+      viewMarketCompare({id:r.product_id,name:r.name});
     };
     return el("div", {class:"item pc-product-row", role:"button", tabindex:0, onclick:open_, onkeydown:(event) => {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open_(); }
@@ -195,16 +205,47 @@ export async function viewMarketPick(back = false) {
         evidence),
       right, icon("forward"));
   };
+  // Is this the same? Near names in the price list, most bought first (P1). Nothing here counts until someone says same.
+  const entryText = (m) => dotted([m.name, m.brand, marketSize(m)]);
+  const answer = async (r, m, same) => {
+    marketPickAt.y = window.scrollY;
+    try { await post("/api/market/matches", { product_id: r.product_id, key: m.key, same, person_id: person?.id }); } catch (e) { return problem(e); }
+    pcSaid.unshift({ id: r.product_id, name: r.name, key: m.key, text: entryText(m), same });
+    viewMarketPick(true);
+  };
+  const takeBack = async (said) => {
+    marketPickAt.y = window.scrollY;
+    if (await takeAnswerBack(said.id, said.key)) { pcSaid = pcSaid.filter((x) => x !== said); viewMarketPick(true); }
+  };
+  const saidRow = (said) => el("div", { class: "item pc-said", role: "status" }, el("div", { class: "grow" }, el("div", { class: "bold" }, shown(said.name)),
+    el("div", { class: "tag" }, dotted([t(said.same ? "mk_same" : "mk_not_same"), said.text]))), el("button", { class: "secondary", onclick: () => takeBack(said) }, t("mk_undo")));
+  const question = (r) => el("div", { class: "pc-ask" }, el("div", { class: "bold" }, shown(r.name)),
+    el("div", { class: "tag" }, dotted([r.times === 1 ? t("pc_bought_one") : t("pc_bought", { n: r.times }), r.paid.store || t("pc_by_hand"), money(r.paid.item),
+      r.size && marketSize({ pack_amount: r.size[0], pack_unit: r.size[1] })])),
+    ...r.entries.map((m) => el("div", { class: "item mk-suggest" }, el("div", { class: "grow" }, el("div", {}, entryText(m), m.size === "other" ? el("span", { class: "pill" }, t("pc_other_size")) : null),
+      el("div", { class: "tag" }, dotted(m.prices.map((p) => `${p.market} ${money(p.price_cents)}`)))),
+      el("div", { class: "row" }, el("button", { class: "secondary", "aria-label": `${t("mk_not_same")}: ${entryText(m)}`, onclick: () => answer(r, m, false) }, t("mk_not_same")),
+        el("button", { class: "primary", "aria-label": `${t("mk_same")}: ${entryText(m)}`, onclick: () => answer(r, m, true) }, icon("check"), t("mk_same"))))));
+  const askSection = (rows) => {
+    const first = marketPickAt.all ? rows : rows.slice(0, PC_ASK_FIRST);
+    return el("section", { class: "pc-group pc-maybe" }, el("div", { class: "pc-grouph" }, el("h3", {}, t("mk_suggest")), el("span", { class: "tag" }, num(rows.length))),
+      el("div", { class: "card" }, el("p", { class: "small" }, t("pc_maybe_hint")), ...pcSaid.map(saidRow), ...first.map(question),
+        first.length < rows.length && el("button", { class: "secondary wide", onclick: () => { marketPickAt.all = true; draw(); } }, t("pc_maybe_more", { n: num(rows.length - first.length) }))));
+  };
+  const nothing = () => el("div", { class: "card pc-nothing" }, el("p", {}, t(o.why_empty ? "pc_empty_" + o.why_empty : "pc_empty")),
+    isAdmin() && ["no_list", "no_prices", "old_prices"].includes(o.why_empty) && el("button", { class: "secondary wide", onclick: viewMarket }, icon("file"), t("market_title")));
   const draw = () => {
     const q = marketPickAt.q.trim().toLowerCase();
     const hit = (r) => !q || [r.name, shown(r.name)].some((x) => x?.toLowerCase().includes(q));
+    const asks = ["all", "maybe"].includes(marketPickAt.show) ? o.maybe.filter(hit) : [];
+    asking.replaceChildren(...(asks.length || pcSaid.length ? [askSection(asks)] : []));
     const blocks = PC_GROUPS.filter((g) => marketPickAt.show === "all" || marketPickAt.show === g).map((g) => [g, o.groups[g].filter(hit)]).filter(([, rows]) => rows.length);
     const section = ([g, rows]) => el("section", { class: "pc-group" }, el("div", { class: "pc-grouph" }, el("h3", {}, t("pc_g_" + g)), el("span", { class: "tag" }, num(rows.length))),
       el("div", { class: "card" }, rows.map(row)));
     const wide = blocks.length <= 1 || !blocks.some(([g]) => g === "cheaper");
     list.classList.toggle("pc-list-wide", wide);
     if (wide) {
-      left.replaceChildren(...(blocks.length ? blocks.map(section) : [el("p", { class: "small" }, all.length ? t("filter_none") : t("pc_empty"))]));
+      left.replaceChildren(...(blocks.length ? blocks.map(section) : asks.length || pcSaid.length ? [] : [all.length || o.maybe.length ? el("p", { class: "small" }, t("filter_none")) : nothing()]));
       right.replaceChildren();
     } else {
       left.replaceChildren(...blocks.filter(([g]) => g === "cheaper").map(section));
@@ -215,12 +256,12 @@ export async function viewMarketPick(back = false) {
   const hero = o.possible_year > 0 && el("div", { class: "card pc-hero" }, el("div", { class: "tag" }, t("pc_possible")), el("div", { class: "hero pc-big" }, t("pc_about", { e: pcWhole(o.possible_year) })),
     el("div", { class: "small" }, t(o.possible_count === 1 ? "pc_possible_one" : "pc_possible_hint", { n: o.possible_count })),
     el("div", { class: "pc-stack", "aria-hidden": "true" }, ...top.map((r, n) => el("div", { style: `flex:${r.saving_year};opacity:${1 - n * 0.22}` }))),
-    el("div", { class: "legend pc-legend" }, ...top.map((r, n) => el("span", {}, el("i", { class: "dot small pc-dot", style: `opacity:${1 - n * 0.22}` }), `${shown(r.name)} ${pcWhole(r.saving_year)}`))));
+    el("div", { class: "legend pc-legend" }, ...top.map((r, n) => el("span", {}, el("i", { class: "dot small pc-dot", style: `opacity:${1 - n * 0.22}` }), onItsOwn(`${shown(r.name)} ${pcWhole(r.saving_year)}`)))));
   const side = el("div", { class: "pc-side" }, hero || null,
     filterBar({
       search: el("input", { type: "search", value: marketPickAt.q, placeholder: t("pc_search"), "aria-label": t("pc_search"), oninput: (e) => { marketPickAt.q = e.target.value; draw(); } }),
-      groups: [{ key: "show", title: t("filter_show"), options: [["all", t("mk_show_all")], ...PC_GROUPS.map((g) => [g, t("pc_g_" + g)])], value: marketPickAt.show, start: "all" }],
-      apply: (picks) => { marketPickAt.show = picks.show; viewMarketPick(true); } }), left);
+      groups: [{ key: "show", title: t("filter_show"), options: [["all", t("mk_show_all")], ["maybe", t("mk_suggest")], ...PC_GROUPS.map((g) => [g, t("pc_g_" + g)])], value: marketPickAt.show, start: "all" }],
+      apply: (picks) => { marketPickAt.show = picks.show; viewMarketPick(true); } }), asking, left);
   list.replaceChildren(side, right);
   setQuietShow(back === true);
   try {
@@ -228,7 +269,7 @@ export async function viewMarketPick(back = false) {
     const place = tab === "pricecheck" || pcFromMore;
     show(place ? placeBack("pricecheck") : marketBack(), el("h2", {}, place ? placeTitle("pricecheck", "pc_title") : t("pc_title")), place && placeTabs("pricecheck"),
       list,
-      o.without > 0 && el("p", { class: "small pc-caveat" }, o.without === 1 ? t("pc_without_one") : t("pc_without", { n: num(o.without) })),
+      unknown > 0 && el("p", { class: "small pc-caveat" }, unknown === 1 ? t("pc_without_one") : t("pc_without", { n: num(unknown) })),
       pcSources(o.sources.map((s) => [s.filename, s.data_date])));
   } finally { setQuietShow(false); }
   draw();
@@ -270,7 +311,7 @@ function pcChart(k) {
     mark("line", { x1: L, x2: end, y1: at, y2: at, class: p.kind === "offer" ? "pc-offer" : "pc-ref" });
     if (labelled.some((v) => Math.abs(v - at) < 12)) return;  // too close to a label already there: the prices list names it
     labelled.push(at);
-    mark("text", { x: L + 2, y: at - 3, class: "axis" }, `${p.market} · ${niceDate(p.data_date)}`);
+    mark("text", { x: L + 2, y: at - 3, class: "axis" }, dotted([p.market, niceDate(p.data_date)]));
   });
   if (dots.length > 1) mark("polyline", { points: dots.map((d) => `${x(d.day)},${y(d.value)}`).join(" "), class: "pc-own" });
   dots.forEach((d) => mark("circle", { cx: x(d.day), cy: y(d.value), r: 4.5, fill: colour(d.store || t("pc_by_hand")), class: "pc-point" }));
@@ -279,25 +320,30 @@ function pcChart(k) {
   return el("div", { class: "card pc-chart-card" }, el("h3", {}, t("pc_chart", { u: pcScale(k.per) })), svg,
     el("div", { class: "legend pc-legend" }, ...shops.map((s) => el("span", {}, el("i", { class: "dot small", style: `background:${colour(s)}` }), s))),
     chartTable([t("date"), t("store"), t("price")], k.history.map((h) => [niceDate(h.day), h.store || t("pc_by_hand"),
-      h.left_out ? `${money(h.item)} · ${t(h.left_out === "unknown" ? "pc_why_size_unknown" : "pc_left_other")}` : pcMoney(h.value, k.per)])));
+      h.left_out ? dotted([money(h.item), t(h.left_out === "unknown" ? "pc_why_size_unknown" : "pc_left_other")]) : pcMoney(h.value, k.per)])));
+}
+async function takeAnswerBack(productId, key) {
+  try { await api(`/api/market/matches?${new URLSearchParams({ product_id: productId, key })}`, { method: "DELETE" }); return true; } catch (e) { problem(e); return false; }
 }
 async function viewMarketCompare(i) {
-  page("pricecheck");
+  page("pricecheck", i.id);
   try {
     const c = await api(`/api/market/compare?product_id=${i.id}`), again = () => viewMarketCompare(i), k = c.check;
     const decide = async (key, same) => { try { await post("/api/market/matches", { product_id: i.id, key, same, person_id: person?.id }); } catch (e) { problem(e); } again(); };
-    const entry = (m) => [m.name, m.brand, marketSize(m), m.barcode].filter(Boolean).join(" · ");
-    const sameCheck = (c.matched.length > 0 || c.suggestions.length > 0) && el("details", { class: "card pc-same", open: !k && c.suggestions.length > 0 }, el("summary", {}, t("pc_same")),
+    const entry = (m) => dotted([m.name, m.brand, marketSize(m), m.barcode]);
+    const undo = async (key) => { if (await takeAnswerBack(i.id, key)) again(); };
+    const sameCheck = (c.matched.length > 0 || c.suggestions.length > 0 || c.not_same.length > 0) && el("details", { class: "card pc-same", open: !k && c.suggestions.length > 0 }, el("summary", {}, t("pc_same")),
       ...c.matched.map((m) => el("div", { class: "item" }, el("div", { class: "grow" }, el("div", {}, entry(m)),
         el("div", { class: "tag" }, t("mk_from", { d: niceDate(m.data_date) }) + (m.fixed ? ` · ${t("mk_typed")}` : ""))),
         el("div", { class: "row" }, isAdmin() && el("button", { type: "button", class: "mini", "aria-label": t("mk_edit"), title: t("mk_edit"), onclick: () => editMarketEntry(m.key, again) }, icon("edit")),
           el("button", { class: "secondary", onclick: () => decide(m.key, false) }, t("mk_not_same"))))),
       c.suggestions.length > 0 && el("p", { class: "small bold" }, t("mk_suggest")),
       ...c.suggestions.map((m) => el("div", { class: "item mk-suggest" }, el("div", { class: "grow" }, entry(m)),
-        el("div", { class: "row" }, el("button", { class: "secondary", "aria-label": t("mk_not_same"), title: t("mk_not_same"), onclick: () => decide(m.key, false) }, icon("x")), el("button", { class: "primary", onclick: () => decide(m.key, true) }, icon("check"), t("mk_same"))))));
+        el("div", { class: "row" }, el("button", { class: "secondary", "aria-label": t("mk_not_same"), title: t("mk_not_same"), onclick: () => decide(m.key, false) }, icon("x")), el("button", { class: "primary", onclick: () => decide(m.key, true) }, icon("check"), t("mk_same"))))),
+      c.not_same.length > 0 && el("p", { class: "small bold" }, t("mk_not_same")),
+      ...c.not_same.map((m) => el("div", { class: "item mk-suggest" }, el("div", { class: "grow" }, entry(m)), el("button", { class: "secondary", onclick: () => undo(m.key) }, t("mk_undo")))));
     const head = [el("button", { class: "link", onclick: () => viewMarketPick(true) }, icon("back"), t("pc_title")), el("h2", {}, shown(i.name))];
-    const expandedText = (i.expandedText || []).map((text) => el("p", {class:"small pc-item-text"}, text));
-    if (!k) return show(...head, el("div", {class:"card pc-item-detail"}, expandedText,
+    if (!k) return show(...head, el("div", {class:"card pc-item-detail"},
       el("p", {class:"small"}, c.matched.length ? t("pc_none_here") : t("mk_no_match"))), sameCheck);
     const b = k.best, cheap = k.cheapest || null, unclear = k.group === "unclear";
     // The bought product's pack size, typed here when the receipt had none (Hadi, 4 Dec 2026).
@@ -305,32 +351,32 @@ async function viewMarketCompare(i) {
     const packSize = c.product.pack_amount ? marketSize(c.product) : null;
     const tiles = el("div", { class: "tiles" },
       el("div", { class: "tile" }, el("div", { class: "tag" }, t("pc_you_pay")), el("div", { class: "hero" }, unclear ? money(k.paid.item) : pcMoney(k.paid.value, k.per)),
-        el("div", { class: "tag" }, [k.paid.store || t("pc_by_hand"), niceDate(k.paid.on)].join(" · "))),
+        el("div", { class: "tag" }, dotted([k.paid.store || t("pc_by_hand"), niceDate(k.paid.on)]))),
       el("div", { class: "tile" }, el("div", { class: "tag" }, t("pc_cheapest")), el("div", { class: "hero pc-best" }, cheap ? pcMoney(cheap.value, k.per) : "–"),
-        el("div", { class: "tag" }, cheap?.own ? [cheap.market || t("pc_by_hand"), t("pc_cheapest_own")].join(" · ")
-          : b ? [b.market, b.offer ? t("pc_offer_until", { d: niceDate(b.valid_to) }) : niceDate(b.data_date)].join(" · ") : t("pc_why_" + k.why))));
+        el("div", { class: "tag" }, cheap?.own ? dotted([cheap.market || t("pc_by_hand"), t("pc_cheapest_own")])
+          : b ? dotted([b.market, b.offer ? t("pc_offer_until", { d: niceDate(b.valid_to) }) : niceDate(b.data_date)]) : t("pc_why_" + k.why))));
     const sentences = k.insights.map((s) => pcSentence(s, k.per)).map(([ic, text]) => el("div", { class: "pc-insight" }, el("span", { class: "pc-ic", "aria-hidden": "true" }, ic), el("div", {}, text)));
     const priceRow = (p) => el("div", { class: "pc-price" + (p.old ? " old" : "") }, el("div", { class: "grow" },
       el("div", {}, p.market, p.kind === "offer" ? el("span", { class: "pill" }, t("pc_offer")) : null, p.old ? el("span", { class: "pill" }, t("pc_old")) : null),
-      el("div", { class: "tag" }, [p.kind === "offer" && p.valid_to ? t("pc_offer_until", { d: niceDate(p.valid_to) }) : niceDate(p.data_date),
+      el("div", { class: "tag" }, dotted([p.kind === "offer" && p.valid_to ? t("pc_offer_until", { d: niceDate(p.valid_to) }) : niceDate(p.data_date),
         p.size ? marketSize({ pack_amount: p.size[0], pack_unit: p.size[1] }) : t("pc_why_size_unknown"),
-        p.value != null && k.per && !(k.per.pack && p.value === p.price_cents) ? pcMoney(p.value, k.per) : null, p.stale && !p.old ? t("pc_stale") : null].filter(Boolean).join(" · "))),
+        p.value != null && k.per && !(k.per.pack && p.value === p.price_cents) ? pcMoney(p.value, k.per) : null, p.stale && !p.old ? t("pc_stale") : null]))),
       el("div", { class: "bold nowrap" }, money(p.price_cents)));
     show(...head,
       el("div", { class: "pc-detail" },
-        el("div", { class: "card pc-answer" }, tiles, expandedText, ...sentences,
+        el("div", { class: "card pc-answer" }, tiles, ...sentences,
           unclear && el("p", { class: "small" }, t("pc_unclear_note")),
           k.why === "size_unknown" && el("button", { type: "button", class: "primary wide", onclick: packOpen }, icon("edit"), t("pc_pack_add")),
           (k.few || k.all_purchases > k.purchases) && el("p", { class: "small pc-caveat" }, pcBased(k.purchases, k.all_purchases))),
         unclear ? null : pcChart(k)),
       el("div", { class: "card" }, el("h3", {}, t("pc_prices")), ...k.prices.map(priceRow),
-        el("div", { class: "pc-price you" }, el("div", { class: "grow" }, el("div", { class: "bold" }, `${t("mk_you")} · ${k.paid.store || t("pc_by_hand")}`),
-          el("div", { class: "tag" }, [niceDate(k.paid.on), packSize || t("pc_why_size_unknown")].join(" · "))),
+        el("div", { class: "pc-price you" }, el("div", { class: "grow" }, el("div", { class: "bold" }, dotted([t("mk_you"), k.paid.store || t("pc_by_hand")])),
+          el("div", { class: "tag" }, dotted([niceDate(k.paid.on), packSize || t("pc_why_size_unknown")]))),
           el("div", { class: "bold nowrap" }, money(k.paid.item)),
           el("button", { type: "button", class: "mini", "aria-label": t("pc_pack"), title: t("pc_pack"), onclick: packOpen }, icon("edit"))),
         k.prices.some((p) => p.old) && el("p", { class: "small pc-caveat" }, t("pc_old_note"))),
       pcSources(k.sources), sameCheck);
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: shown(i.name), again: () => viewMarketCompare(i), back: el("button", { class: "link", onclick: () => viewMarketPick(true) }, icon("back"), t("pc_title")) }); }
 }
 // Entries: what the imports stored, to find one and correct it by hand (#15). A search and one filter, inside Filter.
 const marketEntriesAt = { q: "", show: "all", y: 0 };
@@ -342,11 +388,16 @@ async function viewMarketEntries(back = false) {
   const draw = async () => {
     const mine = ++asked;
     let r;
-    try { r = await api(`/api/market/entries?q=${encodeURIComponent(marketEntriesAt.q.trim())}&show=${marketEntriesAt.show}`); } catch (e) { problem(e); return; }
+    try { r = await api(`/api/market/entries?q=${encodeURIComponent(marketEntriesAt.q.trim())}&show=${marketEntriesAt.show}`); }
+    catch (e) {
+      if (mine !== asked || e.message === "stale") return;
+      if (list.children.length) problem(e); else list.replaceChildren(failedCard(e, draw));  // nothing on the page yet: say so there
+      return;
+    }
     if (mine !== asked) return;  // a newer search is on its way
     const line = (m) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => { marketEntriesAt.y = window.scrollY; editMarketEntry(m.key, () => viewMarketEntries(true)); } },
       el("div", { class: "grow" }, el("div", { class: "bold" }, m.name || t("mk_show_no_name")),
-        el("div", { class: "tag" }, [m.brand, marketSize(m), m.barcode].filter(Boolean).join(" · "))),
+        el("div", { class: "tag" }, dotted([m.brand, marketSize(m), m.barcode]))),
       m.fixed.length > 0 && el("span", { class: "tag right" }, icon("edit"), " ", t("mk_typed")));
     list.replaceChildren(...[r.entries.length ? el("div", { class: "card" }, r.entries.map(line)) : el("p", { class: "small" }, t(r.total || marketEntriesAt.q || marketEntriesAt.show !== "all" ? "filter_none" : "mk_no_entries")),
       r.total > r.entries.length && el("p", { class: "small" }, t("mk_shown_of", { a: num(r.entries.length), b: num(r.total) }))].filter(Boolean));
@@ -380,11 +431,11 @@ async function editOwnPack(product, matched, done) {
   const hint = (matched || []).find((m) => m.pack_amount && PACK_UNITS.includes(m.pack_unit));
   const d = { amount: product.pack_amount ?? null, unit: PACK_UNITS.includes(product.pack_unit) ? product.pack_unit : hint?.pack_unit || "ml" };
   const saved = await modal((finish) => [el("h3", {}, t("pc_pack_title")),
-    el("p", { class: "tag" }, [shown(product.name), product.brand, product.barcode].filter(Boolean).join(" · ")),
+    el("p", { class: "tag" }, dotted([shown(product.name), product.brand, product.barcode])),
     packSizeFields(d),
     hint && el("p", { class: "small" }, t("pc_pack_market", { s: marketSize(hint) })),
     el("p", { class: "small" }, t("pc_pack_hint")),
-    el("div", { class: "row gap", style: "margin-top:10px" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, t("cancel")),
+    el("div", { class: "row gap", style: "margin-top:10px" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(false) }, t("cancel")),
       el("button", { class: "primary grow", onclick: async () => {
         if (!(d.amount > 0)) { toast(t("fill_required")); return; }
         try { await putJson(`/api/market/pack/${product.id}`, { person_id: person?.id, pack_amount: d.amount, pack_unit: d.unit }); toast(t("pc_pack_saved")); finish(true); } catch (e) { problem(e); }
@@ -403,7 +454,7 @@ async function editMarketEntry(key, back) {
     try { await putJson("/api/market/entry", { by: person?.id, key, ...body }); toast(t(done)); return true; } catch (e) { problem(e); return false; }
   };
   const changed = await modal((finish) => [el("h3", {}, t("mk_edit")),
-    el("p", { class: "tag" }, [m.barcode, t("mk_from", { d: niceDate(m.data_date) })].filter(Boolean).join(" · ")),
+    el("p", { class: "tag" }, dotted([m.barcode, t("mk_from", { d: niceDate(m.data_date) })])),
     ...["name", "brand"].map(box),
     packSizeFields(size, !admin), !m.pack_amount && m.pack_text ? el("p", { class: "tag" }, m.pack_text) : null,
     m.fixed.includes("pack") ? el("span", { class: "tag" }, icon("edit"), " ", t("mk_typed")) : null,
@@ -412,7 +463,7 @@ async function editMarketEntry(key, back) {
       ...m.prices.map((p) => el("div", { class: "row between" }, el("span", {}, p.market, p.kind === "offer" ? ` · ${p.valid_to ? t("mk_offer", { d: niceDate(p.valid_to) }) : t("mk_offer_open")}` : ""), el("span", { class: "bold" }, money(p.price_cents))))),
     el("p", { class: "small" }, admin ? t("mk_edit_hint") : t("mk_admin_only")),
     admin && m.fixed.length > 0 && el("button", { class: "secondary wide", onclick: async () => { if (await send({ release: true }, "mk_release_done")) finish(true); } }, t("mk_release")),
-    el("div", { class: "row gap", style: "margin-top:10px" }, el("button", { class: "secondary grow", onclick: () => finish(false) }, admin ? t("cancel") : t("close")),
+    el("div", { class: "row gap", style: "margin-top:10px" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(false) }, admin ? t("cancel") : t("close")),
       admin && el("button", { class: "primary grow", onclick: async () => {
         const body = Object.fromEntries(Object.keys(d).filter((f) => d[f].trim() !== was[f].trim()).map((f) => [f, d[f]]));
         if (size.amount > 0 && (size.amount !== sizeWas.amount || size.unit !== sizeWas.unit)) body.pack = `${size.amount} ${size.unit}`;

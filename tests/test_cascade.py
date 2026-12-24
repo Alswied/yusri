@@ -60,6 +60,13 @@ def test_when_the_bigger_model_doesnt_help_the_first_reading_stays_and_says_so()
     assert gone["cascade"]["failed"] and [x["price_cents"] for x in gone["lines"]] == [99, 279] and away.model == "small"
 
 
+def test_one_line_from_the_bigger_model_never_replaces_the_articles():
+    reader = ModelReader({"small": WRONG, "big:14b": answer(("MILCH", "0,99"), total="3,48")})
+    reader.bigger = "big:14b"
+    draft = reader.read(png(), "r.png")
+    assert [x["price_cents"] for x in draft["lines"]] == [99, 279] and draft["cascade"]["kept"] is False
+
+
 def test_no_cascade_when_it_adds_up_or_none_is_chosen():
     fine = ModelReader({"small": RIGHT, "big:14b": RIGHT})
     fine.bigger = "big:14b"

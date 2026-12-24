@@ -3,14 +3,15 @@
 // The waste page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { drawChrome, lives, page } from "../chrome.js";
-import { $, aiJob, api, el, icon, keepPlace, lang, post, problem, putJson, setTab, show, sure, t, tab, toast, slotOf } from "../core.js";
+import { drawChrome, lives, page, loadFailed } from "../chrome.js";
+import { $, aiJob, api, el, icon, keepPlace, lang, post, problem, putJson, setTab, show, sure, t, tab, toast, slotOf, emptyState } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { alertSelect, people, personSelect, setPeople } from "./calendar.js";
 import { binDot, binName, byMonth, setWastePast, wastePast, weekdayDate } from "./kids.js";
-import { viewMore } from "./models.js";
+import { childMay, viewMore } from "./models.js";
 import { field, fileButton, save, shrink } from "./scan.js";
 import { stay } from "./stock.js";
+import { markChanged } from "../unsaved.js";
 
 export async function viewWaste() {
   page("waste");
@@ -18,24 +19,24 @@ export async function viewWaste() {
   try {
     const [w, family] = await Promise.all([api(`/api/waste${wastePast ? "?all=true" : ""}`), api("/api/people")]), bins = w.settings.bins, find = (k) => bins.find((b) => b.key === k);
     setPeople(family);
+    const may = childMay("bins", "change");  // someone who may only look sees no button that would be refused
     const remove = async (p) => {
-      if (!(await sure(t("waste_remove_q")))) return;
+      if (!(await sure(t("waste_remove_q"), { yes: t("remove"), danger: true }))) return;
       try { await api(`/api/waste/pickups/${p.id}?language=${lang}`, { method: "DELETE" }); await stay(viewWaste); } catch (e) { problem(e); }
     };
     const line = (p) => { const b = find(p.bin);
       return el("div", { class: "kid-row" },
         el("div", { class: "grow" }, el("div", { class: "bold" }, binDot(b?.color), binName(b)),
           el("div", { class: "tag" }, weekdayDate(p.day), b && !b.on ? " · " + t("waste_no_remind") : "")),
-        el("button", { class: "mini", "aria-label": t("waste_edit"), title: t("waste_edit"), onclick: () => pickupForm(w, p) }, icon("edit")),
-        el("button", { class: "mini", "aria-label": t("remove"), title: t("remove"), onclick: () => remove(p) }, icon("x"))); };
+        may && el("button", { class: "mini", "aria-label": t("waste_edit"), title: t("waste_edit"), onclick: () => pickupForm(w, p) }, icon("edit")),
+        may && el("button", { class: "mini", "aria-label": t("remove"), title: t("remove"), onclick: () => remove(p) }, icon("x"))); };
     show(el("button", { class: "link", onclick: viewMore }, icon("back"), t("more")), el("h2", {}, t("waste")),
-      
-      fileButton("primary wide", t("waste_read"), { look: "file", accept: "application/pdf,image/*", onfile: (f) => readWaste(w, f), needsAi: true }),
-      el("div", { class: "quick two" }, el("button", { class: "secondary", onclick: () => pickupForm(w, null) }, icon("plus"), t("waste_add_btn")),
+      may && fileButton("primary wide", t("waste_read"), { look: "file", accept: "application/pdf,image/*", onfile: (f) => readWaste(w, f), needsAi: true }),
+      may && el("div", { class: "quick two" }, el("button", { class: "secondary", onclick: () => pickupForm(w, null) }, icon("plus"), t("waste_add_btn")),
         el("button", { class: "secondary", onclick: () => wasteSettings(w) }, icon("bin"), t("waste_settings_btn"))),
-      w.pickups.length ? byMonth(w.pickups, line) : el("p", { class: "small" }, t("waste_none")),
+      w.pickups.length ? byMonth(w.pickups, line) : emptyState("bin", t("waste_none")),
       el("button", { class: "link", onclick: () => { setWastePast(!wastePast); viewWaste(); } }, t(wastePast ? "waste_coming" : "waste_past")));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("waste"), again: viewWaste }); }
 }
 function binSelect(bins, value, onvalue) {
   return el("select", { "aria-label": t("waste_bin"), onchange: (e) => onvalue(e.target.value || null) },
@@ -54,7 +55,7 @@ function pickupForm(w, p) {
     } catch (err) { problem(err); }
   };
   show(el("button", { class: "link", onclick: back }, icon("back"), t("waste")), el("h2", {}, t(p ? "waste_edit" : "waste_add")),
-    el("form", { class: "card", onsubmit: save },
+    el("form", { class: "card", "data-keep": "", onsubmit: save },
       field(t("waste_day"), { type: "date", value: d.day, required: true }, (v) => { d.day = v; }),
       el("label", {}, t("waste_bin"), binSelect(bins, d.bin, (v) => { d.bin = v; })),
       el("button", { class: "primary wide" }, t("save"))));
@@ -75,7 +76,7 @@ function wasteSettings(w) {
   drawBins();
   const provider = async (e) => {
     const p = e.target.value;
-    if (await sure(t("waste_provider_q"))) {
+    if (await sure(t("waste_provider_q"), { yes: t("waste_provider_yes") })) {
       const on = new Map(s.bins.map((b) => [b.key, b.on]));
       s.bins = w.presets[p].map((b) => ({ ...b, on: on.has(b.key) ? on.get(b.key) : true }));
       drawBins();
@@ -89,7 +90,7 @@ function wasteSettings(w) {
     try { await putJson(`/api/settings/waste?language=${lang}`, s); toast(t("saved")); viewWaste(); } catch (err) { problem(err); }
   };
   show(el("button", { class: "link", onclick: viewWaste }, icon("back"), t("waste")), el("h2", {}, t("waste_settings")),
-    el("form", { class: "card", onsubmit: save },
+    el("form", { class: "card", "data-keep": "", onsubmit: save },
       el("label", {}, t("waste_provider"), el("select", { onchange: provider }, Object.entries(w.providers).map(([k, name]) => el("option", { value: k, selected: k === s.provider }, name || t("waste_other"))))),
       personSelect(s.person_ids, (ids) => { s.person_ids = ids; }, "waste_who", "waste_who_hint"),
       alertBox,
@@ -111,7 +112,7 @@ function reviewWaste(w, res, file) {
   const bins = w.settings.bins, find = (k) => bins.find((b) => b.key === k);
   const rows = res.rows.map((r) => ({ ...r, use: !!r.bin && r.flag !== "unknown_bin" }));
   let replace = w.pickups.length > 0;
-  const box = el("div"), status = el("p", { class: "small" });
+  const box = el("div", { "data-keep": "" }), status = el("p", { class: "small" });
   const line = (r) => el("div", { class: "kid-row" + (r.use ? "" : " off") },
     el("input", { type: "checkbox", checked: r.use, "aria-label": t("waste_save"), onchange: (e) => { r.use = e.target.checked; e.target.closest(".kid-row").classList.toggle("off", !r.use); } }),
     el("div", { class: "grow" },
@@ -152,6 +153,7 @@ function reviewWaste(w, res, file) {
     box,
     el("button", { class: "secondary", onclick: () => { rows.push({ day: "", bin: (bins.find((b) => b.on) || bins[0]).key, use: true }); draw(); } }, icon("plus"), t("waste_add_row")),
     w.pickups.length > 0 && el("label", { class: "tick" }, el("input", { type: "checkbox", checked: replace, onchange: (e) => { replace = e.target.checked; } }), t("waste_replace")),
-    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: viewWaste }, t("cancel")), el("button", { class: "primary grow", onclick: save }, t("waste_save"))));
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: viewWaste }, t("cancel")), el("button", { class: "primary grow", onclick: save }, t("waste_save"))));
+  markChanged();  // the reading took a while, and nothing of it is saved yet
 }
 

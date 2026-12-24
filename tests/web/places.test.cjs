@@ -16,7 +16,7 @@ function rows(allowed, onBar) {
   const pick = [/export const PLACES = \{[^;]+\};/, /export const placeOf = [^;]+;/, /export const placeKeys = [^;]+;/,
     /function placeRow\(place, onBar\) \{[\s\S]*?\n\}/].map((r) => models.match(r)?.[0].replace('export ', ''));
   assert.ok(pick.every(Boolean), 'the places and their More row are declared in pages/models.js');
-  const context = vm.createContext({ pageAllowed: (k) => allowed.includes(k), menuRow: (icon, title, hint) => ({ title, hint }) });
+  const context = vm.createContext({ pageAllowed: (k) => allowed.includes(k), pageRow: (icon, title, hint) => ({ title, hint }) });
   return vm.runInContext(`${pick.join('\n')}\n;({ have: placeRow("have", ${JSON.stringify(onBar)}), paid: placeRow("paid", ${JSON.stringify(onBar)}) })`, context);
 }
 

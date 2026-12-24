@@ -49,9 +49,9 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'next_one': 'Prochain jour de courses : {d} (demain).',
         'runs_out': 'Sera épuisé vers le {d}',
         'country': "Le pays de votre foyer est {n} : les tickets sont lus en {l}, et l'argent est en {s}. Un "
-                   'administrateur peut le modifier sous Plus, Foyer.',
+                   'administrateur peut le modifier sous Plus, Réglages, Pays et devise.',
         'country_other': "Votre foyer est réglé sur un autre pays : les tickets sont lus tels qu'imprimés, et "
-                         "l'argent est en {s}. Un administrateur peut le modifier sous Plus, Foyer.",
+                         "l'argent est en {s}. Un administrateur peut le modifier sous Plus, Réglages, Pays et devise.",
         'lang_de': 'Allemand',
         'lang_en': 'Anglais',
         'lang_fr': 'Français',
@@ -60,14 +60,14 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'devices_none': "Cet appareil n'est pas connecté en tant que personne. Touchez votre nom en haut pour "
                         'choisir qui vous êtes.',
         'devices_here': 'Vous êtes connecté uniquement sur cet appareil.',
-        'devices_one': 'Vous êtes connecté sur cet appareil et sur 1 autre. Pour y mettre fin, ouvrez Plus, Mon '
+        'devices_one': 'Vous êtes connecté sur cet appareil et sur 1 autre. Pour y mettre fin, ouvrez Plus, Réglages, Mon '
                        'profil, Vos appareils, Se déconnecter des autres appareils.',
-        'devices_many': 'Vous êtes connecté sur cet appareil et sur {n} autres. Pour y mettre fin, ouvrez Plus, Mon '
+        'devices_many': 'Vous êtes connecté sur cet appareil et sur {n} autres. Pour y mettre fin, ouvrez Plus, Réglages, Mon '
                         'profil, Vos appareils, Se déconnecter des autres appareils.',
         'storage_head': 'Yusri utilise {total} sur cet ordinateur. {free} de {disk} sont toujours libres sur son '
                         'disque.',
         'storage_head_only': 'Yusri utilise {total} sur cet ordinateur.',
-        'storage_admin': 'Seul un administrateur voit la place que prend Yusri, sous Plus, Données et sauvegardes.',
+        'storage_admin': 'Seul un administrateur voit la place que prend Yusri, sous Plus, Réglages, Données et sauvegardes.',
         'storage_folder': 'Dossier de données',
         'storage_p_database': 'Vos données (base de données)',
         'storage_p_market': "Données du marché, à l'intérieur de la base de données",
@@ -78,7 +78,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'storage_p_training': "Données d'entraînement",
         'training_is_off': "Les données d'entraînement sont désactivées : Yusri ne collecte rien pour l'affinage et "
                            'ne conserve aucune photo de ticket. Un administrateur peut les activer sous Plus, '
-                           "Données et sauvegardes, Données d'entraînement.",
+                           "Réglages, Données et sauvegardes, Données d'entraînement.",
         'training_is_on': "Les données d'entraînement sont activées : {q} questions vérifiées d'environ {w}, {r} "
                           'photos de tickets conservées ({s}). Elles restent sur cet ordinateur, jamais dans les '
                           'sauvegardes ni les exports.',
@@ -93,7 +93,10 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'pc_ask_head_small': 'Moins cher ailleurs, mais de peu :',
         'pc_ask_year': 'environ {n} € par an',
         'pc_ask_none': 'Vous achetez déjà à bon prix ce que les données du marché connaissent.',
-        'pc_ask_empty': "Rien à comparer pour l'instant. Importez une liste de prix sous Plus, Données et "
+        'pc_ask_maybe': "Rien de sûr à comparer pour l'instant, mais {n} de vos produits figurent peut-être dans la liste de prix sous un nom un peu différent. Ouvrez Comparaison des prix et répondez : Est-ce le même article ?",
+        'pc_ask_euro': "La comparaison des prix ne prend que les tickets en euros, et il n'y en a pas ici. Les tickets "
+                       "dans une autre monnaie ne peuvent pas être comparés.",
+        'pc_ask_empty': "Rien à comparer pour l'instant. Importez une liste de prix sous Plus, Réglages, Données et "
                         'sauvegardes, Données du marché, et scannez vos tickets.',
         'con_by': 'dernier jour pour résilier : {d}',
         'con_missing': 'dernier jour inconnu : ajoutez la fin de la durée et le préavis',
@@ -121,8 +124,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'waste_then': 'Ensuite :',
         'waste_next_each': 'Prochaines collectes :',
         'model_is': "Je suis Yusri. Mon modèle d'IA est {model}, qui tourne sur {where}. Il ne fait que lire les "
-                    'photos et comprendre vos mots ; le code calcule chaque réponse à partir de vos données. Vous '
-                    "pouvez le changer sous Plus, Modèle d'IA.",
+                    'photos et comprendre vos mots ; le code calcule chaque réponse à partir de vos données. Vous pouvez le changer sous Plus, Réglages, Modèle IA.',
         'model_here': 'cet ordinateur',
         'model_on_server': 'le serveur IA à {a}',
         'missed': 'Toujours en attente du {first} au {last} :',
@@ -141,6 +143,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'is_today': "aujourd'hui",
         'is_tomorrow': 'demain',
         'and': 'et',
+        'guide_more': "Plus dans l'aide de Yusri",
         'guide_note': "Rédigé par l'IA d'après le guide de Yusri. Affiche ce que dit le guide",
         'features': 'Voici tout ce que Yusri sait faire. Demandez comment fonctionne chaque chose, par exemple : '
                     'comment fonctionne la collecte des poubelles ?',
@@ -244,9 +247,9 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'next_one': 'Próximo día de compra: {d} (mañana).',
         'runs_out': 'Se agota hacia el {d}',
         'country': 'El país de tu hogar es {n}: los tickets se leen en {l}, y el dinero está en {s}. Un '
-                   'administrador lo cambia en Más, Hogar.',
+                   'administrador lo cambia en Más, Ajustes, País y moneda.',
         'country_other': 'Tu hogar está ajustado a otro país: los tickets se leen tal como están impresos, y el '
-                         'dinero está en {s}. Un administrador lo cambia en Más, Hogar.',
+                         'dinero está en {s}. Un administrador lo cambia en Más, Ajustes, País y moneda.',
         'lang_de': 'Alemán',
         'lang_en': 'Inglés',
         'lang_fr': 'Francés',
@@ -255,13 +258,13 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'devices_none': 'Este dispositivo no tiene ninguna sesión iniciada. Toca tu nombre arriba para elegir quién '
                         'eres.',
         'devices_here': 'Solo tienes la sesión iniciada en este dispositivo.',
-        'devices_one': 'Tienes la sesión iniciada en este dispositivo y en 1 más. Para cerrarla, abre Más, Mi '
-                       'perfil, Tus dispositivos, Cerrar sesión en los demás dispositivos.',
-        'devices_many': 'Tienes la sesión iniciada en este dispositivo y en {n} más. Para cerrarlas, abre Más, Mi '
-                        'perfil, Tus dispositivos, Cerrar sesión en los demás dispositivos.',
+        'devices_one': 'Tienes la sesión iniciada en este dispositivo y en 1 más. Para cerrarla, abre Más, Ajustes, Mi '
+                       'perfil, Tus dispositivos, Cerrar sesión en otros dispositivos.',
+        'devices_many': 'Tienes la sesión iniciada en este dispositivo y en {n} más. Para cerrarlas, abre Más, Ajustes, Mi '
+                        'perfil, Tus dispositivos, Cerrar sesión en otros dispositivos.',
         'storage_head': 'Yusri usa {total} en este ordenador. {free} de {disk} siguen libres en su disco.',
         'storage_head_only': 'Yusri usa {total} en este ordenador.',
-        'storage_admin': 'Solo un administrador ve cuánto espacio ocupa Yusri, en Más, Datos y copias de seguridad.',
+        'storage_admin': 'Solo un administrador ve cuánto espacio ocupa Yusri, en Más, Ajustes, Datos y copias de seguridad.',
         'storage_folder': 'Carpeta de datos',
         'storage_p_database': 'Tus datos (base de datos)',
         'storage_p_market': 'Datos del mercado, dentro de la base de datos',
@@ -271,7 +274,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'storage_p_exports': 'Exportaciones',
         'storage_p_training': 'Datos de entrenamiento',
         'training_is_off': 'Los datos de entrenamiento están desactivados: Yusri no recoge nada para el ajuste fino '
-                           'y no guarda fotos de tickets. Un administrador puede activarlos en Más, Datos y copias '
+                           'y no guarda fotos de tickets. Un administrador puede activarlos en Más, Ajustes, Datos y copias '
                            'de seguridad, Datos de entrenamiento.',
         'training_is_on': 'Los datos de entrenamiento están activados: {q} preguntas revisadas de unas {w}, {r} '
                           'fotos de tickets guardadas ({s}). Se quedan en este ordenador, nunca en copias de '
@@ -286,7 +289,10 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'pc_ask_head_small': 'Más barato en otro sitio, aunque por poco:',
         'pc_ask_year': 'unas {n} € al año',
         'pc_ask_none': 'Ya compras barato lo que conocen los datos del mercado.',
-        'pc_ask_empty': 'Aún no hay nada que comparar. Importa una lista de precios en Más, Datos y copias de '
+        'pc_ask_maybe': 'Aún no hay nada seguro que comparar, pero {n} de tus productos quizá estén en la lista de precios con un nombre algo distinto. Abre Comparación de precios y responde: ¿Es el mismo artículo?',
+        'pc_ask_euro': "La comparación de precios solo compara tickets en euros, y aquí no hay ninguno. Los tickets en "
+                       "otra moneda no se pueden comparar.",
+        'pc_ask_empty': 'Aún no hay nada que comparar. Importa una lista de precios en Más, Ajustes, Datos y copias de '
                         'seguridad, Datos del mercado, y escanea tus tickets.',
         'con_by': 'último día para cancelar: {d}',
         'con_missing': 'último día desconocido: añade el fin del plazo y el preaviso',
@@ -314,7 +320,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'waste_then': 'Luego:',
         'waste_next_each': 'Próximas recogidas:',
         'model_is': 'Soy Yusri. Mi modelo de IA es {model}, y se ejecuta en {where}. Solo lee fotos y entiende tus '
-                    'palabras; el código calcula cada respuesta con tus datos. Puedes cambiarlo en Más, Modelo de '
+                    'palabras; el código calcula cada respuesta con tus datos. Puedes cambiarlo en Más, Ajustes, Modelo de '
                     'IA.',
         'model_here': 'este ordenador',
         'model_on_server': 'el servidor de IA en {a}',
@@ -334,6 +340,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'is_today': 'hoy',
         'is_tomorrow': 'mañana',
         'and': 'y',
+        'guide_more': "Más en la ayuda de Yusri",
         'guide_note': 'Redactado por la IA a partir de la guía de Yusri. Muestra lo que dice la guía',
         'features': 'Esto es todo lo que Yusri sabe hacer. Pregunta cómo funciona cualquier cosa, por ejemplo: ¿cómo '
                     'funciona la recogida de residuos?',
@@ -435,9 +442,9 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'next': 'يوم التسوق القادم: {d} (بعد {n} أيام).',
         'next_one': 'يوم التسوق القادم: {d} (غداً).',
         'runs_out': 'ينفد تقريباً في {d}',
-        'country': 'دولة بيتك هي {n}: تُقرأ الإيصالات بلغة {l}، والمال بـ {s}. ويغيّرها المشرف من المزيد ← البيت.',
+        'country': 'دولة بيتك هي {n}: تُقرأ الإيصالات بلغة {l}، والمال بـ {s}. ويغيّرها المشرف من المزيد ← الإعدادات ← البلد والعملة.',
         'country_other': 'بيتك مضبوط على دولة أخرى: تُقرأ الإيصالات كما هي مطبوعة، والمال بـ {s}. ويغيّرها المشرف من '
-                         'المزيد ← البيت.',
+                         'المزيد ← الإعدادات ← البلد والعملة.',
         'lang_de': 'الألمانية',
         'lang_en': 'الإنجليزية',
         'lang_fr': 'الفرنسية',
@@ -445,13 +452,13 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'lang_ar': 'العربية',
         'devices_none': 'هذا الجهاز غير مسجّل الدخول باسم أحد. اضغط على اسمك في الأعلى لتختار من أنت.',
         'devices_here': 'أنت مسجّل الدخول على هذا الجهاز فقط.',
-        'devices_one': 'أنت مسجّل الدخول على هذا الجهاز وعلى جهاز آخر. لإنهاء ذلك افتح المزيد ← ملفي الشخصي ← أجهزتك '
+        'devices_one': 'أنت مسجّل الدخول على هذا الجهاز وعلى جهاز آخر. لإنهاء ذلك افتح المزيد ← الإعدادات ← ملفي الشخصي ← أجهزتك '
                        '← تسجيل الخروج على الأجهزة الأخرى.',
-        'devices_many': 'أنت مسجّل الدخول على هذا الجهاز وعلى {n} أجهزة أخرى. لإنهاء ذلك افتح المزيد ← ملفي الشخصي ← '
+        'devices_many': 'أنت مسجّل الدخول على هذا الجهاز وعلى {n} أجهزة أخرى. لإنهاء ذلك افتح المزيد ← الإعدادات ← ملفي الشخصي ← '
                         'أجهزتك ← تسجيل الخروج على الأجهزة الأخرى.',
         'storage_head': 'يستخدم يُسري {total} على هذا الحاسوب. وما زال {free} من {disk} متاحاً على قرصه.',
         'storage_head_only': 'يستخدم يُسري {total} على هذا الحاسوب.',
-        'storage_admin': 'لا يرى المساحة التي يشغلها يُسري إلا المشرف، من المزيد ← البيانات والنسخ الاحتياطي.',
+        'storage_admin': 'لا يرى المساحة التي يشغلها يُسري إلا المشرف، من المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي.',
         'storage_folder': 'مجلد البيانات',
         'storage_p_database': 'بياناتك (قاعدة البيانات)',
         'storage_p_market': 'بيانات السوق، داخل قاعدة البيانات',
@@ -461,7 +468,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'storage_p_exports': 'التصديرات',
         'storage_p_training': 'بيانات التدريب',
         'training_is_off': 'بيانات التدريب متوقفة: لا يجمع يُسري شيئاً للتدريب الدقيق ولا يحتفظ بصور الإيصالات. '
-                           'ويستطيع المشرف تفعيلها من المزيد ← البيانات والنسخ الاحتياطي ← بيانات التدريب.',
+                           'ويستطيع المشرف تفعيلها من المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي ← بيانات التدريب.',
         'training_is_on': 'بيانات التدريب مفعّلة: {q} سؤالاً مراجَعاً من نحو {w}، و{r} صورة إيصال محفوظة ({s}). '
                           'وتبقى على هذا الحاسوب، ولا تدخل أبداً في النسخ الاحتياطية أو التصديرات.',
         'storage_p_other': 'ملفات أخرى',
@@ -474,7 +481,10 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'pc_ask_head_small': 'أرخص في مكان آخر، بفارق بسيط:',
         'pc_ask_year': 'نحو {n} € في السنة',
         'pc_ask_none': 'أنت تشتري بالفعل بسعر جيد ما تعرفه بيانات السوق.',
-        'pc_ask_empty': 'لا يوجد ما يُقارن بعد. استورد قائمة أسعار من المزيد ← البيانات والنسخ الاحتياطي ← بيانات '
+        'pc_ask_maybe': 'لا يوجد بعد ما يُقارن بيقين، لكن {n} من منتجاتك قد تكون في قائمة الأسعار باسم مختلف قليلاً. افتح مقارنة الأسعار وأجب: هل هذا هو الصنف نفسه؟',
+        'pc_ask_euro': "مقارنة الأسعار تشمل الإيصالات باليورو فقط، ولا يوجد منها شيء هنا. لا يمكن مقارنة إيصالات بعملة "
+                       "أخرى.",
+        'pc_ask_empty': 'لا يوجد ما يُقارن بعد. استورد قائمة أسعار من المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي ← بيانات '
                         'السوق، وصوّر إيصالاتك.',
         'con_by': 'آخر يوم للإلغاء {d}',
         'con_missing': 'آخر يوم غير معروف: أضف تاريخ انتهاء المدة ومدة الإشعار',
@@ -501,7 +511,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'waste_then': 'ثم:',
         'waste_next_each': 'مواعيد الجمع القادمة:',
         'model_is': 'أنا يُسري. نموذج الذكاء الاصطناعي لدي هو {model}، ويعمل على {where}. وهو يقرأ الصور ويفهم كلامك '
-                    'فقط؛ أما الكود فيحسب كل إجابة من بياناتك. ويمكنك تغييره من المزيد ← نموذج الذكاء الاصطناعي.',
+                    'فقط؛ أما الكود فيحسب كل إجابة من بياناتك. ويمكنك تغييره من المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي.',
         'model_here': 'هذا الحاسوب',
         'model_on_server': 'خادم الذكاء الاصطناعي على {a}',
         'missed': 'ما زال مفتوحاً من {first} إلى {last}:',
@@ -520,6 +530,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'is_today': 'اليوم',
         'is_tomorrow': 'غداً',
         'and': 'و',
+        'guide_more': "المزيد من مساعدة يُسري",
         'guide_note': 'صاغه الذكاء الاصطناعي من دليل يُسري. اعرض ما يقوله الدليل',
         'features': 'هذا كل ما يستطيع يُسري فعله. اسأل كيف يعمل أي منه، مثلاً: كيف يعمل جمع النفايات؟',
         'kids_not_listed': 'ليس لـ {n} قائمة في صفحة الأطفال. أضف واحدة من المزيد ← الأطفال.',
@@ -579,7 +590,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'next_event': 'التالي: {title} يوم {day} الساعة {time} لـ {owners}.'}}
 
 HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos préférées quand le calendrier est inactif.",
-                   ['Un administrateur ouvre Plus → Écran de veille photo. Importer des photos est le bouton '
+                   ['Un administrateur ouvre Plus → Réglages → Écran de veille photo. Importer des photos est le bouton '
                     "principal de la barre d'outils ; Nouvel album crée un album. JPEG, PNG, WebP et HEIC sont "
                     "acceptés, jusqu'à 25 Mo et 60 mégapixels par image, avec 1 000 photos et 512 Mo au maximum "
                     'après redimensionnement. Les copies normalisées restent sur votre serveur, sans métadonnées '
@@ -738,7 +749,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'le calendrier de votre téléphone si vous vous y êtes abonné.',
                        "Sur un contrat, Prix enregistre un nouveau prix à partir d'une date ; les anciens restent "
                        "dans l'historique. Résilié note le jour, la façon, la date de fin et si le fournisseur l'a "
-                       'confirmé. Plus le termine ou le retire.',
+                       'confirmé. Modifier change ce que vous avez enregistré, pour les contrats comme pour les papiers et les garanties. Plus le termine ou le supprime.',
                        "Les papiers (carte d'identité, passeport, permis de conduire, titre de séjour, contrôle "
                        "technique) s'ajoutent avec Saisir, avec leur date d'expiration et le nombre de mois avant "
                        'lequel vous voulez un rappel.',
@@ -869,9 +880,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'la page Routines.',
                       'Routines montre votre progression par mois, ou demandez-moi, par exemple : comment était ma '
                       'progression au sport la semaine dernière ?',
-                      "Pour l'avoir sous la main, ajoutez Routines à la barre sous Plus, Barre de menu.",
+                      "Pour l'avoir sous la main, ajoutez Routines à la barre sous Plus, Réglages, Barre de menu.",
                       'Vos routines sont aussi gardées dans un fichier que vous pouvez télécharger sous Plus, '
-                      'Données et sauvegardes.']),
+                      'Réglages, Données et sauvegardes.',
+                      "Pas d'étoiles pour une coche ? Le formulaire de la routine et son mois disent pourquoi : "
+                      "elle est pour tout le monde, la personne n'a pas de date de naissance enregistrée ou est "
+                      "administrateur, ou la routine donne 0 étoile."]),
         'receipts': ('Les tickets alimentent votre stock et vos dépenses.',
                      ['Une ligne de ticket enregistrée ne peut jamais être modifiée : Yusri refuse de la changer ou '
                       'de la supprimer, pour que vos dépenses et statistiques correspondent toujours aux tickets '
@@ -918,7 +932,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'enregistrés, avec leur adresse. Un toucher remplit les deux.',
                       "Les lignes avec Pfand ou Leergut reçoivent la catégorie Consigne. Elles n'entrent jamais dans "
                       'le stock ni sur la liste de courses, et par défaut elles sont exclues des dépenses. Plus, '
-                      'Foyer, Consigne change les mots et indique si elles comptent.',
+                      'Réglages, Consigne change les mots et indique si elles comptent.',
                       'Les erreurs se corrigent ensuite sous Plus, Achats. Son Filtrer montre des articles ou des '
                       'tickets entiers (Afficher, Tickets : une ligne par ticket avec son total), seulement avec ou '
                       "sans ticket, par mois, magasin, catégorie ou personne qui l'a ajouté.",
@@ -962,16 +976,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'de la liste.',
                       'Les articles marqués À toujours avoir vont sur la liste quand le stock baisse.',
                       'Réglez cela avec le crayon sur un article du stock, et cochez vos jours de courses, un ou '
-                      "plusieurs, sous Plus, Foyer, Courses. La réserve qui s'y trouve ajoute de quoi tenir un peu "
+                      "plusieurs, sous Plus, Réglages, Jours de courses. La réserve qui s'y trouve ajoute de quoi tenir un peu "
                       'plus longtemps, au cas où vous ne pourriez pas y aller le jour prévu. Ou choisissez Niveau de '
                       "certitude : chaque produit reçoit de quoi durer jusqu'au prochain passage 9 fois sur 10, "
                       "d'après ses propres habitudes.",
                       'Moins et plus changent la quantité. Le crayon ouvre le produit, où vous pouvez changer le '
                       'moment où il passe sur la liste.',
                       'Copier ma liste copie la liste pour que vous la colliez dans vos notes pour le magasin.',
-                      "Avec HTTPS (Plus, Téléphones & accès), Yusri s'ouvre vite : le téléphone garde les propres "
+                      "Avec HTTPS (Plus, Réglages, Où vivent vos données), Yusri s'ouvre vite : le téléphone garde les propres "
                       'fichiers de Yusri, et une nouvelle version est récupérée en arrière-plan et utilisée la fois '
-                      'suivante. Plus, À propos montre la version qui tourne sur ce téléphone, et Mettre à jour '
+                      'suivante. Plus, Réglages, À propos de Yusri montre la version qui tourne sur ce téléphone, et Mettre à jour '
                       "maintenant quand l'ordinateur en a une plus récente. Le téléphone garde aussi la dernière "
                       'liste pour le magasin sans connexion. Les coches attendent sur le téléphone et sont envoyées '
                       "dès qu'il rejoint Yusri, une seule fois chacune.",
@@ -1033,10 +1047,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'ne sonne jamais.',
                       "Filtrer trie les listes par date, priorité ou personne, et montre les entrées d'une seule "
                       'personne.',
-                      'Saisissez dans la recherche pour trouver une entrée par son titre, sa personne, son lieu ou '
-                      "sa note, à n'importe quelle date. Les résultats montrent ce qui arrive, ce qui n'a pas de "
-                      'date et ce qui était avant, y compris les tâches cochées comme faites, estompées, sur leur '
-                      'jour. Videz la recherche pour revoir le calendrier.']),
+                      "Saisissez dans la recherche pour trouver une entrée par son titre, sa personne, son lieu ou sa note, à n'importe quelle date. Le nom d'un membre de la famille trouve aussi ce qui est pour toute la famille. Les résultats montrent ce qui arrive, ce qui n'a pas de date et ce qui était avant, y compris les tâches cochées comme faites, estompées, sur leur jour. Videz la recherche pour revoir le calendrier."]),
         'medicines': ('Les médicaments sont du stock avec la catégorie Médicaments.',
                       ["Ajoutez-en un avec Scanner, Photo ou Ajouter sur l'onglet Stock, ou à partir d'un ticket. "
                        'Une date de péremption est obligatoire.',
@@ -1047,12 +1058,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'Plus, Produits liste tous les produits jamais enregistrés ; son Filtrer montre En stock, '
                        'Épuisé ou Pas de code-barres, et une catégorie.',
                        'Sur un rappel, choisissez Utilisé, Jeté, Plus tard ou Ignorer.',
-                       "Changez l'avance avec laquelle vous êtes prévenu sous Plus, Foyer, Rappels.",
+                       "Changez l'avance avec laquelle vous êtes prévenu sous Plus, Réglages, Notifications.",
                        'Quand Yusri est fermé, le calendrier du téléphone vous rappelle les choses grâce à son lien '
                        'de calendrier (Calendrier, Calendrier de Yusri sur mon téléphone). Chaque entrée y a un lien '
                        "Ouvrir dans Yusri pour la cocher d'un toucher. Avec HTTPS, un administrateur peut aussi "
-                       'activer les notifications push sous Plus, Extras, Fonctionnalités connectées. Chaque '
-                       'téléphone choisit alors sous Ce qui en envoie : Liste du jour, Alertes de tâche, Rendez-vous '
+                       'activer les notifications push sous Plus, Réglages, Fonctionnalités connectées. Chaque téléphone choisit alors sous Plus, Réglages, Notifications, dans'
+                       ' Ce qui en envoie : Liste du jour, Alertes de tâche, Rendez-vous '
                        'et Poubelles, au moins une ; les tâches, rendez-vous et poubelles sonnent à leur propre '
                        "heure d'alerte. Avec le lien du calendrier en plus, vous seriez prévenu deux fois : "
                        'laissez-en un désactivé.']),
@@ -1082,7 +1093,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                         'Vous pouvez aussi me demander, par exemple : combien avons-nous dépensé ce mois-ci ?']),
         'market': ("Données du marché vous permet d'apporter des listes de produits et de prix sous forme de "
                    "fichiers et d'y comparer vos achats. Yusri ne télécharge rien lui-même.",
-                   ['Ouvrez Plus, puis Données et sauvegardes, puis Importer des données de marché. Choisissez un '
+                   ['Ouvrez Plus, puis Réglages, puis Données et sauvegardes, puis Importer des données de marché. Choisissez un '
                     "fichier CSV, TSV, JSON ou Excel (.xlsx), ou déposez-le dans le dossier d'import de l'ordinateur "
                     'sur lequel tourne Yusri, par USB ou AirDrop ; la page indique ce dossier.',
                     "Aucune liste de produits n'est fournie avec Yusri. Jusqu'à la version 0.1.173, une liste était "
@@ -1126,21 +1137,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'la pièce ou en emballages, il va dans Prix par ; au poids ou au volume, il devient le prix au '
                     "kg ou au litre quand la liste connaît la taille d'emballage, sinon le Prix total d'un "
                     "emballage. Rien n'est rempli tout seul.",
-                    "Comparaison des prix est l'onglet Prix de Achats, pour les administrateurs : sous Plus, Achats, "
-                    "puis Prix, ou sur la barre de menu si vous l'y avez mis sous Barre de menu (sur un ordinateur, "
-                    'il est dans le menu latéral), et sous Importer des données de marché, Données stockées. '
-                    'Demandez aussi à Yusri où vous pourriez acheter moins cher. Elle liste chaque produit que vous '
-                    'avez acheté et que les données du marché connaissent, en trois groupes : Moins cher ailleurs, '
-                    "Vous achetez déjà bon marché, et Pas encore comparable (la taille d'emballage est inconnue ou "
-                    "différente) ; une ligne nomme le magasin où vous l'avez acheté et son prix. Quand la taille "
-                    "d'emballage est inconnue, ouvrez le produit et touchez Ajouter la taille de l'emballage, ou le "
-                    'crayon à côté de votre prix : saisissez ce que contient un emballage et choisissez ml, l, g, kg '
-                    'ou pièce. Elle est gardée sur le produit, vos tickets restent comme ils sont, et le produit est '
-                    'comparé dès lors. Le moins cher nomme le magasin le moins cher, le vôtre quand vous payez déjà '
-                    "le moins. La taille d'emballage d'une entrée du marché se corrige de la même façon : un nombre "
-                    'et une unité. Une carte en haut indique à peu près combien vous pourriez économiser par an, si '
-                    'les prix se maintiennent. Recherche et Filtrer sont en haut ; les produits que les données du '
-                    'marché ne connaissent pas sont seulement comptés.',
+                    "Comparaison des prix est l'onglet Prix de Achats, pour les administrateurs : sous Plus, Achats, puis Prix, ou sur la barre de menu si vous l'y avez mis sous Barre de menu (sur un ordinateur, il est dans le menu latéral), et sous Importer des données de marché, Données stockées. Demandez aussi à Yusri où vous pourriez acheter moins cher. Elle liste chaque produit que vous avez acheté et que les données du marché connaissent, en trois groupes : Moins cher ailleurs, Vous achetez déjà bon marché, et Pas encore comparable (la taille d'emballage est inconnue ou différente) ; une ligne nomme le magasin où vous l'avez acheté et son prix. Quand la taille d'emballage est inconnue, ouvrez le produit et touchez Ajouter la taille de l'emballage, ou le crayon à côté de votre prix : saisissez ce que contient un emballage et choisissez ml, l, g, kg ou pièce. Elle est gardée sur le produit, vos tickets restent comme ils sont, et le produit est comparé dès lors. Le moins cher nomme le magasin le moins cher, le vôtre quand vous payez déjà le moins. La taille d'emballage d'une entrée du marché se corrige de la même façon : un nombre et une unité. Une carte en haut indique à peu près combien vous pourriez économiser par an, si les prix se maintiennent. Recherche et Filtrer sont en haut ; les produits que les données du marché ne connaissent pas sont seulement comptés. D'abord vient Est-ce le même article ? : le ticket et la liste écrivent rarement un nom de la même façon, Yusri demande donc pour les noms proches, trois au plus par produit, les plus achetés d'abord. Touchez Le même ou Pas le même ; une autre taille est indiquée. Rien ne compte avant votre réponse, elle vaut aussi pour les tickets suivants et les nouvelles listes, et Annuler la reprend, là ou sur la page du produit. Si la page est vide, elle dit pourquoi et quoi faire.",
                     "Touchez un produit pour voir Vous payez et Le moins cher, puis jusqu'à trois phrases : où c'est "
                     'moins cher (une offre avec son dernier jour), comment votre prix a évolué, et votre magasin le '
                     'moins cher. Dessous figurent un graphique sur 12 mois de vos prix, des points colorés par '
@@ -1177,7 +1174,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  "Seules les idées et les questions hors de vos données sont écrites par l'IA elle-même, d'après ce "
                  "qu'elle a appris avant, sans internet ; elles peuvent donc être fausses, et je le dis.",
                  "Une coche et une croix sous une réponse n'apparaissent que si un administrateur a activé Données "
-                 "d'entraînement sous Plus, Données et sauvegardes. La coche dit que je vous ai compris ; la croix "
+                 "d'entraînement sous Plus, Réglages, Données et sauvegardes. La coche dit que je vous ai compris ; la croix "
                  'vous laisse choisir ce que vous vouliez dire. Cela ne change rien à vos données : cela ne fait que '
                  'recueillir des exemples pour une famille qui affinera plus tard son propre modèle, et jamais les '
                  "questions d'un enfant.",
@@ -1189,9 +1186,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'Des questions du type comment et pourquoi sur Yusri lui-même, par exemple : comment régler mon '
                  "code PIN ? ou pourquoi la lecture est-elle lente ? Je réponds uniquement d'après ce guide, et "
                  "j'affiche ses paragraphes sous ma réponse pour que vous puissiez la vérifier.",
+                 "Aux questions sur Yusri lui-même, je réponds aussitôt avec un texte fixe, sans l'IA : si le serveur est connecté, comment connecter un autre téléphone, comment cela marche sans serveur, comment changer le modèle IA, comment passer à l'iPhone ou pourquoi une page est lente. Un administrateur reçoit un bouton vers la page. Je n'ai pas de météo.",
                  "Tout le reste est répondu par l'IA à partir de tout ce qui est enregistré dans l'application et de "
-                 'ses propres connaissances, sans internet ; ces réponses peuvent donc être fausses. Je ne réponds '
-                 'pas aux questions médicales.',
+                 'ses propres connaissances, sans internet ; ces réponses peuvent donc être fausses. Je ne réponds pas aux questions médicales. Si c\'est peut-être une urgence, par exemple un produit toxique avalé, je dis tout de suite d\'appeler les secours, même quand l\'IA est arrêtée ; je peux en manquer une, alors ne m\'attendez jamais.',
                  "Ma réponse reste sur l'Accueil jusqu'à ce que vous l'effaciez : vous pouvez ainsi suivre ses "
                  "étapes sur d'autres pages et revenir. Si vous partez pendant que je réfléchis, l'Accueil me montre "
                  'en train de réfléchir, puis la réponse. La flèche la replie sur une ligne et la rouvre, le x '
@@ -1208,7 +1205,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  "courte comme oui, s'il te plaît ou non, merci reprend à partir de cette réponse. Il en va de même "
                  "pour les messages courts qui s'appuient sur la réponse précédente, comme pourquoi ?, dis-m'en "
                  'plus, trie-les par heure ou seulement ceux en retard.',
-                 "Plus, puis Modèle IA montre quel modèle fait tourner l'IA. Un nouveau foyer démarre avec celui qui "
+                 "Plus, puis Réglages, puis Modèle IA montre quel modèle fait tourner l'IA. Un nouveau foyer démarre avec celui qui "
                  'convient à la mémoire de cet ordinateur, et la page explique pourquoi et combien de temps prend un '
                  'ticket ici. Sans puce graphique, un ticket prend des minutes, et la page le dit. Elle garde aussi '
                  'de la mémoire libre pour les autres programmes, 2 Go (1 Go sur les ordinateurs de 8 Go ou moins) '
@@ -1229,7 +1226,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  "tombe toujours pas juste, elle peut se tourner, seule, vers un modèle plus grand qu'un "
                  "administrateur y nomme ; sa lecture n'est gardée que si le total tombe juste, et la vérification "
                  'le dit.',
-                 "Appris de vos tickets se trouve sous Plus, Modèle IA, Paramètres avancés. Le modèle d'IA lit "
+                 "Appris de vos tickets se trouve sous Plus, Réglages, Modèle IA, Paramètres avancés. Le modèle d'IA lit "
                  'toujours chaque photo de ticket ; ensuite, deux aides facultatives sans IA regardent seulement le '
                  "texte imprimé de chaque ligne : un outil d'association de produits qui suggère de quel produit il "
                  "s'agit, avec la raison, et des catégories apprises pour qu'on sollicite moins l'IA. Elles "
@@ -1250,10 +1247,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'Trouver des serveurs IA, ou saisissez cette adresse et touchez Vérifier. Pour annuler, touchez Cet '
                  "ordinateur et collez la ligne Désactiver à nouveau sur le serveur d'IA. Les étapes à la main sont "
                  "repliées sur la même page. Yusri n'installe jamais rien tout seul sur un autre ordinateur."]),
-        'settings': ('Plus regroupe tout en quatre : Pages, Moi (Mon profil, Barre de menu), Famille (Personnes, '
-                     'Foyer) et Système (Modèle IA, Données et sauvegardes, Téléphones & accès, Extras) ; Famille et '
-                     'Système seulement pour les administrateurs.',
-                     ["Sous Plus → Mon profil → Apparence, choisissez l'une des sept palettes de couleurs : "
+        'settings': ('Sous Plus, Réglages est une seule liste triée par sujet : votre nom, Cet appareil, Foyer et Yusri. Chaque réglage n\'y figure qu\'une fois ; Foyer et presque tout Yusri sont réservés aux administrateurs.'
+                     '',
+                     ["Sous Plus → Réglages → Apparence et langue, choisissez l'une des sept palettes de couleurs : "
                       'Bordeaux, Terracotta, Olive, Forêt, Miel, Rose ou Graphite. Chacune se prévisualise en clair '
                       "et en sombre. Famille est la seule apparence ; la palette colore l'interface et teinte le "
                       "papier de l'arbre sans changer son dessin. Palissandre ou Blanc n'affecte que le fond clair ; "
@@ -1270,7 +1266,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'de 5 % de 90 % à 125 %, tandis que les cartes, les bordures et les icônes gardent leur taille '
                       '; Réinitialiser le texte ne remet que le texte à 100 %. Réinitialiser tout rechoisit '
                       'Famille/appareil/Bordeaux/Botanique. Thème : sept styles, un toucher chacun : Neige (un jour '
-                      'de neige lumineux, avec des flocons qui tombent sur la page) et Lanternes (tableau sarcelle '
+                      'de neige lumineux, avec des flocons qui tombent derrière les cartes) et Lanternes (tableau sarcelle '
                       'foncé, lanternes, bords dorés brillants), et cinq clairs : Explorateurs, Aire de jeux, Jardin '
                       'de printemps, Club de stickers et Forêt hivernale. Neige a ses propres images de routine '
                       "tricotées et c'est le seul thème qui en a une pour se lever. Ses flocons tombent tout seuls ; "
@@ -1283,14 +1279,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'grisés ; la police, la taille du texte et le mouvement fonctionnent toujours. Standard '
                       "rétablit exactement ce que vous aviez avant. Le thème ne change que l'aspect, jamais ce que "
                       "fait un bouton. Le bouton de profil dans l'en-tête change d'utilisateur.",
-                      'La langue, les couleurs, les personnes, le jour de courses, la consigne et les rappels ont '
-                      "chacun une page. Combien de jours avant le bilan d'un enfant son rappel arrive se règle sur "
+                      'La recherche en haut des Réglages trouve aussi un réglage à l\'intérieur d\'une page et le nomme.'
+                      " Combien de jours avant le bilan d'un enfant son rappel arrive se règle sur "
                       'la page Enfants.',
-                      'Le pays, sous Plus, Foyer (administrateurs), commande la devise, la langue dans laquelle les '
+                      'Le pays, sous Plus, Réglages, Pays et devise (administrateurs), commande la devise, la langue dans laquelle les '
                       'tickets sont lus et le calendrier de bilans des enfants à remplir, pas la langue de '
                       "l'application : réglé sur l'Allemagne, les tickets sont lus comme des tickets allemands en €, "
                       'avec le jour en premier dans les dates et les noms aussi remplis en anglais, et les enfants '
-                      'reçoivent le calendrier de bilans allemand. Tout le monde voit le pays dans Mon profil. « '
+                      'reçoivent le calendrier de bilans allemand. Les autres voient le pays sous Apparence et langue. « '
                       "Autre pays » garde l'anglais, lit les tickets tels qu'imprimés (mois en premier dans les "
                       'dates), ne remplit aucun calendrier de bilans et vous laisse choisir la devise dans toute la '
                       "liste (yen et dinars compris, gardés exactement) ; il couvre tout pays pour lequel Yusri n'a "
@@ -1336,8 +1332,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "appareils, et sur la page où l'on arrive en touchant son nom en haut. Vos appareils indique "
                       "aussi sur combien d'autres appareils vous êtes connecté, et Se déconnecter des autres "
                       'appareils y met fin, par exemple pour un téléphone utilisé chez un ami ; celui-ci reste '
-                      "connecté. Un administrateur peut déconnecter n'importe qui partout sous Plus, Personnes, "
-                      'cette personne. Code PIN oublié : un autre administrateur le retire sur votre ligne, ou '
+                      "connecté. Une page à vous restée ouverte s'y ferme en une dizaine de secondes, et vos rappels "
+                      "s'y arrêtent. Un administrateur peut déconnecter n'importe qui partout sous Plus, Réglages, Personnes, "
+                      'cette personne. Un téléphone perdu, connecté au nom d\'une personne sans code PIN, reste connecté, même si d\'autres en ajoutent un, jusqu\'à ce qu\'un administrateur ouvre Plus, Réglages, Personnes, cette personne, et touche Déconnecter … partout. Changer ou retirer votre code PIN déconnecte vos autres appareils et y arrête vos rappels ; celui-ci reste connecté. Code PIN oublié : un autre administrateur le retire sur votre ligne, ou '
                       "python -m household reset-pin sur l'ordinateur retire tous les codes PIN.",
                       "À propos de Yusri dit en quelques lignes ce qu'est Yusri et qui l'a fait, et montre la "
                       "version et la place que Yusri prend sur l'ordinateur, partie par partie, sa licence et les "
@@ -1349,14 +1346,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
         'backup': ('Vos données vivent sur cet ordinateur : gardez donc une copie ailleurs.',
                    ["Les photos volontairement importées dans l'Écran de veille photo sont incluses dans les "
                     'sauvegardes. Supprimer une photo ne réécrit pas les anciennes sauvegardes.',
-                    'Ouvrez Plus, puis Données et sauvegardes, touchez Faire une sauvegarde, puis Télécharger la '
-                    'dernière sauvegarde.',
+                    'Ouvrez Plus, puis Réglages, puis Données et sauvegardes, touchez Faire une sauvegarde. Télécharger la dernière sauvegarde en fait d\'abord une nouvelle et la télécharge, pour que le fichier contienne tout jusqu\'à maintenant.'
+                    '',
                     'Gardez ce fichier sur votre téléphone, une clé USB ou un autre ordinateur, et recommencez de '
                     'temps en temps.',
                     'Yusri fait aussi une sauvegarde tout seul chaque jour et garde les dernières avec les vôtres : '
                     "10 au début, ou 3, 5, 20 ou 30 selon le choix d'un administrateur sous Données et sauvegardes, "
                     'Stockage, Sauvegardes à conserver. Moins en retire aussitôt les plus anciennes, après avoir '
-                    "demandé. Avant chaque mise à jour, il en garde une de plus, qui n'est jamais retirée toute "
+                    "demandé. Avant une mise à jour qui change la façon de conserver les données, il en garde une de plus, qui n'est jamais retirée toute "
                     'seule. Nettoyer les sauvegardes, sous Stockage, ne garde que la sauvegarde la plus récente et '
                     'la copie la plus récente avant une mise à jour et supprime les plus anciennes, après avoir dit '
                     'combien et combien de place cela libère ; vos données elles-mêmes et la deuxième copie restent. '
@@ -1373,15 +1370,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'dernière copie ou pourquoi elle a échoué, par exemple quand le disque est débranché.',
                     'Vos routines peuvent aussi y être téléchargées séparément, et restaurées sans rien supprimer.',
                     'La sauvegarde contient tout : stock, tickets, calendrier, routines, enfants, collecte des '
-                    "poubelles, personnes et réglages. Rien n'est à enregistrer page par page. Seuls l'aspect, la "
-                    'langue et la barre de menu propres à chaque téléphone sont à régler de nouveau là.',
-                    "Nouvel ordinateur : sur l'ancien, un administrateur touche Créer la sauvegarde de déménagement "
-                    'sous Données et sauvegardes, Déménager vers un nouvel ordinateur. Installez Yusri sur le '
-                    "nouveau, démarrez-le et, sur sa première page, touchez Repartir d'une sauvegarde et choisissez "
-                    "ce fichier. L'ancien ordinateur indique alors à chaque ouverture que la famille a déménagé, "
-                    "pour que vous n'utilisiez jamais deux copies par erreur. À la main fonctionne aussi : placez la "
-                    'sauvegarde dans le dossier de données du nouvel ordinateur, nommée household.db, avant son '
-                    'premier démarrage.',
+                    "poubelles, personnes et réglages. Rien n'est à enregistrer page par page. L'apparence, la langue et la barre de menu de chaque personne y sont aussi. Seuls la connexion et l'écran de veille photo sont à régler de nouveau sur chaque appareil."
+                     '',
+                    "Nouvel ordinateur : sur l'ancien, un administrateur touche Créer la sauvegarde de déménagement sous Données et sauvegardes, Emmener votre foyer ailleurs. Vers les iPhone de la famille, cela se passe de la même façon : le fichier va sur un iPhone, et la première page de l'app Yusri le restaure. Installez Yusri sur le nouveau, démarrez-le et, sur sa première page, touchez Repartir d'une sauvegarde et choisissez ce fichier. Une sauvegarde faite sur les iPhone de la famille convient aussi ; si elle y a été verrouillée par un mot de passe, Yusri le demande, et sans lui personne ne peut ouvrir le fichier. L'ancien ordinateur indique alors à chaque ouverture que la famille a déménagé, pour que vous n'utilisiez jamais deux copies par erreur : il n'est plus qu'en lecture, et seul un administrateur peut continuer à l'utiliser, après un avertissement que les deux copies divergent alors. À la main fonctionne aussi : placez la sauvegarde dans le dossier de données du nouvel ordinateur, nommée household.db, avant son premier démarrage.",
                     "Ouvrez ensuite l'adresse du nouvel ordinateur sur les téléphones. Le modèle d'IA est téléchargé "
                     'de nouveau par le script de démarrage.',
                     "Les photos de tickets conservées pour l'entraînement (seulement si un administrateur l'a activé "
@@ -1392,12 +1383,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'et sauvegardes indique où il se trouve.']),
         'online': ('Yusri fonctionne sans internet. Les fonctionnalités connectées sont les quelques fonctionnalités '
                    "facultatives qui en ont besoin, chacune désactivée jusqu'à ce qu'un administrateur l'active.",
-                   ["Ouvrez Plus, puis Fonctionnalités connectées. Chacune dit ce qu'elle fait, ce qui quitte la "
+                   ["Ouvrez Plus, puis Réglages, puis Fonctionnalités connectées. Chacune dit ce qu'elle fait, ce qui quitte la "
                     "maison, qui le voit, ce qu'ils peuvent lire ou non, et comment la désactiver.",
                     'Seul un administrateur peut en activer une, et seulement sur cette page. La désactiver défait '
                     "ce qu'elle avait mis en place.",
                     "Accès distant (Tailscale) : Yusri via Tailscale avec un vrai certificat, de n'importe où. Il "
-                    "faut un compte Tailscale et l'application sur chaque téléphone. Téléphones & accès montre alors "
+                    "faut un compte Tailscale et l'application sur chaque téléphone. Où vivent vos données montre alors "
                     "son adresse sous Partout. Une fois Tailscale configuré sur l'ordinateur, le changement est "
                     'instantané : décoché, Yusri ne répond pas à son adresse Tailscale ; activé, il répond, sans '
                     'redémarrage.',
@@ -1407,19 +1398,21 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'ensuite pour lui-même avec Me notifier sur ce téléphone, choisit ce qui en envoie (Liste du '
                     'jour, Alertes de tâche, Rendez-vous, Poubelles) et les arrête avec Arrêter sur ce téléphone ; '
                     'les autres téléphones gardent les leurs. Elles arrivent aussi hors de la maison. Si les '
-                    'notifications de Yusri sont désactivées dans les réglages du téléphone, la page le dit.',
+                    'notifications de Yusri sont désactivées dans les réglages du téléphone, la page le dit.'
+                    " Sur un appareil partagé, seule la personne connectée reçoit des rappels. Les vôtres "
+                    "reviennent quand vous vous reconnectez ici.",
                     'Vérifier internet teste seulement si cet ordinateur peut joindre internet : une connexion vers '
                     "le serveur push de Google (ou d'Apple), sans donnée, seulement quand vous la touchez. Une "
                     "connexion ne veut pas dire que Yusri s'en sert : Yusri ne cherche jamais la météo, les "
                     'actualités ni les prix. Sans elle, ces fonctionnalités attendent et tout le reste continue de '
                     'fonctionner.',
-                    "HTTPS à la maison (Caddy, À la maison · sécurisé sous Téléphones & accès) n'est pas une "
+                    "HTTPS à la maison (Caddy, À la maison · sécurisé sous Où vivent vos données) n'est pas une "
                     "fonctionnalité connectée : il n'a besoin d'aucun internet."]),
         'extras': ("Les extras de la maison sont de petites fonctionnalités qu'une famille peut activer : chacune "
                    "est désactivée tant qu'un administrateur ne l'active pas, et Yusri fonctionne pareil sans elle. "
                    "Aucune n'a besoin d'internet.",
-                   ["Ouvrez Plus, puis Extras de la maison. Chacune dit ce qu'elle fait ; un administrateur touche "
-                    'Activer ou Désactiver.',
+                   ["Ouvrez Plus, puis Réglages, puis Extras de la maison. Chacune dit ce qu'elle fait ; un administrateur l'active ou la désactive avec son interrupteur."
+                    '',
                     'Home Assistant : Home Assistant lit un court résumé (poubelles de ce soir et de demain, ce qui '
                     'expire dans les 3 jours, tâches du jour, prochain bilan, plans importés de demain, nombre de '
                     "lignes de la liste). Yusri n'appelle jamais Home Assistant. La page montre les lignes pour "
@@ -1458,8 +1451,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Après Enregistrer : chaque ligne devient un achat avec son texte imprimé, son code-barres, son '
                     'prix et sa catégorie. Le stock augmente, les dépenses sont comptées, et la photo est supprimée '
                     ': Yusri ne la garde jamais, seulement une empreinte pour repérer deux fois le même ticket. La '
-                    'seule exception : quand un administrateur a activé Garder les photos de tickets pour '
-                    "l'entraînement (Plus, Données et sauvegardes, Données d'entraînement), la photo d'un ticket "
+                    'seule exception : quand un administrateur a activé Conserver les photos de tickets pour l\'entraînement'
+                     " (Plus, Réglages, Données et sauvegardes, Données d'entraînement), la photo d'un ticket "
                     "confirmé reste dans le dossier d'entraînement de cet ordinateur.",
                     'Le stock est un journal, pas un nombre : acheté, utilisé et jeté sont chacun une entrée, et la '
                     'quantité est leur somme. Une erreur se corrige par une nouvelle entrée, si bien que '
@@ -1504,9 +1497,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     "Affinage : Yusri ne réentraîne pas lui-même le modèle d'IA, mais vous le pouvez, à la main et à "
                     'la maison : demandez comment affiner pour connaître les étapes. Cela demande un ordinateur '
                     "puissant et beaucoup de questions ou de tickets vérifiés. Pour mieux lire dès aujourd'hui, "
-                    'choisissez un modèle plus grand sous Plus, Modèle IA, ou laissez un ticket douteux passer à un '
+                    'choisissez un modèle plus grand sous Plus, Réglages, Modèle IA, ou laissez un ticket douteux passer à un '
                     'plus grand.',
-                    "Tester un outil avant de l'activer : sous Plus, Modèle IA, Paramètres avancés, Appris de vos "
+                    "Tester un outil avant de l'activer : sous Plus, Réglages, Modèle IA, Paramètres avancés, Appris de vos "
                     'tickets, Test sur nos tickets apprend à partir de vos tickets plus anciens et teste sur le '
                     'cinquième le plus récent. Il montre combien chacun a trouvé de justes et à quelle fréquence il '
                     "s'est trompé en étant sûr. Il faut au moins 20 lignes enregistrées, et vos lignes les plus "
@@ -1516,7 +1509,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     "Où tout se trouve : la base de données est sur cet ordinateur. L'IA tourne ici, ou sur un "
                     "serveur d'IA de votre maison que vous choisissez. Rien n'est envoyé sur internet tant qu'un "
                     "administrateur n'active pas une fonctionnalité connectée, et chacune est listée sous Plus, "
-                    'Extras, Fonctionnalités connectées.',
+                    'Réglages, Fonctionnalités connectées.',
                     'Pourquoi une IA locale sans internet : elle lit les photos de tickets et les carnets des '
                     'enfants et comprend vos propres mots en allemand ou en anglais, et tout reste à la maison. Elle '
                     "peut être plus lente qu'une IA dans le cloud, et elle peut mal lire : c'est pourquoi le code la "
@@ -1527,10 +1520,10 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      ['Quand cela vaut la peine : pour Demander, avec 200 questions ou plus vérifiées par une '
                       'personne ; pour les tickets, avec 100 à 200 photos de tickets accompagnées de fichiers de '
                       "réponses, venant de nombreux magasins. Avec moins, il n'apprend rien d'utile. Essayez d'abord "
-                      "un modèle plus grand sous Plus, Modèle IA : c'est bien moins de travail.",
+                      "un modèle plus grand sous Plus, Réglages, Modèle IA : c'est bien moins de travail.",
                       'Les étapes, de bout en bout : choisir le modèle de base, exporter et vérifier les données, '
                       'entraîner un petit complément (un adaptateur LoRA), le transformer en modèle Ollama, le '
-                      "mesurer face au modèle actuel, et seulement s'il est meilleur le choisir sous Plus, Modèle "
+                      "mesurer face au modèle actuel, et seulement s'il est meilleur le choisir sous Plus, Réglages, Modèle "
                       "IA. Le guide d'affinage dans la documentation de Yusri (docs/FINE_TUNING.md) donne chaque "
                       'commande.',
                       "Choisir le modèle : entraînez le même modèle que Yusri utilise aujourd'hui, par défaut "
@@ -1542,19 +1535,19 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'une carte graphique NVIDIA de 12 à 16 Go, avec Unsloth. Un ordinateur sans puce graphique, '
                       'comme un petit serveur domestique, mettrait des jours.',
                       "Collecter pendant l'usage normal : c'est désactivé tant qu'un administrateur n'active pas "
-                      "Collecter des données d'entraînement sous Plus, Données et sauvegardes, Données "
+                      "Collecter des données d'entraînement sous Plus, Réglages, Données et sauvegardes, Données "
                       "d'entraînement. Demander montre alors une coche et une croix sous chaque réponse : la coche "
                       "dit que j'ai compris la question, la croix vous laisse choisir ce que vous vouliez dire dans "
                       "une courte liste. Seules les questions d'un adulte sont gardées, jamais celles d'un enfant. "
                       "La page montre combien il y en a par rapport aux 200 qui valent la peine d'être utilisées "
                       "pour l'entraînement, et Supprimer tout ce qui a été collecté efface tout.",
-                      'Déménager vers un nouvel ordinateur : la sauvegarde de déménagement contient les coches et '
+                      'Emmener votre foyer ailleurs : la sauvegarde de déménagement contient les coches et '
                       "les croix, mais pas les photos de tickets conservées, car aucune sauvegarde n'en contient "
                       "jamais. Copiez vous-même le dossier d'entraînement du dossier de données de Yusri vers le "
                       'dossier de données du nouvel ordinateur ; le ⓘ de Données et sauvegardes indique où il se '
                       "trouve. Supprimez ensuite tout ce qui a été collecté sur l'ancien ordinateur si vous n'en "
                       'avez plus besoin là.',
-                      "Garder les photos de tickets est un choix distinct d'administrateur, sur la même page. Chaque "
+                      "Conserver les photos de tickets est un choix distinct d'administrateur, sur la même page. Chaque "
                       'ticket que vous confirmez garde alors sa photo avec un fichier de réponses fait de ce que '
                       'vous avez enregistré après correction (magasin, date, total, articles avec nom et prix). Un '
                       "scan que vous jetez n'est jamais conservé, pas plus qu'un PDF ou un scan d'enfant. Les photos "
@@ -1583,20 +1576,20 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'Mesurer avant de changer : lancez proof/typed.py et proof/bench_receipts.py avec le nouveau '
                       "modèle et comparez avec the proof test. Ne changez que s'il est meilleur pour ce que vous lui avez "
                       'appris et pas moins bon pour le reste. Votre ancien modèle reste installé : vous pouvez donc '
-                      'revenir en arrière sous Plus, Modèle IA.',
+                      'revenir en arrière sous Plus, Réglages, Modèle IA.',
                       "À garder en tête : un adaptateur ne convient qu'à un modèle de base précis, donc un nouveau "
                       'modèle de base veut dire réentraîner. Seules les lignes vérifiées par une personne sont de '
                       'bons professeurs. Supprimez la copie et data/training quand vous avez fini.',
                       "Partager un modèle pour votre pays : quelqu'un qui a le matériel peut affiner sur des tickets "
                       'de magasins de son pays, le mesurer et le publier, par exemple sur ollama.com, pour que '
                       "d'autres familles Yusri de ce pays lisent mieux les tickets en choisissant ce modèle sous "
-                      "Plus, Modèle IA. Ne partagez qu'un modèle entraîné sur des photos que vous avez vous-même "
+                      "Plus, Réglages, Modèle IA. Ne partagez qu'un modèle entraîné sur des photos que vous avez vous-même "
                       "vérifiées : les tickets peuvent montrer l'adresse du magasin, des chiffres de carte et des "
                       "numéros de fidélité, et un modèle peut retenir une partie de ce qu'il a vu : recadrez ou "
                       "masquez donc d'abord les parties personnelles. Ne l'entraînez jamais sur les photos d'une "
                       'autre famille. Yusri ne téléverse jamais rien lui-même : partager est toujours votre propre '
                       'démarche.']),
-        'ai': ('La page Modèle IA, sous Plus, choisit quelle IA lit les tickets et répond aux questions, et quel '
+        'ai': ('La page Modèle IA, sous Plus, Réglages, choisit quelle IA lit les tickets et répond aux questions, et quel '
                'ordinateur la fait tourner.',
                ["Où tourne l'IA : Cet ordinateur, ou un serveur d'IA de votre réseau, qui peut être n'importe quel "
                 "Mac, PC ou ordinateur Linux resté allumé et ayant Ollama. Sous Configurer un serveur d'IA, "
@@ -1628,10 +1621,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                 'ticket dont le total ne tombe toujours pas juste vers un modèle plus grand. Chaque étape coûte du '
                 "temps : n'en activez une que si les tickets sont souvent mal lus, scannez-en quelques-uns et "
                 'comparez ; son i explique chaque étape.',
-                "Quand le modèle d'IA ne tourne pas, tout le reste fonctionne. Un bouton qui en a besoin, comme "
-                "Capturer, Importer, Demander à Yusri, ou la lecture d'un carnet d'enfant, d'un calendrier de "
-                "poubelles, d'un contrat ou d'un planning, le dit dans une fenêtre quand vous le touchez, et "
-                'refonctionne dès que le modèle tourne.',
+                "Quand le modèle d'IA ne tourne pas, tout le reste fonctionne. Un bouton qui en a besoin, comme Capturer, Importer, ou la lecture d'un carnet d'enfant, d'un calendrier de poubelles, d'un contrat ou d'un planning, le dit dans une fenêtre quand vous le touchez, et refonctionne dès que le modèle tourne. Demander à Yusri s'ouvre quand même et répond aux questions sur Yusri lui-même ; si une question a besoin de l'IA, il le dit alors, et vos mots restent dans le champ.",
                 "Seul un administrateur peut changer les réglages de l'IA."]),
         'setup': ('Yusri tourne sur un seul ordinateur Mac, Windows ou Linux à la maison. Un ordinateur suffit ; '
                   'tout le reste est facultatif.',
@@ -1652,10 +1642,10 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    "qu'il n'est pas ajouté à HOUSEHOLD_HOSTS.",
                    'La première page demande qui vous êtes : touchez votre nom. Une personne ayant un code PIN '
                    'personnel le saisit une fois sur chaque téléphone. Le téléphone se souvient de vous. Pour '
-                   'changer, touchez votre nom en haut. Pour vous déconnecter, Plus, Mon profil, Se déconnecter de '
+                   'changer, touchez votre nom en haut. Pour vous déconnecter, Plus, Réglages, Mon profil, Se déconnecter de '
                    "ce téléphone. Si la page dit qu'elle ne peut pas joindre Yusri, vérifiez que l'ordinateur est "
                    'allumé et que le téléphone est sur le Wi-Fi de la maison, puis touchez Réessayer.',
-                   'Plus, Téléphones & accès liste chaque adresse qui fonctionne, la meilleure en premier, avec '
+                   'Plus, Réglages, Où vivent vos données liste chaque adresse qui fonctionne, la meilleure en premier, avec '
                    "Utilisez celle-ci sur vos téléphones sur la meilleure : Partout (Tailscale, tant que l'Accès "
                    'distant est activé), À la maison · sécurisé (Caddy, le propre certificat de Yusri créé sur cet '
                    'ordinateur, sans internet ni compte) et À la maison · simple (HTTP simple, toujours). Chacune a '
@@ -1668,18 +1658,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    "Le guide de l'utilisateur détaille chaque étape sous Installer Yusri."]),
         'general': ('Yusri garde votre foyer au même endroit.',
                     ['Chaque fenêtre contextuelle se ferme quand vous cliquez ou touchez en dehors de son panneau, '
-                     'sur ordinateur, tablette ou téléphone. Échap et Annuler fonctionnent aussi. Fermer en dehors '
-                     "annule une action non confirmée et abandonne la saisie non enregistrée ; cela n'approuve "
-                     'jamais une suppression. Les modifications déjà enregistrées ne sont pas annulées. Le premier '
+                     'sur ordinateur, tablette ou téléphone. Échap et Annuler fonctionnent aussi. Si vous avez saisi ou modifié quelque chose, Yusri demande d\'abord s\'il faut quitter sans enregistrer : Rester ici ou Abandonner. C\'est pareil pour la flèche de retour et le menu sur une page avec un formulaire. Une action non confirmée est annulée, et une suppression n\'est jamais approuvée ainsi. Les modifications déjà enregistrées ne sont pas annulées. Le premier '
                      "toucher en dehors ferme seulement la fenêtre, sans activer la page ni l'onglet en dessous.",
                      'Sur un ordinateur, touchez la flèche en bas de la barre latérale pour la faire passer de '
                      "libellés à icônes. Cet appareil retient votre choix. L'Accueil commence par un message de "
                      'bienvenue et vos cartes du foyer. Touchez un résumé pour ouvrir sa page. Le crayon choisit et '
                      "ordonne les cartes dans chaque section de l'Accueil Famille ; votre choix vous suit sur chaque "
                      'appareil. Le bouton Demander à Yusri ouvre la zone de texte en bas à droite.',
-                     'Chaque domaine a sa propre couleur sur sa barre du haut, son onglet et ses icônes rondes : '
-                     'Courses vert, Stock orange, Calendrier rouge, Routines violet, Enfants bleu, Poubelles jaune. '
-                     'Les boutons gardent la couleur choisie sous Couleurs.',
+                     'Dans les listes sous Plus, chaque page a une icône ronde dans sa propre couleur. La page elle-même et ses cartes restent sobres, et les boutons et les mises en évidence prennent la couleur de votre palette, choisie sous Réglages, Apparence et langue.',
                      'Stock : ce que vous avez. Courses : votre liste de courses. Calendrier : événements et tâches.',
                      'Plus : routines, enfants, collecte des poubelles, statistiques, achats, produits et réglages. '
                      'Barre de menu, là, règle vos onglets.',
@@ -1697,7 +1683,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      "Demandez-moi comment utiliser n'importe lequel de ces éléments, ou des idées d'après vos "
                      'données.'])},
  'es': {'photos': ('El salvapantallas de fotos muestra tus fotos favoritas cuando el calendario está inactivo.',
-                   ['Un administrador abre Más → Salvapantallas de fotos. Subir fotos es el botón principal de la '
+                   ['Un administrador abre Más → Ajustes → Salvapantallas de fotos. Subir fotos es el botón principal de la '
                     'barra de herramientas; Nuevo álbum crea un álbum. Se admiten JPEG, PNG, WebP y HEIC de hasta 25 '
                     'MB y 60 megapíxeles por imagen, con un máximo de 1 000 fotos y 512 MB tras el cambio de tamaño. '
                     'Las copias normalizadas se quedan en tu servidor, sin metadatos de origen y sin usarse para '
@@ -1845,8 +1831,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'A menos de 30 días de un último día, el contrato aparece en rojo, en Inicio y en el '
                        'calendario de tu teléfono si te has suscrito a él.',
                        'En un contrato, Precio guarda un precio nuevo desde una fecha; los anteriores quedan en su '
-                       'historial. Cancelado anota el día, cómo, la fecha de fin y si el proveedor lo confirmó. Más '
-                       'lo termina o lo quita.',
+                       'historial. Cancelado anota el día, cómo, la fecha de fin y si el proveedor lo confirmó. Editar cambia lo que guardaste, en contratos, papeles y garantías por igual. Más lo finaliza o lo elimina.',
                        'Los documentos (DNI, pasaporte, carné de conducir, permiso de residencia, ITV) se añaden con '
                        'Escribir a mano, con su fecha de caducidad y con cuántos meses antes quieres un '
                        'recordatorio.',
@@ -1972,9 +1957,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'página Rutinas.',
                       'Rutinas muestra tu progreso por mes, o pregúntame, por ejemplo: ¿cómo fue mi progreso en el '
                       'gimnasio la semana pasada?',
-                      'Para tenerla a mano, añade Rutinas a la barra en Más, Barra de menú.',
-                      'Tus rutinas también se guardan en un archivo que puedes descargar en Más, Datos y copias de '
-                      'seguridad.']),
+                      'Para tenerla a mano, añade Rutinas a la barra en Más, Ajustes, Barra de menú.',
+                      'Tus rutinas también se guardan en un archivo que puedes descargar en Más, Ajustes, Datos y copias de '
+                      'seguridad.',
+                      "¿Una marca no da estrellas? El formulario de la rutina y su mes dicen por qué: es para "
+                      "todos, la persona no tiene fecha de nacimiento guardada o es administradora, o la rutina da "
+                      "0 estrellas."]),
         'receipts': ('Los tickets llenan tus existencias y tus gastos.',
                      ['Una línea de ticket guardada nunca se puede cambiar: Yusri se niega a editarla o borrarla, '
                       'para que tus gastos y estadísticas coincidan siempre con los tickets guardados. Corrige un '
@@ -2019,7 +2007,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'con su dirección. Un toque rellena las dos cosas.',
                       'Las líneas con Pfand o Leergut reciben la categoría Depósito de envases. Nunca entran en las '
                       'existencias ni en la lista de la compra, y por defecto quedan fuera de los gastos. Más, '
-                      'Hogar, Depósito de envases cambia las palabras y si cuentan.',
+                      'Ajustes, Depósito de envases cambia las palabras y si cuentan.',
                       'Los errores se corrigen después en Más, Compras. Su Filtrar muestra artículos o tickets '
                       'enteros (Mostrar, Tickets: una línea por ticket con lo que suma), solo con o sin ticket, por '
                       'mes, tienda, categoría o quién lo añadió.',
@@ -2063,16 +2051,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'de la lista.',
                       'Los artículos marcados Tener siempre pasan a la lista cuando se están acabando.',
                       'Ajústalo con el lápiz en un artículo de las existencias, y marca tus días de compra, uno o '
-                      'varios, en Más, Hogar, Compra. La reserva que hay allí añade lo suficiente para un poco más '
+                      'varios, en Más, Ajustes, Días de compra. La reserva que hay allí añade lo suficiente para un poco más '
                       'de tiempo, por si no puedes ir ese día. O elige Con qué seguridad alcanza: cada producto '
                       'recibe lo suficiente para durar hasta la próxima compra 9 veces de cada 10, según sus propios '
                       'hábitos.',
                       'Menos y más cambian la cantidad. El lápiz abre el producto, donde puedes cambiar cuándo pasa '
                       'a la lista.',
                       'Copiar mi lista copia la lista para que la pegues en tus notas para la tienda.',
-                      'Con HTTPS (Más, Teléfonos y acceso), Yusri se abre rápido: el teléfono guarda los propios '
+                      'Con HTTPS (Más, Ajustes, Dónde viven tus datos), Yusri se abre rápido: el teléfono guarda los propios '
                       'archivos de Yusri, y una versión nueva se descarga en segundo plano y se usa la vez '
-                      'siguiente. Más, Acerca de muestra la versión que ejecuta este teléfono, y Actualizar ahora '
+                      'siguiente. Más, Ajustes, Sobre Yusri muestra la versión que ejecuta este teléfono, y Actualizar ahora '
                       'cuando el ordenador tiene una más reciente. El teléfono también guarda la última lista para '
                       'la tienda sin conexión. Las marcas esperan en el teléfono y se envían en cuanto vuelve a '
                       'llegar a Yusri, una sola vez cada una.',
@@ -2131,10 +2119,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'sin ninguna de las dos no suena nunca.',
                       'Filtrar ordena las listas por fecha, prioridad o persona, y muestra las entradas de una sola '
                       'persona.',
-                      'Escribe en el cuadro de búsqueda para encontrar una entrada por su título, persona, lugar o '
-                      'nota, de cualquier fecha. Los resultados muestran lo que viene, lo que no tiene fecha y lo '
-                      'que fue antes, incluidas las tareas marcadas como hechas, atenuadas, en su día. Vacía el '
-                      'cuadro para volver a ver el calendario.']),
+                      'Escribe en el cuadro de búsqueda para encontrar una entrada por su título, persona, lugar o nota, de cualquier fecha. El nombre de un miembro de la familia también encuentra lo que es para toda la familia. Los resultados muestran lo que viene, lo que no tiene fecha y lo que fue antes, incluidas las tareas marcadas como hechas, atenuadas, en su día. Vacía el cuadro para volver a ver el calendario.']),
         'medicines': ('Los medicamentos son existencias con la categoría Medicamentos.',
                       ['Añade uno con Escanear, Foto o Añadir en la pestaña Existencias, o desde un ticket. Es '
                        'obligatoria una fecha de caducidad.',
@@ -2145,12 +2130,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'Más, Productos lista todos los productos guardados alguna vez; su Filtrar muestra En '
                        'existencias, Agotado o Sin código de barras, y una categoría.',
                        'En un recordatorio, elige Usado, Tirado, Más tarde o Cerrar.',
-                       'Cambia con cuánta antelación se te avisa en Más, Hogar, Recordatorios.',
+                       'Cambia con cuánta antelación se te avisa en Más, Ajustes, Notificaciones.',
                        'Mientras Yusri está cerrado, el calendario del propio teléfono te avisa mediante su enlace '
                        'de calendario (Calendario, Calendario de Yusri en mi teléfono). Cada entrada tiene allí un '
                        'enlace Abrir en Yusri para marcarla con un toque. Con HTTPS, un administrador también puede '
-                       'activar las notificaciones push en Más, Complementos, Características conectadas. Cada '
-                       'teléfono elige entonces en Qué las envía: Lista de hoy, Alertas de tareas, Citas y '
+                       'activar las notificaciones push en Más, Ajustes, Características conectadas. Cada teléfono elige entonces en Más, Ajustes, Notificaciones, en'
+                       ' Qué las envía: Lista de hoy, Alertas de tareas, Citas y '
                        'Contenedores, al menos una; las tareas, citas y contenedores suenan a su propia hora de '
                        'alerta. Con el enlace del calendario además, te avisaría dos veces, así que deja uno '
                        'desactivado.']),
@@ -2180,7 +2165,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                         'También puedes preguntarme, por ejemplo: ¿cuánto hemos gastado este mes?']),
         'market': ('Datos del mercado te permite traer listas de productos y de precios como archivos y comparar con '
                    'ellas tus compras. Yusri no descarga nada por sí mismo.',
-                   ['Abre Más, luego Datos y copias de seguridad y después Importar datos del mercado. Elige un '
+                   ['Abre Más, luego Ajustes, luego Datos y copias de seguridad y después Importar datos del mercado. Elige un '
                     'archivo CSV, TSV, JSON o Excel (.xlsx), o déjalo en la carpeta de importación del ordenador '
                     'donde se ejecuta Yusri, por USB o AirDrop; la página muestra esa carpeta.',
                     'Yusri no incluye ninguna lista de productos. Hasta la versión 0.1.173 se incluía una con la app '
@@ -2222,20 +2207,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'usarla. Vendido por unidades o en envases, va a Precio por; por peso o volumen, se convierte en '
                     'el precio por kg o litro cuando la lista conoce el tamaño del envase, y si no, en el Precio '
                     'total de un envase. No se rellena nada por sí solo.',
-                    'Comparación de precios es la pestaña Precios de Compras, para administradores: en Más, Compras, '
-                    'luego Precios, o en la barra de menú si la pusiste allí en Barra de menú (en un ordenador está '
-                    'en el menú lateral), y en Importar datos del mercado, Datos almacenados. Pregunta también a '
-                    'Yusri dónde podrías comprar más barato. Lista cada producto que compraste y que conocen los '
-                    'datos del mercado, en tres grupos: Más barato en otro lugar, Ya compras barato y Aún no '
-                    'comparable (el tamaño del envase es desconocido o distinto); una fila nombra la tienda donde lo '
-                    'compraste y su precio. Cuando se desconoce el tamaño del envase, abre el producto y toca Añadir '
-                    'tamaño del envase, o el lápiz junto a tu precio: escribe lo que contiene un envase y elige ml, '
-                    'l, g, kg o unidad. Se guarda en el producto, tus tickets se quedan como están, y el producto se '
-                    'compara a partir de entonces. Más barato nombra la tienda más barata, la tuya cuando ya pagas '
-                    'lo menos. El tamaño del envase de una entrada del mercado se corrige igual: un número y una '
-                    'unidad. Una tarjeta arriba indica cuánto podrías ahorrar al año, más o menos, si los precios se '
-                    'mantienen. Búsqueda y Filtrar están arriba; los productos que los datos del mercado no conocen '
-                    'solo se cuentan.',
+                    'Comparación de precios es la pestaña Precios de Compras, para administradores: en Más, Compras, luego Precios, o en la barra de menú si la pusiste allí en Barra de menú (en un ordenador está en el menú lateral), y en Importar datos del mercado, Datos almacenados. Pregunta también a Yusri dónde podrías comprar más barato. Lista cada producto que compraste y que conocen los datos del mercado, en tres grupos: Más barato en otro lugar, Ya compras barato y Aún no comparable (el tamaño del envase es desconocido o distinto); una fila nombra la tienda donde lo compraste y su precio. Cuando se desconoce el tamaño del envase, abre el producto y toca Añadir tamaño del envase, o el lápiz junto a tu precio: escribe lo que contiene un envase y elige ml, l, g, kg o unidad. Se guarda en el producto, tus tickets se quedan como están, y el producto se compara a partir de entonces. Más barato nombra la tienda más barata, la tuya cuando ya pagas lo menos. El tamaño del envase de una entrada del mercado se corrige igual: un número y una unidad. Una tarjeta arriba indica cuánto podrías ahorrar al año, más o menos, si los precios se mantienen. Búsqueda y Filtrar están arriba; los productos que los datos del mercado no conocen solo se cuentan. Primero viene ¿Es el mismo artículo?: el ticket y la lista rara vez escriben un nombre igual, así que Yusri pregunta por los parecidos, tres como mucho por producto, los más comprados primero. Toca Igual o No es el mismo; se indica si el tamaño es otro. Nada cuenta antes de tu respuesta, que vale también para tickets posteriores y listas nuevas, y Deshacer la retira, allí o en la página del producto. Si la página está vacía, dice por qué y qué hacer.',
                     'Toca un producto para ver Tú pagas y Más barato, y luego hasta tres frases: dónde es más barato '
                     '(una oferta con su último día), cómo cambió tu precio y tu tienda más barata. Debajo hay un '
                     'gráfico de 12 meses de tus precios, con puntos coloreados por tienda, con el precio de cada '
@@ -2269,7 +2241,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'preguntas fuera de tus datos las escribe la propia IA, con lo que aprendió antes, sin internet, '
                  'así que pueden estar equivocadas y lo digo.',
                  'Una marca y una cruz bajo una respuesta aparecen solo si un administrador activó Datos de '
-                 'entrenamiento en Más, Datos y copias de seguridad. La marca dice que te entendí; la cruz te deja '
+                 'entrenamiento en Más, Ajustes, Datos y copias de seguridad. La marca dice que te entendí; la cruz te deja '
                  'elegir lo que querías decir. No cambia nada de tus datos: solo recoge ejemplos para una familia '
                  'que más adelante afine su propio modelo, y nunca las preguntas de un niño.',
                  'Por qué una IA local sin internet: lee fotos de tickets y cartillas de los niños, y entiende tus '
@@ -2279,8 +2251,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'Preguntas de cómo y por qué sobre Yusri mismo, por ejemplo: ¿cómo pongo mi PIN? o ¿por qué la '
                  'lectura es lenta? Respondo solo con esta guía, y muestro sus párrafos bajo mi respuesta para que '
                  'puedas comprobarla.',
+                 'A las preguntas sobre Yusri mismo respondo al momento con un texto fijo, sin la IA: si el servidor está conectado, cómo conectar otro móvil, cómo funciona sin servidor, cómo cambiar el modelo de IA, cómo pasar al iPhone o por qué una página va lenta. Un administrador recibe un botón a la página. No tengo el pronóstico del tiempo.',
                  'Todo lo demás lo responde la IA con todo lo guardado en la app y con su propio conocimiento sin '
-                 'internet, así que puede estar equivocado. No respondo preguntas médicas.',
+                 'internet, así que puede estar equivocado. No respondo preguntas médicas. Si puede ser una emergencia, como algo tóxico que alguien ha tragado, digo enseguida que pidas ayuda, también con la IA apagada; puede escapárseme alguna, así que nunca esperes por mí.',
                  'Mi respuesta se queda en Inicio hasta que la borres, para que puedas seguir sus pasos en otras '
                  'páginas y volver. Si te vas mientras pienso, Inicio me muestra todavía pensando, y luego la '
                  'respuesta. La flecha la pliega a una línea y la vuelve a abrir, la x borra la pregunta y la '
@@ -2295,7 +2268,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'sola, como antes. Tras una respuesta de la IA, una respuesta corta como sí, por favor o no, '
                  'gracias continúa a partir de esa respuesta. Lo mismo pasa con los mensajes cortos que se apoyan en '
                  'la respuesta anterior, como ¿por qué?, cuéntame más, ordénalos por hora o solo los atrasados.',
-                 'Más, y luego Modelo de IA muestra qué modelo ejecuta la IA. Un hogar nuevo empieza con el que cabe '
+                 'Más, luego Ajustes, luego Modelo de IA muestra qué modelo ejecuta la IA. Un hogar nuevo empieza con el que cabe '
                  'en la memoria de este ordenador, y la página explica por qué y cuánto tarda aquí un ticket. Sin '
                  'chip gráfico un ticket tarda minutos, y la página lo dice. También deja memoria libre para otros '
                  'programas, 2 GB (1 GB en ordenadores de 8 GB o menos) salvo que lo cambies: si arrancar la IA '
@@ -2314,7 +2287,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'distinta. Todo está desactivado hasta que la prueba demuestre que ayuda. Cuando aún no cuadra, '
                  'puede recurrir, solo, a un modelo más grande que un administrador nombra allí; su lectura solo se '
                  'conserva si cuadra, y la revisión lo dice.',
-                 'Aprendido de tus tickets está en Más, Modelo de IA, Ajustes avanzados. El modelo de IA sigue '
+                 'Aprendido de tus tickets está en Más, Ajustes, Modelo de IA, Ajustes avanzados. El modelo de IA sigue '
                  'leyendo cada foto de ticket; después, dos ayudas opcionales sin IA miran solo el texto impreso de '
                  'cada línea: un buscador de productos que sugiere cuál de tus productos es, con el motivo, y '
                  'categorías aprendidas para preguntar menos a la IA. Aprenden de los tickets que has guardado. '
@@ -2333,10 +2306,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'o escribe esa dirección y toca Comprobar. Para deshacerlo, toca Este ordenador y pega la línea '
                  'Desactivar de nuevo en el servidor de IA. Los pasos a mano están plegados en la misma página. '
                  'Yusri nunca instala nada por sí solo en otro ordenador.']),
-        'settings': ('Más lo agrupa todo en cuatro: Páginas, Yo (Mi perfil, Barra de menú), Familia (Personas, '
-                     'Hogar) y Sistema (Modelo de IA, Datos y copias de seguridad, Teléfonos y acceso, '
-                     'Complementos); Familia y Sistema solo para administradores.',
-                     ['En Más → Mi perfil → Apariencia, elige una de las siete paletas de color: Burdeos, Terracota, '
+        'settings': ('En Más, Ajustes es una sola lista ordenada por temas: tu nombre, Este dispositivo, Hogar y Yusri. Cada ajuste está una sola vez; Hogar y casi todo Yusri son solo para administradores.'
+                     '',
+                     ['En Más → Ajustes → Apariencia e idioma, elige una de las siete paletas de color: Burdeos, Terracota, '
                       'Oliva, Bosque, Miel, Rosa o Grafito. Cada una se previsualiza en claro y en oscuro. Familia '
                       'es la única apariencia; la paleta colorea la interfaz y tiñe el papel del árbol sin cambiar '
                       'su dibujo. Palisandro o Blanco afecta solo al fondo claro; Oscuro usa siempre el fondo oscuro '
@@ -2352,7 +2324,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'texto en pasos del 5 % de 90 % a 125 %, mientras que las tarjetas, los bordes y los iconos '
                       'mantienen su tamaño; Restablecer texto solo devuelve el texto al 100 %. Restablecer todo '
                       'vuelve a elegir Familia/dispositivo/Burdeos/Botánico. Tema: siete estilos, un toque cada uno: '
-                      'Nieve (un día claro de nieve, con copos que caen por la página) y Faroles (tablero verde '
+                      'Nieve (un día claro de nieve, con copos que caen detrás de las tarjetas) y Faroles (tablero verde '
                       'azulado oscuro, faroles, bordes dorados brillantes), y cinco claros: Exploradores, Parque de '
                       'juegos, Jardín de primavera, Club de pegatinas y Bosque invernal. Nieve tiene sus propias '
                       'imágenes de rutina de punto y es el único tema con una para despertarse. Sus copos caen '
@@ -2365,14 +2337,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'la fuente, el tamaño del texto y el movimiento siguen funcionando. Estándar devuelve '
                       'exactamente lo que tenías antes. El tema solo cambia el aspecto, nunca lo que hace un botón. '
                       'El botón de perfil de la cabecera cambia de usuario.',
-                      'El idioma, los colores, las personas, el día de compra, el depósito de envases y los '
-                      'recordatorios tienen cada uno su página. Cuántos días antes de la revisión de un niño llega '
+                      'La búsqueda en la parte de arriba de Ajustes también encuentra un ajuste dentro de una página y dice cuál es.'
+                      ' Cuántos días antes de la revisión de un niño llega '
                       'su recordatorio está en la página Niños.',
-                      'El país, en Más, Hogar (administradores), controla la moneda, el idioma en que se leen los '
+                      'El país, en Más, Ajustes, País y moneda (administradores), controla la moneda, el idioma en que se leen los '
                       'tickets y qué calendario de revisiones infantiles se rellena, no el idioma de la app: con '
                       'Alemania, los tickets se leen como tickets alemanes en €, con el día primero en las fechas y '
                       'los nombres también rellenados en inglés, y los niños reciben el calendario de revisiones '
-                      'alemán. Todos ven el país en Mi perfil. «Otro país» mantiene el inglés, lee los tickets tal '
+                      'alemán. Los demás ven el país en Apariencia e idioma. «Otro país» mantiene el inglés, lee los tickets tal '
                       'como están impresos (mes primero en las fechas), no rellena ningún calendario de revisiones y '
                       'te deja elegir la moneda de toda la lista (yenes y dinares incluidos, guardados exactamente); '
                       'cubre cualquier país para el que Yusri no tenga palabras. En Idioma local eliges el único '
@@ -2416,8 +2388,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'está al final de Mi perfil, en Tus dispositivos, y en la página a la que llegas al tocar tu '
                       'nombre arriba. Tus dispositivos también dice en cuántos otros dispositivos tienes la sesión '
                       'iniciada, y Cerrar sesión en otros dispositivos las cierra, por ejemplo en un teléfono que '
-                      'usaste en casa de un amigo; este se queda con la sesión iniciada. Un administrador puede '
-                      'cerrar la sesión de cualquiera en todas partes en Más, Personas, esa persona. PIN olvidado: '
+                      'usaste en casa de un amigo; este se queda con la sesión iniciada. Una página tuya que siga '
+                      'abierta allí se cierra en unos diez segundos, y tus recordatorios se detienen allí. Un administrador puede '
+                      'cerrar la sesión de cualquiera en todas partes en Más, Ajustes, Personas, esa persona. Un teléfono perdido con la sesión de alguien sin PIN sigue con la sesión iniciada, aunque otros pongan un PIN, hasta que un administrador abre Más, Ajustes, Personas, esa persona, y toca Cerrar la sesión de … en todas partes. Cambiar o quitar tu PIN cierra la sesión en tus otros dispositivos y detiene allí tus recordatorios; en este sigue iniciada. PIN olvidado: '
                       'otro administrador lo quita en tu fila, o python -m household reset-pin en el ordenador quita '
                       'todos los PIN.',
                       'Sobre Yusri dice en pocas líneas qué es Yusri y quién lo hizo, y muestra la versión y cuánto '
@@ -2430,13 +2403,13 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
         'backup': ('Tus datos viven en este ordenador, así que guarda una copia en otro sitio.',
                    ['Las fotos subidas a propósito al Salvapantallas de fotos se incluyen en las copias de '
                     'seguridad. Eliminar una foto no reescribe las copias antiguas.',
-                    'Abre Más, luego Datos y copias de seguridad, toca Hacer una copia de seguridad y después '
-                    'Descargar última copia de seguridad.',
+                    'Abre Más, luego Ajustes, luego Datos y copias de seguridad, toca Hacer una copia de seguridad. Descargar última copia de seguridad hace antes una nueva y la descarga, para que el archivo contenga todo hasta ahora.'
+                    '',
                     'Guarda ese archivo en tu teléfono, un lápiz USB u otro ordenador, y repítelo de vez en cuando.',
                     'Yusri también hace una copia por sí solo cada día y conserva las últimas junto con las tuyas: '
                     '10 al principio, o 3, 5, 20 o 30 según elija un administrador en Datos y copias de seguridad, '
                     'Almacenamiento, Copias de seguridad que conservar. Menos quita enseguida las más antiguas, tras '
-                    'preguntar. Antes de cada actualización guarda una más, que nunca se quita sola. Limpiar copias '
+                    'preguntar. Antes de una actualización que cambia cómo se guardan los datos, guarda una más, que nunca se quita sola. Limpiar copias '
                     'de seguridad, en Almacenamiento, conserva solo la copia más reciente y la copia más reciente '
                     'anterior a una actualización y borra las más antiguas, después de decir cuántas y cuánto '
                     'espacio libera; tus datos y la segunda copia se quedan. Datos y copias de seguridad muestra la '
@@ -2453,14 +2426,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'página muestra la última copia o por qué falló, por ejemplo cuando la unidad está desconectada.',
                     'Tus rutinas también se pueden descargar por separado allí, y restaurar sin borrar nada.',
                     'La copia de seguridad contiene todo: existencias, tickets, calendario, rutinas, niños, recogida '
-                    'de basura, personas y ajustes. No hace falta guardar nada página por página. Solo el aspecto, '
-                    'el idioma y la barra de menú propios de cada teléfono se vuelven a ajustar allí.',
-                    'Ordenador nuevo: en el antiguo, un administrador toca Crear la copia para la mudanza en Datos y '
-                    'copias de seguridad, Mudanza a un ordenador nuevo. Instala Yusri en el nuevo, arráncalo y, en '
-                    'su primera página, toca Empezar desde una copia y elige ese archivo. El ordenador antiguo dirá '
-                    'entonces cada vez que se abra que la familia se mudó, para que nunca uses dos copias por error. '
-                    'A mano también sirve: pon la copia en la carpeta de datos del ordenador nuevo, con el nombre '
-                    'household.db, antes de su primer arranque.',
+                    'de basura, personas y ajustes. No hace falta guardar nada página por página. También lleva la apariencia, el idioma y la barra de menú de cada persona. Solo el inicio de sesión y el salvapantallas de fotos se vuelven a ajustar en cada dispositivo.',
+                    'Ordenador nuevo: en el antiguo, un administrador toca Crear la copia para la mudanza en Datos y copias de seguridad, Llevar tu hogar a otro sitio. A los iPhone de la familia se va igual: el archivo se pasa a un iPhone y la primera página de la app Yusri lo restaura. Instala Yusri en el nuevo, arráncalo y, en su primera página, toca Empezar desde una copia y elige ese archivo. También sirve una copia hecha en los iPhone de la familia; si allí se bloqueó con una contraseña, Yusri la pide, y sin ella nadie puede abrir el archivo. El ordenador antiguo dirá entonces cada vez que se abra que la familia se mudó, para que nunca uses dos copias por error: ya solo se puede leer, y solo un administrador puede seguir usándolo, tras un aviso de que las dos copias se separan desde entonces. A mano también sirve: pon la copia en la carpeta de datos del ordenador nuevo, con el nombre household.db, antes de su primer arranque.',
                     'Luego abre la dirección del ordenador nuevo en los teléfonos. El modelo de IA se descarga de '
                     'nuevo con el script de inicio.',
                     'Las fotos de tickets guardadas para el entrenamiento (solo si un administrador lo activó en '
@@ -2471,13 +2438,13 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'muestra dónde está.']),
         'online': ('Yusri funciona sin internet. Las características conectadas son las pocas funciones opcionales '
                    'que lo necesitan, cada una desactivada hasta que un administrador la activa.',
-                   ['Abre Más, luego Características conectadas. Cada una dice qué hace, qué sale de casa, quién lo '
+                   ['Abre Más, luego Ajustes, luego Características conectadas. Cada una dice qué hace, qué sale de casa, quién lo '
                     've, qué pueden y qué no pueden leer, y cómo desactivarla.',
                     'Solo un administrador puede activar una, y solo en esa página. Desactivarla deshace lo que '
                     'había configurado.',
                     'Acceso remoto (Tailscale): Yusri a través de Tailscale con un certificado real, desde cualquier '
-                    'sitio. Necesita una cuenta de Tailscale y la app en cada teléfono. Teléfonos y acceso muestra '
-                    'entonces su dirección en Desde cualquier lugar. Una vez configurado Tailscale en el ordenador, '
+                    'sitio. Necesita una cuenta de Tailscale y la app en cada teléfono. Dónde viven tus datos muestra entonces'
+                    ' su dirección en Desde cualquier lugar. Una vez configurado Tailscale en el ordenador, '
                     'el cambio es instantáneo: desmarcado, Yusri no responde a su dirección de Tailscale; activado, '
                     'responde, sin reiniciar.',
                     'Notificaciones push: recordatorios en el teléfono aunque Yusri esté cerrado. Pasan por el '
@@ -2486,18 +2453,20 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'mismo con Notificarme en este teléfono, elige qué las envía (Lista de hoy, Alertas de tareas, '
                     'Citas, Contenedores) y las detiene con Detener en este teléfono; los demás teléfonos conservan '
                     'las suyas. También llegan fuera de casa. Si las notificaciones de Yusri están desactivadas en '
-                    'los ajustes del teléfono, la página lo dice.',
+                    'los ajustes del teléfono, la página lo dice.'
+                    " En un dispositivo compartido solo recibe recordatorios quien ha iniciado sesión. Los tuyos "
+                    "vuelven cuando inicias sesión aquí de nuevo.",
                     'Comprobar internet solo prueba si este ordenador puede llegar a internet: una conexión al '
                     'servidor push de Google (o de Apple), sin datos, solo cuando la tocas. Una conexión no '
                     'significa que Yusri la use: Yusri nunca busca el tiempo, las noticias ni los precios. Sin ella, '
                     'estas funciones esperan y todo lo demás sigue funcionando.',
-                    'HTTPS en casa (Caddy, En casa · seguro en Teléfonos y acceso) no es una característica '
+                    'HTTPS en casa (Caddy, En casa · seguro en Dónde viven tus datos) no es una característica '
                     'conectada: no necesita nada de internet.']),
         'extras': ('Los extras del hogar son pequeñas funciones que una familia puede activar: cada una está '
                    'desactivada hasta que un administrador la activa, y Yusri funciona igual sin ella. Ninguna '
                    'necesita internet.',
-                   ['Abre Más, luego Extras del hogar. Cada uno dice qué hace; un administrador toca Activar o '
-                    'Desactivar.',
+                   ['Abre Más, luego Ajustes, luego Extras del hogar. Cada uno dice qué hace; un administrador lo activa o desactiva con su interruptor.'
+                    '',
                     'Home Assistant: Home Assistant lee un breve resumen (contenedores de esta noche y de mañana, lo '
                     'que caduca en los próximos 3 días, tareas de hoy, la próxima revisión, planes importados de '
                     'mañana, el número de líneas de la lista). Yusri nunca llama a Home Assistant. La página muestra '
@@ -2533,8 +2502,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Después de Guardar: cada línea se convierte en una compra con su texto impreso, código de '
                     'barras, precio y categoría. Las existencias suben, el gasto se cuenta y la foto se descarta: '
                     'Yusri nunca la guarda, solo una huella para detectar el mismo ticket dos veces. La única '
-                    'excepción: cuando un administrador activó Guardar las fotos de tickets para el entrenamiento '
-                    '(Más, Datos y copias de seguridad, Datos de entrenamiento), la foto de un ticket confirmado se '
+                    'excepción: cuando un administrador activó Guardar fotos de tickets para el entrenamiento '
+                    '(Más, Ajustes, Datos y copias de seguridad, Datos de entrenamiento), la foto de un ticket confirmado se '
                     'queda en la carpeta de entrenamiento de este ordenador.',
                     'Las existencias son un registro, no un número: comprado, usado y tirado son cada uno una '
                     'entrada, y la cantidad es su suma. Un error se corrige con una entrada nueva, así que el '
@@ -2574,9 +2543,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'actual con tu propio historial.',
                     'Ajuste fino: Yusri no reentrena él mismo el modelo de IA, pero tú sí puedes, a mano y en casa: '
                     'pregunta cómo hacer el ajuste fino para ver los pasos. Hace falta un ordenador potente y muchas '
-                    'preguntas o tickets revisados. Para leer mejor hoy, elige un modelo más grande en Más, Modelo '
+                    'preguntas o tickets revisados. Para leer mejor hoy, elige un modelo más grande en Más, Ajustes, Modelo '
                     'de IA, o deja que un ticket dudoso pase a uno más grande.',
-                    'Probar una ayuda antes de activarla: en Más, Modelo de IA, Ajustes avanzados, Aprendido de tus '
+                    'Probar una ayuda antes de activarla: en Más, Ajustes, Modelo de IA, Ajustes avanzados, Aprendido de tus '
                     'tickets, Prueba en nuestros tickets aprende de tus tickets más antiguos y prueba con el quinto '
                     'más reciente. Muestra cuántos acertó cada una y con qué frecuencia se equivocó estando segura. '
                     'Necesita al menos 20 líneas guardadas, y tus líneas más recientes tienen que contener al menos '
@@ -2584,7 +2553,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Yusri dice que no fue posible ninguna prueba en lugar de mostrar una puntuación.',
                     'Dónde está todo: la base de datos está en este ordenador. La IA se ejecuta aquí, o en un '
                     'servidor de IA de tu casa que tú eliges. No se envía nada a internet salvo que un administrador '
-                    'active una característica conectada, y cada una figura en Más, Complementos, Características '
+                    'active una característica conectada, y cada una figura en Más, Ajustes, Características '
                     'conectadas.',
                     'Por qué una IA local sin internet: lee fotos de tickets y cartillas de los niños y entiende tus '
                     'propias palabras en alemán o inglés, y todo se queda en casa. Puede ser más lenta que una IA en '
@@ -2594,11 +2563,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'tu casa.',
                      ['Cuándo merece la pena: para Preguntar, con 200 o más preguntas revisadas por una persona; '
                       'para tickets, con 100 a 200 fotos de tickets con archivos de respuestas, de muchas tiendas. '
-                      'Con menos no aprende nada útil. Prueba antes con un modelo más grande en Más, Modelo de IA: '
+                      'Con menos no aprende nada útil. Prueba antes con un modelo más grande en Más, Ajustes, Modelo de IA: '
                       'es mucho menos trabajo.',
                       'Los pasos, de principio a fin: elegir el modelo base, exportar y comprobar los datos, '
                       'entrenar un pequeño complemento (un adaptador LoRA), convertirlo en un modelo de Ollama, '
-                      'medirlo frente al modelo actual, y solo si es mejor elegirlo en Más, Modelo de IA. La guía de '
+                      'medirlo frente al modelo actual, y solo si es mejor elegirlo en Más, Ajustes, Modelo de IA. La guía de '
                       'ajuste fino de la documentación de Yusri (docs/FINE_TUNING.md) tiene todos los comandos.',
                       'Elegir el modelo: entrena el mismo modelo que Yusri usa hoy, por defecto qwen3.5:4b, a partir '
                       'de sus pesos originales en Hugging Face (su página de ollama.com dice dónde están), para que '
@@ -2608,13 +2577,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'con MLX; los tickets, que son fotos, necesitan 32 GB. En Linux o Windows hace falta una '
                       'tarjeta gráfica NVIDIA de 12 a 16 GB, con Unsloth. Un ordenador sin chip gráfico, como un '
                       'pequeño servidor doméstico, tardaría días.',
-                      'Recogerlo durante el uso normal: está desactivado salvo que un administrador active Recoger '
-                      'datos de entrenamiento en Más, Datos y copias de seguridad, Datos de entrenamiento. Entonces '
+                      'Recogerlo durante el uso normal: está desactivado salvo que un administrador active Recopilar datos de entrenamiento en Más, Ajustes, Datos y copias de seguridad, Datos de entrenamiento. Entonces '
                       'Preguntar muestra una marca y una cruz bajo cada respuesta: la marca dice que entendí la '
                       'pregunta, la cruz te deja elegir lo que querías decir en una lista corta. Solo se guardan las '
                       'preguntas de un adulto, nunca las de un niño. La página muestra cuántas hay frente a las 200 '
                       'que merece la pena para entrenar, y Borrar todo lo recogido lo elimina todo.',
-                      'Mudanza a un ordenador nuevo: la copia para la mudanza contiene las marcas y cruces, pero no '
+                      'Llevar tu hogar a otro sitio: la copia para la mudanza contiene las marcas y cruces, pero no '
                       'las fotos de tickets guardadas, porque ninguna copia de seguridad las contiene nunca. Copia '
                       'tú mismo la carpeta de entrenamiento de la carpeta de datos de Yusri a la carpeta de datos '
                       'del ordenador nuevo; el ⓘ de Datos y copias de seguridad muestra dónde está. Borra después '
@@ -2644,20 +2612,20 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'modelo que lee fotos también necesita convertir su parte de imagen, el paso más difícil.',
                       'Mide antes de cambiar: ejecuta proof/typed.py y proof/bench_receipts.py con el modelo nuevo y '
                       'compara con the proof test. Cambia solo si es mejor en aquello para lo que lo entrenaste y no peor '
-                      'en el resto. Tu modelo antiguo sigue instalado, así que puedes volver atrás en Más, Modelo de '
+                      'en el resto. Tu modelo antiguo sigue instalado, así que puedes volver atrás en Más, Ajustes, Modelo de '
                       'IA.',
                       'Ten en cuenta: un adaptador encaja con un modelo base exacto, así que un modelo base nuevo '
                       'significa entrenar de nuevo. Solo las filas revisadas por una persona son buenas maestras. '
                       'Borra la copia y data/training cuando termines.',
                       'Compartir un modelo para tu país: quien tenga el equipo puede hacer el ajuste fino con '
                       'tickets de tiendas de su país, medirlo y publicarlo, por ejemplo en ollama.com, para que '
-                      'otras familias Yusri de allí lean mejor los tickets eligiendo ese modelo en Más, Modelo de '
+                      'otras familias Yusri de allí lean mejor los tickets eligiendo ese modelo en Más, Ajustes, Modelo de '
                       'IA. Comparte solo un modelo entrenado con fotos que hayas revisado tú mismo: los tickets '
                       'pueden mostrar la dirección de la tienda, dígitos de tarjeta y números de fidelidad, y un '
                       'modelo puede recordar parte de lo que vio, así que recorta o tapa antes las partes '
                       'personales. Nunca lo entrenes con fotos de otra familia. Yusri nunca sube nada por sí mismo: '
                       'compartir es siempre un paso tuyo.']),
-        'ai': ('La página Modelo de IA, en Más, elige qué IA lee los tickets y responde a las preguntas, y qué '
+        'ai': ('La página Modelo de IA, en Más, Ajustes, elige qué IA lee los tickets y responde a las preguntas, y qué '
                'ordenador la ejecuta.',
                ['Dónde se ejecuta la IA: Este ordenador, o un servidor de IA de tu red, que puede ser cualquier Mac, '
                 'PC u ordenador Linux que se quede encendido y tenga Ollama. En Configurar un servidor de IA, elige '
@@ -2686,10 +2654,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                 'desvaída o leer un ticket largo por partes, leer dos veces cuando las líneas no suman, o enviar un '
                 'ticket que sigue sin cuadrar a un modelo más grande. Cada paso cuesta tiempo, así que activa uno '
                 'solo si los tickets se leen mal a menudo, escanea unos cuantos y compara; su i explica cada paso.',
-                'Cuando el modelo de IA no está funcionando, todo lo demás funciona. Un botón que lo necesita, como '
-                'Capturar, Subir, Preguntar a Yusri, o la lectura de una cartilla de niño, un calendario de '
-                'contenedores, un contrato o un plan, lo dice en una ventana al tocarlo, y vuelve a funcionar en '
-                'cuanto el modelo se ejecuta.',
+                'Cuando el modelo de IA no está funcionando, todo lo demás funciona. Un botón que lo necesita, como Capturar, Subir, o la lectura de una cartilla de niño, un calendario de contenedores, un contrato o un plan, lo dice en una ventana al tocarlo, y vuelve a funcionar en cuanto el modelo se ejecuta. Preguntar a Yusri se abre igualmente y responde preguntas sobre Yusri mismo; si una pregunta necesita la IA, lo dice entonces, y tus palabras se quedan en el cuadro.',
                 'Solo un administrador puede cambiar los ajustes de la IA.']),
         'setup': ('Yusri se ejecuta en un solo ordenador Mac, Windows o Linux en casa. Con un ordenador basta; todo '
                   'lo demás es opcional.',
@@ -2709,10 +2674,10 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'unknown_host hasta que se añada a HOUSEHOLD_HOSTS.',
                    'La primera página pregunta quién eres: toca tu nombre. Quien tenga un PIN personal lo introduce '
                    'una vez en cada teléfono. El teléfono te recuerda. Para cambiar, toca tu nombre arriba. Para '
-                   'cerrar sesión, Más, Mi perfil, Cerrar sesión en este teléfono. Si la página dice que no puede '
+                   'cerrar sesión, Más, Ajustes, Mi perfil, Cerrar sesión en este teléfono. Si la página dice que no puede '
                    'llegar a Yusri, comprueba que el ordenador está encendido y que el teléfono está en el Wi-Fi de '
                    'casa, y luego toca Intentar de nuevo.',
-                   'Más, Teléfonos y acceso lista todas las direcciones que funcionan, la mejor primero, con Usa '
+                   'Más, Ajustes, Dónde viven tus datos lista todas las direcciones que funcionan, la mejor primero, con Usa '
                    'esta en tus teléfonos en la mejor: Desde cualquier lugar (Tailscale, mientras el Acceso remoto '
                    'está activado), En casa · seguro (Caddy, el certificado propio de Yusri creado en este ordenador '
                    'sin internet ni cuentas) y En casa · sencillo (HTTP simple, siempre). Cada una tiene un botón '
@@ -2724,8 +2689,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'La guía de usuario tiene cada paso en Instalar Yusri.']),
         'general': ('Yusri guarda tu hogar en un solo sitio.',
                     ['Cada ventana emergente se cierra cuando haces clic o tocas fuera de su panel, en un ordenador, '
-                     'una tableta o un teléfono. Escape y Cancelar también funcionan. Cerrar tocando fuera cancela '
-                     'una acción no confirmada y descarta lo escrito sin guardar; nunca aprueba un borrado. Los '
+                     'una tableta o un teléfono. Escape y Cancelar también funcionan. Si has escrito o cambiado algo, Yusri pregunta antes si quieres salir sin guardar: Seguir editando o Descartar. Lo mismo vale para la flecha de atrás y el menú en una página con un formulario. Una acción no confirmada se cancela, y un borrado nunca se aprueba así. Los '
                      'cambios ya guardados no se deshacen. El primer toque fuera solo cierra la ventana, sin activar '
                      'la página ni la pestaña de debajo.',
                      'En un ordenador, toca la flecha de la parte inferior de la barra lateral para cambiarla entre '
@@ -2733,9 +2697,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'tarjetas del hogar. Toca un resumen para abrir su página. El lápiz elige y ordena las tarjetas '
                      'dentro de cada sección del Inicio Familia; tu elección te sigue a cada dispositivo. El botón '
                      'Preguntar a Yusri abre el cuadro de texto abajo a la derecha.',
-                     'Cada área tiene su propio color en su barra superior, su pestaña y sus iconos redondos: Compra '
-                     'verde, Existencias naranja, Calendario rojo, Rutinas morado, Niños azul, Contenedores '
-                     'amarillo. Los botones mantienen el color elegido en Colores.',
+                     'En las listas de Más, cada página tiene un icono redondo de su propio color. La página y sus tarjetas se ven tranquilas, y los botones y lo resaltado llevan el color de tu paleta, elegida en Ajustes, Apariencia e idioma.',
                      'Existencias: lo que tienes. Compra: tu lista de la compra. Calendario: eventos y tareas.',
                      'Más: rutinas, niños, recogida de basura, estadísticas, compras, productos y ajustes. Barra de '
                      'menú, allí, fija tus pestañas.',
@@ -2751,7 +2713,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'inicio de la pestaña.',
                      'Pregúntame cómo usar cualquiera de estas cosas, o por ideas a partir de tus datos.'])},
  'ar': {'photos': ('تعرض شاشة توقف الصور صورك المفضلة عندما يكون التقويم خاملاً.',
-                   ['يفتح المشرف المزيد ← شاشة توقف الصور. «رفع الصور» هو الزر الرئيسي في شريط الأدوات؛ و«ألبوم '
+                   ['يفتح المشرف المزيد ← الإعدادات ← شاشة توقف الصور. «رفع الصور» هو الزر الرئيسي في شريط الأدوات؛ و«ألبوم '
                     'جديد» ينشئ ألبوماً. تُدعم صيغ JPEG وPNG وWebP وHEIC حتى 25 ميغابايت و60 ميغابكسل للصورة، مع '
                     '1000 صورة و512 ميغابايت بعد تصغير الحجم. تبقى النسخ المعالَجة على خادمك، بدون بيانات المصدر '
                     'الوصفية ودون استخدامها في تدريب الذكاء الاصطناعي؛ وتُحفظ الصور المتطابقة مرة واحدة.',
@@ -2895,7 +2857,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'خلال 30 يوماً من آخر يوم، يظهر باللون الأحمر، في الرئيسية وفي تقويم هاتفك إن كنت مشتركاً '
                        'فيه.',
                        'على العقد، «السعر» يحفظ سعراً جديداً من تاريخ معيّن؛ وتبقى القديمة في سجله. و«ملغى» يسجّل '
-                       'اليوم والطريقة وتاريخ الانتهاء وهل أكّد المزوّد ذلك. و«المزيد» ينهيه أو يحذفه.',
+                       'اليوم والطريقة وتاريخ الانتهاء وهل أكّد المزوّد ذلك. و«تعديل» يغيّر ما حفظته، في العقود والأوراق والضمانات على السواء. و«المزيد» ينهيه أو يحذفه.',
                        'تُضاف الأوراق (بطاقة الهوية، جواز السفر، رخصة القيادة، تصريح الإقامة، فحص السيارة) '
                        'بـ«كتابة»، مع تاريخ انتهائها وقبل كم شهراً تريد تذكيراً.',
                        'يبدأ الضمان من إيصال: افتح «المشتريات»، ثم افتح الإيصال، واضغط «الاحتفاظ للضمان» واختر '
@@ -2967,14 +2929,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'مرة واحدة، عند أول تشغيل بعد التحديث.',
                       'ضع العلامة في تبويب الرئيسية كل يوم تفعله. نسيت؟ اختر التاريخ في صفحة الروتينات.',
                       'تعرض «الروتينات» تقدمك بحسب الشهر، أو اسألني، مثلاً: كيف كان تقدمي في النادي الأسبوع الماضي؟',
-                      'لتبقيها قريبة، أضف «الروتينات» إلى الشريط من المزيد ← شريط القوائم.',
-                      'تُحفظ روتيناتك أيضاً في ملف يمكنك تنزيله من المزيد ← البيانات والنسخ الاحتياطي.']),
+                      'لتبقيها قريبة، أضف «الروتينات» إلى الشريط من المزيد ← الإعدادات ← شريط القائمة.',
+                      'تُحفظ روتيناتك أيضاً في ملف يمكنك تنزيله من المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي.',
+                      "علامة بلا نجوم؟ يوضّح نموذج الروتين وصفحة شهره السبب: إما أنه للجميع، أو أن تاريخ ميلاد "
+                      "الشخص غير محفوظ أو أنه مشرف، أو أن الروتين يمنح 0 نجمة."]),
         'receipts': ('الإيصالات تملأ مخزونك وإنفاقك.',
                      ['لا يمكن تغيير سطر إيصال محفوظ أبداً: يرفض يُسري تعديله أو حذفه، فيطابق إنفاقك وإحصاءاتك دائماً '
                       'الإيصالات التي حفظتها. وتُصحَّح الأخطاء بفتح الإيصال من المزيد ← المشتريات وحفظه من جديد؛ '
                       'فيُبطَل القديم ويُحتفظ به، ويُحتسب الجديد. ولهذا أيضاً يحتفظ السطر القديم بكلمة الفئة التي '
                       'حُفظ بها، حتى بعد ترجمة تلك الفئة.',
-                      'في الرئيسية، بطاقة الإيصال فيها «التقاط» (صوّر إيصالاً) و«رفع» (اختر صورة أو ملف PDF) جنباً '
+                      'في الرئيسية، بطاقة الإيصال فيها «تصوير» (صوّر إيصالاً) و«رفع» (اختر صورة أو ملف PDF) جنباً '
                       'إلى جنب؛ ويحرّك القلمُ البطاقةَ أو يخفيها كبطاقة واحدة.',
                       'انتظر أثناء القراءة. تذكر الشاشة كم تستغرق تقريباً على الحاسوب الذي يقرأ، بحسب المدة التي '
                       'استغرقتها إيصالاتك الأخيرة هناك، وإذا لم يجب خادم الذكاء الاصطناعي فتذكر أن هذا الحاسوب يقرؤه '
@@ -3005,7 +2969,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'يُحفظ مرتين.',
                       'عند كتابة متجر أو عنوان تُعرض متاجر من إيصالات محفوظة مع عناوينها. وضغطة واحدة تملأهما معاً.',
                       'الأسطر التي فيها Pfand أو Leergut تحصل على فئة «عربون القناني». لا تدخل المخزون ولا قائمة '
-                      'التسوق أبداً، وتُستبعد من الإنفاق افتراضياً. ويغيّر المزيد ← البيت ← عربون القناني الكلمات '
+                      'التسوق أبداً، وتُستبعد من الإنفاق افتراضياً. ويغيّر المزيد ← الإعدادات ← عربون القناني الكلمات '
                       'وهل تُحتسب.',
                       'تُصحَّح الأخطاء لاحقاً من المزيد ← المشتريات. وتعرض «تصفيته» الأصناف أو الإيصالات كاملة (عرض، '
                       'إيصالات: سطر لكل إيصال مع مجموعه)، وفقط مع إيصال أو بدونه، وبحسب الشهر أو المتجر أو الفئة أو '
@@ -3040,15 +3004,15 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      ['اضغط علامة + بجانب مربع البحث لإضافة صنف: وأثناء الكتابة تُعرض منتجات محفوظة. أو اضغط «املأ '
                       'قائمتي». ومربع البحث يجد سطراً في القائمة.',
                       'الأصناف المعلَّمة «احتفظ دائماً» تدخل القائمة عندما توشك على النفاد.',
-                      'اضبط هذا بالقلم على صنف في المخزون، وحدّد أيام تسوقك، يوماً أو أكثر، من المزيد ← البيت ← '
-                      'التسوق. والاحتياطي هناك يضيف ما يكفي لوقت أطول قليلاً، تحسباً لعدم قدرتك على الذهاب في اليوم. '
+                      'اضبط هذا بالقلم على صنف في المخزون، وحدّد أيام تسوقك، يوماً أو أكثر، من المزيد ← الإعدادات ← أيام التسوق'
+                      '. والاحتياطي هناك يضيف ما يكفي لوقت أطول قليلاً، تحسباً لعدم قدرتك على الذهاب في اليوم. '
                       'أو اختر «مدى الثقة بأنه يكفي»: فيحصل كل منتج على ما يكفي حتى الرحلة التالية 9 مرات من 10، من '
                       'عاداته الخاصة.',
                       'الناقص والزائد يغيّران العدد. والقلم يفتح المنتج، حيث يمكنك تغيير متى يدخل القائمة.',
                       '«نسخ قائمتي» ينسخ القائمة لتلصقها في ملاحظاتك للمتجر.',
-                      'مع HTTPS (المزيد ← الهواتف والوصول) يفتح يُسري بسرعة: يحتفظ الهاتف بملفات يُسري نفسها، وتُجلب '
-                      'النسخة الجديدة في الخلفية وتُستخدم في المرة التالية. وتعرض «المزيد ← حول» النسخة التي يشغّلها '
-                      'هذا الهاتف، و«حدّث الآن» عندما يكون لدى الحاسوب نسخة أحدث. ويحتفظ الهاتف أيضاً بآخر قائمة '
+                      'مع HTTPS (المزيد ← الإعدادات ← أين تعيش بياناتك) يفتح يُسري بسرعة: يحتفظ الهاتف بملفات يُسري نفسها، وتُجلب '
+                      'النسخة الجديدة في الخلفية وتُستخدم في المرة التالية. وتعرض «المزيد ← الإعدادات ← حول يُسري» النسخة التي يشغّلها '
+                      'هذا الهاتف، و«التحديث الآن» عندما يكون لدى الحاسوب نسخة أحدث. ويحتفظ الهاتف أيضاً بآخر قائمة '
                       'للمتجر دون اتصال. وتنتظر العلامات على الهاتف وتُرسل عندما يصل إلى يُسري من جديد، كل واحدة مرة '
                       'واحدة.',
                       'خارج البيت لا تعمل إلا قائمة التسوق، وتكون التبويبات الأخرى رمادية حتى يصل الهاتف إلى يُسري من '
@@ -3094,9 +3058,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'الإشعارات الفورية، كإشعار على الهواتف التي اختارت «تنبيهات المهام» أو «المواعيد». والهاتف '
                       'الذي ليس فيه أي منهما لا يرنّ أبداً.',
                       '«تصفية» ترتب القوائم بحسب التاريخ أو الأولوية أو الشخص، وتعرض مدخلات شخص واحد.',
-                      'اكتب في مربع البحث لتجد مدخلة بعنوانها أو شخصها أو مكانها أو ملاحظتها، من أي تاريخ. وتعرض '
-                      'النتائج ما هو قادم وما لا تاريخ له وما كان أقدم، بما فيه المهام المنجزة، باهتة، في يومها. '
-                      'وامسح المربع لترى التقويم من جديد.']),
+                      'اكتب في مربع البحث لتجد مدخلة بعنوانها أو شخصها أو مكانها أو ملاحظتها، من أي تاريخ. واسم فرد من العائلة يجد أيضاً ما هو للعائلة كلها. وتعرض النتائج ما هو قادم وما لا تاريخ له وما كان أقدم، بما فيه المهام المنجزة، باهتة، في يومها. وامسح المربع لترى التقويم من جديد.']),
         'medicines': ('الأدوية مخزون من فئة «أدوية».',
                       ['أضف دواءً بـ«مسح» أو «صورة» أو «إضافة» في تبويب المخزون، أو من إيصال. وتاريخ الانتهاء مطلوب.',
                        'تنبّهك التذكيرات في الرئيسية متى تنتهي صلاحية واحد.',
@@ -3106,11 +3068,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        '«المزيد ← المنتجات» يسرد كل منتج حُفظ يوماً؛ وتعرض «تصفيته» «في المخزون» أو «انتهى» أو «بدون '
                        'باركود»، وفئة.',
                        'على تذكير اختر «مستهلك» أو «مرمي» أو «لاحقاً» أو «تجاهل».',
-                       'غيّر مدى التحذير المبكر من المزيد ← البيت ← التذكيرات.',
+                       'غيّر مدى التحذير المبكر من المزيد ← الإعدادات ← الإشعارات.',
                        'عندما يكون يُسري مغلقاً، يذكّرك تقويم الهاتف نفسه عبر رابط تقويمه (التقويم ← تقويم يُسري على '
                        'هاتفي). وفي كل مدخلة هناك رابط «افتح في يُسري» لوضع العلامة بضغطة واحدة. ومع HTTPS يستطيع '
-                       'المشرف أيضاً تفعيل الإشعارات الفورية من المزيد ← الإضافات ← الميزات المتصلة. ثم يختار كل '
-                       'هاتف تحت «ما يرسل إشعاراً»: قائمة اليوم، وتنبيهات المهام، والمواعيد، والحاويات، واحداً منها '
+                       'المشرف أيضاً تفعيل الإشعارات الفورية من المزيد ← الإعدادات ← الميزات المتصلة. ثم يختار كل هاتف من المزيد ← الإعدادات ← الإشعارات تحت «ما يرسل إشعاراً»'
+                       ': قائمة اليوم، وتنبيهات المهام، والمواعيد، والحاويات، واحداً منها '
                        'على الأقل؛ وترنّ المهام والمواعيد والحاويات في وقت تنبيه كل منها. ومع رابط التقويم أيضاً '
                        'ستسمع بها مرتين، فأبقِ أحدهما متوقفاً.']),
         'statistics': ('تعرض «الإحصائيات» الإنفاق والأسعار والهدر والروتينات والمهام، لأي تواريخ تختارها.',
@@ -3137,7 +3099,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'يقرأ الكود بياناتك المحفوظة ويكتب الإجابة، فالتواريخ والمبالغ والأرقام تأتي من التطبيق لا من '
                  'الذكاء الاصطناعي. والأفكار والأسئلة خارج بياناتك وحدها هي التي يكتبها الذكاء الاصطناعي بنفسه، مما '
                  'تعلّمه سابقاً، دون إنترنت، فقد تكون خاطئة وأقول ذلك.',
-                 'لا تظهر علامة الصح وعلامة × تحت الإجابة إلا إذا فعّل المشرف «بيانات التدريب» من المزيد ← البيانات '
+                 'لا تظهر علامة الصح وعلامة × تحت الإجابة إلا إذا فعّل المشرف «بيانات التدريب» من المزيد ← الإعدادات ← البيانات '
                  'والنسخ الاحتياطي. تقول علامة الصح إنني فهمتك؛ وتتيح لك × اختيار ما قصدته. وهي لا تغيّر شيئاً في '
                  'بياناتك: بل تجمع أمثلة فقط لعائلة تضبط نموذجها بدقة لاحقاً، ولا تجمع أسئلة الأطفال أبداً.',
                  'لماذا ذكاء اصطناعي محلي بلا إنترنت: يقرأ صور الإيصالات ودفاتر الأطفال، ويفهم كلماتك أنت بالألمانية '
@@ -3145,8 +3107,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'أفكار من بياناتك، مثل: ماذا أستطيع أن أطبخ بما عندي؟ يُرجى التحقق منها.',
                  'أسئلة «كيف» و«لماذا» عن يُسري نفسه، مثل: كيف أضبط رمز PIN؟ أو لماذا القراءة بطيئة؟ أجيب من هذا '
                  'الدليل فقط، وأعرض فقراته تحت إجابتي لتتحقق منها.',
+                 'أسئلة عن يُسري نفسه أجيب عنها فوراً بنص ثابت دون الذكاء الاصطناعي: هل الخادم متصل، وكيف توصل هاتفاً آخر، وكيف يعمل دون خادم، وكيف تغيّر نموذج الذكاء الاصطناعي، وكيف تنتقل إلى الآيفون، ولماذا صفحة ما بطيئة. ويظهر للمشرف زر إلى الصفحة. ولا توجد عندي نشرة للطقس.',
                  'أي شيء آخر يجيب عنه الذكاء الاصطناعي مما هو محفوظ في التطبيق كله، ومن معرفته هو دون إنترنت، فقد '
-                 'تكون خاطئة. ولا أجيب عن الأسئلة الطبية.',
+                 'تكون خاطئة. ولا أجيب عن الأسئلة الطبية. وإن كانت حالة طارئة محتملة، كابتلاع مادة سامة، أقول فوراً أن تطلب المساعدة، حتى والذكاء الاصطناعي متوقف؛ وقد تفوتني حالة، فلا تنتظرني أبداً.',
                  'تبقى إجابتي في الرئيسية حتى تمسحها، فتستطيع اتباع خطواتها في صفحات أخرى والعودة. وإذا غادرت أثناء '
                  'تفكيري تعرض الرئيسية أنني ما زلت أفكر، ثم الإجابة. والسهم يطويها إلى سطر واحد ويفتحها من جديد، و× '
                  'تمسح السؤال والإجابة، والسؤال الجديد يحل محلهما.',
@@ -3158,7 +3121,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'وبعد إجابة من الذكاء الاصطناعي يكمل رد قصير مثل «نعم من فضلك» أو «لا شكراً» من تلك الإجابة. وكذلك '
                  'الرسائل القصيرة المعتمدة على الإجابة السابقة، مثل «لماذا؟» أو «أخبرني أكثر» أو «رتّبها حسب الوقت» '
                  'أو «المتأخرة فقط».',
-                 '«المزيد» ثم «نموذج الذكاء الاصطناعي» يبيّن أي نموذج يشغّل الذكاء الاصطناعي. ويبدأ البيت الجديد '
+                 '«المزيد» ثم «الإعدادات» ثم «نموذج الذكاء الاصطناعي» يبيّن أي نموذج يشغّل الذكاء الاصطناعي. ويبدأ البيت الجديد '
                  'بالنموذج الذي يناسب ذاكرة هذا الحاسوب، وتقول الصفحة لماذا وكم يستغرق الإيصال هنا تقريباً. وبدون '
                  'شريحة رسوميات يستغرق الإيصال دقائق، وتقول الصفحة ذلك. وتُبقي أيضاً ذاكرة حرة لبرامج أخرى، 2 '
                  'غيغابايت (1 غيغابايت على حواسيب بذاكرة 8 غيغابايت أو أقل) ما لم تغيّرها: وإذا كان تشغيل الذكاء '
@@ -3174,7 +3137,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'عندما لا يطابق المجموع، فتُعلَّم الحقول المقروءة بشكل مختلف فقط. وكلها متوقفة حتى يُظهر الاختبار '
                  'المعياري أنها تفيد. وعندما لا يطابق المجموع بعد ذلك، يمكنه الانتقال وحده إلى نموذج أكبر يسميه '
                  'المشرف هناك؛ ولا تُحفظ قراءته إلا إذا طابق المجموع، وتقول المراجعة ذلك.',
-                 '«ما تعلّمه من إيصالاتك» في المزيد ← نموذج الذكاء الاصطناعي ← الإعدادات المتقدمة. ما زال نموذج '
+                 '«ما تعلّمه من إيصالاتك» في المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي ← إعدادات متقدمة. ما زال نموذج '
                  'الذكاء الاصطناعي يقرأ كل صورة إيصال؛ وبعد ذلك مساعدان اختياريان بلا ذكاء اصطناعي ينظران في النص '
                  'المطبوع لكل سطر فقط: مطابق منتجات يقترح أي منتجاتك هو، مع السبب، وفئات متعلَّمة ليُسأل الذكاء '
                  'الاصطناعي أقل. وهما يتعلمان من إيصالات حفظتها. و«اختبار على إيصالاتنا» يقارنهما بالمطابقة الحالية '
@@ -3188,13 +3151,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'Ollama على خادم الذكاء الاصطناعي، ثم الصق السطر الواحد من الصفحة في طرفيته. يجلب السطر سكربت '
                  'الإعداد من يُسري مع عنوان هذا الحاسوب مملوءاً؛ ويسأل قبل كل خطوة (الاستماع على الشبكة، وعدم السماح '
                  'عبر جدار الحماية إلا لهذا الحاسوب، وتنزيل النموذج)، ويعرض عنوان خادم الذكاء الاصطناعي في النهاية. '
-                 'ثم اضغط «إيجاد خوادم الذكاء الاصطناعي»، أو اكتب ذلك العنوان واضغط «فحص». وللتراجع اضغط «هذا '
+                 'ثم اضغط «البحث عن خوادم الذكاء الاصطناعي»، أو اكتب ذلك العنوان واضغط «فحص». وللتراجع اضغط «هذا '
                  'الحاسوب» والصق سطر «أوقفه من جديد» على خادم الذكاء الاصطناعي. والخطوات اليدوية مطوية في الصفحة '
                  'نفسها. ولا يثبّت يُسري شيئاً على حاسوب آخر من تلقاء نفسه.']),
-        'settings': ('يجمع «المزيد» كل شيء في أربعة أقسام: الصفحات، وأنا (ملفي الشخصي، شريط القوائم)، والعائلة '
-                     '(الأشخاص، البيت)، والنظام (نموذج الذكاء الاصطناعي، البيانات والنسخ الاحتياطي، الهواتف والوصول، '
-                     'الإضافات)؛ والعائلة والنظام للمشرفين فقط.',
-                     ['تحت المزيد ← ملفي الشخصي ← المظهر، اختر إحدى سبع لوحات ألوان: عنابي وطيني وزيتوني وغابي وعسلي '
+        'settings': ('تحت المزيد، «الإعدادات» قائمة واحدة مرتبة حسب الموضوع: اسمك، وهذا الجهاز، والمنزل، ويُسري. كل إعداد فيها مرة واحدة؛ والمنزل ومعظم ما تحت يُسري للمشرفين فقط.'
+                     '',
+                     ['تحت المزيد ← الإعدادات ← المظهر واللغة، اختر إحدى سبع لوحات ألوان: عنابي وطيني وزيتوني وغابي وعسلي '
                       'ووردي ورمادي داكن. تعرض كل منها معاينة فاتحة وداكنة. «العائلة» هو المظهر الوحيد؛ وتلوّن '
                       'اللوحةُ الواجهة وتصبغ ورق الشجرة دون تغيير رسمه. و«خشب الورد» أو «الأبيض» يؤثر في اللوحة '
                       'الفاتحة فقط؛ والداكن يستخدم دائماً اللوحة الداكنة للوحة الألوان. اختر الفاتح أو الداكن أو '
@@ -3206,7 +3168,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'اللوحة وباقي خيارات المظهر. حجم النص: − و+ يغيّران النص بخطوات 5٪ من 90٪ إلى 125٪ بينما تبقى '
                       'البطاقات والحدود والأيقونات بحجمها؛ و«إعادة ضبط النص» تعيد النص وحده إلى 100٪. و«إعادة ضبط '
                       'الكل» يختار العائلة/الجهاز/العنابي/النباتي من جديد. السمة: سبعة مظاهر، كل واحد بضغطة: «الثلج» '
-                      '(يوم ثلجي مشرق، تتساقط رقائقه في الصفحة) و«الفوانيس» (لوحة داكنة فيروزية، وفوانيس، وحواف '
+                      '(يوم ثلجي مشرق، تتساقط رقائقه خلف البطاقات) و«الفوانيس» (لوحة داكنة فيروزية، وفوانيس، وحواف '
                       'ذهبية لامعة)، وخمسة فاتحة: المستكشفون، والملعب، وحديقة الربيع، ونادي الملصقات، وغابة الشتاء. '
                       'وللثلج صور روتين منسوجة خاصة به وهو السمة الوحيدة التي لها صورة للاستيقاظ. وتتساقط رقائقه من '
                       'تلقاء نفسها؛ وإذا كان هاتفك أو ماكك مضبوطاً على حركة أقل فإنها تقف ساكنة. وتأتي كل سمة '
@@ -3215,18 +3177,18 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'ثابتة، فتكون اللوحة والفاتح أو الداكن والخلفية والزخرفة رمادية؛ ويعمل الخط وحجم النص والحركة. '
                       'و«معتاد» يعيد بالضبط ما كان لديك قبل ذلك. وتغيّر السمة المظهر فقط، لا ما يفعله زر. وزر الملف '
                       'الشخصي في الرأس يبدّل المستخدمين.',
-                      'لكل من اللغة والألوان والأشخاص ويوم التسوق وعربون القناني والتذكيرات صفحة. وقبل كم يوماً من '
+                      'ويجد البحث في أعلى الإعدادات أيضاً الإعداد الموجود داخل صفحة ويذكر اسمه. وقبل كم يوماً من '
                       'فحص الطفل يأتي تذكيره موجود في صفحة الأطفال.',
-                      'الدولة، في المزيد ← البيت (للمشرفين). تتحكم في العملة ولغة قراءة الإيصالات وأي جدول فحوص '
+                      'البلد، في المزيد ← الإعدادات ← البلد والعملة (للمشرفين). يتحكم في العملة ولغة قراءة الإيصالات وأي جدول فحوص '
                       'للأطفال يُملأ، لا في لغة التطبيق: فإذا ضُبطت على ألمانيا تُقرأ الإيصالات كإيصالات ألمانية '
                       'باليورو، واليوم أولاً في التواريخ، وتُملأ الأسماء بالإنجليزية أيضاً، ويحصل الأطفال على جدول '
-                      'الفحوص الألماني. ويرى الجميع الدولة في ملفي الشخصي. و«دولة أخرى» يُبقي الإنجليزية، ويقرأ '
+                      'الفحوص الألماني. ويرى الآخرون الدولة تحت المظهر واللغة. و«دولة أخرى» يُبقي الإنجليزية، ويقرأ '
                       'الإيصالات كما هي مطبوعة (الشهر أولاً في التواريخ)، ولا يملأ جدول فحوص، ويتيح لك اختيار العملة '
                       'من القائمة كلها (الين والدينار أيضاً، محفوظة بدقة)؛ وهي تغطي أي دولة ليس لدى يُسري كلمات لها. '
                       'وتحت «اللغة المحلية» تختار اللغة الواحدة غير الإنجليزية التي تأتي بها الأسماء والتذكيرات '
                       'والصفحات (الألمانية أو الفرنسية أو الإسبانية أو العربية)؛ ولا يكون للبيت أكثر من هاتين '
                       'اللغتين.',
-                      '«شريط القوائم» يختار التبويبات في أسفل الشاشة. وعلى الحاسوب تعرض القائمة الجانبية الصفحات '
+                      '«شريط القائمة» يختار التبويبات في أسفل الشاشة. وعلى الحاسوب تعرض القائمة الجانبية الصفحات '
                       'التالية أيضاً، بقدر ما يتسع للنافذة. وفي «ملفي الشخصي» أيضاً «أيقونتك»: حيوان أو رمز بجانب '
                       'اسمك في صفحة تسجيل الدخول، باللون الذي اخترته، يتبعك إلى كل هاتف. ويبدأ يُسري بالعنابي؛ ويأخذ '
                       'الشعار في تبويب المتصفح لونك، وكذلك أيقونة الشاشة الرئيسية عند إضافة يُسري إليها (والأيقونة '
@@ -3244,8 +3206,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'المتصلة وإضافات البيت إلا المشرفون، ولا يرى الأطفال المال أو صفحات الأطفال أبداً، حتى فيما '
                       'يعرفه «اسأل يُسري». وعلى صف أي شخص ليس مشرفاً، طفلاً أو بالغاً، يختار المشرف مستوى واحداً لكل '
                       'صفحة، مثل التقويم: عرض، أو قائمة التسوق: إضافة ووضع علامة؛ والصفحة المخفية تختفي. والعقود '
-                      'والإحصائيات وفحص الأسعار هناك أيضاً: يصل إليها البالغ ما لم يخفها المشرف، ويبقى فحص الأسعار '
-                      'للمشرف حتى يفتحه، ولا يصل الطفل إلى أي من الثلاثة، مهما ضُبط. ويعرض الصف أيضاً كل من في البيت '
+                      'والإحصائيات ومقارنة الأسعار هناك أيضاً: يصل إليها البالغ ما لم يخفها المشرف، وتبقى مقارنة الأسعار '
+                      'للمشرف حتى يفتحها، ولا يصل الطفل إلى أي من الثلاثة، مهما ضُبط. ويعرض الصف أيضاً كل من في البيت '
                       'كأيقونات، ويضغطها المشرف ليحدد بيانات من يستطيع هذا الحساب رؤيتها: الشخص المضاء يعني أنه يصل '
                       'إلى ما أُسند إليه، ومواعيده والمدخلات متعددة الأشخاص التي تسميه. وبياناته هو مضاءة دائماً، '
                       'وليس لملف المشرف قائمة، وفي البداية يكون الأطفال مضاءين عند البالغ، والطفل نفسه فقط عند '
@@ -3253,8 +3215,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'أي شخص بلا PIN، إلا على جهاز وثق به مشرف من الأشخاص ← هذا الجهاز. و«تسجيل الخروج على هذا '
                       'الهاتف» في نهاية ملفي الشخصي، تحت «أجهزتك»، وفي الصفحة التي تصل إليها بالضغط على اسمك في '
                       'الأعلى. وتقول «أجهزتك» أيضاً على كم جهاز آخر أنت مسجّل الدخول، و«تسجيل الخروج على الأجهزة '
-                      'الأخرى» ينهيها، مثلاً هاتف استخدمته عند صديق؛ ويبقى هذا مسجّلاً. ويستطيع المشرف إخراج أي شخص '
-                      'من كل مكان من المزيد ← الأشخاص ← ذلك الشخص. وعند نسيان PIN: يزيله مشرف آخر على صفك، أو يزيل '
+                      'الأخرى» ينهيها، مثلاً هاتف استخدمته عند صديق؛ ويبقى هذا مسجّلاً. وتُغلق صفحتك '
+                      'المفتوحة هناك خلال نحو عشر ثوانٍ، وتتوقف تذكيراتك هناك. ويستطيع المشرف إخراج أي شخص '
+                      'من كل مكان من المزيد ← الإعدادات ← الأشخاص ← ذلك الشخص. والهاتف الضائع المسجّل باسم شخص بلا PIN يبقى مسجّلاً، حتى لو أضاف غيره PIN، إلى أن يفتح المشرف المزيد ← الإعدادات ← الأشخاص ← ذلك الشخص ويضغط «تسجيل خروج … من كل مكان». وتغيير رمز PIN أو إزالته يسجّل خروجك من أجهزتك الأخرى ويوقف تذكيراتك عليها، ويبقى هذا الجهاز مسجّلاً. وعند نسيان PIN: يزيله مشرف آخر على صفك، أو يزيل '
                       'الأمر python -m household reset-pin على الحاسوب كل رموز PIN.',
                       '«حول يُسري» يقول في بضعة أسطر ما هو يُسري ومن صنعه، ويعرض النسخة وكم من المساحة يشغل يُسري على '
                       'الحاسوب، جزءاً جزءاً، وترخيصه والحزم المفتوحة المصدر التي بُني بها، و«فتح الوثائق»، الذي يفتح '
@@ -3263,7 +3226,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       '«البيانات والنسخ الاحتياطي» فيه النسخة الاحتياطية وتصدير CSV وملف الروتينات وملفات التقويم.']),
         'market': ('تتيح لك «بيانات السوق» إحضار قوائم المنتجات والأسعار كملفات ومقارنة مشترياتك بها. ولا يجلب يُسري '
                    'شيئاً بنفسه.',
-                   ['افتح المزيد ← البيانات والنسخ الاحتياطي ← «استيراد بيانات السوق». اختر ملف CSV أو TSV أو JSON '
+                   ['افتح المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي ← «استيراد بيانات السوق». اختر ملف CSV أو TSV أو JSON '
                     'أو Excel (.xlsx)، أو ضعه في مجلد الاستيراد على الحاسوب الذي يشغّل يُسري، بـ USB أو AirDrop؛ '
                     'وتعرض الصفحة ذلك المجلد.',
                     'لا تأتي مع يُسري أي قائمة منتجات. حتى النسخة 0.1.173 كانت قائمة تأتي مع التطبيق ويستوردها البيت '
@@ -3274,8 +3237,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'بنفسه أبداً: تضع الملف الذي جلبته في المجلد على الحاسوب، أو تختاره في الصفحة، وتستورده كأي ملف '
                     'آخر. و«حذف» تحت «آخر الاستيرادات» يزيله نهائياً.',
                     'من ملف Excel يقرأ يُسري القيم المحفوظة فقط: فلا تُحسب المعادلات من جديد ولا تعمل الماكرو أبداً. '
-                    'ومع عدة أوراق يختار «الورقة» أيها؛ وتُقرأ الأولى حتى تختار. أما ملف .xls الأقدم فيحتاج إلى حفظه '
-                    'أولاً بصيغة .xlsx أو CSV.',
+                    'ومع عدة أوراق يختار «الورقة» أيها؛ وتُقرأ الأولى حتى تختار. أما ملف \u200e.xls الأقدم فيحتاج إلى حفظه '
+                    'أولاً بصيغة \u200e.xlsx أو CSV.',
                     'يعرض يُسري مدى امتلاء كل حقل: الباركود والاسم والعلامة التجارية وحجم العبوة والفئة والسعر. حدّد '
                     'ما تستورده. وتحت «الأعمدة» يمكنك تصحيح أي عمود هو ماذا.',
                     'قبل أن يُحفظ أي شيء ترى الأعداد: جديد ومحدّث وغير متغيّر ومتخطّى، ولماذا تُتخطّى الصفوف. ثم '
@@ -3296,17 +3259,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'خانات السعر سعر كل سوق للعبوة الواحدة، مع تاريخه؛ اضغط واحدة لاستخدامها. وإذا كان المباع قطعاً '
                     'أو عبوات تذهب إلى «السعر لكل»؛ وبالوزن أو الحجم تصبح سعر الكيلوغرام أو اللتر عندما تعرف القائمة '
                     'حجم العبوة، وإلا «السعر الإجمالي» للعبوة الواحدة. ولا يُملأ شيء من تلقاء نفسه.',
-                    '«فحص الأسعار» هو تبويب «الأسعار» في «المشتريات»، للمشرفين: تحت المزيد ← المشتريات ← الأسعار، أو '
-                    'في شريط القوائم إن وضعته هناك من «شريط القوائم» (وعلى الحاسوب يكون في القائمة الجانبية)، وتحت '
-                    '«استيراد بيانات السوق» ← «البيانات المخزّنة». واسأل «اسأل يُسري» أين تستطيع الشراء بأرخص أيضاً. '
-                    'يسرد كل منتج اشتريته وتعرفه بيانات السوق، في ثلاث مجموعات: «أرخص في مكان آخر» و«تشتري بالفعل '
-                    'بسعر جيد» و«غير قابل للمقارنة بعد» (حجم العبوة مجهول أو مختلف)؛ ويذكر الصف المتجر الذي اشتريت '
-                    'منه وسعره. وعندما يكون حجم العبوة مجهولاً افتح المنتج واضغط «إضافة حجم العبوة»، أو القلم بجانب '
-                    'سعرك: اكتب ما تحتويه العبوة الواحدة واختر مل أو ل أو غ أو كغ أو قطعة. يُحفظ على المنتج، وتبقى '
-                    'إيصالاتك كما هي، ويُقارن المنتج منذ ذلك الحين. و«الأرخص» يسمّي أرخص متجر، وهو متجرك أنت عندما '
-                    'تدفع أقل بالفعل. ويُصحَّح حجم عبوة مدخلة في السوق بالطريقة نفسها: رقم ووحدة. وتقول بطاقة في '
-                    'الأعلى كم يمكنك أن توفر تقريباً في السنة، إذا بقيت الأسعار. والبحث والتصفية في الأعلى؛ '
-                    'والمنتجات التي لا تعرفها بيانات السوق تُحصى فقط.',
+                    '«مقارنة الأسعار» هو تبويب «الأسعار» في «المشتريات»، للمشرفين: تحت المزيد ← المشتريات ← الأسعار، أو في شريط القائمة إن وضعته هناك من «شريط القائمة» (وعلى الحاسوب يكون في القائمة الجانبية)، وتحت «استيراد بيانات السوق» ← «البيانات المخزّنة». واسأل «اسأل يُسري» أين تستطيع الشراء بأرخص أيضاً. يسرد كل منتج اشتريته وتعرفه بيانات السوق، في ثلاث مجموعات: «أرخص في مكان آخر» و«تشتريه بسعر جيد بالفعل» و«غير قابل للمقارنة بعد» (حجم العبوة مجهول أو مختلف)؛ ويذكر الصف المتجر الذي اشتريت منه وسعره. وعندما يكون حجم العبوة مجهولاً افتح المنتج واضغط «إضافة حجم العبوة»، أو القلم بجانب سعرك: اكتب ما تحتويه العبوة الواحدة واختر مل أو ل أو غ أو كغ أو قطعة. يُحفظ على المنتج، وتبقى إيصالاتك كما هي، ويُقارن المنتج منذ ذلك الحين. و«الأرخص» يسمّي أرخص متجر، وهو متجرك أنت عندما تدفع أقل بالفعل. ويُصحَّح حجم عبوة مدخلة في السوق بالطريقة نفسها: رقم ووحدة. وتقول بطاقة في الأعلى كم يمكنك أن توفر تقريباً في السنة، إذا بقيت الأسعار. والبحث والتصفية في الأعلى؛ والمنتجات التي لا تعرفها بيانات السوق تُحصى فقط. ويأتي أولاً «هل هذا هو الصنف نفسه؟»: نادراً ما يُكتب الاسم في الإيصال وفي القائمة بالشكل نفسه، لذلك يسأل يُسري عن الأسماء القريبة، ثلاثة على الأكثر لكل منتج، والأكثر شراءً أولاً. اضغط «نفسه» أو «ليس نفسه»؛ ويُذكر إذا كان الحجم مختلفاً. ولا يُحسب شيء قبل جوابك، ويبقى جوابك للإيصالات اللاحقة والقوائم الجديدة، و«تراجع» يلغيه، هناك أو في صفحة المنتج. وإذا كانت الصفحة فارغة تقول السبب وما العمل.',
                     'اضغط منتجاً لترى «تدفع» و«الأرخص»، ثم حتى ثلاث جمل: أين هو أرخص (عرض مع آخر يوم له)، وكيف تغيّر '
                     'سعرك، وأرخص متجر لك. وتحت ذلك مخطط لـ 12 شهراً من أسعارك، نقاط ملونة بحسب المتجر، وسعر كل سوق '
                     'كخط متقطع (والعرض منقط حتى آخر يوم له)، وكل سعر مع تاريخه. وفحص المنتج نفسه مطوي تحت «المنتج '
@@ -3327,32 +3280,27 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
         'backup': ('تعيش بياناتك على هذا الحاسوب، فاحتفظ بنسخة في مكان آخر.',
                    ['الصور المرفوعة عمداً إلى شاشة توقف الصور تدخل في النسخ الاحتياطية. وحذف صورة لا يعيد كتابة '
                     'النسخ الأقدم.',
-                    'افتح المزيد ← البيانات والنسخ الاحتياطي، واضغط «إنشاء نسخة احتياطية»، ثم «تنزيل أحدث نسخة '
-                    'احتياطية».',
+                    'افتح المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي، واضغط «إنشاء نسخة احتياطية». أما «تنزيل أحدث نسخة احتياطية» فينشئ نسخة جديدة أولاً ثم ينزّلها، ليضم الملف كل شيء حتى الآن.'
+                    '',
                     'احتفظ بذلك الملف على هاتفك أو فلاشة USB أو حاسوب آخر، وكرّر ذلك بين حين وآخر.',
                     'ويصنع يُسري نسخة احتياطية بنفسه كل يوم أيضاً ويحتفظ بآخرها مع نسخك: 10 في البداية، أو 3 أو 5 أو '
                     '20 أو 30 كما يختار المشرف من «البيانات والنسخ الاحتياطي» ← «التخزين» ← «النسخ المحتفَظ بها». '
-                    'والأقل يزيل الأقدم فوراً، بعد السؤال. وقبل كل تحديث يحتفظ بنسخة إضافية لا تُزال من تلقاء نفسها '
+                    'والأقل يزيل الأقدم فوراً، بعد السؤال. وقبل أي تحديث يغيّر طريقة حفظ البيانات يحتفظ بنسخة إضافية لا تُزال من تلقاء نفسها '
                     'أبداً. و«تنظيف النسخ الاحتياطية» تحت «التخزين» يُبقي أحدث نسخة احتياطية وأحدث نسخة قبل تحديث '
                     'فقط ويحذف الأقدم، بعد أن يقول كم عددها وكم من المساحة يحرّر؛ وتبقى بياناتك نفسها والنسخة '
                     'الثانية. وتعرض «البيانات والنسخ الاحتياطي» آخر نسخة تلقائية.',
                     '«التخزين» في «البيانات والنسخ الاحتياطي» يعرض كم من المساحة يشغل يُسري على هذا الحاسوب: بياناتك '
                     '(قاعدة البيانات)، والنسخ الاحتياطية، والنسخ قبل التحديثات، والملفات الأخرى، وكم من القرص ما زال '
                     'حراً. وتعرض ⓘ فيه مكان كل جزء، بالمسار الكامل وزر لنسخه، مقروءاً من التطبيق العامل، فيكون '
-                    'صحيحاً على أي حاسوب. وفي Docker يسمّي المجلد على الخادم، وكذلك /data داخل Docker. ونماذج الذكاء '
+                    'صحيحاً على أي حاسوب. وفي Docker يسمّي المجلد على الخادم، وكذلك \u200e/data داخل Docker. ونماذج الذكاء '
                     'الاصطناعي يحتفظ بها Ollama، لا هذا المجلد. و«اسأل يُسري» يجيب عن المساحة التي يشغلها وأين '
                     'البيانات، للمشرفين.',
                     'نسخة ثانية: يستطيع المشرف اختيار مجلد هناك، مثل قرص USB أو مجلد يزامنه حاسوب آخر. وتُنسخ كل '
                     'نسخة احتياطية إليه أيضاً، وتعرض الصفحة آخر نسخة أو سبب فشلها، مثلاً عندما يكون القرص مفصولاً.',
                     'ويمكن أيضاً تنزيل روتيناتك وحدها هناك، واستعادتها دون حذف أي شيء.',
                     'تحتفظ النسخة الاحتياطية بكل شيء: المخزون والإيصالات والتقويم والروتينات والأطفال وجمع النفايات '
-                    'والأشخاص والإعدادات. ولا يلزم حفظ شيء صفحة صفحة. ولا يُعاد ضبط إلا مظهر كل هاتف ولغته وشريط '
-                    'قوائمه.',
-                    'حاسوب جديد: على القديم، يضغط المشرف «إنشاء نسخة الانتقال» من «البيانات والنسخ الاحتياطي» ← '
-                    '«الانتقال إلى حاسوب جديد». ثبّت يُسري على الجديد وشغّله، وفي صفحته الأولى اضغط «البدء من نسخة '
-                    'احتياطية» واختر ذلك الملف. ثم يقول الحاسوب القديم إن العائلة انتقلت في كل مرة يُفتح فيها، فلا '
-                    'تستخدم نسختين بالخطأ أبداً. والطريقة اليدوية تصلح أيضاً: ضع النسخة الاحتياطية في مجلد بيانات '
-                    'الحاسوب الجديد باسم household.db قبل أول تشغيل له.',
+                    'والأشخاص والإعدادات. ولا يلزم حفظ شيء صفحة صفحة. وفيها أيضاً مظهر كل شخص ولغته وشريط قائمته. ولا يُعاد على كل جهاز إلا تسجيل الدخول وشاشة توقف الصور.',
+                    'حاسوب جديد: على القديم، يضغط المشرف «إنشاء نسخة الانتقال» من «البيانات والنسخ الاحتياطي» ← «نقل بيتك إلى مكان آخر». والانتقال إلى أجهزة الآيفون لدى العائلة يتم بالطريقة نفسها: يُنقل الملف إلى جهاز آيفون واحد، وتستعيده الصفحة الأولى في تطبيق يُسري. ثبّت يُسري على الجديد وشغّله، وفي صفحته الأولى اضغط «البدء من نسخة احتياطية» واختر ذلك الملف. وتصلح أيضاً نسخة أُنشئت على أجهزة الآيفون لدى العائلة؛ وإذا كانت مقفلة هناك بكلمة سر يطلبها يُسري، ولا يستطيع أحد فتح الملف من دونها. ثم يقول الحاسوب القديم إن العائلة انتقلت في كل مرة يُفتح فيها، فلا تستخدم نسختين بالخطأ أبداً: يمكن قراءته فقط، ولا يستطيع متابعة استخدامه إلا مشرف، بعد تنبيه بأن النسختين تفترقان بعد ذلك. والطريقة اليدوية تصلح أيضاً: ضع النسخة الاحتياطية في مجلد بيانات الحاسوب الجديد باسم household.db قبل أول تشغيل له.',
                     'ثم افتح عنوان الحاسوب الجديد على الهواتف. ويُنزَّل نموذج الذكاء الاصطناعي من جديد بسكربت '
                     'التشغيل.',
                     'صور الإيصالات المحفوظة للتدريب (فقط إذا فعّل المشرف ذلك من «البيانات والنسخ الاحتياطي» ← '
@@ -3361,7 +3309,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'بيانات الحاسوب الجديد؛ وتعرض ⓘ في «البيانات والنسخ الاحتياطي» مكانه.']),
         'extras': ('إضافات البيت ميزات صغيرة يمكن للعائلة تفعيلها: كل منها متوقفة حتى يفعّلها المشرف، ويعمل يُسري '
                    'بالطريقة نفسها بدونها. ولا تحتاج أي منها إلى الإنترنت.',
-                   ['افتح المزيد ← إضافات البيت. تقول كل واحدة ما تفعله؛ ويضغط المشرف «تفعيل» أو «إيقاف».',
+                   ['افتح المزيد ← الإعدادات ← إضافات البيت. تقول كل واحدة ما تفعله؛ ويشغّلها المشرف أو يوقفها بمفتاحها.',
                     'Home Assistant: يقرأ Home Assistant ملخصاً قصيراً (حاويات الليلة وغداً، وما تنتهي صلاحيته خلال '
                     '3 أيام، والمهام المستحقة اليوم، وأقرب فحص، والخطط المستوردة لغد، وعدد القائمة). ولا يتصل يُسري '
                     'بـ Home Assistant أبداً. وتعرض الصفحة أسطر configuration.yaml مع الرمز المميّز، و«رمز جديد» '
@@ -3378,11 +3326,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'ولا شيء عن المال أو الدواء.']),
         'online': ('يعمل يُسري بدون إنترنت. و«الميزات المتصلة» هي الميزات القليلة الاختيارية التي تحتاج إليه، كل منها '
                    'متوقفة حتى يفعّلها المشرف.',
-                   ['افتح المزيد ← الميزات المتصلة. تقول كل واحدة ما تفعله، وما يخرج من البيت، ومن يراه، وما '
+                   ['افتح المزيد ← الإعدادات ← الميزات المتصلة. تقول كل واحدة ما تفعله، وما يخرج من البيت، ومن يراه، وما '
                     'يستطيعون قراءته وما لا يستطيعون، وكيف توقفها.',
                     'لا يستطيع تفعيل واحدة إلا المشرف، ولا يكون ذلك إلا في تلك الصفحة. وإيقافها يُلغي ما أعدّته.',
                     'الوصول عن بُعد (Tailscale): يُسري عبر Tailscale بشهادة حقيقية، من أي مكان. يحتاج إلى حساب '
-                    'Tailscale وتطبيقه على كل هاتف. ثم تعرض «الهواتف والوصول» عنوانه تحت «في أي مكان». وبعد إعداد '
+                    'Tailscale وتطبيقه على كل هاتف. ثم تعرض «أين تعيش بياناتك» عنوانه تحت «في أي مكان». وبعد إعداد '
                     'Tailscale على الحاسوب يكون التغيير فورياً: عند إلغاء التحديد لا يجيب يُسري على عنوانه في '
                     'Tailscale؛ وعند التفعيل يجيب، دون إعادة تشغيل.',
                     'الإشعارات الفورية: تذكيرات على الهاتف حتى والتطبيق مغلق. تمرّ عبر خدمة الإشعارات لدى Apple أو '
@@ -3390,12 +3338,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'يفعّلها كل هاتف لنفسه بـ«أشعرني على هذا الهاتف»، ويختار ما يرسل إشعاراً (قائمة اليوم، تنبيهات '
                     'المهام، المواعيد، الحاويات)، ويوقفها بـ«الإيقاف على هذا الهاتف»؛ وتحتفظ الهواتف الأخرى '
                     'بإشعاراتها. وتصل أيضاً خارج البيت. وإذا كانت إشعارات يُسري متوقفة في إعدادات الهاتف فتقول الصفحة '
-                    'ذلك.',
+                    'ذلك.'
+                    " على جهاز مشترك لا يتلقى التذكيرات إلا من سجّل الدخول. وتعود تذكيراتك عندما تسجّل الدخول هنا"
+                    " من جديد.",
                     '«فحص الإنترنت» يختبر فقط هل يستطيع هذا الحاسوب الوصول إلى الإنترنت: اتصال واحد بخادم الإشعارات '
                     'لدى Google (أو Apple)، دون بيانات، ولا يعمل إلا عندما تضغطه. ووجود اتصال لا يعني أن يُسري '
                     'يستخدمه: فلا يبحث يُسري أبداً عن الطقس أو الأخبار أو الأسعار. وبدونه تنتظر هذه الميزات ويستمر كل '
                     'شيء آخر في العمل.',
-                    'HTTPS في البيت (Caddy، «في البيت · آمن» تحت «الهواتف والوصول») ليس ميزة متصلة: فلا يحتاج إلى أي '
+                    'HTTPS في البيت (Caddy، «في البيت · آمن» تحت «أين تعيش بياناتك») ليس ميزة متصلة: فلا يحتاج إلى أي '
                     'إنترنت.']),
         'inside': ('كيف يعمل يُسري من الداخل: ذكاء اصطناعي صغير يقرأ ويفهم، والكود يتحقق ويحسب، وأنت تؤكد.',
                    ['من يفعل ماذا: نموذج الذكاء الاصطناعي (Ollama على هذا الحاسوب، وافتراضياً qwen3.5:4b) يقرأ الصور '
@@ -3411,7 +3361,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'مطابق المنتجات المتعلَّم. وترى كل اقتراح في صفحة المراجعة وتغيّره بضغطة.',
                     'بعد «حفظ»: يصبح كل سطر عملية شراء بنصه المطبوع وباركوده وسعره وفئته. يزيد المخزون، ويُحتسب '
                     'الإنفاق، وتُهمل الصورة: لا يحتفظ بها يُسري أبداً، بل ببصمة فقط لاكتشاف الإيصال نفسه مرتين. '
-                    'والاستثناء الوحيد: عندما يفعّل المشرف «الاحتفاظ بصور الإيصالات للتدريب» (المزيد ← البيانات '
+                    'والاستثناء الوحيد: عندما يفعّل المشرف «الاحتفاظ بصور الإيصالات للتدريب» (المزيد ← الإعدادات ← البيانات '
                     'والنسخ الاحتياطي ← بيانات التدريب)، تبقى صورة الإيصال المؤكَّد في مجلد التدريب على هذا الحاسوب.',
                     'المخزون سجل لا رقم: المشترى والمستهلك والمرمي كل منها مدخلة، والكمية مجموعها. ويُصحَّح الخطأ '
                     'بمدخلة جديدة، فيبقى التاريخ كاملاً للإحصائيات والتوقعات.',
@@ -3442,16 +3392,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'الطريقة الحالية على تاريخك أنت.',
                     'الضبط الدقيق: لا يعيد يُسري تدريب نموذج الذكاء الاصطناعي بنفسه، لكن تستطيع أنت ذلك، يدوياً وفي '
                     'البيت: اسأل «كيف أضبط بدقة» لتعرف الخطوات. يحتاج إلى حاسوب قوي وكثير من الأسئلة أو الإيصالات '
-                    'المراجَعة. ولتقرأ أفضل اليوم، اختر نموذجاً أكبر من المزيد ← نموذج الذكاء الاصطناعي، أو دع '
+                    'المراجَعة. ولتقرأ أفضل اليوم، اختر نموذجاً أكبر من المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي، أو دع '
                     'الإيصال المشكوك فيه يذهب إلى نموذج أكبر.',
-                    'اختبار مساعد قبل تفعيله: في المزيد ← نموذج الذكاء الاصطناعي ← الإعدادات المتقدمة ← «ما تعلّمه '
+                    'اختبار مساعد قبل تفعيله: في المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي ← إعدادات متقدمة ← «ما تعلّمه '
                     'من إيصالاتك»، يتعلم «اختبار على إيصالاتنا» من إيصالاتك الأقدم ويختبر على الخُمس الأحدث. ويعرض '
                     'كم أصاب كل منهما وكم مرة أخطأ وهو واثق. ويحتاج إلى 20 سطراً محفوظاً على الأقل، ويجب أن تحوي '
                     'أسطرك الأحدث منتجاً واحداً على الأقل علّمته الأقدم؛ وإذا لم تحوِ أياً فلا يوجد ما يُتعرَّف عليه '
                     'ويقول يُسري إنه لم يكن اختبار ممكناً بدلاً من عرض درجة.',
                     'أين يعيش كل شيء: قاعدة البيانات على هذا الحاسوب. والذكاء الاصطناعي يعمل هنا، أو على خادم ذكاء '
                     'اصطناعي في بيتك تختاره. ولا يُرسل شيء إلى الإنترنت ما لم يفعّل المشرف ميزة متصلة، وكل واحدة '
-                    'مسرودة تحت المزيد ← الإضافات ← الميزات المتصلة.',
+                    'مسرودة تحت المزيد ← الإعدادات ← الميزات المتصلة.',
                     'لماذا ذكاء اصطناعي محلي بلا إنترنت: يقرأ صور الإيصالات ودفاتر الأطفال ويفهم كلماتك أنت '
                     'بالألمانية أو الإنجليزية، ويبقى كل شيء في البيت. وقد يكون أبطأ من ذكاء اصطناعي سحابي، وقد يخطئ '
                     'في القراءة، ولهذا يتحقق الكود منه وتؤكد أنت.']),
@@ -3459,10 +3409,10 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'على حاسوبك؛ ولا يدرّب يُسري نموذجاً بنفسه أبداً، ولا يخرج شيء من بيتك.',
                      ['متى يستحق ذلك: لـ«اسأل»، بـ200 سؤال أو أكثر راجعها شخص؛ وللإيصالات، بـ100 إلى 200 صورة إيصال '
                       'مع ملفات إجابات من متاجر كثيرة. وبأقل من ذلك لا يتعلم شيئاً مفيداً. جرّب نموذجاً أكبر من '
-                      'المزيد ← نموذج الذكاء الاصطناعي أولاً: فهو جهد أقل بكثير.',
+                      'المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي أولاً: فهو جهد أقل بكثير.',
                       'الخطوات، من البداية إلى النهاية: اختر النموذج الأساسي، وصدّر البيانات وافحصها، ودرّب إضافة '
                       'صغيرة (مهايئ LoRA)، وحوّلها إلى نموذج Ollama، وقِسها مقابل نموذج اليوم، ولا تختره من المزيد ← '
-                      'نموذج الذكاء الاصطناعي إلا إذا كان أفضل. ويضم «دليل الضبط الدقيق» في وثائق يُسري '
+                      'الإعدادات ← نموذج الذكاء الاصطناعي إلا إذا كان أفضل. ويضم «دليل الضبط الدقيق» في وثائق يُسري '
                       '(docs/FINE_TUNING.md) كل أمر.',
                       'اختيار النموذج: درّب النموذج نفسه الذي يشغّله يُسري اليوم، وافتراضياً qwen3.5:4b، من أوزانه '
                       'الأصلية على Hugging Face (تقول صفحته في ollama.com أين هي)، لتكون المقارنة عادلة. وتحقق من '
@@ -3472,11 +3422,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'رسوميات NVIDIA بذاكرة 12 إلى 16 غيغابايت، باستخدام Unsloth. وحاسوب بلا شريحة رسوميات، مثل '
                       'خادم بيتي صغير، سيحتاج إلى أيام.',
                       'الجمع أثناء الاستخدام العادي: متوقف ما لم يفعّل المشرف «جمع بيانات التدريب» من المزيد ← '
-                      'البيانات والنسخ الاحتياطي ← بيانات التدريب. حينها يعرض «اسأل» علامة صح وعلامة × تحت كل إجابة: '
+                      'الإعدادات ← البيانات والنسخ الاحتياطي ← بيانات التدريب. حينها يعرض «اسأل» علامة صح وعلامة × تحت كل إجابة: '
                       'تقول علامة الصح إنني فهمت السؤال، وتتيح لك × اختيار ما قصدته من قائمة قصيرة. وتُحفظ أسئلة '
                       'البالغ نفسه فقط، لا أسئلة الطفل أبداً. وتعرض الصفحة كم عددها مقابل 200 التي تستحق التدريب '
                       'عليها، و«حذف كل ما جُمع» يزيل كل شيء.',
-                      'الانتقال إلى حاسوب جديد: تضم نسخة الانتقال علامتي الصح و×، لكن لا صور الإيصالات المحفوظة، لأن '
+                      'نقل بيتك إلى مكان آخر: تضم نسخة الانتقال علامتي الصح و×، لكن لا صور الإيصالات المحفوظة، لأن '
                       'أي نسخة احتياطية لا تضمها. انسخ مجلد التدريب من مجلد بيانات يُسري إلى مجلد بيانات الحاسوب '
                       'الجديد بنفسك؛ وتعرض ⓘ في «البيانات والنسخ الاحتياطي» مكانه. واحذف كل ما جُمع على الحاسوب '
                       'القديم بعد ذلك إذا لم تعد بحاجة إليه هناك.',
@@ -3486,8 +3436,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'data/training/receipts على هذا الحاسوب، لا في النسخ الاحتياطية أو التصديرات أو git أو أي رفع، '
                       'وتعرض الصفحة كم من المساحة تشغل. وقد تُظهر أرقام بطاقات أو رقم ولاء أو عنواناً.',
                       'إخراج البيانات: على نسخة من قاعدة البيانات، لا الحقيقية أبداً، يبني '
-                      'scripts/export_training.py ask مع --checked الملفين train.jsonl وvalid.jsonl من الأسئلة '
-                      'المعلَّمة بصح أو ×، بلا شيء لتحريره. وبدون --checked يكتب كل سؤال في ملف CSV لتصححه يدوياً، '
+                      'scripts/export_training.py ask مع \u200e--checked الملفين train.jsonl وvalid.jsonl من الأسئلة '
+                      'المعلَّمة بصح أو ×، بلا شيء لتحريره. وبدون \u200e--checked يكتب كل سؤال في ملف CSV لتصححه يدوياً، '
                       'كما كان. وللإيصالات يأخذ data/training/receipts، أو أي مجلد صور لكل منها ملف إجابة، مثل '
                       'proof/receipts. وتذهب الملفات إلى data/training، الذي لا يدخل git أبداً.',
                       'التدريب على ماك: ثبّت mlx-lm في بيئة Python خاصة بها، وشغّل mlx_lm.lora باسم النموذج على '
@@ -3502,20 +3452,20 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'الصور فيه، وهي أصعب خطوة.',
                       'قِس قبل أن تبدّل: شغّل proof/typed.py وproof/bench_receipts.py بالنموذج الجديد وقارن بـ '
                       'the proof test. بدّل فقط إذا كان أفضل فيما دربته عليه وليس أسوأ في الباقي. ويبقى نموذجك القديم '
-                      'مثبّتاً، فتستطيع العودة من المزيد ← نموذج الذكاء الاصطناعي.',
+                      'مثبّتاً، فتستطيع العودة من المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي.',
                       'تذكّر: المهايئ يناسب نموذجاً أساسياً واحداً بعينه، فنموذج أساسي جديد يعني تدريباً من جديد. '
                       'ولا يعلّم جيداً إلا ما راجعه شخص. واحذف النسخة وdata/training عندما تنتهي.',
                       'شارك نموذجاً لبلدك: يستطيع من يملك العتاد الضبط الدقيق على إيصالات من متاجر بلده، وقياسه، '
                       'ونشره، مثلاً على ollama.com، فتقرأ عائلات يُسري الأخرى هناك الإيصالات أفضل باختيار ذلك النموذج '
-                      'من المزيد ← نموذج الذكاء الاصطناعي. ولا تشارك إلا نموذجاً دُرّب على صور راجعتها بنفسك: فقد '
+                      'من المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي. ولا تشارك إلا نموذجاً دُرّب على صور راجعتها بنفسك: فقد '
                       'تُظهر الإيصالات عنوان المتجر وأرقام البطاقات وأرقام الولاء، وقد يتذكر النموذج بعض ما رآه، '
                       'فاقتطع الأجزاء الشخصية أو غطّها أولاً. ولا تدرّبه أبداً على صور عائلة أخرى. ولا يرفع يُسري '
                       'شيئاً بنفسه أبداً: فالمشاركة خطوتك أنت دائماً.']),
-        'ai': ('صفحة «نموذج الذكاء الاصطناعي»، تحت «المزيد»، تختار أي ذكاء اصطناعي يقرأ الإيصالات ويجيب عن الأسئلة، '
+        'ai': ('صفحة «نموذج الذكاء الاصطناعي»، من المزيد ← الإعدادات، تختار أي ذكاء اصطناعي يقرأ الإيصالات ويجيب عن الأسئلة، '
                'وأي حاسوب يشغّله.',
                ['أين يعمل الذكاء الاصطناعي: هذا الحاسوب، أو خادم ذكاء اصطناعي على شبكتك، وهو أي ماك أو حاسوب شخصي أو '
                 'Linux يبقى مشغّلاً وعليه Ollama. تحت «إعداد خادم ذكاء اصطناعي» اختر نظامه، والصق السطر الواحد هناك '
-                'أو نزّل السكربت، ثم اضغط «إيجاد خوادم الذكاء الاصطناعي» أو اكتب عنوانه واضغط «فحص». ولإيقاف خادم '
+                'أو نزّل السكربت، ثم اضغط «البحث عن خوادم الذكاء الاصطناعي» أو اكتب عنوانه واضغط «فحص». ولإيقاف خادم '
                 'الذكاء الاصطناعي من جديد، شغّل سطر الإيقاف من الصفحة نفسها على خادم الذكاء الاصطناعي نفسه: فيغلق '
                 'Ollama عن الشبكة. وإذا لم يجب خادم الذكاء الاصطناعي فهذا الحاسوب يقرأ بدلاً منه، ببطء أكبر.',
                 'لماذا قد تكون القراءة بطيئة: الحاسوب بلا شريحة رسوميات، مثل خادم Linux صغير، يحتاج إلى دقائق '
@@ -3531,20 +3481,18 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                 'غيغابايت. وإذا قال إنه لا توجد ذاكرة حرة كافية، فأغلق برامج أخرى، أو اختر نموذجاً أصغر، أو استخدم '
                 'خادم ذكاء اصطناعي. و«إبقاء النموذج محمّلاً بعد الاستخدام» يبدأ القراءة التالية أسرع لكنه يحتفظ '
                 'بالذاكرة.',
-                '«الإعدادات المتقدمة»، آخر صف في «أين يعمل الذكاء الاصطناعي»، يفتح صفحة للتجربة، وكل ما فيها متوقف '
+                '«إعدادات متقدمة»، آخر صف في «أين يعمل الذكاء الاصطناعي»، يفتح صفحة للتجربة، وكل ما فيها متوقف '
                 'حتى يفعّله أحد. «ما تعلّمه من إيصالاتك» يختبر مساعدين صغيرين، بلا ذكاء اصطناعي، على إيصالاتك أنت '
                 'قبل أن تفعّل أحدهما. و«تجهيز صور الإيصالات» يستطيع قص الجدول وتعديل استقامة الإيصال وتغميق الطباعة '
                 'الباهتة أو قراءة إيصال طويل على أجزاء، والقراءة مرتين عندما لا تطابق الأسطر المجموع، أو إرسال إيصال '
                 'ما زال لا يطابق إلى نموذج أكبر. وكل خطوة تكلّف وقتاً، فلا تفعّل واحدة إلا إذا كانت الإيصالات تُقرأ '
                 'خطأً كثيراً، وصوّر بضعة إيصالات وقارن؛ وتشرح ⓘ كل خطوة.',
-                'عندما لا يعمل نموذج الذكاء الاصطناعي، يعمل كل شيء آخر. والزر الذي يحتاج إليه، مثل «التقاط» أو «رفع» '
-                'أو «اسأل يُسري»، أو قراءة دفتر طفل أو تقويم حاويات أو عقد أو خطة، يقول ذلك في نافذة عندما تضغطه، '
-                'ويعمل من جديد حالما يعمل النموذج.',
+                'عندما لا يعمل نموذج الذكاء الاصطناعي، يعمل كل شيء آخر. والزر الذي يحتاج إليه، مثل «تصوير» أو «رفع»، أو قراءة دفتر طفل أو تقويم حاويات أو عقد أو خطة، يقول ذلك في نافذة عندما تضغطه، ويعمل من جديد حالما يعمل النموذج. أما «اسأل يُسري» فيُفتح مع ذلك ويجيب عن الأسئلة المتعلقة بيُسري نفسه؛ وإذا احتاج سؤال إلى الذكاء الاصطناعي قال ذلك عندها، وتبقى كلماتك في الحقل.',
                 'لا يستطيع تغيير إعدادات الذكاء الاصطناعي إلا المشرف.']),
         'setup': ('يعمل يُسري على حاسوب واحد، ماك أو ويندوز أو Linux، في البيت. حاسوب واحد يكفي؛ وكل ما عداه اختياري.',
                   ['يحتاج ذلك الحاسوب إلى تثبيت Ollama وuv أولاً. وإذا كان أي منهما ناقصاً يقول سكربت التشغيل كيف '
                    'تحصل عليه.',
-                   'على ماك أو Linux شغّل ./start.sh. وعلى ويندوز شغّل start.bat.',
+                   'على ماك أو Linux شغّل \u200e./start.sh. وعلى ويندوز شغّل start.bat.',
                    'يُنزّل أول تشغيل نموذج الذكاء الاصطناعي الذي يناسب هذا الحاسوب، نحو 3 غيغابايت، ويستغرق وقتاً. '
                    'ويرقّم السكربت خطواته ويعرض تقدّم كل خطوة بطيئة.',
                    'على Linux، إذا كان جدار حماية يمنع الهواتف، يطبع يُسري عند التشغيل الأمر الواحد الذي لا يسمح إلا '
@@ -3553,12 +3501,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'ويمكن أن يكون ذكاؤه الاصطناعي Ollama الحاسوب نفسه، أو حاوية ثانية، أو خادم ذكاء اصطناعي.',
                    'لا تحتاج الهواتف واللوحات إلى تثبيت أي شيء. افتح العنوان الذي يعرضه الحاسوب، على شبكة الواي فاي '
                    'نفسها. ولا يجيب يُسري إلا على عناوين البيت: الأرقام التي يعرضها، أو اسم الحاسوب، أو اسم ينتهي بـ '
-                   '.local. واسم آخر يعرض unknown_host حتى يُضاف إلى HOUSEHOLD_HOSTS.',
+                   '\u200e.local. واسم آخر يعرض unknown_host حتى يُضاف إلى HOUSEHOLD_HOSTS.',
                    'تسألك الصفحة الأولى من أنت: اضغط اسمك. ومن لديه PIN شخصي يكتبه مرة واحدة على كل هاتف. ويتذكرك '
-                   'الهاتف. وللتبديل اضغط اسمك في الأعلى. ولتسجيل الخروج: المزيد ← ملفي الشخصي ← تسجيل الخروج على '
+                   'الهاتف. وللتبديل اضغط اسمك في الأعلى. ولتسجيل الخروج: المزيد ← الإعدادات ← ملفي الشخصي ← تسجيل الخروج على '
                    'هذا الهاتف. وإذا قالت الصفحة إنها لا تصل إلى يُسري، فتأكد أن الحاسوب يعمل وأن الهاتف على واي فاي '
                    'البيت، ثم اضغط «حاول مجدداً».',
-                   '«المزيد ← الهواتف والوصول» يسرد كل عنوان يعمل، الأفضل أولاً، مع «استخدم هذا على هواتفك» على '
+                   '«المزيد ← الإعدادات ← أين تعيش بياناتك» يسرد كل عنوان يعمل، الأفضل أولاً، مع «استخدم هذا على هواتفك» على '
                    'الأفضل: في أي مكان (Tailscale، ما دام «الوصول عن بُعد» مفعّلاً)، وفي البيت · آمن (Caddy، شهادة '
                    'يُسري الخاصة المُنشأة على هذا الحاسوب بلا إنترنت وبلا حسابات)، وفي البيت · بسيط (HTTP عادي، يعمل '
                    'دائماً). ولكل واحد زر «نسخ». وتعرض الصفحة كيف تثق بالشهادة على آيفون وعلى هاتف أندرويد. يعمل في '
@@ -3569,16 +3517,13 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'في دليل المستخدم كل خطوة تحت «تثبيت يُسري».']),
         'general': ('يحتفظ يُسري ببيتك في مكان واحد.',
                     ['تُغلق كل نافذة منبثقة عند النقر أو اللمس خارج لوحتها، على الحاسوب أو اللوحة أو الهاتف. ويعمل '
-                     'Escape و«إلغاء» أيضاً. والإغلاق من الخارج يلغي إجراءً لم يُؤكَّد ويتخلى عن المُدخل غير '
-                     'المحفوظ؛ ولا يوافق على الحذف أبداً. والتغييرات المحفوظة بالفعل لا تُلغى. وأول لمسة من الخارج '
+                     'Escape و«إلغاء» أيضاً. وإذا كتبت شيئاً أو غيّرته يسألك يُسري أولاً هل تريد المغادرة دون حفظ: «متابعة التعديل» أو «تجاهل». وينطبق ذلك أيضاً على سهم الرجوع وعلى القائمة في صفحة فيها نموذج. ويُلغى الإجراء الذي لم يُؤكَّد، ولا يُوافَق على الحذف بهذه الطريقة أبداً. والتغييرات المحفوظة بالفعل لا تُلغى. وأول لمسة من الخارج '
                      'تغلق النافذة فقط، دون تفعيل الصفحة أو التبويب تحتها.',
                      'على الحاسوب، اختر السهم في أسفل الشريط الجانبي للتبديل بين التسميات والأيقونات. ويتذكر هذا '
                      'الجهاز اختيارك. وتبدأ الرئيسية بتحية وبطاقات بيتك. اضغط ملخصاً لفتح صفحته. ويختار القلم '
                      'البطاقات ويرتبها داخل كل قسم في رئيسية العائلة؛ ويتبعك اختيارك إلى كل جهاز. وزر «اسأل يُسري» '
                      'يفتح مربع النص في الأسفل أقصى اليمين.',
-                     'لكل منطقة لونها على شريطها العلوي وتبويبها وأيقوناتها الدائرية: التسوق أخضر، والمخزون برتقالي، '
-                     'والتقويم أحمر، والروتينات بنفسجي، والأطفال أزرق، والحاويات أصفر. وتحتفظ الأزرار باللون المختار '
-                     'تحت «المظهر».',
+                     'في القوائم تحت «المزيد» لكل صفحة أيقونة دائرية بلونها. أما الصفحة نفسها وبطاقاتها فتبقى هادئة، وتأخذ الأزرار وما هو مميّز لون لوحة الألوان التي اخترتها من الإعدادات ← المظهر واللغة.',
                      'المخزون: ما لديك. التسوق: قائمة تسوقك. التقويم: المواعيد والمهام.',
                      'المزيد: الروتينات والأطفال وجمع النفايات والإحصائيات والمشتريات والمنتجات والإعدادات. و«شريط '
                      'القوائم» هناك يضبط تبويباتك.',

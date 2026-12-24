@@ -34,7 +34,7 @@ flowchart LR
   - [Online-Funktionen](#online-funktionen)
   - [Zusatzfunktionen](#zusatzfunktionen)
 - [KI-Modell](#ki-modell)
-- [Umzug auf einen neuen Computer](#umzug-auf-einen-neuen-computer)
+- [Backups, und mit dem Zuhause umziehen](#backups-und-mit-dem-zuhause-umziehen)
 - [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
 ## Yusri installieren
@@ -107,7 +107,7 @@ OLLAMA_URL=http://192.168.1.50:11434 ./start.sh
 
 Du solltest `The AI model ... is ready on http://192.168.1.50:11434` sehen. Hier wird nichts heruntergeladen. Beides lässt sich verbinden: `OLLAMA_URL=http://192.168.1.50:11434 HOUSEHOLD_PORT=8097 ./start.sh`. Unter Windows sucht `start.bat` Ollama weiter auf diesem Computer: Setze zuerst `OLLAMA_URL` und ignoriere seine Ollama-Warnung.
 
-Yusri übernimmt diese Adresse beim ersten Start als KI-Server, solange auf der Seite KI-Modell (Mehr, KI-Modell) noch nichts gewählt wurde: Die Seite zeigt dann den anderen Computer und wählt das beste dort installierte Modell. Was du später auf dieser Seite wählst, gilt immer vor `OLLAMA_URL`. Die Adresse muss eine aus deinem Heimnetz sein, und `127.0.0.1`, `localhost`, `host.docker.internal` und `ollama` zählen als dieser Computer.
+Yusri übernimmt diese Adresse beim ersten Start als KI-Server, solange auf der Seite KI-Modell (Mehr, Einstellungen, KI-Modell) noch nichts gewählt wurde: Die Seite zeigt dann den anderen Computer und wählt das beste dort installierte Modell. Was du später auf dieser Seite wählst, gilt immer vor `OLLAMA_URL`. Die Adresse muss eine aus deinem Heimnetz sein, und `127.0.0.1`, `localhost`, `host.docker.internal` und `ollama` zählen als dieser Computer.
 
 Ein kleines Modell kann nicht alles übersetzen. Für Namen auf Französisch oder Arabisch braucht es das größere `qwen3.5:4b` (etwa 3,4 GB Speicher); mit dem kleinen `qwen3.5:2b` sagt Yusri „Die KI hat den Namen nur abgeschrieben, nicht übersetzt“ und du schreibst die Übersetzung selbst. Ein KI-Server mit dem größeren Modell löst das.
 
@@ -138,7 +138,7 @@ sudo docker compose --profile ai up -d --build
 sudo docker compose exec ollama ollama pull qwen3.5:2b
 ```
 
-Nimm statt `qwen3.5:2b` das Modell, das **Mehr → KI-Modell** für deinen Speicher empfiehlt, wenn es abweicht.
+Nimm statt `qwen3.5:2b` das Modell, das **Mehr → Einstellungen → KI-Modell** für deinen Speicher empfiehlt, wenn es abweicht.
 
 **Ein gemeinsames Ollama ist der Normalfall.** Läuft Ollama schon auf dem Computer, nutzt jedes Yusri dort es mit, und seine Modelle werden nicht noch einmal geladen. Daraus folgt: Alle teilen sich den Speicher, und **Entfernen** auf der KI-Modell-Seite löscht ein Modell für alle, die dieses Ollama nutzen. Was gerade im Speicher geladen ist:
 
@@ -160,7 +160,7 @@ Es nutzt denselben Modellordner wie das erste, also wird nichts doppelt geladen.
 
 ### Yusri aktualisieren
 
-Eine neue Version erscheint als neues Release auf der Projektseite. So holst du sie: Beende Yusri (Strg+C in dem Fenster, in dem es läuft), öffne ein Terminal im Ordner von Yusri, führe `git pull` aus und starte es wieder mit `./start.sh` (unter Windows `start.bat`). Deine Daten bleiben im Ordner `data`, und vor einem Update, das die Speicherung der Daten ändert, legt Yusri eine Kopie in `data/backups` ab. Mit Docker siehe den nächsten Abschnitt.
+Eine neue Version erscheint als neues Release auf der Projektseite. Mach zuerst ein Backup: **Mehr → Einstellungen → Daten und Backup → Backup erstellen** (bis Version 1.2.3: Mehr → Daten und Backup). Dann beende Yusri (Strg+C in dem Fenster, in dem es läuft), öffne ein Terminal im Ordner von Yusri, führe `git pull` aus und starte es wieder mit `./start.sh` (unter Windows `start.bat`). Deine Daten bleiben im Ordner `data`, und vor einem Update, das die Speicherung der Daten ändert, legt Yusri eine Kopie in `data/backups` ab. Mit Docker siehe den nächsten Abschnitt.
 
 ### Mit Docker (optional)
 
@@ -256,7 +256,7 @@ echo 'OLLAMA_URL=http://ollama:11434' >> .env
 sudo docker compose --profile ai up -d --build
 ```
 
-Öffne dann **Mehr → KI-Modell** und tippe unter dem Modell, das Yusri für deinen Speicher empfiehlt, auf **Installieren** (die Seite zeigt seine Größe, etwa 3 GB, und den Fortschritt). Von Hand geht es so, mit dem Namen des Modells von dieser Seite:
+Öffne dann **Mehr → Einstellungen → KI-Modell** und tippe unter dem Modell, das Yusri für deinen Speicher empfiehlt, auf **Installieren** (die Seite zeigt seine Größe, etwa 3 GB, und den Fortschritt). Von Hand geht es so, mit dem Namen des Modells von dieser Seite:
 
 ```bash
 sudo docker compose exec ollama ollama pull qwen3.5:2b
@@ -284,7 +284,7 @@ Nimm deinen eigenen Port, wenn du in Schritt 3 einen eingestellt hast.
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
 ```
 
-Du solltest `200` sehen (mit deinem Port). Öffne dann auf einem Handy `http://192.168.1.20:8080`, mit deiner eigenen Adresse. **Mehr → Über Yusri** zeigt die Version. Stimmt etwas nicht, sagen es die letzten Zeilen von Yusris Protokoll:
+Du solltest `200` sehen (mit deinem Port). Öffne dann auf einem Handy `http://192.168.1.20:8080`, mit deiner eigenen Adresse. **Mehr → Einstellungen → Über Yusri** zeigt die Version. Stimmt etwas nicht, sagen es die letzten Zeilen von Yusris Protokoll:
 
 ```bash
 sudo docker compose logs --tail 30 yusri
@@ -312,7 +312,7 @@ sudo docker compose logs --tail 30 yusri
 > **Was du tust:** Erlaube den Port in Schritt 6 und prüfe, dass `HOUSEHOLD_ADDRESS` in `.env` die Adresse dieses Computers ist.
 
 > [!WARNING]
-> **Du siehst:** Mehr → Über Yusri zeigt eine ältere Version als erwartet.
+> **Du siehst:** Mehr → Einstellungen → Über Yusri zeigt eine ältere Version als erwartet.
 >
 > **Was du tust:** Ein Image von einem früheren Versuch wurde wiederverwendet. Starte noch einmal mit `up -d --build`, der Zeile aus Schritt 5.
 
@@ -347,7 +347,7 @@ Deine Daten bleiben im Ordner `data`, und Caddy behält seine Zertifikate dort, 
 
 ##### Auf eine neue Version aktualisieren
 
-Deine Daten bleiben. Hole die neuen Dateien und starte dann mit derselben Zeile wie beim ersten Mal noch einmal:
+Deine Daten bleiben. Mach zuerst ein Backup (**Mehr → Einstellungen → Daten und Backup → Backup erstellen**; bis Version 1.2.3: Mehr → Daten und Backup). Hole die neuen Dateien und starte dann mit derselben Zeile wie beim ersten Mal noch einmal:
 
 ```bash
 git pull
@@ -460,7 +460,7 @@ Yusri merkt sich deine Korrekturen. Taucht dieselbe Zeile wieder auf, ist sie sc
 
 Entferne den Haken bei **Im Vorrat führen** für alles, was du nicht zu Hause hast, zum Beispiel ein Essen im Restaurant.
 
-**Pfand.** Eine Zeile mit Pfand oder Leergut bekommt von selbst die Kategorie **Pfand**, mit einem Hinweis an der Zeile. Sie kommt nie in den Vorrat, wird nie als Produkt vorgeschlagen und nie auf die Einkaufsliste gesetzt. Geld zurück für Leergut zählt genauso. Normalerweise bleibt beides aus den Ausgaben heraus, weil das Pfand zurückkommt. Um beides zu zählen oder die Wörter zu ändern, gehe zu **Mehr → Haushalt → Pfand**. Die Summe des Kassenbons bleibt immer wie gedruckt. Du kannst **Pfand** auch selbst als Kategorie einer Zeile wählen.
+**Pfand.** Eine Zeile mit Pfand oder Leergut bekommt von selbst die Kategorie **Pfand**, mit einem Hinweis an der Zeile. Sie kommt nie in den Vorrat, wird nie als Produkt vorgeschlagen und nie auf die Einkaufsliste gesetzt. Geld zurück für Leergut zählt genauso. Normalerweise bleibt beides aus den Ausgaben heraus, weil das Pfand zurückkommt. Um beides zu zählen oder die Wörter zu ändern, gehe zu **Mehr → Einstellungen → Pfand**. Die Summe des Kassenbons bleibt immer wie gedruckt. Du kannst **Pfand** auch selbst als Kategorie einer Zeile wählen.
 
 ## Vorrat
 
@@ -526,6 +526,7 @@ Tippe eine Anfrage in **Frag Yusri** im Tab **Start** und dann auf **Fragen**. A
 | Wann wird die Biotonne abgeholt? Welche Tonne muss diese Woche raus? Wer stellt die Tonnen raus? | Daten aus dem gespeicherten Müllkalender und wer zuständig ist |
 | Was kannst du? oder Liste alle Funktionen auf | Jede Funktion in einer Zeile, aus der Hilfe |
 | Wie setze ich meine PIN? Warum dauert das Lesen eines Kassenbons so lange? | Eine kurze Antwort aus Yusris eigener Hilfe, darunter die Absätze der Hilfe zum Prüfen |
+| Ist der Server verbunden? Wie verbinde ich ein weiteres Handy? Wie ändere ich das KI-Modell? Wie funktioniert Yusri ohne Server? Wie ziehe ich aufs iPhone um? Wie wird das Wetter? | Sofort eine Antwort, ohne die KI: die Adresse und seit wann der Server läuft, die Schritte, und für einen Admin eine Taste zur Seite. Wetter hat Yusri nicht |
 | Wann ist Selims nächste U-Untersuchung? Welche Impfungen sind fällig? | Zeilen von der Seite Kinder, mit ihren Daten. Es entscheidet die Ärztin oder der Arzt |
 | Was soll ich wann kaufen? | Den nächsten Einkaufstag und was ihr braucht |
 | Habe ich diese Woche eine Aufgabe verpasst? Was ist jetzt am wichtigsten? | Aufgaben, deren Tag vorbei und die noch offen sind; der heutige Plan mit allem Überfälligen |
@@ -547,13 +548,13 @@ Tippe eine Anfrage in **Frag Yusri** im Tab **Start** und dann auf **Fragen**. A
 
 **Mehr als feste Antworten:** Du kannst auch nach Ideen, Auswertungen oder der Bedienung der App fragen, zum Beispiel: „Was kann ich mit dem kochen, was ich habe?“, „Wie können wir weniger ausgeben?“ oder „Wie füge ich einen Kassenbon hinzu?“ Ideen kommen von der KI auf Basis einer Zusammenfassung deiner Daten, prüfe sie also bitte. Enthält eine Antwort eine Zahl, die nicht in deinen Daten steht, zeigt Yusri sie nicht. Alles andere, etwa „Erzähl mir, was bei Selim ansteht“ oder „Wer war Napoleon?“, beantwortet die KI aus einer Zusammenfassung von allem, was in der App gespeichert ist, von jeder Seite, und aus ihrem Wissen, ohne Internet, das kann also falsch sein. Eine Frage zu eurem Haushalt beantwortet sie nur aus euren Daten: Ist etwas nicht gespeichert, sagt Yusri das, statt zu raten. Fragen, die etwas erklären sollen, etwa „Was ist der Unterschied zwischen Biotonne und Restmüll?“, gehen auch an die KI. Der Plan einer Woche zeigt jede Routine einmal, mit geplanten und erledigten Tagen.
 
-Yusri gibt nie medizinische Ratschläge. **Kurze Nachfragen gehen:** Nach *Was steht heute an?* frag *und morgen?*; nach *Wie viel haben wir diesen Monat ausgegeben?*, *und letzten Monat?*; nach *Wann wird die Biotonne abgeholt?*, *und die Papiertonne?*; nach *Haben wir Milch?*, *und Butter?*; nach *Wann kann ich FitPark kündigen?*, *und der Handyvertrag?*. Yusri merkt sich deine letzte Frage 10 Minuten, nur für dich auf diesem Handy, und die Antwort beginnt mit ↪ und der Frage, an die sie anschließt. **✕** vergisst sie. **Der KI antworten:** Nach einer Antwort der KI knüpft eine kurze Antwort wie *ja gerne* oder *nein danke* an diese Antwort an, und die KI tut, was sie angeboten hat. Eine kurze Nachricht, die sich auf eine Antwort davor stützt, ob von der KI oder vom Code, geht mit dieser Antwort samt Liste an die KI: *warum?*, *erzähl mehr*, *sortier sie nach Uhrzeit*, *nur die überfälligen*, *die zweite*, *kürzer bitte*, *auf Englisch*. Es zählt nur, wie sie anfängt, also bekommt eine Frage, die alles nennt, weiter ihre genaue Antwort. Jede andere Frage, die die KI in diesen 10 Minuten beantwortet, darf ebenfalls auf der Antwort davor aufbauen. Ein *ja* ohne etwas davor bittet dich um eine ganze Frage. Die KI soll gleich die ganze Antwort geben, schon sortiert, statt zu fragen, ob du mehr willst. Eine Frage, die alles nennt, steht wie bisher für sich. Ist die KI aus, funktionieren alle anderen Bildschirme weiter.
+Yusri gibt nie medizinische Ratschläge. **Ist es vielleicht ein Notfall**, etwa weil jemand Reiniger, eine Batterie oder zu viele Tabletten geschluckt hat oder nicht atmet, sagt Yusri sofort, dass ihr den Notruf oder eine Giftnotrufzentrale anrufen sollt, ohne die KI und auch, wenn sie aus ist. Es erkennt das an Wörtern und kann einen übersehen, wartet also nie auf Yusri: Ruft an. **Kurze Nachfragen gehen:** Nach *Was steht heute an?* frag *und morgen?*; nach *Wie viel haben wir diesen Monat ausgegeben?*, *und letzten Monat?*; nach *Wann wird die Biotonne abgeholt?*, *und die Papiertonne?*; nach *Haben wir Milch?*, *und Butter?*; nach *Wann kann ich FitPark kündigen?*, *und der Handyvertrag?*. Yusri merkt sich deine letzte Frage 10 Minuten, nur für dich auf diesem Handy, und die Antwort beginnt mit ↪ und der Frage, an die sie anschließt. **✕** vergisst sie. **Der KI antworten:** Nach einer Antwort der KI knüpft eine kurze Antwort wie *ja gerne* oder *nein danke* an diese Antwort an, und die KI tut, was sie angeboten hat. Eine kurze Nachricht, die sich auf eine Antwort davor stützt, ob von der KI oder vom Code, geht mit dieser Antwort samt Liste an die KI: *warum?*, *erzähl mehr*, *sortier sie nach Uhrzeit*, *nur die überfälligen*, *die zweite*, *kürzer bitte*, *auf Englisch*. Es zählt nur, wie sie anfängt, also bekommt eine Frage, die alles nennt, weiter ihre genaue Antwort. Jede andere Frage, die die KI in diesen 10 Minuten beantwortet, darf ebenfalls auf der Antwort davor aufbauen. Ein *ja* ohne etwas davor bittet dich um eine ganze Frage. Die KI soll gleich die ganze Antwort geben, schon sortiert, statt zu fragen, ob du mehr willst. Eine Frage, die alles nennt, steht wie bisher für sich. Ist die KI aus, funktionieren alle anderen Bildschirme weiter.
 
 ## Zwei Sprachen
 
 Ein Haushalt nutzt zwei Sprachen. Die **Hauptsprache** kommt vom Land (Deutschland: Deutsch, Frankreich: Französisch; Anderes Land: Englisch) und ist die Sprache, in der Kassenbons gelesen werden. Die **zweite Sprache** wählst du aus den vier anderen (Englisch, Deutsch, Französisch, Spanisch, Arabisch). Yusri übersetzt Namen aus der Hauptsprache in die zweite. Willst du nur einen Namen pro Produkt und gar keine Übersetzung, wähle **Keine (nur eine Sprache)**: Dann gibt es kein zweites Feld, keine Übersetzung und keine Namen-Seite. Beide Entscheidungen sind ab dem Anlegen des Haushalts fest, damit gespeicherte Wörter nie unter der falschen Sprache erscheinen. Zum Neubeginnen siehe [Neu beginnen](#neu-beginnen) weiter unten: In der App lässt sich kein Haushalt löschen.
 
-Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → Mein Profil**. Eine Person sieht „Milch“, eine andere auf derselben Liste „milk“. Du kannst in beiden Sprachen schreiben, und Yusri findet dasselbe Produkt.
+Alle sehen Produktnamen in ihrer eigenen Sprache, einstellbar unter **Mehr → Einstellungen → Aussehen und Sprache**. Eine Person sieht „Milch“, eine andere auf derselben Liste „milk“. Du kannst in beiden Sprachen schreiben, und Yusri findet dasselbe Produkt.
 
 - Neue Namen werden wenige Sekunden nach dem Speichern übersetzt. Bis dahin stehen sie so da, wie sie eingegeben wurden.
 - **Namen** (Mehr → Produkte, früher Vorrat-Übersetzung): Filter hat jetzt auch **Nicht verwendet**: Namen, die kein Produkt, keine Kassenbon-Zeile und kein offener Listeneintrag nutzt, sie können also weg. Die Spalte **Kassenbon** zeigt jede Art, wie ein Produkt auf deinen Kassenbons stand, nie übersetzt. Tippe einen Text an, um einen Lesefehler zu korrigieren, und drücke Enter: Der Kassenbon behält, was gelesen wurde, die Seite zeigt deine Korrektur, und der nächste Kassenbon findet das Produkt unter beiden Schreibweisen. Ein Name, der nur der Text eines Kassenbons ist, etwa SULANINEN, gilt als verwendet.
@@ -590,7 +591,7 @@ mkdir -p data
 docker compose up -d
 ```
 
-Ein Admin sieht unter **Mehr → Über Yusri**, wo der Datenordner liegt.
+Ein Admin sieht unter **Mehr → Einstellungen → Über Yusri**, wo der Datenordner liegt.
 
 ## Erinnerungen
 
@@ -598,7 +599,7 @@ Jedes Produkt mit Ablaufdatum bekommt eine Erinnerung, solange noch etwas da ist
 
 Medikamente sind normale Produkte: Wähle bei jedem Kassenbon die Kategorie **Medikamente**, dann ist das Ablaufdatum Pflicht. Ist eines abgelaufen, erinnert Yusri dich daran, es sicher zu entsorgen. Yusri gibt nie medizinische Ratschläge.
 
-Wie früh du gewarnt wirst, änderst du unter **Mehr → Haushalt → Erinnerungen**. Erinnerungen erscheinen nur in der App, weil Handys von einer Heimadresse wie dieser keine Pop-up-Hinweise erlauben.
+Wie früh du gewarnt wirst, änderst du unter **Mehr → Einstellungen → Mitteilungen**. Erinnerungen erscheinen in der App. Für eine Nachricht auf dem Handy, während Yusri zu ist, gibt es zwei Wege: den Kalender des Handys ([Kalender auf den Handys](#kalender-auf-den-handys)) oder Mitteilungen über HTTPS ([Online-Funktionen](#online-funktionen)).
 
 ## Einkaufen
 
@@ -616,7 +617,7 @@ Der Tab **Einkauf** führt eine Liste für die ganze Familie. Sie aktualisiert s
 
 **Nach Markt.** Jeder Artikel zeigt einen Markt: wo ihr ihn meistens kauft, gezählt aus euren Kassenbons, oder den, den ihr gewählt habt. Ändern geht mit dem kleinen Menü am Artikel (**Anderer…** fügt einen neuen Namen hinzu); Yusri merkt ihn sich für dieses Produkt. Die Liste ist nach Markt gruppiert, und **Filter** neben der Suche zeigt einen Markt auf einmal: Wähle **Lidl**, um nur zu sehen, was du dort kaufst, dazu alles ohne Markt, und werde dort fertig, bevor du zum nächsten Laden gehst. **Alle** zeigt wieder alles.
 
-**Schnell öffnen** (mit HTTPS): Das Handy behält Yusris eigene Dateien und öffnet aus ihnen, also wartet es unterwegs nur auf eure Daten. Eine neue Version von Yusri wird im Hintergrund geladen und beim nächsten Öffnen benutzt. **Mehr → Über** zeigt die Version, die dieses Handy nutzt; hat der Computer eine neuere, steht es dort, und **Jetzt aktualisieren** lädt sie sofort. Auf dem iPhone hat das Symbol auf dem Home-Bildschirm eine eigene Kopie, getrennt von Safari.
+**Schnell öffnen** (mit HTTPS): Das Handy behält Yusris eigene Dateien und öffnet aus ihnen, also wartet es unterwegs nur auf eure Daten. Eine neue Version von Yusri wird im Hintergrund geladen und beim nächsten Öffnen benutzt. **Mehr → Einstellungen → Über Yusri** zeigt die Version, die dieses Handy nutzt; hat der Computer eine neuere, steht es dort, und **Jetzt aktualisieren** lädt sie sofort. Auf dem iPhone hat das Symbol auf dem Home-Bildschirm eine eigene Kopie, getrennt von Safari.
 
 **Im Laden ohne Verbindung** (braucht [HTTPS](#https-optional)): Das Handy behält die letzte Liste. Öffne Yusri wie immer, auch wenn weder WLAN noch mobile Daten nach Hause reichen; die Liste sagt, von wann sie ist. Mit mobilen Daten antwortet die Adresse zu Hause nicht, darum wartet Yusri etwa 4 Sekunden, zeigt **Yusri zu Hause wird gesucht** und fragt etwa 4 Sekunden länger, dann zeigt es die gespeicherte Liste. Das zweite Nachsehen ist fürs Öffnen vom Home-Bildschirm zu Hause, wenn das WLAN des Handys noch aufwacht: Antwortet das Zuhause in der nächsten Minute, während du noch auf dieser Liste bist, öffnet sich Start von selbst. Unterwegs warten Häkchen sofort auf dem Handy und rutschen wie gewohnt nach unten. Unterwegs geht nur die Einkaufsliste: Die anderen Tabs sind ausgegraut, bis das Handy Yusri wieder erreicht, und das prüft es alle paar Sekunden von selbst. Die gespeicherte Liste liegt im Browser-Speicher dieses Handys für Yusri und sonst nirgends; dafür braucht es HTTPS, weil Handys einer Webseite nur über eine sichere Adresse erlauben, Dateien für unterwegs zu behalten. Häkchen werden auf dem Handy gespeichert und übertragen, sobald es Yusri wieder erreicht, jedes genau einmal, auch wenn es doppelt ankommt. Über HTTPS liest die Barcode-Schaltfläche Barcodes auch live mit der Kamera.
 
@@ -642,7 +643,7 @@ Wenn etwas aufgebraucht ist, das du noch nicht entschieden hast, fragt der Tab E
 
 **Im Laden** hakst du die Artikel ab. Das Abhaken ändert deinen Vorrat nicht. Scanne zu Hause den Kassenbon: Das ergänzt den Vorrat und nimmt die Artikel von der Liste. Kein Kassenbon? Tippe auf **Kein Kassenbon? Abgehaktes zum Vorrat hinzufügen**.
 
-**Seltener einkaufen:** Hake deine Einkaufstage unter **Mehr → Haushalt → Einkauf** an, einen oder mehrere. Die Liste deckt alles bis zum nächsten davon ab. Die **Reserve** gibt genug für etwas länger dazu, falls ihr an dem Tag nicht könnt: 1,5 Tage, wenn du nichts änderst. Die Seite sagt in einem Satz, was deine Wahl bedeutet. Geht etwas früher aus, sagt Yusri dir Bescheid.
+**Seltener einkaufen:** Hake deine Einkaufstage unter **Mehr → Einstellungen → Einkaufstage** an, einen oder mehrere. Die Liste deckt alles bis zum nächsten davon ab. Die **Reserve** gibt genug für etwas länger dazu, falls ihr an dem Tag nicht könnt: 1,5 Tage, wenn du nichts änderst. Die Seite sagt in einem Satz, was deine Wahl bedeutet. Geht etwas früher aus, sagt Yusri dir Bescheid.
 
 **Wie viel vorrätig** auf derselben Seite wählt, wie die Liste plant: **Eine feste Reserve** (der Verbrauch der letzten vier Wochen und für alles dieselben Extratage, wie bisher) oder **Wie sicher es reicht**: genug, dass jedes Produkt 9 von 10 Mal bis zum nächsten Einkaufstag reicht, aus seinen eigenen Gewohnheiten der letzten vier Monate. Gleichmäßiges bekommt dann wenig extra und Unregelmäßiges mehr, und jede Zeile sagt warum, etwa „Etwa 3 pro Woche, zu 90 % sicher bis Mi. 18. Nov.“. Ein Produkt mit zu wenig Verlauf wird wie bisher geplant.
 
@@ -650,7 +651,7 @@ Wenn etwas aufgebraucht ist, das du noch nicht entschieden hast, fragt der Tab E
 
 ## Kalender und Aufgaben
 
-**Start mit Kalender oben und Darstellung:** Unter Mehr → Mein Profil kannst du eine von sieben Farbpaletten wählen: Burgunderrot, Terrakotta, Olivgrün, Wald, Honig, Rosé oder Graphit. Jede Palette zeigt helle und dunkle Farben und färbt das Baumpapier passend ein. Das Baumbild selbst bleibt unverändert. Hell/Dunkel kann dem Gerät folgen; Rosenholz oder Weiß ändert nur den hellen Hintergrund (Dunkel nutzt den dunklen Hintergrund der Palette). Reduzierte Bewegung folgt dem Betriebssystem. Wähle aus elf Schriftfamilien; die Auswahl gilt auf allen Seiten, in Dialogen und Popups. Text lässt sich in 5%-Schritten von 90% bis 125% anpassen oder auf 100% zurücksetzen; Karten und Symbole behalten ihre Größe. Die Farben der Familientafel kennzeichnen Kalendereinträge und Aufgaben und sind unabhängig von der Oberflächenpalette. Deine persönliche Farbe und dein Symbol erscheinen auf der Kontoauswahl. Gespeicherte Einstellungen aus Klar wechseln zu Familie und behalten Palette und weitere Darstellungswahlen. **Thema** schaltet mit einem Tipp einen Look ein: **Weihnachten** (grüne Tafel, Girlande, verschneite Häuser, glänzende Goldränder), **Ramadan** (dunkle petrolfarbene Tafel, Laternen und Halbmond) oder einen von fünf hellen: **Entdecker**, **Spielplatz**, **Frühlingsgarten**, **Stickerclub** und **Winterwald**. Jedes bringt eigene Farben, Bilder und Routinenbilder (fehlt eins für eine Routine, erscheint das übliche; hochgeladene Bilder ändern sich nie). Die Anmeldeseite zeigt das Thema der Person, die sich zuletzt auf dem Gerät angemeldet hat, ohne Bilder. Die Anmeldeseite zeigt nur die schlichte Farbe des Themas. Solange es an ist, sind Farben, heller Look, Hintergrund und Dekoration fest (diese Wahlen sind ausgegraut); Schrift, Textgröße und Bewegung gehen weiter. **Standard** bringt genau das zurück, was du hattest. Ein Thema ändert nur das Aussehen, nie, was ein Knopf tut.
+**Start mit Kalender oben und Darstellung:** Unter Mehr → Einstellungen → Aussehen und Sprache kannst du eine von sieben Farbpaletten wählen: Burgunderrot, Terrakotta, Olivgrün, Wald, Honig, Rosé oder Graphit. Jede Palette zeigt helle und dunkle Farben und färbt das Baumpapier passend ein. Das Baumbild selbst bleibt unverändert. Hell/Dunkel kann dem Gerät folgen; Rosenholz oder Weiß ändert nur den hellen Hintergrund (Dunkel nutzt den dunklen Hintergrund der Palette). Reduzierte Bewegung folgt dem Betriebssystem. Wähle aus elf Schriftfamilien; die Auswahl gilt auf allen Seiten, in Dialogen und Popups. Text lässt sich in 5%-Schritten von 90% bis 125% anpassen oder auf 100% zurücksetzen; Karten und Symbole behalten ihre Größe. Die Farben der Familientafel kennzeichnen Kalendereinträge und Aufgaben und sind unabhängig von der Oberflächenpalette. Deine persönliche Farbe und dein Symbol erscheinen auf der Kontoauswahl. Gespeicherte Einstellungen aus Klar wechseln zu Familie und behalten Palette und weitere Darstellungswahlen. **Thema** zeigt große Bildkacheln, die gewählte mit Häkchen, und schaltet mit einem Tipp einen Look ein: **Schnee** (ein heller Schneetag, mit Flocken, die hinter den Karten fallen), **Laternen** (dunkle petrolfarbene Tafel, Laternen, die beim Öffnen kurz leuchten, und ein Halbmond) oder einen von fünf hellen: **Entdecker**, **Spielplatz**, **Frühlingsgarten**, **Stickerclub** und **Winterwald**. Jedes bringt eigene Farben, Bilder und Routinenbilder (fehlt eins für eine Routine, erscheint das übliche; hochgeladene Bilder ändern sich nie). Die Anmeldeseite zeigt das Thema der Person, die sich zuletzt auf dem Gerät angemeldet hat, ohne Bilder. Die Anmeldeseite zeigt nur die schlichte Farbe des Themas. Solange es an ist, sind Farben, heller Look, Hintergrund und Dekoration fest (diese Wahlen sind ausgegraut); Schrift, Textgröße und Bewegung gehen weiter. **Standard** bringt genau das zurück, was du hattest. Ein Thema ändert nur das Aussehen, nie, was ein Knopf tut.
 
 **Deine Einstellungen kommen mit:** Darstellung, Startkarten und ihre Reihenfolge, die Spalten der Karte Routinen, die Seitenleiste unten, die Sortierung im Vorrat und der Markt der Einkaufsliste werden in deinem Profil gespeichert. So sieht jedes Handy und jeder Computer, auf dem du angemeldet bist, gleich aus. Wer angemeldet ist, der Foto-Bildschirmschoner, die Seitenleiste am Computer und Entwürfe bleiben auf dem jeweiligen Gerät.
 
@@ -669,15 +670,15 @@ Der Tab **Start** zeigt, was **heute** und **morgen** ansteht und was überfäll
 
 Gib einer Aufgabe optional eine Uhrzeit, damit sie an der passenden Stelle im Kalendertag erscheint; Aufgaben ohne Uhrzeit folgen den Einträgen mit Uhrzeit. Der Tag zeigt eine Spalte pro Konto; die Woche zeigt sieben Tagesspalten mit der Uhrzeit unter dem Titel. Tippe bei einer erledigten Aufgabe auf den runden Haken. Lass **Für wen** für Familienpläne auf **Alle**. Beides lässt sich täglich, wöchentlich, monatlich oder jährlich wiederholen. Ist eine wiederkehrende Aufgabe erledigt, rückt sie auf ihr nächstes Datum, auch wenn du sie vor ihrem Tag abhakst. Eine wiederkehrende Aufgabe braucht ein Fälligkeitsdatum, ab dem sie zählt. Ihre späteren Daten stehen auch da, mit einem gestrichelten Wiederholungszeichen statt des Hakens: Abhaken geht, sobald das Datum fällig ist. Eine abgehakte Aufgabe bleibt blass an ihrem Tag stehen, mit wer sie abgehakt hat; aus Versehen? Tippe gleich danach unten im Hinweis auf **Zurück**, oder später bei der blassen Aufgabe, oder auf den Mülleimer, um sie endgültig zu entfernen. **Erinnerung am Handy** im Formular wählt, wann der Kalender des Handys für diesen Eintrag klingelt (siehe unten). Wenn du einen wiederkehrenden Termin bearbeitest, ändern sich alle Daten der Serie.
 
-**Monat** zeigt zuerst das Raster mit den Wochentagen oben, dann die überfälligen Aufgaben. Die Woche beginnt am Montag, außer ein Admin wählt unter **Mehr → Haushalt → Woche beginnt am** einen anderen Tag; das gilt auch für Woche, für alle.
+**Monat** zeigt zuerst das Raster mit den Wochentagen oben, dann die überfälligen Aufgaben. Die Woche beginnt am Montag, außer ein Admin wählt unter **Mehr → Einstellungen → Land und Währung → Woche beginnt am** einen anderen Tag; das gilt auch für Woche, für alle.
 
-**Suche:** Tippe ein oder zwei Wörter in das Feld mit der Lupe unter **Tag / Woche / Monat**, um einen Eintrag nach Titel, Person, Ort oder Notiz zu finden, egal von wann, nicht nur aus den Tagen auf dem Bildschirm. Abgehakte Aufgaben werden auch gefunden, unter **Früher**, blass, mit Tag und wer sie abgehakt hat. Jedes Wort muss passen, Groß- und Kleinschreibung ist egal. Die Treffer stehen unter **Demnächst** (das Nächste zuerst), **Noch kein Datum** und **Früher** (das Letzte zuerst), jeweils mit Datum. Ein wiederkehrender Termin zeigt sein nächstes Datum. Tippe auf einen, um ihn zu öffnen; leere das Feld (x), um wieder den Kalender zu sehen. **Für wen** und **Sortieren nach** stehen als zwei kleine Menüs unter dem Suchfeld und bleiben beim Suchen sichtbar; steht **Für wen** auf einer Person, sucht die Suche nur in dem, was diese Person sieht.
+**Suche:** Tippe ein oder zwei Wörter in das Feld mit der Lupe unter **Tag / Woche / Monat**, um einen Eintrag nach Titel, Person, Ort oder Notiz zu finden, egal von wann, nicht nur aus den Tagen auf dem Bildschirm. Abgehakte Aufgaben werden auch gefunden, unter **Früher**, blass, mit Tag und wer sie abgehakt hat. Jedes Wort muss passen, Groß- und Kleinschreibung ist egal. Der Name eines Familienmitglieds findet auch, was für die ganze Familie ist, denn das gilt auch für diese Person. Die Treffer stehen unter **Demnächst** (das Nächste zuerst), **Noch kein Datum** und **Früher** (das Letzte zuerst), jeweils mit Datum. Ein wiederkehrender Termin zeigt sein nächstes Datum. Tippe auf einen, um ihn zu öffnen; leere das Feld (x), um wieder den Kalender zu sehen. **Für wen** und **Sortieren nach** stehen als zwei kleine Menüs unter dem Suchfeld und bleiben beim Suchen sichtbar; steht **Für wen** auf einer Person, sucht die Suche nur in dem, was diese Person sieht.
 
 **Einen Termin buchen:** Yusri kann nicht telefonieren. Lege also eine Aufgabe wie „Zahnarzt für Mia buchen“ ohne Datum an. Sobald du gebucht hast, tippe bei der Aufgabe auf **Gebucht** und gib das Datum ein. Daraus wird ein Kalendertermin für dieselbe Person.
 
 **Priorität:** Gib einem Termin oder einer Aufgabe im Formular die Priorität Hoch, Normal oder Niedrig. Hoch zeigt eine Fahne. Unter **Sortieren nach** im Tab Start, oder unter **Filter** im Kalender, wählst du Datum, Priorität oder Person. **Filter** im Kalender zeigt auch die Einträge einer Person. Das sortiert überfällige Aufgaben, jeden Tag und Aufgaben ohne Datum, und der Tab **Start** folgt auf diesem Gerät derselben Wahl. Nur Aufgaben können überfällig sein, weil Termine keine Schaltfläche für Erledigt haben.
 
-Familienmitglieder fügst du unter **Mehr → Personen** hinzu. Den Kalender lädst du unter **Mehr → Daten und Backup** als Datei herunter; **Kalenderdatei importieren** dort öffnet **Plan importieren** unten.
+Familienmitglieder fügst du unter **Mehr → Einstellungen → Personen** hinzu. Den Kalender lädst du unter **Mehr → Einstellungen → Daten und Backup** als Datei herunter; **Kalenderdatei importieren** dort öffnet **Plan importieren** unten.
 
 ### Kalender auf den Handys
 
@@ -688,7 +689,7 @@ Jede Person kann Yusris Kalender in der eigenen Kalender-App ihres Handys haben,
 - Der Link eines Kindes enthält nur, was Eltern es sehen lassen: keine Einträge, wenn sein Kalender versteckt ist, keine Abholtage, wenn Müll versteckt ist. Ein Kind erstellt seinen Link selbst unter **Kalender → Yusris Kalender auf meinem Handy**.
 - Nur in eine Richtung: Was auf dem Handy eingetragen wird, kommt nicht zu Yusri zurück. Das Handy liest den Link etwa einmal pro Stunde, solange es im WLAN zu Hause ist, und behält unterwegs, was es zuletzt gelesen hat.
 - **Der Link und sein QR-Code werden nur einmal gezeigt**, direkt nach dem Tippen auf **Erstellen**. Yusri speichert
-  keine Kopie des Links, nur einen Fingerabdruck davon, deshalb enthält eine Sicherung eurer Daten keinen
+  keine Kopie des Links, nur einen Fingerabdruck davon, deshalb enthält ein Backup eurer Daten keinen
   funktionierenden Kalender-Link. Füge ihn dem Handy hinzu, solange er auf dem Bildschirm steht; danach steht in der
   Liste nur noch *Einmal gezeigt, beim Erstellen*.
 - **Neuer Link** gibt einer Person einen frischen — für ein zweites Handy oder einen Link, den niemand mehr hat. Der
@@ -781,7 +782,7 @@ Verfolge, was du regelmäßig tust, zum Beispiel Fitnessstudio. Öffne **Mehr �
 
 **Frag Yusri** antwortet auch, zum Beispiel: „Wie war mein Fortschritt letzte Woche beim Fitnessstudio?“ Nutze den Namen, den du der Routine gegeben hast. Auf „Was habe ich für jeden Tag eingestellt?“ listet Yusri jede Routine, die für alle Tage eingestellt ist, mit ihrer Uhrzeit.
 
-**Routinen sichern:** Unter **Mehr → Daten und Backup** führt Yusri eine Routinen-Datei mit allen Routinen und Häkchen, die nach jeder Änderung aktualisiert wird. **Routinen-Datei herunterladen** gibt dir eine Kopie, und **Routinen herunterladen (CSV)** ist für eine Tabelle. Die Datei auf diesem Computer geht mit dem Computer verloren, bewahre also eine Kopie woanders auf, zum Beispiel auf dem Handy oder einem USB-Stick. **Routinen-Datei wiederherstellen** fügt sie wieder ein und löscht nie etwas.
+**Routinen sichern:** Unter **Mehr → Einstellungen → Daten und Backup** führt Yusri eine Routinen-Datei mit allen Routinen und Häkchen, die nach jeder Änderung aktualisiert wird. **Routinen-Datei herunterladen** gibt dir eine Kopie, und **Routinen herunterladen (CSV)** ist für eine Tabelle. Die Datei auf diesem Computer geht mit dem Computer verloren, bewahre also eine Kopie woanders auf, zum Beispiel auf dem Handy oder einem USB-Stick. **Routinen-Datei wiederherstellen** fügt sie wieder ein und löscht nie etwas.
 
 ## Kinder
 
@@ -798,9 +799,9 @@ Halte für jedes Kind Vorsorge, Zahnarzt, Impfungen und eigene Termine an einem 
 
 **Ihr prüft die Daten.** Hake vor dem Speichern **Ich prüfe alle Daten selbst** an (das ⓘ daneben sagt, warum). Yusri zählt die Daten aus dem üblichen Plan eures Landes, wo er einen hat, oder liest sie von einem Foto, und sie können falsch sein oder fehlen. Ihr Eltern seid dafür verantwortlich: Vergleicht sie mit den Vorsorge- und Impfheften eures Kindes (in Deutschland Kinderheft, Zahnärztlicher Kinderpass und Impfpass) und mit dem, was eure Ärztin oder euer Arzt sagt, und ändert oder ergänzt Daten auf der Seite des Kindes. Ein entferntes Kind, das du mit demselben Namen wieder hinzufügst, kommt mit seinen Zeilen zurück.
 
-**Ein Kind komplett löschen.** Auf der Seite des Kindes findet ein Admin **Kind komplett löschen**. Zuerst steht da, was endgültig gelöscht wird: das Profil (Name, Geburtsdatum, PIN, Farbe, Symbol), alle Zeilen für Vorsorge, Zahnarzt und Impfungen mit ihren Erledigt-Daten, Aufgaben, Termine und Routinen nur für dieses Kind, was das Kind Yusri gefragt hat, und seine Anmeldungen, Benachrichtigungen und der Kalender-Link. Einträge mit anderen bleiben und verlieren nur das Kind; Kassenbons, Vorrat und Listeneinträge des Kindes bleiben ohne Namen, damit eure Zahlen stimmen. Ältere Sicherungsdateien enthalten das Kind noch, bis neuere sie ersetzen. Tippe zur Bestätigung den Namen des Kindes. **Liste dieses Kindes entfernen** darunter entfernt nur die Listen, die Person bleibt.
+**Ein Kind komplett löschen.** Auf der Seite des Kindes findet ein Admin **Kind komplett löschen**. Zuerst steht da, was endgültig gelöscht wird: das Profil (Name, Geburtsdatum, PIN, Farbe, Symbol), alle Zeilen für Vorsorge, Zahnarzt und Impfungen mit ihren Erledigt-Daten, Aufgaben, Termine und Routinen nur für dieses Kind, was das Kind Yusri gefragt hat, und seine Anmeldungen, Mitteilungen und der Kalender-Link. Einträge mit anderen bleiben und verlieren nur das Kind; Kassenbons, Vorrat und Listeneinträge des Kindes bleiben ohne Namen, damit eure Zahlen stimmen. Ältere Backup-Dateien enthalten das Kind noch, bis neuere sie ersetzen. Tippe zur Bestätigung den Namen des Kindes. **Liste dieses Kindes entfernen** darunter entfernt nur die Listen, die Person bleibt.
 
-Wo Yusri den Plan eures Landes kennt, trägt er ihn ein, ab dem Geburtsdatum gerechnet. Jede Zeile kann geändert oder entfernt werden, denn es entscheidet eure Ärztin oder euer Arzt. **Bisher gibt es nur für Deutschland einen fertigen Plan.** In jedem anderen Land wird nichts vorausgefüllt: Die Listen eines Kindes starten leer, denn der Plan eines Landes wäre im anderen falsch. Dann legt ihr eigene Zeilen an oder scannt eine Heftseite und bestätigt, was Yusri gefunden hat. Ein Kind behält das Land, aus dem seine Zeilen kommen: Zieht ihr ins Ausland, wird sein Heft weiter so gelesen wie bisher. Euer Land steht unter **Mehr → Haushalt**.
+Wo Yusri den Plan eures Landes kennt, trägt er ihn ein, ab dem Geburtsdatum gerechnet. Jede Zeile kann geändert oder entfernt werden, denn es entscheidet eure Ärztin oder euer Arzt. **Bisher gibt es nur für Deutschland einen fertigen Plan.** In jedem anderen Land wird nichts vorausgefüllt: Die Listen eines Kindes starten leer, denn der Plan eines Landes wäre im anderen falsch. Dann legt ihr eigene Zeilen an oder scannt eine Heftseite und bestätigt, was Yusri gefunden hat. Ein Kind behält das Land, aus dem seine Zeilen kommen: Zieht ihr ins Ausland, wird sein Heft weiter so gelesen wie bisher. Euer Land steht unter **Mehr → Einstellungen → Land und Währung**.
 
 Der deutsche Plan, ab dem Geburtsdatum gerechnet:
 
@@ -866,13 +867,13 @@ Du siehst jede gefundene Abholung nach Monaten, mit Datum und Tonne. Nimm den Ha
 
 ## Verträge
 
-Öffne **Mehr → Verträge** (du kannst sie auch unter **Mehr → Menüleiste** auf die Leiste legen). Oben steht, was die laufenden Verträge **pro Monat** und **pro Jahr** kosten.
+Öffne **Mehr → Verträge** (du kannst sie auch unter **Mehr → Einstellungen → Menüleiste** auf die Leiste legen). Oben steht, was die laufenden Verträge **pro Monat** und **pro Jahr** kosten.
 
 - **Eintippen** trägt einen Vertrag ein (Fitnessstudio, Internet, Handy, Streaming, Strom, Versicherung, Krankenkasse), ein Papier (Personalausweis, Reisepass, Führerschein, Aufenthaltstitel, TÜV) oder eine Garantie. Übernimm die Daten aus dem Vertrag: Preis und wie oft ihr zahlt, Beginn, wann die aktuelle Laufzeit endet, um wie viele Monate er sich verlängert und die Kündigungsfrist. Jeder Eintrag hat ein Feld **Notiz** für alles Weitere.
 - **Scannen** liest ein Foto oder PDF des Vertrags mit der lokalen KI. Sie trägt nur ein, was sie auf der Seite findet; prüfe jedes Feld vor dem Sichern. Die Datei wird nicht aufbewahrt.
 - Yusri rechnet den **letzten Tag zum Kündigen** aus: Laufzeitende minus Frist. Fehlt etwas, bittet es darum, statt zu raten. Sagt dein Vertrag etwas anderes? Trag den letzten Tag selbst ein.
 - 30 Tage vorher wird die Zeile rot, auf **Start** erscheint eine Karte, und der Tag steht im Kalender deines Handys, wenn du ihn abonniert hast.
-- In einem Vertrag: **Preis** sichert einen neuen Preis ab einem Datum (die alten bleiben im Verlauf), **Gekündigt** hält Tag, Weg, Ende und die Bestätigung des Anbieters fest, und **Mehr** ändert, beendet oder entfernt ihn. Ein gekündigter Vertrag zählt bis zu seinem Ende.
+- In einem Vertrag: **Preis** sichert einen neuen Preis ab einem Datum (die alten bleiben im Verlauf), **Gekündigt** hält Tag, Weg, Ende und die Bestätigung des Anbieters fest, **Bearbeiten** ändert die Angaben, und **Mehr** beendet oder entfernt ihn. Papiere und Garantien haben **Bearbeiten** und **Mehr** an derselben Stelle. Ein gekündigter Vertrag zählt bis zu seinem Ende.
 - Frag Yusri, etwa *Welche Verträge haben wir?*: Die Antwort listet sie mit Preis und letztem Tag zum Kündigen, aus euren Einträgen.
 - **Kosten pro Jahr** zeigt, was jeder Vertrag in einem Jahr gekostet hat, mit einer CSV für eure Unterlagen.
 - **Garantie:** Öffne einen Kassenbon unter **Einkäufe**, tippe auf **Für Garantie merken** und wähle die Zeile.
@@ -938,7 +939,7 @@ Suche nach Produkt, Geschäft oder Notiz. **Filter** zeigt **Artikel** oder **Ka
 
 <img src="../images/prices.jpg" alt="Einkauf mit Marktpreisen vergleichen" width="220">
 
-**Marktdaten importieren** findest du unter **Mehr → Daten und Backup**. Hier bringst du Produkt- und Preislisten als Datei mit und vergleichst deine Einkäufe damit. Yusri lädt nichts aus dem Internet: Woher die Dateien kommen, entscheidest du.
+**Marktdaten importieren** findest du unter **Mehr → Einstellungen → Daten und Backup**. Hier bringst du Produkt- und Preislisten als Datei mit und vergleichst deine Einkäufe damit. Yusri lädt nichts aus dem Internet: Woher die Dateien kommen, entscheidest du.
 
 **Datei mitbringen.** Tippe auf **Datei wählen**, oder lege die Datei per USB oder AirDrop in den Import-Ordner auf dem Computer, auf dem Yusri läuft. Die Seite zeigt, wo der Ordner liegt, und listet seine Dateien. CSV-, TSV-, JSON- und Excel-Dateien (`.xlsx`) gehen. Aus Excel liest Yusri die gespeicherten Werte eines Blatts (des ersten, oder des unter **Blatt** gewählten); Formeln werden nicht neu gerechnet, und Makros laufen nie. Eine ältere `.xls` speicherst du vorher als `.xlsx` oder CSV. Ein Download von Open Food Facts (openfoodfacts.org) funktioniert so, wie er kommt: Seine Namen pro Sprache werden zu einem **Namen**, Deutsch oder die am meisten gefüllte Sprache, und ein Produkt, dessen Text über mehrere Zeilen geht, bleibt eine Zeile.
 
@@ -968,7 +969,9 @@ Unter **Warum Zeilen ausgelassen werden** hat jeder Grund ein ⓘ, das ihn in ei
 
 **Einen gescannten Artikel ausfüllen.** Unter Vorrat → **Hinzufügen** füllt ein Barcode, den keines eurer eigenen Produkte hat, eine importierte Produktliste aber schon, Name, Marke und Packungsgröße aus, mit einem Hinweis, aus welcher Datei und von wann sie stammen. Prüf sie, ändere, was nötig ist, dann hinzufügen. Eure eigenen Produkte gehen immer vor, und nichts verlässt den Computer.
 
-**Preisvergleich.** Der Tab **Preise** unter **Einkäufe**, für Admins: Tippe in **Mehr** auf **Einkäufe**, dann auf **Preise**, leg ihn unter **Menüleiste** in die Menüleiste (am Computer steht er im Seitenmenü), oder öffne ihn unter Marktdaten importieren bei **Gespeicherte Daten**. Du kannst Yusri auch fragen: *Wo können wir günstiger einkaufen?* Er zeigt jedes gekaufte Produkt, das die Marktdaten kennen, in drei Gruppen:
+**Preisvergleich.** Der Tab **Preise** unter **Einkäufe**, für Admins: Tippe in **Mehr** auf **Einkäufe**, dann auf **Preise**, leg ihn unter **Menüleiste** in die Menüleiste (am Computer steht er im Seitenmenü), oder öffne ihn unter Marktdaten importieren bei **Gespeicherte Daten**. Du kannst Yusri auch fragen: *Wo können wir günstiger einkaufen?* Zuerst kommt **Ist das derselbe Artikel?** Kassenbon und Preisliste schreiben einen Namen selten gleich (*Kaesaufs.* und *Käseaufschnitt*), deshalb fragt Yusri nach ähnlichen Namen, höchstens drei je Produkt, das meistgekaufte zuerst. Tippe auf **Gleich** oder **Nicht gleich**; eine andere Packungsgröße steht dabei. Nichts zählt, bevor du gleich sagst. Deine Antwort gilt auch für spätere Kassenbons und neue Listen, und **Rückgängig machen** nimmt sie zurück, dort oder auf der Seite des Produkts. Eine leere Seite sagt, warum sie leer ist und was du tun kannst.
+
+Darunter zeigt er jedes gekaufte Produkt, das die Marktdaten kennen, in drei Gruppen:
 
 - **Günstiger woanders**: Ein Markt listet es günstiger, als du üblicherweise zahlst, mit einer kleinen Linie deiner eigenen Preise und rechts der Ersparnis im Jahr (*≈ 7 € im Jahr*), oder *Ersparnis noch offen*, wenn es zu wenige Einkäufe sind.
 - **Du kaufst schon günstig**: Kein Markt in deinen Daten ist günstiger.
@@ -993,28 +996,43 @@ So werden die Zahlen berechnet, alle von Code:
 
 ## Mehr
 
-**Mehr** ist ein Menü. Jede Zeile öffnet eine eigene Seite.
+**Mehr** ist ein Menü. **Einstellungen** steht zuerst, dann die Seiten, die nicht in deiner Leiste stehen, nach Themen:
+**Familie**, **Vorrat und Einkauf** und **Geld**.
 
 | Zeile | Was dort ist |
 |---|---|
 | Kinder, Statistik | Deine Daten. Unter Kinder stellst du auch ein, wie früh Erinnerungen an Vorsorgen kommen |
 | Produkte | Zwei Tabs: die Produkte (jedes gesicherte Produkt, um seine Angaben zu korrigieren) und **Namen** (jedes Produkt und jede Kategorie auf Englisch und Deutsch, früher Vorrat-Übersetzung) |
 | Einkäufe | Zwei Tabs: die Einkäufe (alles Gekaufte) und **Preise**, der Preisvergleich (Admins, außer sie geben ihn frei). Ein Kind sieht diese Zeile nie |
-| Sprache, Farben, Land | Wie die App aussieht und spricht, und wie Kassenbons gelesen werden |
-| Menüleiste | Hake bis zu 4 Seiten für die Leiste ab, zum Beispiel Routinen. Die Pfeile bestimmen die Reihenfolge, auf der Leiste und unter Mehr. Die Einstellungen bleiben unten in Mehr. Am Computer zeigt das Seitenmenü links auch die nächsten Seiten in dieser Reihenfolge, so viele in die Fensterhöhe passen, der Rest bleibt unter Mehr. Das wird pro Gerät gespeichert |
-| Personen | Familienmitglieder. Ein Admin kann sie ändern: siehe unten |
-| Einkauf | Einkaufstag und Reserve |
-| Pfand | Welche Wörter Pfand bedeuten, und ob Pfand und Leergut als Ausgaben zählen |
-| Erinnerungen | Wie früh gewarnt wird |
-| KI-Modell | Sehen, was zu diesem Computer passt, Modelle installieren oder wechseln |
-| Daten und Backup | Einkäufe herunterladen (CSV), Backup, das letzte automatische Backup, ein Ordner für die zweite Kopie, Kalenderdateien und Datenqualität |
-| Preisvergleich | Deine Produkte neben den Marktdaten: wo sie woanders günstiger sind und was das im Jahr sparen könnte (Admins, wie Marktdaten). Siehe [Marktdaten importieren](#marktdaten-importieren) |
-| Auf dem Handy öffnen | Die Adresse zum Eintippen |
-| Über Yusri | Die Version und wie viel Platz Yusri auf dem Computer braucht, Teil für Teil: deine Daten, Marktdaten, Backups, mitgebrachte Dateien, Exporte und die App selbst. Dazu der freie Platz auf der Festplatte und die Größe des KI-Modells, die Lizenz, die Open-Source-Pakete, mit denen Yusri gebaut ist, und **Doku öffnen** (auf GitHub, braucht also Internet). Den Ordner, in dem eure Daten auf dem Computer liegen, und wie viele Kassenbons, Produkte, Personen und Marktpreise ihr habt, sieht nur ein Admin |
+
+### Einstellungen
+
+**Mehr → Einstellungen** ist eine einzige Liste, sortiert danach, worum es geht, und jede Einstellung steht einmal darin. Die
+Suche oben findet auch eine Einstellung innerhalb einer Seite: *PIN*, *Woche* oder *Pfand* führen jeweils zur richtigen. Auf
+einem breiten Bildschirm bleibt die Liste neben der geöffneten Seite stehen. **Haushalt** und fast alles unter **Yusri** sind
+nur für Admins; ein Kind sieht nur seine eigenen.
+
+| Gruppe | Zeile | Was dort ist |
+|---|---|---|
+| Du | Dein Name | Deine Farbe, dein Symbol, deine PIN und die Geräte, auf denen du angemeldet bist |
+| Dieses Gerät | Aussehen und Sprache | Thema, Farben, hell oder dunkel, Schriftstil und Größe, Bewegung und deine Sprache |
+| Dieses Gerät | Menüleiste | Hake bis zu 4 Seiten für die Leiste ab, zum Beispiel Routinen. Zieh eine Seite an ihren Punkten oder nutze die Pfeile: So bestimmst du die Reihenfolge auf der Leiste und unter Mehr. Am Computer zeigt das Seitenmenü links auch die nächsten Seiten in dieser Reihenfolge, so viele in die Fensterhöhe passen. Das wird pro Person gespeichert |
+| Dieses Gerät | Mitteilungen | Was dieses Gerät meldet, während Yusri geschlossen ist, und wie früh Yusri alle erinnert (Admins) |
+| Haushalt | Personen | Familienmitglieder, was wer darf, und diesem Gerät für die Kinder vertrauen |
+| Haushalt | Land und Währung | Das Land, die zweite Sprache und der erste Tag der Woche |
+| Haushalt | Einkaufstage | Ein oder mehrere Einkaufstage und die Reserve |
+| Haushalt | Pfand | Welche Wörter Pfand bedeuten, und ob Pfand und Leergut als Ausgaben zählen |
+| Haushalt | Zusatzfunktionen | Kleine Funktionen ohne Internet, jede mit einem Schalter |
+| Haushalt | Foto-Bildschirmschoner | Fotos, Alben und die Anzeige, während ein Tablet ruht |
+| Yusri | KI-Modell | Sehen, was zu diesem Computer passt, Modelle installieren oder wechseln, freier Speicher und auf Wunsch ein KI-Server im Netzwerk |
+| Yusri | Online-Funktionen | Die wenigen Funktionen, die Internet brauchen, jede mit einem Schalter |
+| Yusri | Daten und Backup | Zuerst das Backup, dann zweite Kopie, Umzug, Speicher, Listen zum Herunterladen, Datenqualität, Marktdaten und Trainingsdaten |
+| Yusri | Wo deine Daten liegen | Welcher Computer euer Zuhause aufbewahrt, und die Adressen für die anderen Geräte |
+| Yusri | Über Yusri | Die Version und wie viel Platz Yusri auf dem Computer braucht, Teil für Teil: deine Daten, Marktdaten, Backups, mitgebrachte Dateien, Exporte und die App selbst. Dazu der freie Platz auf der Festplatte und die Größe des KI-Modells, die Lizenz, die Open-Source-Pakete, mit denen Yusri gebaut ist, und **Doku öffnen** (auf GitHub, braucht also Internet). Den Ordner, in dem eure Daten auf dem Computer liegen, und wie viele Kassenbons, Produkte, Personen und Marktpreise ihr habt, sieht nur ein Admin |
 
 ### Personen und der Admin
 
-Der erste Erwachsene, der zur Familie hinzugefügt wird, ist der **Admin**. Wenn ein Admin unter **Mehr → Personen** jemanden hinzufügt, fragt das Formular nach vollständigem Namen, einem eindeutigen Spitznamen mit höchstens 8 Zeichen und optional nach dem Geburtsdatum. Yusri verwendet überall im Programm den Spitznamen; der vollständige Name bleibt für die Kontoverwaltung gespeichert. Mit Geburtsdatum wird ein Kinderprofil mit dem üblichen Vorsorgeplan angelegt. Tippe auf eine Person, um vollständigen Namen, Spitznamen oder Sprache zu ändern, sie zum Admin zu machen, das Geburtsdatum des Kindes zu ändern oder das **Profil zu entfernen**. Alle anderen sehen Spitznamen und wer Admin ist.
+Der erste Erwachsene, der zur Familie hinzugefügt wird, ist der **Admin**. Wenn ein Admin unter **Mehr → Einstellungen → Personen** jemanden hinzufügt, fragt das Formular nach vollständigem Namen, einem eindeutigen Spitznamen mit höchstens 8 Zeichen und optional nach dem Geburtsdatum. Yusri verwendet überall im Programm den Spitznamen; der vollständige Name bleibt für die Kontoverwaltung gespeichert. Mit Geburtsdatum wird ein Kinderprofil mit dem üblichen Vorsorgeplan angelegt. Tippe auf eine Person, um vollständigen Namen, Spitznamen oder Sprache zu ändern, sie zum Admin zu machen, das Geburtsdatum des Kindes zu ändern oder das **Profil zu entfernen**. Alle anderen sehen Spitznamen und wer Admin ist.
 
 - Es gibt immer einen Admin. Zum Übergeben mache zuerst jemand anderen zum Admin.
 - Ein Kind kann kein Admin sein.
@@ -1025,8 +1043,9 @@ Yusri hat keine Passwörter. Wer seinen Spitznamen wählt, meldet das Handy als 
 
 ### Persönliche PIN und Kinder (optional)
 
-Wer einen Namen wählt, meldet das Handy, den Browser oder Laptop als diese Person an. Unter **Mehr → Mein Profil → Deine PIN**
-kann jeder Erwachsene eine PIN mit 4 bis 8 Ziffern setzen, zweimal eingegeben, mit einem Auge, das die Eingabe zeigt; Ändern oder Entfernen fragt nach der jetzigen. Dann
+Wer einen Namen wählt, meldet das Handy, den Browser oder Laptop als diese Person an. Unter **Mehr → Einstellungen → Mein Profil → Deine PIN**
+kann jeder Erwachsene eine PIN mit 4 bis 8 Ziffern setzen, zweimal eingegeben, mit einem Auge, das die Eingabe zeigt; Ändern oder Entfernen fragt nach der jetzigen,
+meldet deine anderen Geräte ab und stoppt dort deine Erinnerungen; dieses Gerät bleibt so lange angemeldet wie bisher. Dann
 fragt die Wahl deines Namens **einmal auf jedem Gerät** danach, und es bleibt 30 Tage angemeldet (auf einem fremden Handy
 **Angemeldet bleiben** abhaken: Es meldet sich ab, wenn der Browser schließt). Dich selbst auf deinem Handy neu zu wählen,
 fragt nie. Ein privates Fenster oder
@@ -1035,17 +1054,18 @@ ein anderer Browser fragt wieder.
 | Sobald jemand eine PIN hat | |
 |---|---|
 | Ein nicht angemeldetes Gerät | Sieht nur die Liste der Namen, sonst nichts |
-| Nur Admins öffnen | Personen-Einstellungen, Daten und Backup, KI-Modell, Online-Funktionen, Extras, Auf dem Handy öffnen, die Einstellungen der Familie, jeden Download |
+| Nur Admins öffnen | Personen-Einstellungen, Daten und Backup, KI-Modell, Online-Funktionen, Zusatzfunktionen, Mitteilungen, Wo deine Daten liegen, die Einstellungen des Haushalts, jeden Download |
 | Kinder (eine Person mit Geburtsdatum, die kein Admin ist) | Sehen nie Geld (Statistik, Einkäufe, Marktdaten), die Kinderseiten oder Einstellungen, auch nicht über Frag Yusri, und können nichts löschen |
 
-- **Was ein Kind darf:** Unter **Mehr → Personen → das Kind** wählt ein Admin eine Stufe pro Seite. Kalender: Versteckt, Sehen, Aufgaben abhaken, Hinzufügen oder Hinzufügen, ändern, löschen. Routinen: Versteckt, Sehen, Erledigt abhaken oder Alles. Einkaufsliste: Versteckt, Sehen, Abhaken, Hinzufügen und abhaken oder Alles. Vorrat, Tonnen, Produkte und Vorrat-Übersetzung: Versteckt, Sehen oder Ändern. Yusri fragen und Kassenbons scannen: An oder Aus. Eine versteckte Seite verschwindet aus der Menüleiste und unter Mehr, und ihre Schaltflächen zum Ändern verschwinden unterhalb der Stufe, die sie erlaubt. Zuerst: Kalender Sehen, Routinen Erledigt abhaken, Einkauf Hinzufügen und abhaken, Vorrat und Tonnen Sehen, Produkte und Namen Versteckt, Fragen An, Scannen Aus.
+- **Was ein Kind darf:** Unter **Mehr → Einstellungen → Personen → das Kind** wählt ein Admin eine Stufe pro Seite. Kalender: Versteckt, Sehen, Aufgaben abhaken, Hinzufügen oder Hinzufügen, ändern, löschen. Routinen: Versteckt, Sehen, Erledigt abhaken oder Alles. Einkaufsliste: Versteckt, Sehen, Abhaken, Hinzufügen und abhaken oder Alles. Vorrat, Tonnen, Produkte und Vorrat-Übersetzung: Versteckt, Sehen oder Ändern. Yusri fragen und Kassenbons scannen: An oder Aus. Eine versteckte Seite verschwindet aus der Menüleiste und unter Mehr, und ihre Schaltflächen zum Ändern verschwinden unterhalb der Stufe, die sie erlaubt. Zuerst: Kalender Sehen, Routinen Erledigt abhaken, Einkauf Hinzufügen und abhaken, Vorrat und Tonnen Sehen, Produkte und Namen Versteckt, Fragen An, Scannen Aus.
 - **Was ein anderer Erwachsener darf:** Dieselbe Karte hat bei einem Standardprofil drei Zeilen mehr: Verträge und Unterlagen (Versteckt, Sehen, Alles), Statistiken (Versteckt, Sehen) und Preisvergleich (Versteckt, Sehen). Verträge und Statistiken sind für Erwachsene wie bisher offen, der Preisvergleich bleibt versteckt, bis ein Admin ihn öffnet. Kinder erreichen diese drei Seiten nie, darum stehen die Zeilen bei einem Kind nicht da.
 - **Wessen Einträge eine Person sieht:** Unter den Stufen zeigt die Karte alle im Zuhause, je ein Symbol. Eine hervorgehobene Person heißt, dieses Konto erreicht ihre Einträge: was ihr zugewiesen ist, ihre Termine und alles für mehrere Personen, das sie nennt. Tippe eine Person an, um sie ein- oder auszuschalten; es wird sofort gespeichert, und was nicht mehr erreichbar ist, verschwindet mit der nächsten Seite aus Kalender, Routinen und Start dieses Kontos. Das eigene Symbol bleibt immer an und lässt sich nicht ausschalten, und ein Admin-Profil hat keine Liste, denn ein Admin erreicht das ganze Zuhause. Am Anfang hat ein Erwachsener die Kinder an, ein Kind nur sich selbst. Was die ganze Familie teilt, ohne genannte Person, erreicht immer alle und steht nicht in der Liste. Nur ein Admin kann das ändern.
 - **Ein Eintrag für mehrere Personen:** Tippe in einem Termin oder einer Aufgabe unter **Für wen** auf einen oder mehrere Namen, etwa beide Eltern für den Zahnarzttermin eines Kindes. Nur sie sehen ihn, das Kind nicht. Keiner gewählt heißt alle.
 - Ein Kind sieht nur seine eigenen Pläne und die der Familie, nie die einer anderen Person, und auf Start keine, wenn sein Kalender versteckt ist.
-- **Vertraute Geräte:** Sobald jemand eine PIN hat, lässt sich ein Profil ohne PIN (ein Kind oder ein Erwachsener ohne PIN) nur auf einem Handy oder Tablet wählen, dem ein Admin unter **Mehr → Personen → Dieses Gerät** vertraut hat. Auf jedem anderen Handy ist es ausgegraut, also kann ein Handy im WLAN nicht einfach ein Kind wählen und sich umsehen.
-- **Auf diesem Handy abmelden** (am Ende von Mein Profil unter **Deine Geräte**, und auf der Seite, die sich öffnet, wenn du oben auf deinen Namen tippst): Die nächste Person wählt ihren Namen neu.
-- **Auf anderen Geräten abmelden** (Mein Profil → Deine Geräte): sagt, auf wie vielen anderen Geräten du angemeldet bist, und beendet diese, etwa ein Handy, das du bei Freunden benutzt hast. Dieses Handy bleibt angemeldet. Ein Admin kann jede Person unter **Mehr → Personen → diese Person** überall abmelden.
+- **Vertraute Geräte:** Sobald jemand eine PIN hat, lässt sich ein Profil ohne PIN (ein Kind oder ein Erwachsener ohne PIN) nur auf einem Handy oder Tablet wählen, dem ein Admin unter **Mehr → Einstellungen → Personen → Dieses Gerät** vertraut hat. Auf jedem anderen Handy ist es ausgegraut, also kann ein Handy im WLAN nicht einfach ein Kind wählen und sich umsehen.
+- **Auf diesem Handy abmelden** (am Ende von Mein Profil unter **Deine Geräte**, und auf der Seite, die sich öffnet, wenn du oben auf deinen Namen tippst): Die nächste Person wählt ihren Namen neu. Wartende Häkchen von dir werden vorher gesendet, und dieses Handy bekommt keine Erinnerungen mehr von dir.
+- **Auf anderen Geräten abmelden** (Mein Profil → Deine Geräte): sagt, auf wie vielen anderen Geräten du angemeldet bist, und beendet diese, etwa ein Handy, das du bei Freunden benutzt hast. Dieses Handy bleibt angemeldet. Eine offene Seite von dir schließt sich dort nach etwa zehn Sekunden, auch mit halb Getipptem, und deine Erinnerungen hören auf diesen Geräten auf. Ein Gerät ohne Verbindung merkt es, sobald es Yusri wieder erreicht. Ein Admin kann jede Person unter **Mehr → Einstellungen → Personen → diese Person** überall abmelden.
+- **Ein verlorenes Handy:** Ist es als jemand ohne PIN angemeldet, bleibt es angemeldet, auch wenn andere eine PIN setzen, bis ein Admin unter **Mehr → Einstellungen → Personen → diese Person** auf **… überall abmelden** tippt.
 - **Gib jedem Admin eine PIN.** Sonst kann jeder weiterhin einen Admin wählen.
 - Nach 5 falschen Versuchen warten alle eine Minute. Jede weiteren 5 falschen Versuche verdoppeln die Wartezeit (2, 4, 8 … Minuten, höchstens eine Stunde), so kann niemand eine PIN durch Ausprobieren erraten. Die richtige PIN setzt sie wieder auf eine Minute.
 - Vergessen? Ein anderer Admin öffnet deine Zeile unter Personen und entfernt deine PIN. Weiß kein Admin seine mehr: Stoppe Yusri auf dem Computer, auf dem es läuft, führe `.venv/bin/python -m household reset-pin` aus (unter Windows `.venv\Scripts\python -m household reset-pin`), das entfernt jede PIN, und starte es wieder.
@@ -1054,19 +1074,19 @@ Eine PIN hält neugierige Gäste und Kinder fern. Sie schützt nicht vor einem A
 
 ### HTTPS (optional)
 
-Einfaches HTTP im WLAN zu Hause funktioniert weiter, und nichts muss eingerichtet werden. Mit HTTPS können Handys Yusri außerdem auf den Home-Bildschirm legen, die Einkaufsliste im Laden behalten, Barcodes live mit der Kamera lesen und Benachrichtigungen bekommen. **Mehr → Handys & Zugang** zeigt jede Adresse, die geht, die beste zuerst, jede mit **Kopieren**, und markiert die richtige mit **Diese auf den Handys nutzen**:
+Einfaches HTTP im WLAN zu Hause funktioniert weiter, und nichts muss eingerichtet werden. Mit HTTPS können Handys Yusri außerdem auf den Home-Bildschirm legen, die Einkaufsliste im Laden behalten, Barcodes live mit der Kamera lesen und Mitteilungen bekommen. **Mehr → Einstellungen → Wo deine Daten liegen** zeigt jede Adresse, die geht, die beste zuerst, jede mit **Kopieren**, und markiert die richtige mit **Diese auf den Handys nutzen**:
 
 | Adresse | Was es braucht | Internet |
 |---|---|---|
 | **Überall** (`https://<name>.ts.net`) | Ein Tailscale-Konto, die Tailscale-App auf diesem Computer und jedem Handy, und **Fernzugriff** an unter [Online-Funktionen](#online-funktionen) | **Ja**, eine Online-Funktion |
 | **Zu Hause · sicher** (`https://<Adresse>:8443`) | [Caddy](https://caddyserver.com/docs/install), einmal installiert. Yusris eigenes Zertifikat, auf diesem Computer erstellt, keine Konten | **Nein**, es funktioniert auch auf einem Computer, der nie online ist |
-| **Zu Hause · einfach** (`http://<Adresse>:8080`) | Nichts. Geht immer, aber ohne App auf dem Home-Bildschirm, Liste im Laden und Benachrichtigungen | Nein |
+| **Zu Hause · einfach** (`http://<Adresse>:8080`) | Nichts. Geht immer, aber ohne App auf dem Home-Bildschirm, Liste im Laden und Mitteilungen | Nein |
 
 Mit dem Startskript schaltet ein Admin dort **Zu Hause · sicher** ein; es gilt ab dem nächsten Start, und das Startskript startet dann Caddy (Port 8443), und Tailscale Serve, solange Fernzugriff an ist, neben einfachem HTTP. Mit Docker: `docker compose --profile https up -d`, mit gesetztem `HOUSEHOLD_ADDRESS`; die Seite zeigt es, sobald Caddy sein Zertifikat gemacht hat.
 
 **Fernzugriff ein und aus, ohne den Computer anzufassen.** Richte Tailscale Serve einmal auf dem Computer ein: `sudo tailscale set --operator=$USER`, dann `tailscale serve --bg 8080`; es bleibt nach Neustarts an. Ab dann entscheidet **Fernzugriff** unter Online-Funktionen sofort: Ist er aus, antwortet Yusri nicht auf seine Tailscale-Adresse, also kommt so niemand hinein; eingeschaltet geht es sofort, ohne Neustart. Mit Docker trage den Tailscale-Namen des Computers in `HOUSEHOLD_TAILSCALE_NAME` ein (`tailscale status` zeigt ihn), weil der Container Tailscale nicht selbst fragen kann.
 
-Mit Caddy vertraut jedes Handy Yusris Zertifikat einmal. Öffne **Auf dem Handy öffnen** auf diesem Handy und tippe auf **Zertifikat herunterladen** (es erscheint nach dem ersten Start mit HTTPS). **Auf dem Handy vertrauen** zeigt diese Schritte dort auch:
+Mit Caddy vertraut jedes Handy Yusris Zertifikat einmal. Öffne **Wo deine Daten liegen** auf diesem Handy und tippe auf **Zertifikat herunterladen** (es erscheint nach dem ersten Start mit HTTPS). **Auf dem Handy vertrauen** zeigt diese Schritte dort auch:
 
 - **iPhone:** Einstellungen → Allgemein → VPN und Geräteverwaltung → *Yusri at home* → Installieren. Dann Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen → *Yusri at home* einschalten.
 - **Android:** Einstellungen → Sicherheit → Verschlüsselung und Anmeldedaten → Zertifikat installieren → CA-Zertifikat → `yusri-root.crt` wählen (die Menünamen sind je nach Hersteller etwas anders).
@@ -1079,11 +1099,11 @@ Mit HTTPS kann ein Handy außerdem:
 
 - **Yusri auf den Home-Bildschirm legen**: auf dem iPhone Teilen in Safari → Zum Home-Bildschirm; unter Android das Menü in Chrome → App installieren. Es öffnet sich wie eine App.
 - **Teilen → Yusri** (nur Android, wenn Yusri installiert ist; iPhones bieten Web-Apps nicht im Teilen-Menü an, dort also Yusris eigene Foto- und Datei-Knöpfe nutzen): ein Kassenbon-Foto, ein PDF oder eine Kalenderdatei aus einer anderen App direkt an Yusri teilen. Yusri fragt, ob es ein Kassenbon oder ein Plan ist, und öffnet die passende Seite. Bis dahin bleibt die Datei auf dem Handy.
-- **Benachrichtigungen bekommen**, während Yusri geschlossen ist, wenn ein Admin [Web Push](#online-funktionen) eingeschaltet hat. Ohne das erinnert der Kalender des Handys ([Kalender auf den Handys](#kalender-auf-den-handys)).
+- **Mitteilungen bekommen**, während Yusri geschlossen ist, wenn ein Admin [Web Push](#online-funktionen) eingeschaltet hat. Ohne das erinnert der Kalender des Handys ([Kalender auf den Handys](#kalender-auf-den-handys)).
 
 ### Online-Funktionen
 
-Yusri arbeitet offline: Alles außer den Funktionen auf dieser Seite funktioniert ohne Internet, und nichts verlässt euer Zuhause, bis ein Admin eine davon einschaltet. **Mehr → Erweiterungen → Online-Funktionen** listet die wenigen optionalen Funktionen, die Internet brauchen. Jede ist aus, bis ein Admin sie einschaltet, dort und nirgends sonst. Ihr ⓘ sagt in einfachen Worten:
+Yusri arbeitet offline: Alles außer den Funktionen auf dieser Seite funktioniert ohne Internet, und nichts verlässt euer Zuhause, bis ein Admin eine davon einschaltet. **Mehr → Einstellungen → Online-Funktionen** listet die wenigen optionalen Funktionen, die Internet brauchen. Jede ist aus, bis ein Admin sie einschaltet, dort und nirgends sonst. Ihr ⓘ sagt in einfachen Worten:
 
 - was gesendet wird,
 - wer es sieht,
@@ -1095,13 +1115,13 @@ Yusri arbeitet offline: Alles außer den Funktionen auf dieser Seite funktionier
 | Funktion | Was gesendet wird | Wer es sieht |
 |---|---|---|
 | **Fernzugriff (Tailscale)** | Die Internet-Adressen und Namen des Computers und der Handys, um sie zu verbinden; die Anfrage für das Zertifikat | Tailscale, und Let's Encrypt für das Zertifikat (der Tailscale-Name des Computers steht in einem öffentlichen Zertifikatsprotokoll). Yusris Seiten und Daten gehen Ende-zu-Ende verschlüsselt, das können sie nicht lesen |
-| **Push-Benachrichtigungen (Web Push)** | Eine Nachricht an das Handy über den Push-Dienst seines Herstellers: mit **Ohne Inhalt** gar nichts (das Handy zeigt *Yusri hat eine Erinnerung für dich*), mit **Mit Erinnerungstext** der Titel der Aufgabe oder des Termins, für dieses Handy verschlüsselt | Apple, Google oder Mozilla sehen, dass eine Nachricht an ein Handy ging, und wann. Den Text können sie nicht lesen: Nur das Handy kann ihn öffnen |
+| **Push-Mitteilungen (Web Push)** | Eine Nachricht an das Handy über den Push-Dienst seines Herstellers: mit **Ohne Inhalt** gar nichts (das Handy zeigt *Yusri hat eine Erinnerung für dich*), mit **Mit Erinnerungstext** der Titel der Aufgabe oder des Termins, für dieses Handy verschlüsselt | Apple, Google oder Mozilla sehen, dass eine Nachricht an ein Handy ging, und wann. Den Text können sie nicht lesen: Nur das Handy kann ihn öffnen |
 
-Mit **Push-Benachrichtigungen** wählt ein Admin den Inhalt der Benachrichtigungen, und jede Person tippt auf jedem Handy auf **Benachrichtigungen auf diesem Handy** (über HTTPS; auf dem iPhone Yusri zuerst vom Home-Bildschirm öffnen). Unter **Was eine sendet** wählt jedes Handy, mindestens eins: **Tagesliste** (einmal am Morgen), **Aufgaben-Erinnerungen** und **Termine** zur Erinnerungszeit von jedem (ein Termin mit Uhrzeit ohne eigene: eine Stunde vorher) und **Tonnen** zur Erinnerungszeit in den Tonnen-Einstellungen. Alles außer Tonnen ist am Anfang an. Hat das Handy auch den Kalender-Link, erinnert sein Kalender an dasselbe; lass dann eins davon aus. Benachrichtigungen kommen auch unterwegs an. **Test senden** zeigt, wie es aussieht. **Auf diesem Handy aus** stoppt sie nur auf diesem Handy; andere Handys behalten ihre. Sind Mitteilungen für Yusri in den Einstellungen des Handys aus, oder wurde die Funktion aus- und wieder eingeschaltet, sagt die Seite das und zeigt wieder **Benachrichtigungen auf diesem Handy**.
+Mit **Push-Mitteilungen** wählt ein Admin den Inhalt der Mitteilungen, und jede Person tippt auf jedem Handy auf **Mitteilungen auf diesem Handy** (über HTTPS; auf dem iPhone Yusri zuerst vom Home-Bildschirm öffnen). Unter **Was eine sendet** wählt jedes Handy, mindestens eins: **Tagesliste** (einmal am Morgen), **Aufgaben-Erinnerungen** und **Termine** zur Erinnerungszeit von jedem (ein Termin mit Uhrzeit ohne eigene: eine Stunde vorher) und **Tonnen** zur Erinnerungszeit in den Tonnen-Einstellungen. Alles außer Tonnen ist am Anfang an. Hat das Handy auch den Kalender-Link, erinnert sein Kalender an dasselbe; lass dann eins davon aus. Mitteilungen kommen auch unterwegs an. Auf einem Gerät, das mehrere benutzen, bekommt nur Erinnerungen, wer angemeldet ist; deine kommen wieder, wenn du dich dort wieder anmeldest. **Test senden** zeigt, wie es aussieht. **Auf diesem Handy aus** stoppt sie nur auf diesem Handy; andere Handys behalten ihre. Sind Mitteilungen für Yusri in den Einstellungen des Handys aus, oder wurde die Funktion aus- und wieder eingeschaltet, sagt die Seite das und zeigt wieder **Mitteilungen auf diesem Handy**.
 
 ### Zusatzfunktionen
 
-**Mehr → Erweiterungen → Zusatzfunktionen** hat fünf kleine Funktionen, die eine Familie einschalten kann. Jede ist aus, bis ein Admin sie einschaltet, und Yusri funktioniert ohne sie genauso. Keine braucht Internet, deshalb ist keine davon eine Online-Funktion.
+**Mehr → Einstellungen → Zusatzfunktionen** hat fünf kleine Funktionen, die eine Familie einschalten kann. Jede ist aus, bis ein Admin sie einschaltet, und Yusri funktioniert ohne sie genauso. Keine braucht Internet, deshalb ist keine davon eine Online-Funktion.
 
 | Funktion | Was sie tut |
 |---|---|
@@ -1111,7 +1131,7 @@ Mit **Push-Benachrichtigungen** wählt ein Admin den Inhalt der Benachrichtigung
 | **Wochenrückblick** | Eine Karte auf Start am Sonntag: Ausgaben, Weggeworfenes und Routinen der Woche, die nächsten Vorsorgen der Kinder, und Tonnen und importierte Pläne der nächsten Woche. Jede Zahl zählt der Code |
 | **Kinderansicht** | Start bekommt für ein Kind zusätzlich die Karte Meine Sticker: seine Routinen als Sticker, einen pro geplantem Tag der letzten Woche, mit der Zahl der Tage in Folge. Start behält das gleiche Layout wie bei allen; ein Kind sieht nur, was seine Rechte erlauben, Hochladen bleibt weg, und nie Geld |
 
-**Home Assistant verbinden.** Schalte Home Assistant ein. Die Karte zeigt die Zeilen für die `configuration.yaml` von Home Assistant mit dem Token und eine Schaltfläche **Kopieren**. Füge sie ein und starte Home Assistant neu: Ein Sensor *Yusri bins tonight* erscheint, und die Automation schickt um 19:00 eine Benachrichtigung, wenn heute Abend Tonnen rausmüssen.
+**Home Assistant verbinden.** Schalte Home Assistant ein. Die Karte zeigt die Zeilen für die `configuration.yaml` von Home Assistant mit dem Token und eine Schaltfläche **Kopieren**. Füge sie ein und starte Home Assistant neu: Ein Sensor *Yusri bins tonight* erscheint, und die Automation schickt um 19:00 eine Mitteilung, wenn heute Abend Tonnen rausmüssen.
 
 - **Die Adresse auf der Karte** ist die Heimadresse dieses Computers über einfaches HTTP (nie `localhost`, das im eigenen Docker-Container von Home Assistant dieser Container wäre, und nie die HTTPS-Adresse, deren lokalem Zertifikat Home Assistant nicht traut). Sie passt, ob Home Assistant auf diesem Computer, in Docker oder auf einem anderen Computer zu Hause läuft.
 - **Ans Ende der Datei einfügen.** Der Automationsteil beginnt mit `automation yusri:`, so steht er neben der Zeile `automation: !include automations.yaml`, die die meisten schon haben. Hat die Datei schon eine Zeile `rest:`, füge nur die Zeilen darunter dort an.
@@ -1149,13 +1169,13 @@ automation yusri:
 
 ### Farben
 
-Yusri startet in **Burgund**. Die Farben der Seiten kommen aus **Darstellung** unter **Mehr → Mein Profil** (siehe *Start mit Kalender oben und Darstellung* oben): sieben Paletten, und hell, dunkel oder wie dein Gerät. Deine **persönliche Farbe** (eine von 17) wird in deinem Profil gespeichert und erscheint hinter deinem Symbol auf der Anmeldeseite; sie färbt weder Seiten noch Kalendereinträge, die ihre eigenen **Farben auf der Familientafel** haben. Beim Hinzufügen zum Home-Bildschirm nimmt Yusri die auf diesem Handy gewählte Farbe; ein Symbol, das schon dort liegt, behält seine Farbe: Zum Ändern entferne die Verknüpfung und füge sie neu hinzu. **Dein Symbol** (eins von 145 in Gruppen: Gesichter, Tiere, Vögel, Autos und Reisen, Natur, Essen, Sport und Spaß, Zeichen) setzt ein Tier oder Zeichen neben deinen Namen auf der Anmeldeseite statt deines Anfangsbuchstabens, in deiner Farbe.
+Yusri startet in **Burgunderrot**. Die Farben der Seiten kommen aus **Mehr → Einstellungen → Aussehen und Sprache** (siehe *Start mit Kalender oben und Darstellung* oben): sieben Paletten, und hell, dunkel oder wie dein Gerät. Deine **persönliche Farbe** (eine von 17) wird in deinem Profil gespeichert und erscheint hinter deinem Symbol auf der Anmeldeseite; sie färbt weder Seiten noch Kalendereinträge, die ihre eigenen **Farben auf der Familientafel** haben. Beim Hinzufügen zum Home-Bildschirm nimmt Yusri die auf diesem Handy gewählte Farbe; ein Symbol, das schon dort liegt, behält seine Farbe: Zum Ändern entferne die Verknüpfung und füge sie neu hinzu. **Dein Symbol** (eins von 145 in Gruppen: Gesichter, Tiere, Vögel, Autos und Reisen, Natur, Essen, Sport und Spaß, Zeichen) setzt ein Tier oder Zeichen neben deinen Namen auf der Anmeldeseite statt deines Anfangsbuchstabens, in deiner Farbe.
 
-Karten sehen aus wie Milchglas über einem weichen Farbverlauf in der Farbe der Seite. Nur Mehr gleitet herein, wenn du es öffnest. Start, jede andere Seite und jede Seite, die sich nach einem Tipp oder einer neuen Woche neu aufbaut, sind sofort da. Ist auf deinem Handy **Bewegung reduzieren** eingeschaltet, bewegt sich nichts, und Sprünge zu einem Abschnitt gleiten nicht. Jede Farbe, hell oder dunkel, hält Text mindestens 4,5-mal heller oder dunkler als seinen Hintergrund, jede Schaltfläche, die nur ein Symbol zeigt, hat einen Namen, den ein Bildschirmleser vorliest, und mit einer Tastatur zeigt das gewählte Element einen Rahmen.
+Die Seiten sind ruhig: ein stiller Hintergrund und schlichte Karten. Deine Palette färbt die Schaltflächen und was hervorgehoben ist, und unter Mehr hat jede Seite ein kleines Symbol in ihrer eigenen Farbe. Die Themen behalten ihre Bilder. Start, jede andere Seite und jede Seite, die sich nach einem Tipp oder einer neuen Woche neu aufbaut, sind sofort da. Ist auf deinem Handy **Bewegung reduzieren** eingeschaltet, bewegt sich nichts, und Sprünge zu einem Abschnitt gleiten nicht. Jede Farbe, hell oder dunkel, hält Text mindestens 4,5-mal heller oder dunkler als seinen Hintergrund, und jede Schaltfläche, die nur ein Symbol zeigt, hat einen Namen, den ein Bildschirmleser vorliest.
 
 ### Land (Währung und Kassenbons)
 
-Wähle das **Land** deines Haushalts, wenn du die erste Person anlegst, oder später unter **Mehr → Haushalt** (Admins). Es bestimmt zwei Dinge auf einmal: das **Geld** und die **Sprache, in der Kassenbons gelesen werden**. Wähle, wo ihr einkauft, nicht die Sprache der App: Eine Familie in Deutschland mit Yusri auf Englisch wählt **Deutschland**, dann werden Kassenbons als deutsche Kassenbons gelesen, in €, mit dem Tag zuerst im Datum, und jeder Name bekommt auch sein englisches Wort.
+Wähle das **Land** deines Haushalts, wenn du die erste Person anlegst, oder später unter **Mehr → Einstellungen → Land und Währung** (Admins). Es bestimmt zwei Dinge auf einmal: das **Geld** und die **Sprache, in der Kassenbons gelesen werden**. Wähle, wo ihr einkauft, nicht die Sprache der App: Eine Familie in Deutschland mit Yusri auf Englisch wählt **Deutschland**, dann werden Kassenbons als deutsche Kassenbons gelesen, in €, mit dem Tag zuerst im Datum, und jeder Name bekommt auch sein englisches Wort.
 
 | Land | Kassenbons | Geld |
 |---|---|---|
@@ -1172,13 +1192,13 @@ Wähle das **Land** deines Haushalts, wenn du die erste Person anlegst, oder sp�
 
 Land später ändern: Die Währung ist gesperrt, sobald ein Preis gespeichert ist, und Haupt- und zweite Sprache sind ab dem Anlegen des Haushalts fest. Nur ein Land mit derselben Hauptsprache (Österreich oder die Schweiz für einen deutschen Haushalt) lässt sich danach noch wählen. Die Länderkarte sagt es dazu.
 
-**Anderes Land** deckt jeden Ort ab, der nicht auf der Liste steht: Englisch als Hauptsprache, Kassenbons wie gedruckt (Monat zuerst im Datum), kein Vorsorgeplan vorausgefüllt, und die Währung wählst du aus der ganzen Liste (rund 150, auch Yen ohne Nachkommastellen und Dinar mit dreien). Beträge werden genau in der kleinsten Einheit der Währung gespeichert; Yusri wurde auf Kassenbons in diesen Währungen noch nicht gemessen, prüfe also jeden Betrag vor dem Speichern. Unter **Zweite Sprache** wählst du die Sprache, in die Namen übersetzt werden. Mehr als zwei Sprachen hat ein Haushalt nie. Die französischen und spanischen Seiten sind maschinell entworfen und so gekennzeichnet, bis jemand mit dieser Muttersprache sie gelesen hat; wo ein Text fehlt, liest du Englisch.
+**Anderes Land** deckt jeden Ort ab, der nicht auf der Liste steht: Englisch als Hauptsprache, Kassenbons wie gedruckt (Monat zuerst im Datum), kein Vorsorgeplan vorausgefüllt, und die Währung wählst du aus der ganzen Liste (rund 150, auch Yen ohne Nachkommastellen und Dinar mit dreien). Beträge werden genau in der kleinsten Einheit der Währung gespeichert; Yusri wurde auf Kassenbons in diesen Währungen noch nicht gemessen, prüfe also jeden Betrag vor dem Speichern. Unter **Zweite Sprache** wählst du die Sprache, in die Namen übersetzt werden. Mehr als zwei Sprachen hat ein Haushalt nie. Die französischen und spanischen Seiten hat noch niemand mit dieser Muttersprache ganz gelesen: Klingt ein Wort falsch, sag es uns bitte.
 
-Alle sehen das Land unter **Mehr → Mein Profil**. Sobald ein Preis gespeichert ist, steht die Währung fest, damit alte Beträge ihre Bedeutung behalten: Dann stehen nur Länder mit derselben Währung zur Wahl. Yusri rechnet nichts um, trage einen ausländischen Kassenbon also in deiner Haushaltswährung ein.
+Die anderen sehen das Land unter **Mehr → Einstellungen → Aussehen und Sprache**. Sobald ein Preis gespeichert ist, steht die Währung fest, damit alte Beträge ihre Bedeutung behalten: Dann stehen nur Länder mit derselben Währung zur Wahl. Yusri rechnet nichts um, trage einen ausländischen Kassenbon also in deiner Haushaltswährung ein.
 
 ## KI-Modell
 
-**Mehr → KI-Modell** zeigt den Arbeitsspeicher deines Computers und alle Modelle, die Kassenbons lesen können.
+**Mehr → Einstellungen → KI-Modell** zeigt den Arbeitsspeicher deines Computers und alle Modelle, die Kassenbons lesen können.
 
 **Für diesen Computer** nennt das Modell, das zum Arbeitsspeicher dieses Computers passt, und sagt, warum. Ein neuer
 Haushalt beginnt damit: auf einem Computer mit 16 GB oder einer Grafikkarte `qwen3.5:4b`, das beste getestete Modell;
@@ -1213,7 +1233,7 @@ Die Liste ist nur ein Vorschlag. Unter **Anderes Modell** gibst du jeden Modelln
 
 ### Kassenbon-Fotos vorbereiten (optional)
 
-Unter **Mehr → KI-Modell → Kassenbon-Fotos vorbereiten** kann ein Admin Schritte einschalten, die laufen, bevor die KI ein Foto liest: **Kassenbon finden** (den Tisch wegschneiden), **Gerade richten**, **Blasse Schrift schärfen** und **Lange Kassenbons in Stücken**. Am Anfang sind alle aus: Schalte nur die ein, die bei der Messung auf deinem Computer geholfen haben. **Zweimal lesen, wenn es nicht aufgeht** liest einen zweifelhaften Kassenbon noch einmal; die Prüfung markiert dann nur die Zeilen, die unterschiedlich erkannt wurden, etwa „Ein zweiter Durchgang erkannte 2,79 €: Prüfe den Preis“.
+Unter **Mehr → Einstellungen → KI-Modell → Kassenbon-Fotos vorbereiten** kann ein Admin Schritte einschalten, die laufen, bevor die KI ein Foto liest: **Kassenbon finden** (den Tisch wegschneiden), **Gerade richten**, **Blasse Schrift schärfen** und **Lange Kassenbons in Stücken**. Am Anfang sind alle aus: Schalte nur die ein, die bei der Messung auf deinem Computer geholfen haben. **Zweimal lesen, wenn es nicht aufgeht** liest einen zweifelhaften Kassenbon noch einmal; die Prüfung markiert dann nur die Zeilen, die unterschiedlich erkannt wurden, etwa „Ein zweiter Durchgang erkannte 2,79 €: Prüfe den Preis“.
 
 **Wenn es nicht aufgeht, ein größeres Modell fragen** nennt ein größeres Modell, auf diesem Computer oder dem KI-Server installiert (etwa `qwen3.5:9b`). Nur ein Kassenbon, dessen Zeilen nach allem anderen immer noch nicht aufgehen, geht dorthin, es kostet also nur dann Zeit. Sein Ergebnis wird nur behalten, wenn der Kassenbon dann aufgeht; die Prüfung sagt, welches Modell gelesen hat, oder dass es das auch nicht beheben konnte. Leer bleibt es aus.
 
@@ -1221,7 +1241,7 @@ Unter **Mehr → KI-Modell → Kassenbon-Fotos vorbereiten** kann ein Admin Schr
 
 Das Foto liest weiterhin das KI-Modell; danach lernen zwei kleine Helfer aus euren gespeicherten Kassenbons, auf diesem Computer, ohne KI, und schauen nur auf den gedruckten Text jeder Zeile. **Gelernter Produkt-Abgleich** schlägt für eine Kassenbon-Zeile, die etwas anders gedruckt ist als bisher („BIO VOLLM. 1,5% 1L“ ist eure „Bio-Vollmilch“), das Produkt als ersten Vorschlag vor, mit Grund: „Wahrscheinlich Bio-Vollmilch: aus 6 früheren Kassenbons von REWE“. Du tippst ihn trotzdem an. **Gelernte Kategorien** sortiert die Zeilen, die eure Kassenbons schon klären, so wird die KI zu weniger Zeilen gefragt oder gar nicht. Das Flaschenpfand wird weiter an seinen Wörtern erkannt.
 
-Beide sind aus, bis ein Admin sie unter **Mehr → KI-Modell → Erweiterte Einstellungen → Aus euren Kassenbons gelernt** einschaltet. Tippe zuerst auf **An unseren Bons testen**: Es lernt aus euren älteren Kassenbon-Zeilen, prüft an dem neuesten Fünftel und zeigt, wie viele jede Art richtig hatte und wie viele sie trotz hoher Sicherheit falsch hatte. Schalte einen Helfer ein, wenn er besser ist als der heutige Abgleich.
+Beide sind aus, bis ein Admin sie unter **Mehr → Einstellungen → KI-Modell → Erweiterte Einstellungen → Aus euren Kassenbons gelernt** einschaltet. Tippe zuerst auf **An unseren Bons testen**: Es lernt aus euren älteren Kassenbon-Zeilen, prüft an dem neuesten Fünftel und zeigt, wie viele jede Art richtig hatte und wie viele sie trotz hoher Sicherheit falsch hatte. Schalte einen Helfer ein, wenn er besser ist als der heutige Abgleich.
 
 Woraus Yusri lernt, kurz: nur aus dem, was ihr bestätigt habt (gespeicherte Kassenbons, Vorrat, Mindesthaltbarkeitsdaten), nie aus Fotos, die gelesen und verworfen werden. Es lernt auf diesem Computer, und nichts davon verlässt euer Zuhause. Die Einzelheiten stehen (auf Englisch) in [How Yusri learns](../LEARNING.md).
 
@@ -1234,7 +1254,7 @@ Yusri trainiert selbst nie ein KI-Modell. Wenn dasselbe offene Modell die eigene
 ### Trainingsdaten (optional)
 
 **Aus, bis ein Admin es einschaltet.** Die meisten Familien brauchen das nie; bleibt es aus, ändert sich nichts. Es
-ist für eine Familie, die später ihr eigenes Modell feintunen will. Öffne **Mehr → Daten und Backup → Trainingsdaten**.
+ist für eine Familie, die später ihr eigenes Modell feintunen will. Öffne **Mehr → Einstellungen → Daten und Backup → Trainingsdaten**.
 Jede Karte sagt eine kurze Zeile; ihr **ⓘ** neben dem Titel erklärt den Rest:
 
 - **Trainingsdaten sammeln** → **Einschalten**. Frag Yusri zeigt dann **✓** und **✗** unter jeder Antwort. Tippe ✓,
@@ -1251,7 +1271,7 @@ Jede Karte sagt eine kurze Zeile; ihr **ⓘ** neben dem Titel erklärt den Rest:
 **Was privat bleibt.** Alles bleibt auf Yusris Computer, im Datenordner (`training/receipts`). Behaltene Fotos sind
 **nie** in Backups, der Umzugsdatei, CSV-Exporten oder einem Upload, und Yusri sendet sie nirgendwohin.
 Kassenbon-Fotos können Kartenziffern, eine Kundennummer oder eure Adresse zeigen: Behandle den Ordner wie die Fotos
-auf deinem Handy. Weil sie nicht in der Sicherung sind, bleiben sie bei einem Umzug auf einen neuen Computer zurück:
+auf deinem Handy. Weil sie nicht im Backup sind, bleiben sie beim Umziehen mit dem Zuhause zurück:
 Kopiere den Ordner `training` selbst, wenn du sie dort haben willst. Die ✓ / ✗ sind in der Datenbank und ziehen mit
 der Sicherung um. Wenn es genug ist, zeigt [Fine-tuning by hand](../FINE_TUNING.md), wie du es aus einer Kopie
 exportierst und trainierst, und wie jemand **ein Kassenbon-Modell für sein Land** sicher teilen kann.
@@ -1265,7 +1285,7 @@ es ist, und nur das Lesen von Kassenbons, Heften und getippten Fragen geht an de
 
 **Den KI-Server einrichten**
 
-Öffne in Yusri **Mehr → KI-Modell → KI-Server einrichten** und wähle das System des KI-Servers. Mit Yusri unter
+Öffne in Yusri **Mehr → Einstellungen → KI-Modell → KI-Server einrichten** und wähle das System des KI-Servers. Mit Yusri unter
 `192.168.1.5` als Beispiel zeigt die Seite:
 
 1. **Ollama auf dem KI-Server installieren.** Auf einem Mac oder unter Windows lade es von
@@ -1309,7 +1329,7 @@ Ollama hat kein Passwort: Jeder im Netz, der Port 11434 erreicht, kann es benutz
 wichtig. Auf einem Mac gelten die Lausch-Einstellung und die Firewall-Regel bis zum Neustart; füge die Zeile danach
 erneut ein oder nutze die App-Einstellung **Expose Ollama to the network**, die bleibt.
 
-**In Yusri wählen:** Ein Admin öffnet **Mehr → KI-Modell → Wo die KI läuft**, tippt auf **KI-Server im Netzwerk**,
+**In Yusri wählen:** Ein Admin öffnet **Mehr → Einstellungen → KI-Modell → Wo die KI läuft**, tippt auf **KI-Server im Netzwerk**,
 gibt die Adresse ein und tippt auf **Prüfen**. Yusri probiert sie zuerst und speichert sie erst, wenn der Server
 antwortet; antwortet er nicht, ändert sich nichts, und die Seite sagt das. Nur Adressen im Heimnetz sind erlaubt, etwa
 `192.168.1.20`, `10.0.0.5`, ein Name mit `.local` am Ende oder der Name, den der Router einem Gerät gibt; eine Adresse
@@ -1333,19 +1353,19 @@ im Internet wird abgelehnt, damit ein Tippfehler keine Familiendaten aus dem Hau
 **Datenschutz:** Fotos von Kassenbons und Heften und getippte Fragen gehen dann unverschlüsselt durch dein Heimnetz,
 weil Ollama einfaches HTTP spricht. Nutze das nur in einem Netz, dem du vertraust. Nichts geht ins Internet.
 
-## Umzug auf einen neuen Computer
+## Backups, und mit dem Zuhause umziehen
 
 Deine Daten liegen auf diesem Computer, bewahre also eine aktuelle Kopie woanders auf.
 
 ### Wie viel Platz Yusri belegt, und wo
 
-**Mehr → Daten und Backup → Speicher** (Admins) zeigt, wie viel Yusri auf diesem Computer belegt: eure Daten (die Datenbank), die Backups, die Kopien vor Updates und andere Dateien, und wie viel auf der Festplatte noch frei ist. Das **ⓘ** der Seite zeigt, wo jeder Teil liegt, mit dem ganzen Pfad und einer Taste zum Kopieren. Die Pfade kommen aus der laufenden App und stimmen so auf jedem Computer; in Docker nennt es den Ordner auf dem Server (und `/data` in Docker). KI-Modelle hält Ollama, nicht dieser Ordner. Du kannst auch Yusri fragen: „Wie viel Speicher braucht Yusri?" oder „Wo liegen die Backups?"
+**Mehr → Einstellungen → Daten und Backup → Speicher** (Admins) zeigt, wie viel Yusri auf diesem Computer belegt: eure Daten (die Datenbank), die Backups, die Kopien vor Updates und andere Dateien, und wie viel auf der Festplatte noch frei ist. Das **ⓘ** der Seite zeigt, wo jeder Teil liegt, mit dem ganzen Pfad und einer Taste zum Kopieren. Die Pfade kommen aus der laufenden App und stimmen so auf jedem Computer; in Docker nennt es den Ordner auf dem Server (und `/data` in Docker). KI-Modelle hält Ollama, nicht dieser Ordner. Du kannst auch Yusri fragen: „Wie viel Speicher braucht Yusri?" oder „Wo liegen die Backups?"
 
 ### Backups, die Yusri selbst erstellt
 
-- **Jeden Tag:** Wenn jemand Yusri an einem neuen Tag zum ersten Mal öffnet, erstellt es das Backup des Tages. Es behält die letzten 10 Backups, deine und die täglichen zusammen; ein Admin kann stattdessen 3, 5, 20 oder 30 unter **Mehr → Daten und Backup → Speicher → Backups behalten** wählen (weniger löscht die ältesten sofort, nach einer Rückfrage). **Mehr → Daten und Backup** zeigt, wann das letzte automatische erstellt wurde.
-- **Vor jedem Update:** Wenn eine neue Version ändert, wie die Daten gespeichert sind, sichert Yusri zuerst `before-migration-v<alt>-to-v<neu>-<Zeit>.db` in `data/backups`. Diese werden nie von selbst gelöscht. Wenn ein Update gut lief, behält **Speicher → Backups aufräumen** nur das neueste Backup und die neueste Kopie vor einem Update und löscht die älteren (es sagt vorher, wie viele und wie viel Platz; eure Daten und die zweite Kopie bleiben).
-- **Eine zweite Kopie:** All das liegt auf derselben Festplatte wie deine Daten, eine kaputte Festplatte nimmt also beides mit. Unter **Mehr → Daten und Backup → Zweite Kopie** kann ein Admin einen Ordner eintragen: einen USB-Stick (etwa `/media/usb` unter Linux, `/Volumes/USB` auf dem Mac, `E:\` unter Windows), eine zweite Festplatte oder einen Ordner, den ein anderer Computer synchronisiert. Jedes Backup wird dann auch dorthin kopiert, so viele wie unter Backups behalten. Die Seite zeigt die letzte Kopie oder warum sie fehlschlug, etwa wenn das Laufwerk nicht eingesteckt ist. Der Ordner muss schon existieren; Yusri legt ihn nie an, damit ein fehlender USB-Stick nicht stattdessen die eigene Festplatte füllt.
+- **Jeden Tag:** Wenn jemand Yusri an einem neuen Tag zum ersten Mal öffnet, erstellt es das Backup des Tages. Es behält die letzten 10 Backups, deine und die täglichen zusammen; ein Admin kann stattdessen 3, 5, 20 oder 30 unter **Mehr → Einstellungen → Daten und Backup → Speicher → Backups behalten** wählen (weniger löscht die ältesten sofort, nach einer Rückfrage). **Mehr → Einstellungen → Daten und Backup** zeigt, wann das letzte automatische erstellt wurde.
+- **Vor einem Update, das es braucht:** Wenn eine neue Version ändert, wie die Daten gespeichert sind, sichert Yusri zuerst `before-migration-v<alt>-to-v<neu>-<Zeit>.db` in `data/backups`. Diese werden nie von selbst gelöscht. Andere Updates machen keins, tippe also vor dem Update selbst auf **Backup erstellen**. Wenn ein Update gut lief, behält **Speicher → Backups aufräumen** nur das neueste Backup und die neueste Kopie vor einem Update und löscht die älteren (es sagt vorher, wie viele und wie viel Platz; eure Daten und die zweite Kopie bleiben).
+- **Eine zweite Kopie:** All das liegt auf derselben Festplatte wie deine Daten, eine kaputte Festplatte nimmt also beides mit. Unter **Mehr → Einstellungen → Daten und Backup → Zweite Kopie** kann ein Admin einen Ordner eintragen: einen USB-Stick (etwa `/media/usb` unter Linux, `/Volumes/USB` auf dem Mac, `E:\` unter Windows), eine zweite Festplatte oder einen Ordner, den ein anderer Computer synchronisiert. Jedes Backup wird dann auch dorthin kopiert, so viele wie unter Backups behalten. Die Seite zeigt die letzte Kopie oder warum sie fehlschlug, etwa wenn das Laufwerk nicht eingesteckt ist. Der Ordner muss schon existieren; Yusri legt ihn nie an, damit ein fehlender USB-Stick nicht stattdessen die eigene Festplatte füllt.
 
 **Eine wöchentliche Kopie auf einem anderen Computer:** Gib auf diesem Computer einen Ordner frei oder synchronisiere ihn (ein Netzwerkordner, Syncthing oder ein Cloud-Ordner, den dieser Computer synchronisiert) und wähle ihn als zweite Kopie. Oder tippe einmal pro Woche im Browser dieses Computers auf **Letztes Backup herunterladen** und bewahre die Datei auf.
 
@@ -1353,10 +1373,12 @@ Deine Daten liegen auf diesem Computer, bewahre also eine aktuelle Kopie woander
 
 ### Den ganzen Haushalt umziehen
 
-1. Unter **Mehr → Daten und Backup → Umzug auf einen neuen Computer** tippt ein Admin auf **Umzugs-Backup erstellen**.
+1. Unter **Mehr → Einstellungen → Daten und Backup → Mit dem Zuhause umziehen** tippt ein Admin auf **Umzugs-Backup erstellen**.
    Es lädt eine Datei mit allem herunter.
 2. [Installiere Yusri](#yusri-installieren) auf dem neuen Computer und starte es (mit dem Startskript oder Docker).
-3. Tippe dort auf der ersten Seite auf **Mit einem Backup beginnen** und wähle diese Datei. Das geht nur, solange der
+3. Tippe dort auf der ersten Seite auf **Mit einem Backup beginnen** und wähle diese Datei. Ein Backup von
+   den iPhones der Familie geht auch. Wurde es dort mit einem Passwort gesperrt (eine `.yusribox`-Datei), fragt Yusri
+   danach; ohne das Passwort kann niemand die Datei öffnen. Von Hand in den Ordner `data` legen lässt sie sich nicht. Das geht nur, solange der
    neue Haushalt noch leer ist, damit nichts verloren geht, was dort eingetippt wurde. Ein älteres Backup wird von
    selbst auf die neue Version gebracht. Land, Hauptsprache, zweite Sprache und Geld kommen genau so zurück, wie sie
    waren, und bleiben festgelegt: für andere beginne einen neuen Haushalt. Dasselbe gilt für einen Haushalt, der in der
@@ -1365,16 +1387,18 @@ Deine Daten liegen auf diesem Computer, bewahre also eine aktuelle Kopie woander
 
 Ein Backup reicht: Du musst nichts Seite für Seite sichern. Nicht darin ist:
 
-- **Was jedes Handy selbst wählt:** Sprache, helles oder dunkles Aussehen, die Menüleiste und wer es benutzt, liegen auf jedem Handy oder Browser. Wähle sie dort einmal neu.
+- **Was jedes Gerät selbst wählt:** Wer angemeldet ist und der Foto-Bildschirmschoner liegen auf jedem Handy oder Browser. Stell sie dort einmal neu ein. Sprache, Aussehen, Menüleiste und Startseiten-Karten gehören zur Person und kommen mit.
 - **Die neue Adresse:** Der neue Computer zeigt beim Start seine eigene Adresse. Öffne diese auf den Handys.
 - **Das KI-Modell:** Das Startskript lädt es auf dem neuen Computer neu herunter, etwa 3 GB.
 - **Kassenbon-Fotos fürs Training** (nur wenn ein Admin das eingeschaltet hat, siehe [Trainingsdaten](#trainingsdaten-optional)):
   Kein Backup enthält sie. Kopiere den Ordner `training` aus Yusris Datenordner selbst in den Datenordner des neuen
-  Computers; **Mehr → Daten und Backup → ⓘ** zeigt, wo er liegt, und die Umzugskarte erinnert dich daran, wenn es
+  Computers; **Mehr → Einstellungen → Daten und Backup → ⓘ** zeigt, wo er liegt, und die Umzugskarte erinnert dich daran, wenn es
   welche gibt. Die ✓ und ✗ sind in der Datenbank und ziehen mit dem Backup um.
 
-**Nie zwei laufende Kopien:** Nach dem Umzugs-Backup sagt der alte Computer bei jedem Öffnen „Die Familie ist
-umgezogen“, bis jemand **Diesen weiter nutzen** wählt. Um den Umzug zu prüfen, vergleiche die Zahlen (Personen,
+**Nie zwei laufende Kopien:** Nach dem Umzugs-Backup (auch nach einem, das lange vor einem Update entstand) sagt der alte Computer bei jedem Öffnen „Die Familie ist
+umgezogen“, und man kann ihn nur noch lesen: Jede Änderung wird abgelehnt. Ein verlorenes Handy lässt sich dort trotzdem abmelden und eine PIN ändern. Nur einem Admin wird **Diesen weiter
+nutzen** angeboten, mit dem Hinweis, dass die zwei Kopien ab dann auseinanderlaufen; nutze es nur, wenn der Umzug
+schiefgegangen ist. Um den Umzug zu prüfen, vergleiche die Zahlen (Personen,
 Produkte, Kassenbons, Aufgaben, Routinen-Haken, Zeilen der Kinder, Abfuhrtermine) des Backups und des neuen Computers:
 `.venv/bin/python proof/compare_db.py <Backup>.db http://<neuer Computer>:8080`. Jede Zeile sollte `same` sagen.
 
@@ -1391,31 +1415,31 @@ Hast du nur eine Routinen-Datei, nimm stattdessen **Routinen-Datei wiederherstel
 |---|---|
 | Das Handy öffnet die Seite nicht | Prüfe, ob es im selben WLAN ist und Yusri auf dem Computer läuft. Erlaube eingehende Verbindungen, wenn danach gefragt wird. Wähle unter Windows private Netzwerke. Unter Linux muss eventuell Port 8080 in der Firewall geöffnet werden |
 | Die Seite zeigt nur `unknown_host` | Yusri antwortet nur auf Adressen zu Hause, damit keine andere Website es über einen eigenen Namen erreicht. Öffne die Adresse bei **On phones and tablets** (Zahlen), `localhost` auf dem Computer selbst, den Namen des Computers oder einen Namen mit `.local` am Ende. Für einen anderen Namen, etwa einen vom Router (`laptop.fritz.box`), starte Yusri mit `HOUSEHOLD_HOSTS=laptop.fritz.box ./start.sh` (unter Windows erst `set HOUSEHOLD_HOSTS=laptop.fritz.box`, dann `start.bat`); mehrere Namen trennst du mit Kommas, und `*.fritz.box` erlaubt jeden Namen mit diesem Ende |
-| „KI-Modell ist aus“ erscheint beim Tippen auf Foto, Hochladen, Frag Yusri oder eine andere Taste, die mit der KI liest | Öffne die Ollama-App oder starte das Startskript neu. Alles andere funktioniert weiter |
+| „KI-Modell ist aus“ erscheint beim Tippen auf Foto, Hochladen oder eine andere Taste, die mit der KI liest, oder bei einer Frage an Yusri, die sie braucht (deine Worte bleiben im Feld) | Öffne die Ollama-App oder starte das Startskript neu. Alles andere funktioniert weiter, auch Fragen zu Yusri selbst |
 | Das Startskript meldet, dass etwas fehlt | Installiere, was es nennt, öffne ein neues Fenster und starte es erneut |
 | Zeilen fehlen | Mach ein schärferes, glattes Foto oder ergänze sie von Hand |
 | Die Kamera öffnet sich nicht | Öffne am iPhone die **Einstellungen**, suche deinen Browser (zum Beispiel **Chrome**) und schalte **Kamera** ein. Oder tippe auf **Foto**, um ein gespeichertes Foto zu nutzen. Am Handy über einfaches HTTP gibt es kein Live-Bild: Die Kamera-App öffnet sich und macht ein Foto. Live-Scannen geht am Computer, auf dem Yusri läuft, unter `localhost:8080`, und auf Handys über [HTTPS](#https-optional) |
 | „Kein Barcode gefunden“ | Geh näher ran, sorge für mehr Licht oder tippe die Nummer ein |
 
-Beim vollständigen Löschen eines Kindes werden auch seine Belohnungen, eingelösten Belohnungen und verdienten Sterne gelöscht, einschließlich früherer Sterne bei inzwischen anders zugeordneten Routinen. Die Bestätigung zählt Belohnungen und Einlösungen. Ältere Sicherungen behalten ihre Kopien.
+Beim vollständigen Löschen eines Kindes werden auch seine Belohnungen, eingelösten Belohnungen und verdienten Sterne gelöscht, einschließlich früherer Sterne bei inzwischen anders zugeordneten Routinen. Die Bestätigung zählt Belohnungen und Einlösungen. Ältere Backups behalten ihre Kopien.
 
 Kinder sehen in Vorrat und Einkaufsliste keine Preisschätzungen und ändern keine früheren Zugänge. Ihre Bedienelemente folgen der erlaubten Stufe.
 
 
 ## Foto-Bildschirmschoner
 
-Öffne als Admin **Mehr → Foto-Bildschirmschoner**. **Fotos hochladen** wählt mehrere Fotos vom Handy oder Computer, **Neues Album** erstellt ein Album. Die Fotos bleiben auf deinem Yusri-Server und werden nie für KI-Training verwendet.
+Öffne als Admin **Mehr → Einstellungen → Foto-Bildschirmschoner**. **Fotos hochladen** wählt mehrere Fotos vom Handy oder Computer, **Neues Album** erstellt ein Album. Die Fotos bleiben auf deinem Yusri-Server und werden nie für KI-Training verwendet.
 
 Wähle ein Album über dem Raster; **Album ⋯** benennt es um oder löscht es, wobei seine Fotos erhalten bleiben. Wähle Fotos aus: die Auswahlleiste erscheint mit **Ausgewählte zum Album**, **Mehr ⋯** und **Auswahl aufheben**. Unter Mehr zeigst/versteckst du Fotos, entfernst sie aus dem aktuellen Album oder löschst sie nach Bestätigung. **Alle Fotos löschen** steht direkt in der Werkzeugleiste und verlangt Bestätigung.
 
 **Filter** sortiert nach Name, neuesten Fotos oder manuell. **Reihenfolge ändern** zeigt Ziehgriffe und **Nach oben/unten** für Handy und Tastatur; **Sortieren beenden** blendet sie aus.
 
-Klappe **Anzeige einstellen und Vorschau** auf, um dieses Gerät zu aktivieren, Zeiten, Alben und Zufallsfolge zu wählen. Die Vorschau startet sofort. Automatisch startet die Anzeige beim ruhenden Kalender eines angemeldeten Erwachsenen. Berühren oder eine Taste beendet sie. Das Gerät bestimmt den Bildschirmruhezustand. Fotos sind in Sicherungen enthalten; ältere Sicherungen können gelöschte Fotos behalten. Unter **Speicher und Datenschutz** stehen Grenzen und Details.
+Klappe **Anzeige einstellen und Vorschau** auf, um dieses Gerät zu aktivieren, Zeiten, Alben und Zufallsfolge zu wählen. Die Vorschau startet sofort. Automatisch startet die Anzeige beim ruhenden Kalender eines angemeldeten Erwachsenen. Berühren oder eine Taste beendet sie. Das Gerät bestimmt den Bildschirmruhezustand. Fotos sind in Backups enthalten; ältere Backups können gelöschte Fotos behalten. Unter **Speicher und Datenschutz** stehen Grenzen und Details.
 
 
 ## Popups schließen
 
-Klicke oder tippe außerhalb eines Popups, um es am Computer, Tablet oder Handy zu schließen. Escape und Abbrechen funktionieren weiterhin. Unbestätigte Aktionen werden abgebrochen und ungespeicherte Eingaben verworfen; eine Löschung wird nie bestätigt. Bereits gespeicherte Einstellungen oder abgeschickte Aktionen werden nicht rückgängig gemacht. Der erste Tipp schließt das Popup; tippe erneut, um eine Registerkarte oder Schaltfläche darunter zu benutzen.
+Klicke oder tippe außerhalb eines Popups, um es am Computer, Tablet oder Handy zu schließen. Escape und Abbrechen funktionieren weiterhin. Hast du etwas eingegeben oder geändert, fragt Yusri zuerst, ob du ohne Speichern verlassen willst: **Weiter bearbeiten** oder **Verwerfen**. Das gilt auch für den Zurück-Pfeil, das Menü und die Zurück-Taste des Browsers auf einer Seite mit einem Formular. Eine unbestätigte Aktion wird abgebrochen, eine Löschung so nie bestätigt. Kann eine Seite nicht geladen werden, sagt sie warum und bietet **Erneut versuchen** an. Bereits gespeicherte Einstellungen oder abgeschickte Aktionen werden nicht rückgängig gemacht. Der erste Tipp schließt das Popup; tippe erneut, um eine Registerkarte oder Schaltfläche darunter zu benutzen.
 
 Wähle am Computer den Pfeil unten in der Seitenleiste, um zwischen Beschriftungen und Symbolen zu wechseln. Die Einstellung bleibt auf diesem Gerät gespeichert.
 

@@ -4,8 +4,8 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { appearanceCard } from "../appearance.js";
-import { MOST_TABS, TAB_AREAS, TAB_ICONS, TAB_LABELS, barTabs, countryCard, countryName, drawChrome, go, page, tabPlan } from "../chrome.js";
-import { $, api, dec, el, home, icon, iconCard, infoTip, lang, oneLanguage, loadCurrency, lookCard, navSeq, person, post, problem, putJson, setLang, setTab, show, store, sure, t, tab, titleRow, toast, homeLanguages, LANG_NAMES } from "../core.js";
+import { barTabs, countryCard, countryName, drawChrome, go, loadFailed, MOST_TABS, nextPage, page, SIDE_MENU, TAB_AREAS, TAB_ICONS, TAB_LABELS, tabPlan } from "../chrome.js";
+import { $, api, dec, dragHandle, el, emptyState, home, homeLanguages, icon, iconCard, infoTip, lang, LANG_NAMES, loadCurrency, lookCard, navSeq, oneLanguage, person, post, problem, pushHere, putJson, setLang, setTab, show, shownKey, store, sure, t, tab, titleRow, toast } from "../core.js";
 import { firstDay, locale } from "./calendar.js";
 import { viewContracts } from "./contracts.js";
 import { viewData, viewPhone } from "./data.js";
@@ -14,12 +14,12 @@ import { signOut } from "./home.js";
 import { viewKids } from "./kids.js";
 import { viewNames } from "./names.js";
 import { pcFromMore, setPcFromMore, viewMarketPick } from "./market.js";
-import { viewOnline } from "./online.js";
+import { viewNotifications, viewOnline } from "./online.js";
 import { viewPhotos } from "./photos.js";
 import { modelsAt, placeCard, setModelsAt, viewPurchases } from "./purchases.js";
 import { routineDay, routineMonth, setRoutineDay, setRoutineMonth, viewRoutines } from "./routines.js";
 import { save, scan } from "./scan.js";
-import { pinCard, viewAbout, viewDepositSettings, viewPeople, viewReminderSettings, viewShoppingSettings } from "./settings.js";
+import { pinCard, viewAbout, viewDepositSettings, viewPeople, viewShoppingSettings } from "./settings.js";
 import { viewStats } from "./stats.js";
 import { viewProducts } from "./stock.js";
 import { viewWaste } from "./waste.js";
@@ -103,17 +103,17 @@ export async function viewModels() {
         m.pull?.error && el("div", { class: "notice bad" }, m.pull.error === "no_vision" ? t("err_no_vision") : m.pull.error),
         mine && el("div", {}, el("progress", { max: testing.of, value: testing.read }), el("div", { class: "small" }, t("ai3_testing", { n: testing.read, of: testing.of }))),
         el("div", { class: "row wrap ui-model-actions" },
-          !m.installed && !pulling && el("button", { class: "primary grow", disabled: m.fit === "too_big" && !there, onclick: async () => { if (await sure(t("install_q", { m: m.id, n: m.size_gb }))) act(() => post("/api/models/install", at({ id: m.id }))); } }, t("install")),
+          !m.installed && !pulling && el("button", { class: "primary grow", disabled: m.fit === "too_big" && !there, onclick: async () => { if (await sure(t("install_q", { m: m.id, n: m.size_gb }), { yes: t("install") })) act(() => post("/api/models/install", at({ id: m.id }))); } }, t("install")),
           m.installed && !m.active && el("button", { class: "primary grow", onclick: () => act(async () => { await post("/api/models/use", at({ id: m.id })); toast(t("model_changed")); }) }, t("use_model")),
           m.installed && !m.pull?.error && el("button", { class: "secondary grow", disabled: !!testing, onclick: () => act(() => post("/api/models/test", at({ id: m.id }))) }, t("ai3_test")),
           m.installed && el("button", { class: "secondary grow", disabled: !m.loaded, title: m.loaded ? false : t("err_not_loaded"), onclick: () => act(() => post("/api/models/free", at({ id: m.id }))) }, t("free_memory")),
-          m.installed && el("button", { class: "secondary grow", onclick: async () => { if (await sure(t(m.active ? "remove_active_q" : "remove_q", { m: m.id }))) act(() => api(`/api/models/${encodeURIComponent(m.id)}?where=${modelsAt}${m.active ? "&force=true" : ""}`, { method: "DELETE" })); } }, t("remove_model"))));
+          m.installed && el("button", { class: "secondary grow", onclick: async () => { if (await sure(t(m.active ? "remove_active_q" : "remove_q", { m: m.id }), { yes: t("remove_model"), danger: true })) act(() => api(`/api/models/${encodeURIComponent(m.id)}?where=${modelsAt}${m.active ? "&force=true" : ""}`, { method: "DELETE" })); } }, t("remove_model"))));
     };
     const st = v.settings || {}, sug = v.suggested, better = v.suggest;
     // AI3: any model from ollama.com, typed in, downloaded with its progress, then tested on made-up receipts
     const typed = el("div", { class: "card" }, el("h3", {}, t("ai3_other_model")),
-      el("form", { class: "row wrap", onsubmit: async (e) => { e.preventDefault(); const id = e.target.elements.id.value.trim();
-        if (id && await sure(t("ai3_install_q", { m: id }))) act(() => post("/api/models/install", at({ id }))); } },
+      el("form", { class: "row wrap", "data-keep": "", onsubmit: async (e) => { e.preventDefault(); const id = e.target.elements.id.value.trim();
+        if (id && await sure(t("ai3_install_q", { m: id }), { yes: t("install") })) act(() => post("/api/models/install", at({ id }))); } },
         el("input", { name: "id", class: "grow", placeholder: "llava:13b", maxlength: 80, spellcheck: false, autocapitalize: "off", "aria-label": t("ai3_other_model") }),
         el("button", { class: "primary" }, t("install"))),
       el("p", { class: "small" }, t("ai3_other_hint")));
@@ -126,7 +126,7 @@ export async function viewModels() {
       el("select", { onchange: async (e) => { try { await putJson("/api/models/settings", { [key]: Number(e.target.value) }); toast(t("ai_saved")); } catch (err) { problem(err); } } },  // saved in place: the page stays as it is
         ...options.map(([n, text]) => el("option", { value: n, selected: n === value }, text))));
     const reserves = [...new Set([1, 1.5, 2, 3, 4, st.reserve_gb ?? 2])].sort((a, b) => a - b);
-    show(el("button", { class: "link", onclick: viewMore }, icon("back"), t("more")), el("h2", {}, t("ai_model")), 
+    show(backLink(), el("h2", {}, t("ai_model")), 
       placeCard(pl, act),
       pl.where === "other" && el("div", { class: "row wrap models-on" }, el("span", { class: "small" }, t("ai_models_on")), ...["here", "other"].map((w) => el("button", { type: "button", class: "chip" + (w === modelsAt ? " on" : ""),
         "aria-pressed": w === modelsAt ? "true" : "false", onclick: () => { setModelsAt(w); viewModels(); } }, w === "here" ? t("ai_here") : pl.other.replace(/^http:\/\//, "")))),
@@ -150,13 +150,15 @@ export async function viewModels() {
         : [suggestCard, typed, ...v.models.map(card)].filter(Boolean));
     // while a model downloads or is tested, look again, unless someone is typing on the page
     if (testing || v.models.some((m) => m.pull && !m.pull.done)) setTimeout(() => { if (navSeq === seq && document.activeElement?.tagName !== "INPUT") viewModels(); }, 1500);
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("ai_model"), again: viewModels }); }
 }
 
-// More is a menu: each row opens its own page, and nothing is set on the menu itself.
-// A page under a hub (Household, Add-ons, Products, Data and backup) goes back to that hub; any other back to More.
+// More is a menu: Settings first, then the pages by topic. Nothing is set on the menu itself.
+// A page under a hub (Data and backup, Statistics, Calendar) goes back to that hub, a settings page to Settings, any other to More.
 export let backTo = null;
-export const backLink = () => el("button", { class: "link", onclick: backTo ? backTo.go : viewMore }, icon("back"), t(backTo ? backTo.label : "more"));
+export const backLink = () => { if (!backTo && moreIsSettings() && settingOf(nextPage || shownKey)) return null;
+  const parent = backTo || (settingsParent() && { go: settingsParent(), label: "settings_title" });
+  return el("button", { class: "link", onclick: parent ? parent.go : viewMore }, icon("back"), t(parent ? parent.label : "more")); };
 export const via = (go, label, open) => () => { backTo = { go, label }; open(); };
 export const subPage = (title, ...cards) => show(backLink(), el("h2", {}, t(title)), ...cards);
 export let moreY = 0;  // where the More list was when a row was opened, so going back returns there
@@ -164,6 +166,8 @@ export function menuRow(name, title, hint, open, area) {
   return el("button", { class: "menu-row", onclick: () => { moreY = window.scrollY; open(); } }, el("span", { class: "menu-icon", "data-area": area }, icon(name)),
     el("span", { class: "grow" }, el("span", { class: "bold block" }, t(title)), el("span", { class: "tag block" }, t(hint))), icon("forward"));
 }
+// A row of More: the name only. What it holds is still said to a screen reader (UX-12).
+const pageRow = (name, title, hint, open, area) => { const row = menuRow(name, title, hint, open, area); row.querySelector(".tag").className = "said-only"; return row; };
 // Two places for products and prices (Hadi, 11 Dec 2026, option B): Products (Products, Names) and Purchases
 // (Purchases, Price check). Each is one page with its tabs at the top; every tab keeps its own search, Filter and ⓘ.
 // The menu-bar choices stay products, purchases and pricecheck, so a bar someone pinned keeps working.
@@ -193,11 +197,16 @@ function placeRow(place, onBar) {
   const keys = placeKeys(place);
   if (!keys.length || keys.some((k) => onBar.includes(k))) return null;
   const hint = keys.length > 1 ? "menu_" + place : "menu_" + keys[0];
-  return menuRow(place === "have" ? "tag" : "receipt", "place_" + place, hint, () => openTab(keys[0]), place === "have" ? "stock" : "receipts");
+  return pageRow(place === "have" ? "tag" : "receipt", "place_" + place, hint, () => openTab(keys[0]), place === "have" ? "stock" : "receipts");
 }
+// The pages of More by what they are about, as on the iPhone (UX-12). Together they are chrome.js's TAB_CHOICES (tested).
+export const TOPICS = { topic_family: ["calendar", "routines", "kids", "waste"], topic_stock: ["stock", "shop", "products"], topic_money: ["purchases", "pricecheck", "contracts", "statistics"] };
+// A wide screen whose side menu already holds every page: More has only Settings left, so it opens them at once, as on the iPhone,
+// and no settings page has a way back to More, which would lead round to itself.
+export const moreIsSettings = () => wideScreen() && !Object.values(TOPICS).flat().some((k) => pageAllowed(k) && !(placeOf(k) ? PLACES[placeOf(k)].some((x) => barTabs().includes(x)) : barTabs().includes(k)));
 export function viewMore() {
   page("more");
-  setTab("more"); backTo = null; drawChrome();
+  setTab("more"); backTo = null; settingsSearch = ""; drawChrome();
   const { order } = tabPlan(), onBar = barTabs();
   const pages = { stock: ["stock", "menu_stock"], shop: ["shop", "menu_shop"], calendar: ["calendar", "menu_calendar"], routines: ["repeat", "menu_routines"], kids: ["child", "menu_kids"], waste: ["bin", "menu_waste"], contracts: ["file", "menu_contracts"], statistics: ["chart", "menu_stats"] };
   const group = (title, rows) => rows.some(Boolean) && [el("h3", { class: "group" }, t(title)), el("div", { class: "card tight" }, ...rows)];
@@ -207,32 +216,97 @@ export function viewMore() {
     const place = placeOf(k);
     if (place) { if (seen.has(place)) return null; seen.add(place); return placeRow(place, onBar); }
     if (onBar.includes(k) || !pageAllowed(k)) return null;
-    return menuRow(pages[k][0], TAB_LABELS[k] || k, pages[k][1], () => { if (k === "routines") { setRoutineMonth(null); setRoutineDay(null); } ({ stock: () => go("stock"), shop: () => go("shop"), calendar: () => go("calendar"), routines: viewRoutines, kids: viewKids, waste: viewWaste, contracts: viewContracts, statistics: viewStats })[k](); }, TAB_AREAS[k]);
+    return pageRow(pages[k][0], TAB_LABELS[k] || k, pages[k][1], () => { if (k === "routines") { setRoutineMonth(null); setRoutineDay(null); } ({ stock: () => go("stock"), shop: () => go("shop"), calendar: () => go("calendar"), routines: viewRoutines, kids: viewKids, waste: viewWaste, contracts: viewContracts, statistics: viewStats })[k](); }, TAB_AREAS[k]);
   };
-  // Four groups by who they're for: the pages everyone uses, my own settings, the family's (admins) and the system (admins).
+  const topics = Object.entries(TOPICS).flatMap(([title, keys]) => group(title, order.filter((k) => keys.includes(k)).map(row)) || []);
+  if (moreIsSettings()) return viewSettings();
   show(el("h2", {}, t("more")),
-    ...(group("group_pages", order.map(row)) || []),
-    ...group("group_me", [menuRow("palette", "profile_title", "menu_profile", viewProfile), menuRow("more", "set_tabs", "menu_tabs", viewTabs)]),
-    ...(isAdmin() ? group("group_family", [menuRow("people", "family_people", "menu_people", viewPeople), menuRow("cart", "household_title", "menu_household", viewHousehold)]) : []),
-    ...(isAdmin() ? group("group_system", [menuRow("cpu", "ai_model", "menu_ai", viewModels), menuRow("data", "set_data", "menu_data", viewData), menuRow("camera", "photo_title", "photo_menu", viewPhotos), menuRow("phone", "open_on", "menu_phone", viewPhone),
-      menuRow("spark", "addons_title", "menu_addons", viewAddons)]) : []),
-    el("div", { class: "card tight more-about" }, menuRow("info", "about_title", "menu_about", viewAbout)));
+    el("div", { class: "card tight" }, pageRow("settings", "settings_title", "menu_settings", viewSettings)), ...topics);
   window.scrollTo(0, moreY);
 }
-// My profile: everything about me in one place: language, look, my icon, my PIN, signing out.
+// Settings (FN-01): one list sorted by what a setting is about, as on the iPhone, and each stands in it once: you, this device, the
+// household, Yusri. The household's and Yusri's are an admin's; a grown-up without that role and a child see what they saw before.
+// `inside` names the settings within a page, for the search: keys of the page's own labels, then a list of other words people use.
+const settingRow = (key, sign, title, open, inside = [], more = {}) => ({ key, sign, title, open, inside, ...more });
+export function settingsGroups() {
+  const me = { title: null, rows: [settingRow("profile", "person", null, viewProfile, ["ui_personal_colour", "icon_title", !isChild() && "pin_yours", "devices_title", "sign_out", "set_words_profile"], { name: person?.name, note: "profile_title" })] };
+  const device = { title: "settings_device", rows: [
+    settingRow("look", "palette", "look_title", viewLook, ["language", "ui_theme", "ui_appearance", "ui_scheme", "ui_typography", "ui_text_size", "ui_motion", "ui_decoration", "set_words_look"]),
+    settingRow("tabs", "more", "set_tabs", viewTabs, ["menu_tabs"]),
+    isAdmin() && settingRow("reminders", "bell", "notify_title", viewNotifications, ["notify_early", "reminders", "push_kinds", "set_words_reminders"])] };
+  const household = isAdmin() && { title: "household_title", rows: [
+    settingRow("people", "people", "family_people", viewPeople, ["menu_people", "add_person", "trust_title", "set_words_people"]),
+    settingRow("household", "globe", "country_title", viewHousehold, ["currency", "second_language", "week_start", "set_words_household"]),
+    settingRow("shopping_set", "cart", "shop_days", viewShoppingSettings, ["shop_reserve", "menu_shopping"], { area: "shop" }),
+    settingRow("deposit", "receipt", "set_deposit", viewDepositSettings, ["menu_deposit"], { area: "receipts" }),
+    settingRow("extras", "spark", "extras_title", viewExtras, ["menu_extras", "extra_ha", "extra_use_first", "extra_cheapest", "extra_digest", "extra_kids_view"]),
+    settingRow("photos", "photo", "photo_title", () => viewPhotos(), ["photo_menu"])] };
+  const yusri = { title: "yusri_title", rows: [
+    isAdmin() && settingRow("models", "cpu", "ai_model", viewModels, ["menu_ai", "ai_advanced", "set_words_models"]),
+    isAdmin() && settingRow("online", "wifi", "online_title", viewOnline, ["menu_online", "online_webpush", "online_tailscale", "set_words_online"]),
+    isAdmin() && settingRow("data", "data", "set_data", viewData, ["menu_data", "backup", "backup_copy", "move_title", "storage", "download_title", "market_title", "training_title", "set_words_data"]),
+    isAdmin() && settingRow("phone", "server", "open_on", viewPhone, ["phone_title", "phone_secure", "phone_anywhere", "set_words_phone"], { value: "place_server" }),
+    settingRow("about", "info", "about_title", viewAbout, ["menu_about", "about_credits"])] };
+  return [me, device, household, yusri].filter(Boolean).map((g) => ({ ...g, rows: g.rows.filter(Boolean) }));
+}
+// Which row a page belongs to: a page inside another setting lights that one up in the list beside it.
+const INSIDE = { advanced: "models", market: "data", training: "data" };
+export const settingOf = (key) => { const k = INSIDE[key] || key; return key && key !== "settings" && settingsGroups().some((g) => g.rows.some((x) => x.key === k)) ? k : null; };
+const wideScreen = () => matchMedia(SIDE_MENU).matches;
+// Where back leads from a settings page: to the list; on a wide screen the list stands beside it, so to More.
+export const settingsParent = (key = nextPage || shownKey) => (settingOf(key) && !wideScreen() ? viewSettings : null);
+// Accents, capitals and Arabic vowel signs do not matter. A setting found inside a page is named under the page's name.
+const plainWord = (text) => String(text).toLocaleLowerCase(lang).normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, "").trim();
+export function findSettings(text, groups = settingsGroups()) {
+  const wanted = plainWord(text), title = (x) => x.name || t(x.title);
+  if (!wanted) return groups;
+  return groups.map((g) => ({ ...g, rows: g.rows.map((x) => {
+    if (plainWord(title(x)).includes(wanted) || (x.note && plainWord(t(x.note)).includes(wanted))) return x;
+    const inside = x.inside.filter(Boolean).flatMap((k) => (k.startsWith("set_words_") ? t(k).split(",").map((w) => w.trim()) : [t(k)])).find((w) => plainWord(w).includes(wanted));
+    return inside ? { ...x, found: inside } : null;
+  }).filter(Boolean) })).filter((g) => g.rows.length);
+}
+let settingsSearch = "", settingsY = 0;
+function settingsList(now = null) {
+  const body = el("div", {}), draw = () => {
+    const groups = findSettings(settingsSearch);
+    body.replaceChildren(...groups.flatMap((g) => [g.title && el("h3", { class: "group" }, t(g.title)), el("div", { class: "card tight" }, g.rows.map((x) =>
+      el("button", { class: "menu-row setting-row" + (x.key === now ? " on" : ""), type: "button", "aria-current": x.key === now ? "page" : false, onclick: () => { if (!now) settingsY = window.scrollY; backTo = null; x.open(); } },
+        el("span", { class: "menu-icon", "data-area": x.area }, icon(x.sign)),
+        el("span", { class: "grow" }, el("span", { class: "bold block" }, x.name || t(x.title)), (x.found || x.note) && el("span", { class: "tag block" }, x.found || t(x.note))),
+        x.value && el("span", { class: "tag setting-value" }, t(x.value)), icon("forward"))))]).filter(Boolean),
+      ...(groups.length ? [] : [emptyState("settings", t("settings_none"))]));
+  };
+  draw();
+  return [el("input", { type: "search", class: "settings-search", value: settingsSearch, placeholder: t("settings_search"), "aria-label": t("settings_search"), oninput: (e) => { settingsSearch = e.target.value; draw(); } }), body];
+}
+export function viewSettings() {
+  setTab("more"); backTo = null; drawChrome();
+  if (wideScreen()) return viewProfile();  // the list stands beside the first of them
+  page("settings");
+  show(el("button", { class: "link", onclick: viewMore }, icon("back"), t("more")), el("h2", {}, t("settings_title")), ...settingsList());
+  window.scrollTo(0, settingsY);
+}
+// show() asks this for every page: a settings page on a wide screen gets the list beside it (UX-14).
+export function besideSettings(key, nodes) {
+  const now = settingOf(key);
+  if (!now || !person || !wideScreen() || (backTo && backTo.label !== "set_data")) return nodes;
+  return [el("div", { class: "settings-split" }, el("aside", { class: "settings-side", "aria-label": t("settings_title") }, ...settingsList(now)), el("div", { class: "settings-page" }, ...nodes))];
+}
+// My profile: my colour, my icon, my PIN, and where I am signed in.
 export function viewProfile() {
   page("profile");
-  const heading = (id, title) => el("div",{class:"profile-section-heading"},el("h2",{id},t(title)));
+  subPage("profile_title", el("div", { class: "profile-section-grid" }, lookCard(), iconCard(), !isChild() && pinCard(), devicesCard()));
+}
+// Appearance and language: how Yusri looks for me, and the language I read it in.
+export function viewLook() {
+  page("look");
   const language = el("div",{class:"card profile-setting-card"},
     titleRow("h3",t("language"),infoTip(t("language"),()=>[el("p",{class:"small"},t("profile_language_info"))])),
-    el("select",{"aria-label":t("language"),onchange:async(e)=>{setLang(e.target.value);store.set("lang",lang);if(person){person.language=lang;await api(`/api/people/${person.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(person)});}drawChrome();viewProfile();}},
+    el("select",{"aria-label":t("language"),onchange:async(e)=>{setLang(e.target.value);store.set("lang",lang);if(person){person.language=lang;await api(`/api/people/${person.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(person)});}drawChrome();viewLook();}},
       ...[...new Set([...homeLanguages(),lang])].map((l)=>el("option",{value:l,selected:lang===l},LANG_NAMES[l]||l))));
-  subPage("profile_title",
-    el("section",{class:"profile-section","aria-labelledby":"profile-preferences"},heading("profile-preferences","profile_preferences","profile_preferences_info"),
-      el("div",{class:"profile-section-grid"},language,countryLine())),
-    el("section",{class:"profile-section","aria-label":t("ui_appearance")},appearanceCard()),
-    el("section",{class:"profile-section","aria-labelledby":"profile-account"},heading("profile-account","profile_account"),
-      el("div",{class:"profile-section-grid"},lookCard(),iconCard(),!isChild()&&pinCard(),devicesCard())));
+  // An admin has the country as a setting of its own; for everyone else it is only said here.
+  subPage("look_title", el("div",{class:"profile-section-grid"},language,!isAdmin()&&countryLine()), el("div", { class: "gap" }, appearanceCard()));
 }
 // The home's country, for everyone to see: it sets how receipts are read and the money. Only an admin changes it.
 function countryLine() {
@@ -244,8 +318,8 @@ function countryLine() {
 // from the server once the card is shown; without it the card still offers signing out here.
 function devicesCard() {
   const note = el("p", { class: "small" }), elsewhere = el("button", { class: "secondary wide", hidden: true, onclick: async () => {
-    if (!(await sure(t(n === 1 ? "sign_out_elsewhere_q_one" : "sign_out_elsewhere_q", { n })))) return;
-    try { const r = await post("/api/session/elsewhere", {}); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewProfile(); } catch (e) { problem(e); }
+    if (!(await sure(t(n === 1 ? "sign_out_elsewhere_q_one" : "sign_out_elsewhere_q", { n }), { yes: t("sign_out_yes"), danger: true }))) return;
+    try { const r = await post("/api/session/elsewhere", { endpoint: (await pushHere())?.endpoint }); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewProfile(); } catch (e) { problem(e); }
   } }, icon("lock"), t("sign_out_elsewhere"));
   let n = 0;
   api("/api/session").then((s) => {
@@ -256,15 +330,10 @@ function devicesCard() {
   return el("div", { class: "card profile-setting-card" }, titleRow("h3",t("devices_title"),infoTip(t("devices_title"),()=>[el("p",{class:"small"},t("profile_devices_info"))])), note, elsewhere,
     el("button", { class: "secondary wide", onclick: signOut }, icon("lock"), t("sign_out")));
 }
-// Household (admins): the family's small settings, one row each, and the country (currency and receipts' language).
+// Country (admins): the money, the language receipts are read in, the second language, and the first day of the week.
 export function viewHousehold() {
   page("household");
-  backTo = null;
-  const back = (open) => via(viewHousehold, "household_title", open);
-  subPage("household_title",
-    el("div", { class: "card tight" }, menuRow("cart", "set_shopping", "menu_shopping", back(viewShoppingSettings)), menuRow("receipt", "set_deposit", "menu_deposit", back(viewDepositSettings)),
-      menuRow("bell", "reminders", "menu_reminders", back(viewReminderSettings))),
-    countryCard(), weekStartCard());
+  subPage("country_title", countryCard(), weekStartCard());
 }
 // The first day of the week, for the calendar's week and month for everyone.
 function weekStartCard() {
@@ -273,25 +342,18 @@ function weekStartCard() {
     [1, 2, 3, 4, 5, 6, 0].map((n) => el("option", { value: n, selected: n === firstDay() }, new Date(2026, 0, 4 + n).toLocaleDateString(locale(), { weekday: "long" }))))),
     el("p", { class: "small" }, t("week_start_hint")));
 }
-// Add-ons (admins): what a family may switch on, with or without the internet.
-function viewAddons() {
-  page("addons");
-  backTo = null;
-  subPage("addons_title", el("p", { class: "small" }, t("addons_hint")),
-    el("div", { class: "card tight" }, menuRow("globe", "online_title", "menu_online", via(viewAddons, "addons_title", viewOnline)), menuRow("spark", "extras_title", "menu_extras", via(viewAddons, "addons_title", viewExtras))));
-}
 function viewTabs() {
   page("tabs");
-  const { order, on } = tabPlan(), save = () => { store.set("tabs", JSON.stringify({ order, on })); drawChrome(); viewTabs(); };
-  const move = (k, by) => { const i = order.indexOf(k); order.splice(i + by, 0, order.splice(i, 1)[0]); save(); };
-  const row = (k, i) => el("div", { class: "tab-row" }, el("label", { class: "tick grow" }, el("input", { type: "checkbox", checked: on.includes(k), "aria-label": t(TAB_LABELS[k] || k), onchange: (e) => {
-    if (e.target.checked && on.length >= MOST_TABS) { e.target.checked = false; toast(t("tabs_full", { n: MOST_TABS })); return; }
+  const { order, on } = tabPlan(), full = on.length >= MOST_TABS, save = () => { store.set("tabs", JSON.stringify({ order, on })); drawChrome(); viewTabs(); };
+  const put = (from, to) => { order.splice(to, 0, order.splice(from, 1)[0]); save(); };
+  const row = (k, i) => el("div", { class: "tab-row", "data-drag-row": k }, dragHandle(t("drag_hint"), put), el("label", { class: "tick grow" }, el("input", { type: "checkbox", checked: on.includes(k), disabled: full && !on.includes(k), "aria-label": t(TAB_LABELS[k] || k), onchange: (e) => {
     if (e.target.checked) on.push(k); else on.splice(on.indexOf(k), 1);
     save();
   } }), el("span", { class: "menu-icon", "data-area": TAB_AREAS[k] }, icon(TAB_ICONS[k] || k)), el("span", { class: "grow" }, t(TAB_LABELS[k] || k))),
-    el("button", { class: "mini", "aria-label": t("earlier"), disabled: i === 0, onclick: () => move(k, -1) }, icon("up")),
-    el("button", { class: "mini", "aria-label": t("later_month"), disabled: i === order.length - 1, onclick: () => move(k, 1) }, icon("down")));
-  subPage("set_tabs", el("p", { class: "small" }, t("tabs_hint", { n: MOST_TABS })), el("div", { class: "card tight" }, order.map(row)));
+    el("button", { class: "mini", "aria-label": t("earlier"), disabled: i === 0, onclick: () => put(i, i - 1) }, icon("up")),
+    el("button", { class: "mini", "aria-label": t("later_month"), disabled: i === order.length - 1, onclick: () => put(i, i + 1) }, icon("down")));
+  subPage("set_tabs", el("p", { class: "small" }, t("tabs_hint", { n: MOST_TABS })), el("p", { class: "small bold", role: "status" }, t(full ? "tabs_count_full" : "tabs_count", { a: on.length, n: MOST_TABS })),
+    el("div", { class: "card tight" }, order.map(row)));
 }
 // People: everyone sees the family. Only an admin changes it: names, who else is an admin, who is a child, removing a profile.
 // There are no passwords, so this stops a wrong tap, not a person who signs in as the admin.

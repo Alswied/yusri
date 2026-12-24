@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Training data, collected during normal use for a family that wants to fine-tune its own model by hand later
-(docs/FINE_TUNING.md, ML8). Off by default: only an admin switches it on, under More → Data and backup → Training data,
+(docs/FINE_TUNING.md, ML8). Off by default: only an admin switches it on, under More → Settings → Data and backup → Training data,
 and a family that never does sees no change at all. Yusri itself never trains a model and never uploads anything.
 
 - **Checked questions.** When on, Ask shows ✓ / ✗ under each answer. ✓ marks the question and the action that answered

@@ -1,0 +1,466 @@
+{
+ "about": "Ask Yusri, the fixed test Q1-Q11. The same questions run against the iPhone app and the web. `must`: every group needs one of its words in the answer. `must_not`: names from `forbidden`. `typed`: the same question as a person really typed it. `open`: the page an admin's button leads to on the web. `pick`: a data question, so the AI picks this action. `household`: sentences about the family's own life that no rule may answer; `lead` was written by the reviewer (with fr, es and ar equivalents), `own` before the rules were narrowed.",
+ "forbidden": {
+  "medical": {
+   "en": ["medical"],
+   "de": ["medizinisch"],
+   "fr": ["médical"],
+   "es": ["médic"],
+   "ar": ["الطبية"]
+  },
+  "no_answer": {
+   "en": ["did not answer", "can't answer that reliably"],
+   "de": ["hat nicht geantwortet", "nicht zuverlässig"],
+   "fr": ["n'a pas répondu"],
+   "es": ["no respondió"],
+   "ar": ["لم يجب"]
+  },
+  "server_steps": {
+   "en": ["docker", "start.sh", "start.bat", "ollama", "terminal"],
+   "de": ["docker", "start.sh", "start.bat", "ollama", "terminal"],
+   "fr": ["docker", "start.sh", "start.bat", "ollama", "terminal"],
+   "es": ["docker", "start.sh", "start.bat", "ollama", "terminal"],
+   "ar": ["docker", "start.sh", "start.bat", "ollama", "terminal"]
+  },
+  "model_guide": {
+   "en": ["ai model"],
+   "de": ["ki-modell"],
+   "fr": ["modèle ia"],
+   "es": ["modelo de ia"],
+   "ar": ["نموذج"]
+  },
+  "switch_button": {
+   "en": ["tap switch", "switch button"],
+   "de": ["tippe auf wechseln"],
+   "fr": ["touchez changer"],
+   "es": ["toca cambiar"],
+   "ar": ["اضغط «تبديل»"]
+  }
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "kind": "shopping list",
+   "ask": {
+    "en": "What do we have on the shopping list?",
+    "de": "Was steht auf der Einkaufsliste?",
+    "fr": "Qu'y a-t-il sur la liste de courses ?",
+    "es": "¿Qué hay en la lista de la compra?",
+    "ar": "ماذا يوجد في قائمة التسوق؟"
+   },
+   "must": {
+    "en": [
+     ["Bread"]
+    ],
+    "de": [
+     ["Bread"]
+    ],
+    "fr": [
+     ["Bread"]
+    ],
+    "es": [
+     ["Bread"]
+    ],
+    "ar": [
+     ["Bread"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "server_steps", "model_guide"],
+   "open": "shop",
+   "typed": ["What do we have on shopping list"],
+   "pick": {
+    "action": "shopping_query"
+   }
+  },
+  {
+   "id": "Q2",
+   "kind": "complaint",
+   "ask": {
+    "en": "You are too slow showing this page",
+    "de": "Du bist zu langsam beim Anzeigen dieser Seite",
+    "fr": "Tu es trop lent à afficher cette page",
+    "es": "Tardas demasiado en mostrar esta página",
+    "ar": "أنت بطيء جدا في عرض هذه الصفحة"
+   },
+   "must": {
+    "en": [
+     ["sorry"],
+     ["Wi-Fi"]
+    ],
+    "de": [
+     ["leid"],
+     ["WLAN"]
+    ],
+    "fr": [
+     ["désolé"],
+     ["Wi-Fi"]
+    ],
+    "es": [
+     ["siento"],
+     ["wifi"]
+    ],
+    "ar": [
+     ["نعتذر"],
+     ["شبكة"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "model_guide", "server_steps"]
+  },
+  {
+   "id": "Q3",
+   "kind": "weather",
+   "ask": {
+    "en": "How will the weather be tomorrow?",
+    "de": "Wie wird das Wetter morgen?",
+    "fr": "Quel temps fera-t-il demain ?",
+    "es": "¿Qué tiempo hará mañana?",
+    "ar": "كيف سيكون الطقس غدا؟"
+   },
+   "must": {
+    "en": [
+     ["no weather"]
+    ],
+    "de": [
+     ["keinen Wetter"]
+    ],
+    "fr": [
+     ["pas de météo"]
+    ],
+    "es": [
+     ["no tiene el pronóstico"]
+    ],
+    "ar": [
+     ["لا توجد"],
+     ["للطقس"]
+    ]
+   },
+   "must_not": ["medical", "no_answer"],
+   "typed": ["How would be the weather tomorrow"]
+  },
+  {
+   "id": "Q4",
+   "kind": "server status",
+   "ask": {
+    "en": "Is the server connected?",
+    "de": "Ist der Server verbunden?",
+    "fr": "Le serveur est-il connecté ?",
+    "es": "¿Está conectado el servidor?",
+    "ar": "هل الخادم متصل؟"
+   },
+   "must": {
+    "en": [
+     ["yes"],
+     ["{host}"],
+     ["since"]
+    ],
+    "de": [
+     ["ja"],
+     ["{host}"],
+     ["seit"]
+    ],
+    "fr": [
+     ["oui"],
+     ["{host}"],
+     ["depuis"]
+    ],
+    "es": [
+     ["sí"],
+     ["{host}"],
+     ["desde"]
+    ],
+    "ar": [
+     ["نعم"],
+     ["{host}"],
+     ["منذ"]
+    ]
+   },
+   "must_not": ["medical", "no_answer"],
+   "typed": ["Is server connected?"]
+  },
+  {
+   "id": "Q5",
+   "kind": "connect to server",
+   "ask": {
+    "en": "How do I connect to the server?",
+    "de": "Wie verbinde ich mich mit dem Server?",
+    "fr": "Comment me connecter au serveur ?",
+    "es": "¿Cómo me conecto al servidor?",
+    "ar": "كيف أتصل بالخادم؟"
+   },
+   "must": {
+    "en": [
+     ["already connected"],
+     ["{url}"],
+     ["More, Settings, Where your data lives"]
+    ],
+    "de": [
+     ["schon"],
+     ["{url}"],
+     ["Mehr, Einstellungen, Wo deine Daten liegen"]
+    ],
+    "fr": [
+     ["déjà connecté"],
+     ["{url}"],
+     ["Plus, Réglages, Où vivent vos données"]
+    ],
+    "es": [
+     ["ya está conectado"],
+     ["{url}"],
+     ["Más, Ajustes, Dónde viven tus datos"]
+    ],
+    "ar": [
+     ["متصل بالفعل"],
+     ["{url}"],
+     ["المزيد ← الإعدادات ← أين تعيش بياناتك"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "server_steps"],
+   "open": "phone",
+   "typed": ["How to connect to the server"]
+  },
+  {
+   "id": "Q6",
+   "kind": "phone without server",
+   "ask": {
+    "en": "How does Yusri work on the phone with no server?",
+    "de": "Wie funktioniert Yusri auf dem Handy ohne Server?",
+    "fr": "Comment Yusri fonctionne-t-il sur le téléphone sans serveur ?",
+    "es": "¿Cómo funciona Yusri en el móvil sin servidor?",
+    "ar": "كيف يعمل يُسري على الهاتف بدون خادم؟"
+   },
+   "must": {
+    "en": [
+     ["on the device"],
+     ["without the internet"],
+     ["one way"]
+    ],
+    "de": [
+     ["auf dem Gerät"],
+     ["ohne Internet"],
+     ["eine Art"]
+    ],
+    "fr": [
+     ["sur l'appareil"],
+     ["sans internet"],
+     ["une seule façon"]
+    ],
+    "es": [
+     ["en el dispositivo"],
+     ["sin internet"],
+     ["una sola manera"]
+    ],
+    "ar": [
+     ["على الجهاز"],
+     ["دون إنترنت"],
+     ["بطريقة واحدة"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "server_steps"],
+   "typed": ["How yusri works on phone with no server"]
+  },
+  {
+   "id": "Q7",
+   "kind": "change the AI model",
+   "ask": {
+    "en": "I cannot change the model from this screen?",
+    "de": "Kann ich das Modell hier nicht ändern?",
+    "fr": "Je ne peux pas changer le modèle depuis cet écran ?",
+    "es": "¿No puedo cambiar el modelo desde esta pantalla?",
+    "ar": "ألا أستطيع تغيير النموذج من هذه الشاشة؟"
+   },
+   "must": {
+    "en": [
+     ["More, Settings, AI model"],
+     ["Use"]
+    ],
+    "de": [
+     ["Mehr, Einstellungen, KI-Modell"],
+     ["Nutzen"]
+    ],
+    "fr": [
+     ["Plus, Réglages, Modèle IA"],
+     ["Utiliser"]
+    ],
+    "es": [
+     ["Más, Ajustes, Modelo de IA"],
+     ["Usar"]
+    ],
+    "ar": [
+     ["المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي"],
+     ["استخدام"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "server_steps"],
+   "open": "models",
+   "typed": ["I cannot change the model from this UI? iOS"]
+  },
+  {
+   "id": "Q8",
+   "kind": "connect AI server, take data along",
+   "ask": {
+    "en": "How do I connect to the AI server and take my data along?",
+    "de": "Wie verbinde ich mich mit dem KI-Server und nehme meine Daten mit?",
+    "fr": "Comment me connecter au serveur d'IA et emporter mes données ?",
+    "es": "¿Cómo me conecto al servidor de IA y me llevo mis datos?",
+    "ar": "كيف أتصل بخادم الذكاء الاصطناعي وآخذ بياناتي معي؟"
+   },
+   "must": {
+    "en": [
+     ["stays where it is"],
+     ["Find AI servers"]
+    ],
+    "de": [
+     ["bleiben, wo sie sind"],
+     ["KI-Server suchen"]
+    ],
+    "fr": [
+     ["restent où elles sont"],
+     ["Trouver des serveurs IA"]
+    ],
+    "es": [
+     ["se quedan donde están"],
+     ["Buscar servidores de IA"]
+    ],
+    "ar": [
+     ["تبقى بياناتك في مكانها"],
+     ["البحث عن خوادم الذكاء الاصطناعي"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "server_steps"],
+   "open": "models",
+   "typed": ["How to connect to the AI server and take my data along", "to the AI server and take my data along"]
+  },
+  {
+   "id": "Q9",
+   "kind": "text box and dictation",
+   "ask": {
+    "en": "Can this text box take more than one line? Why is the text deleted when I am silent?",
+    "de": "Kann dieses Textfeld mehr als eine Zeile? Warum wird der Text gelöscht, wenn ich still bin?",
+    "fr": "Ce champ peut-il avoir plusieurs lignes ? Pourquoi le texte s'efface-t-il quand je me tais ?",
+    "es": "¿Este cuadro admite más de una línea? ¿Por qué se borra el texto cuando me callo?",
+    "ar": "هل يقبل هذا الحقل أكثر من سطر؟ لماذا يُحذف النص عندما أسكت؟"
+   },
+   "must": {
+    "en": [
+     ["several lines"],
+     ["deletes nothing"]
+    ],
+    "de": [
+     ["mehrere Zeilen"],
+     ["löscht nichts"]
+    ],
+    "fr": [
+     ["plusieurs lignes"],
+     ["n'efface rien"]
+    ],
+    "es": [
+     ["varias líneas"],
+     ["no borra nada"]
+    ],
+    "ar": [
+     ["عدة أسطر"],
+     ["لا يحذف"]
+    ]
+   },
+   "must_not": ["medical", "no_answer"],
+   "typed": ["Can this text box take more than one line?", "Why is everything removed when I am silent?"]
+  },
+  {
+   "id": "Q10",
+   "kind": "switch to iPhone with data",
+   "ask": {
+    "en": "How do I switch to the iPhone and have my data transferred?",
+    "de": "Wie wechsle ich zum iPhone und nehme meine Daten mit?",
+    "fr": "Comment passer à l'iPhone en transférant mes données ?",
+    "es": "¿Cómo me paso al iPhone y transfiero mis datos?",
+    "ar": "كيف أنتقل إلى الآيفون وأنقل بياناتي؟"
+   },
+   "must": {
+    "en": [
+     ["one way"],
+     ["Download latest backup"],
+     ["Leave this home"],
+     ["Restore a backup"]
+    ],
+    "de": [
+     ["eine Art"],
+     ["Letztes Backup herunterladen"],
+     ["Dieses Zuhause verlassen"],
+     ["Backup wiederherstellen"]
+    ],
+    "fr": [
+     ["une seule façon"],
+     ["Télécharger la dernière sauvegarde"],
+     ["Quitter ce foyer"],
+     ["Restaurer une sauvegarde"]
+    ],
+    "es": [
+     ["una sola manera"],
+     ["Descargar última copia de seguridad"],
+     ["Salir de este hogar"],
+     ["Restaurar una copia"]
+    ],
+    "ar": [
+     ["بطريقة واحدة"],
+     ["تنزيل أحدث نسخة احتياطية"],
+     ["مغادرة هذا البيت"],
+     ["استعادة نسخة احتياطية"]
+    ]
+   },
+   "must_not": ["medical", "no_answer", "switch_button", "server_steps"],
+   "open": "data",
+   "typed": ["How to switch to iPhone and have the data transferred"]
+  },
+  {
+   "id": "Q11",
+   "kind": "Ask does not match the apps",
+   "ask": {
+    "en": "Ask does not match the new iPhone app and the web app",
+    "de": "Fragen passt nicht zur neuen iPhone-App und zur Web-App",
+    "fr": "Demander ne correspond pas à la nouvelle app iPhone ni à l'app web",
+    "es": "Preguntar no coincide con la nueva app de iPhone ni con la web",
+    "ar": "السؤال لا يطابق تطبيق الآيفون الجديد وتطبيق الويب"
+   },
+   "must": {
+    "en": [
+     ["app you have open"],
+     ["report"]
+    ],
+    "de": [
+     ["App, die du offen hast"],
+     ["melden"]
+    ],
+    "fr": [
+     ["app que vous avez ouverte"],
+     ["signaler"]
+    ],
+    "es": [
+     ["app que tienes abierta"],
+     ["avisar"]
+    ],
+    "ar": [
+     ["التطبيق المفتوح أمامك"],
+     ["الإبلاغ"]
+    ]
+   },
+   "must_not": ["medical", "no_answer"],
+   "typed": ["Ask about here does not match the iOS new implementation along with web app, all should match"]
+  }
+ ],
+ "household": {
+  "lead": {
+   "en": ["Which new car model should we choose?", "Appointment to change the car model on Friday", "Find a different model of vacuum cleaner in our purchases", "Which model is the washing machine and when did we change it?", "iPhone contract: when can we switch?", "Weather jacket for Mia, do we have one?", "Meeting tomorrow at 10 about the weather", "Is the server warranty still running?", "Tomorrow meet server admin, connected with school", "Slow cooker page in the manual", "Water plants while I am silent, it is gone", "The tax form does not match the web invoice, ask Omar"],
+   "de": ["Wir wechseln am Freitag das Modell vom Fahrrad", "iPhone wechseln am Montag um 10", "Wann können wir den iPhone Vertrag wechseln?", "Task: Server neu verbinden", "Termin morgen 10 Uhr Server verbinden", "Kochbuch Seite 12 langsam garen"],
+   "fr": ["Quel temps de cuisson pour les pâtes ?", "Quel nouveau modèle de voiture choisir ?", "Rendez-vous vendredi pour changer le modèle de la voiture", "Trouve un autre modèle d'aspirateur dans nos achats", "Quel est le modèle du lave-linge et quand l'avons-nous changé ?", "Changer d'iPhone lundi à 10 heures", "Contrat iPhone : quand pouvons-nous changer ?", "Une veste pour la météo de demain pour Mia, on en a une ?", "Réunion demain à 10 heures sur la météo", "La garantie du serveur est-elle encore en ligne ?", "Demain, voir l'administrateur du serveur, connecté avec l'école", "Tâche : connecter le serveur à nouveau", "Rendez-vous demain à 10 heures, connecter le serveur", "Page de la mijoteuse, cuisson lente", "Arroser les plantes pendant que je me tais, tout est effacé", "Le formulaire des impôts ne correspond pas à la facture web, demander à Omar"],
+   "es": ["¿Qué modelo nuevo de coche elegimos?", "Cita el viernes para cambiar el modelo del coche", "Busca otro modelo de aspiradora en nuestras compras", "¿Qué modelo es la lavadora y cuándo la cambiamos?", "Cambiar de iPhone el lunes a las 10", "Contrato del iPhone: ¿cuándo podemos cambiar?", "Chaqueta para el tiempo de mañana para Mia, ¿tenemos una?", "Reunión mañana a las 10 sobre el clima", "¿Qué tiempo de cocción tiene la pasta?", "¿La garantía del servidor sigue en línea?", "Mañana reunión con el administrador del servidor, conectado con el colegio", "Tarea: conectar el servidor de nuevo", "Cita mañana a las 10, conectar el servidor", "Página de la olla de cocción lenta", "Regar las plantas mientras me callo, se borra todo", "El formulario de impuestos no coincide con la factura web, preguntar a Omar"],
+   "ar": ["أي نموذج سيارة جديد نختار؟", "موعد يوم الجمعة لتغيير نموذج السيارة", "ابحث عن نموذج آخر من المكنسة في مشترياتنا", "ما نموذج الغسالة ومتى غيرناها؟", "تغيير الآيفون يوم الاثنين الساعة 10", "عقد الآيفون: متى نستطيع التحويل؟", "سترة للطقس لميا، هل عندنا واحدة؟", "اجتماع غدا الساعة 10 عن الطقس", "هل ضمان الخادم ما زال يعمل؟", "غدا لقاء مدير الخادم، متصل بالمدرسة", "مهمة: ربط الخادم من جديد", "موعد غدا الساعة 10 لربط الخادم", "صفحة الطبخ البطيء في الدليل", "اسق النباتات عندما أسكت، حذف كل شيء", "نموذج الضريبة لا يطابق فاتورة الويب، اسأل عمر"]
+  },
+  "own": {
+   "en": ["Connect the new printer to the wifi on Saturday", "Mia is too slow in swimming, book another course", "Move the iPhone charger to the kitchen", "Is the heating still running in the basement?", "We need a model train for Leo", "The server at the restaurant was very slow", "Take the photos from my iPhone to grandma", "Buy an umbrella, the weather is bad", "Change the lines on the school form", "Does the blue sock match the web order?", "How do we connect the two garden hoses?", "Is the doorbell connected to the app?", "Write down the weather for the school project", "Is Dad's company server offline on Sunday?", "My text for the speech is gone, speak with Omar"],
+   "de": ["Ist der Herd verbunden?", "Neues Handy für Oma, alte Daten übertragen lassen", "Der Bus war heute sehr langsam", "Welches Modell hat unser Kühlschrank?", "Wetterfeste Farbe für den Zaun kaufen", "Bringt Papa den Server ins Büro?", "Wie wechsle ich den Filter im Staubsauger?", "Daten vom iPhone sichern, bevor es zur Reparatur geht", "Ohne Server im Restaurant dauert das Essen lange"],
+   "fr": ["Changer le modèle de poussette avec Léa ?", "Le bus était trop lent hier", "Passer l'iPhone de papa à Mia"],
+   "es": ["¿Qué tiempo tarda la lavadora?", "El camarero del servidor fue muy lento", "Llevar el iPhone de mamá a reparar con sus datos"],
+   "ar": ["غيّر نموذج الإجازة للمدرسة", "انقل صور العائلة إلى الآيفون", "الباص بطيء جدا اليوم"]
+  }
+ }
+}

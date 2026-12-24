@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { go, page } from "../chrome.js";
-import { $, api, el, filterBar, icon, lang, modal, person, problem, store, sure, t, toast } from "../core.js";
+import { go, page, loadFailed } from "../chrome.js";
+import { $, api, el, filterBar, icon, lang, modal, person, problem, store, sure, t, toast, emptyState } from "../core.js";
 import { sizeText } from "./data.js";
-import { backTo, isAdmin, isChild, setBackTo, subPage } from "./models.js";
+import { backTo, isAdmin, isChild, setBackTo, subPage, backLink } from "./models.js";
 import { save } from "./scan.js";
 import { photoSaverConfig, photoSaverStart } from "../screensaver.js";
 
@@ -56,7 +56,7 @@ export async function viewPhotos(state = {}) {
         finish(name);
       } }, input, error, el("div", { class: "photo-actions" },
         el("button", { type: "submit", class: "primary" }, t("save")),
-        el("button", { type: "button", class: "secondary", onclick: () => finish(null) }, t("cancel"))))];
+        el("button", { type: "button", class: "secondary", "data-leaves": "", onclick: () => finish(null) }, t("cancel"))))];
     });
     const pickAlbum = async () => {
       if (!data.albums.length) return toast(t("photo_no_albums"));
@@ -71,7 +71,7 @@ export async function viewPhotos(state = {}) {
       if (!selected.size) { selectionBar.replaceChildren(); return; }
       const actions = [["photo_feature", () => selection({ featured: true })], ["photo_unfeature", () => selection({ featured: false })]];
       if (album) actions.push(["photo_remove_album", () => selection({ album_id: +album, remove_album: true })]);
-      actions.push(["photo_delete_selected", async () => { if (await sure(t("photo_delete_q"))) await mutate("DELETE", "/api/photos/selection", { ids: [...selected] }); }, true]);
+      actions.push(["photo_delete_selected", async () => { if (await sure(t("photo_delete_q"), { yes: t("delete_word"), danger: true })) await mutate("DELETE", "/api/photos/selection", { ids: [...selected] }); }, true]);
       selectionBar.replaceChildren(el("strong", {}, t("photo_selected_count", { n: selected.size })), button("photo_add_album", pickAlbum),
         photoActionMenu(t("photo_more_actions"), actions), button("photo_clear", () => { selected.clear(); paint(); }, "link"));
     };
@@ -101,7 +101,7 @@ export async function viewPhotos(state = {}) {
       }, "⠿"), el("div", { class: "photo-tile-actions" },
         el("button", { class: "secondary", disabled: i === 0, onclick: () => reorder(p.id, rows[i - 1]?.id).catch(problem) }, t("photo_up")),
         el("button", { class: "secondary", disabled: i === rows.length - 1, onclick: () => reorder(p.id, rows[i + 1]?.id).catch(problem) }, t("photo_down")))))));
-      if (!rows.length) grid.append(el("p", {}, t("photo_empty")));
+      if (!rows.length) grid.append(emptyState("photo", t("photo_empty")));
       orderButton.textContent = t(reordering ? "photo_reorder_done" : "photo_reorder");
       orderButton.setAttribute("aria-pressed", String(reordering));
     };
@@ -123,11 +123,11 @@ export async function viewPhotos(state = {}) {
       el("option", { value: "" }, t("photo_all_albums")), ...data.albums.map((a) => el("option", { value: a.id, selected: album === String(a.id) }, a.name)));
     const albumMenu = photoActionMenu(t("photo_album_actions"), [
       ["photo_rename_album", async () => { if (!album) return toast(t("photo_pick_album")); const name = await inputName(data.albums.find((a) => a.id === +album).name); if (name) await mutate("PUT", `/api/photo-albums/${album}`, { name }); }],
-      ["photo_delete_album", async () => { if (!album) return toast(t("photo_pick_album")); if (await sure(t("photo_delete_album_q"))) { const aid = album; album = ""; await mutate("DELETE", `/api/photo-albums/${aid}`, {}); } }, true]
+      ["photo_delete_album", async () => { if (!album) return toast(t("photo_pick_album")); if (await sure(t("photo_delete_album_q"), { yes: t("delete_word"), danger: true })) { const aid = album; album = ""; await mutate("DELETE", `/api/photo-albums/${aid}`, {}); } }, true]
     ]);
     const orderButton = button("photo_reorder", () => { reordering = !reordering; sort = "manual"; paint(); });
     const deleteAll = button("photo_delete_all", async () => {
-      if (data.photos.length && await sure(t("photo_delete_all_q"))) await mutate("DELETE", "/api/photos/selection", { ids: data.photos.map((p) => p.id) });
+      if (data.photos.length && await sure(t("photo_delete_all_q"), { yes: t("delete_word"), danger: true })) await mutate("DELETE", "/api/photos/selection", { ids: data.photos.map((p) => p.id) });
     }, "danger photo-delete-all");
     subPage("photo_title",
       el("section", { class: "card photo-panel photo-library" },
@@ -139,7 +139,7 @@ export async function viewPhotos(state = {}) {
         el("details", { class: "photo-storage-note" }, el("summary", {}, t("photo_storage_details")), el("p", { class: "small" }, t("photo_hint")))),
       el("details", { class: "photo-playback" }, el("summary", {}, t("photo_playback_settings")), photoSaverSettings(data.albums)));
     paint();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("photo_title"), again: () => viewPhotos(state), back: backLink() }); }
 }
 
 function photoSaverSettings(albums) {

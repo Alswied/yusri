@@ -3,59 +3,59 @@
 // The data page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { page } from "../chrome.js";
+import { page, loadFailed } from "../chrome.js";
 import { $, api, el, icon, infoTip, modal, niceWhen, person, pinLink, post, problem, putJson, sure, t, titleRow, toast } from "../core.js";
 import { locale } from "./calendar.js";
 import { viewImports } from "./imports.js";
 import { viewMarket } from "./market.js";
-import { backTo, isAdmin, menuRow, setBackTo, subPage, via } from "./models.js";
+import { backTo, isAdmin, menuRow, setBackTo, subPage, via, backLink } from "./models.js";
 import { viewOnline } from "./online.js";
 import { bytes } from "./settings.js";
 import { viewTraining } from "./training.js";
 
 export async function viewData() {
   page("data");
-  setBackTo(null);  // a hub: its own back goes to More, even after Market data or an import
+  setBackTo(null);  // a hub: its own back goes to Settings, even after Market data or an import
   try {
     const q = await api("/api/quality"), issues = Object.entries(q.checks).filter(([, n]) => n > 0), b = await api("/api/backup/info"), u = await api("/api/storage");
-    const folder = el("input", { type: "text", value: b.copy_folder || "", placeholder: t("backup_copy_place"), disabled: !isAdmin(), autocapitalize: "off", spellcheck: false, "aria-label": t("backup_copy"),
+    const folder = el("input", { type: "text", class: "ltr-field", value: b.copy_folder || "", placeholder: t("backup_copy_place"), disabled: !isAdmin(), autocapitalize: "off", spellcheck: false, "aria-label": t("backup_copy"),
       onchange: () => { if (folder.value.trim() !== (b.copy_folder || "")) setFolder(folder.value.trim()); } });  // saved on leaving the box (#2)
     const setFolder = async (value) => { try { await putJson("/api/backup/copy-folder", { by: person.id, folder: value }); toast(t("saved_auto")); viewData(); } catch (e) { problem(e); } };
     const copied = b.copy && (b.copy.error ? t("backup_copy_" + b.copy.error, { d: niceWhen(b.copy.at) }) : t("backup_copy_ok", { d: niceWhen(b.copy.at) }));
+    const row = (...parts) => el("div", { class: "line" }, ...parts);
     subPage("set_data",
-      el("div", { class: "card tight" }, menuRow("data", "market_title", "menu_market", via(viewData, "set_data", viewMarket), "stats"),
-        menuRow("spark", "training_title", "menu_training", via(viewData, "set_data", viewTraining), "stats")),
-      el("div", { class: "card" }, el("h3", {}, t("data")), el("p"),
-        pinLink("/api/export/purchases.csv", "secondary wide", t("export")),
-        pinLink("/api/export/contracts.csv", "secondary wide", t("con_csv")),
-        el("button", { class: "secondary wide", onclick: async () => { try { await post("/api/backup", {}); toast(t("backup_done")); viewData(); } catch (e) { problem(e); } } }, t("backup")),
-        pinLink("/api/backup", "secondary wide", t("download_backup")),
+      // The backup comes first (FN-15): it is what a family needs on the day something goes wrong.
+      el("div", { class: "card" }, el("h3", {}, t("backup_title")),
+        el("button", { class: "primary wide", onclick: async () => { try { await post("/api/backup", {}); toast(t("backup_done")); viewData(); } catch (e) { problem(e); } } }, t("backup")),
+        isAdmin() && el("button", { class: "secondary wide", onclick: async (e) => {  // a new one first: the last could be a day old (D8)
+          const b = e.currentTarget; b.disabled = true;
+          try { await post("/api/backup", {}); location.href = "/api/backup"; toast(t("backup_done")); } catch (err) { problem(err); } finally { b.disabled = false; }
+        } }, t("download_backup")), isAdmin() && el("p", { class: "small" }, t("backup_fresh")),
         el("p", { class: "small" }, icon("check"), " ", b.last_auto ? t("backup_auto", { d: niceWhen(b.last_auto) }) : t("backup_auto_none")),
         el("p", { class: "small" }, t("backup_auto_hint")),
         el("p", { class: "small" }, icon("info"), " ", t("backup_photos_hint"))),
-      storageCard(u),
-      el("div", { class: "card" }, el("h3", {}, t("move_title")),
-        el("ol", { class: "small move-steps" }, ...["move_step1", "move_step2", "move_step3", "move_step4"].map((k) => el("li", {}, t(k)))),
-        u.parts.some((p) => p.key === "training" && p.bytes > 0) && el("p", { class: "small" }, icon("info"), " ", t("move_training")),  // ML8: kept photos aren't in the backup
-        isAdmin() ? el("button", { class: "secondary wide", onclick: async () => {
-          if (!(await sure(t("move_q")))) return;
-          try { await post("/api/move/out", { by: person.id }); location.href = "/api/backup"; toast(t("move_done")); } catch (e) { problem(e); }
-        } }, t("move_backup")) : el("p", { class: "small" }, t("move_admin"))),
       el("div", { class: "card" }, el("h3", {}, t("backup_copy")), el("p", { class: "small" }, t("backup_copy_hint")),
         isAdmin() ? folder : [folder, el("p", { class: "small" }, t("backup_copy_admin"))],
         b.copy_folder && el("p", { class: b.copy?.error ? "notice" : "small" }, copied || t("backup_copy_none")),
         isAdmin() && b.copy_folder && el("button", { class: "secondary wide", onclick: () => setFolder("") }, t("backup_copy_off"))),
-      el("div", { class: "card" }, el("h3", {}, t("routines_file")), el("p", { class: "small" }, t("routines_file_hint")),
-        pinLink("/api/export/routines.json", "secondary wide", t("routines_download")),
-        pinLink("/api/export/routines.csv", "secondary wide", t("routines_csv")),
-        el("label", { class: "secondary wide filebtn" }, t("routines_restore"), el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: async (e) => {
-          const form = new FormData(); form.append("file", e.target.files[0]);
-          try { const r = await api("/api/import/routines", { method: "POST", body: form }); toast(t("routines_restored", { a: r.added, b: r.ticks })); } catch (err) { problem(err); }
-          e.target.value = "";
-        } }))),
-      el("div", { class: "card" }, el("h3", {}, t("calendar_files")), el("p"),
-        pinLink("/api/calendar.ics", "secondary wide", t("download_calendar")),
-        el("button", { class: "secondary wide", onclick: () => viewImports({ back: () => viewData(), backLabel: t("set_data") }) }, t("import_calendar"))),
+      moveCard(u),
+      storageCard(u),
+      el("div", { class: "card" }, el("h3", {}, t("download_title")),
+        pinLink("/api/export/purchases.csv", "secondary wide", t("export")),
+        pinLink("/api/export/contracts.csv", "secondary wide", t("con_csv")),
+        row(el("p", { class: "bold" }, t("routines_file")), el("p", { class: "small" }, t("routines_file_hint")),
+          pinLink("/api/export/routines.json", "secondary wide", t("routines_download")),
+          pinLink("/api/export/routines.csv", "secondary wide", t("routines_csv")),
+          el("label", { class: "secondary wide filebtn" }, t("routines_restore"), el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: async (e) => {
+            const form = new FormData(); form.append("file", e.target.files[0]);
+            try { const r = await api("/api/import/routines", { method: "POST", body: form }); toast(t("routines_restored", { a: r.added, b: r.ticks })); } catch (err) { problem(err); }
+            e.target.value = "";
+          } }))),
+        row(el("p", { class: "bold" }, t("calendar_files")),
+          pinLink("/api/calendar.ics", "secondary wide", t("download_calendar")),
+          el("button", { class: "secondary wide", onclick: () => viewImports({ back: () => viewData(), backLabel: t("set_data") }) }, t("import_calendar")))),
+      el("div", { class: "card tight" }, menuRow("data", "market_title", "menu_market", via(viewData, "set_data", viewMarket), "stats"),
+        menuRow("spark", "training_title", "menu_training", via(viewData, "set_data", viewTraining), "stats")),
       el("div", { class: "card" }, el("h3", {}, t("quality")),
         !q.reads ? el("p", { class: "small" }, t("q_none")) : el("div", {},
           el("div", { class: "item" }, t("q_reads"), el("span", { class: "bold" }, String(q.reads))),
@@ -63,7 +63,21 @@ export async function viewData() {
           q.line_accuracy != null && el("div", { class: "item" }, t("q_accuracy"), el("span", { class: "bold" }, Math.round(q.line_accuracy * 100) + " %")),
           q.corrected_after_saving > 0 && el("div", { class: "item" }, t("q_corrected"), el("span", { class: "bold" }, String(q.corrected_after_saving)))),
         q.reads > 0 && (issues.length ? el("div", {}, el("p", { class: "bold" }, t("q_issues")), issues.map(([k, n]) => el("div", { class: "item" }, t("issue_" + k), el("span", { class: "bold" }, String(n))))) : el("p", { class: "small" }, t("q_clean")))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("set_data"), again: viewData, back: backLink() }); }
+}
+// Take your home elsewhere (FN-11): a home stays where it was started, so moving is one backup and a new start, on another computer
+// or on the family's iPhones. What a backup can't bring along is said here, before anybody starts.
+function moveCard(u) {
+  const steps = (title, keys) => el("details", { class: "move-way" }, el("summary", {}, el("span", { class: "grow" }, t(title)), icon("down")), el("ol", { class: "small move-steps" }, ...keys.map((k) => el("li", {}, t(k)))));
+  return el("div", { class: "card" }, el("h3", {}, t("move_title")), el("p", { class: "small" }, t("move_intro")),
+    steps("move_to_computer", ["move_step1", "move_step2", "move_step3", "move_step4"]),
+    steps("move_to_iphones", ["move_step1", "move_phone2", "move_phone3", "move_phone4"]),
+    el("p", { class: "small" }, icon("info"), " ", t("move_stays")),
+    u.parts.some((p) => p.key === "training" && p.bytes > 0) && el("p", { class: "small" }, icon("info"), " ", t("move_training")),  // ML8: kept photos aren't in the backup
+    isAdmin() ? el("button", { class: "secondary wide", onclick: async () => {
+      if (!(await sure(t("move_q"), { yes: t("move_yes") }))) return;
+      try { await post("/api/move/out", { by: person.id }); location.href = "/api/backup"; toast(t("move_done")); } catch (e) { problem(e); }
+    } }, t("move_backup")) : el("p", { class: "small" }, t("move_admin")));
 }
 // Sizes as people read them: 41 MB, 1.2 GB (1,2 GB in German).
 export const sizeText = (n) => {
@@ -77,7 +91,7 @@ function storageCard(u) {
   const row = (label, bytes) => el("div", { class: "item" }, el("span", {}, label), el("span", { class: "bold nowrap" }, sizeText(bytes)));
   const keep = el("select", { "aria-label": t("keep_backups"), disabled: !isAdmin(), onchange: async (e) => {
     const n = +e.target.value, gone = Math.max(0, part.backups.count - n);
-    if (gone && !(await sure(t("keep_q", { n: gone })))) { e.target.value = u.keep; return; }
+    if (gone && !(await sure(t("keep_q", { n: gone }), { yes: t("delete_word"), danger: true }))) { e.target.value = u.keep; return; }
     try { const r = await putJson("/api/settings/backup-keep", { by: person.id, keep: n }); toast(r.removed ? t("keep_removed", { n: r.removed }) : t("saved_auto")); viewData(); } catch (err) { problem(err); }
   } }, u.keep_choices.map((n) => el("option", { value: n, selected: n === u.keep }, String(n))));
   return el("div", { class: "card storage" }, el("h3", {}, t("storage")),
@@ -85,7 +99,7 @@ function storageCard(u) {
     u.disk && el("p", { class: "small" }, t("storage_free", { a: sizeText(u.disk.free), b: sizeText(u.disk.total) })),
     u.parts.filter((p) => p.bytes > 0 || p.key === "backups").map((p) => row(t("about_p_" + p.key) + (p.count != null ? ` (${p.count})` : ""), p.bytes)),
     isAdmin() && u.clean.count > 0 && el("button", { class: "secondary wide storage-clean", onclick: async () => {
-      if (!(await sure(t("clean_q", { n: u.clean.count, s: sizeText(u.clean.bytes) })))) return;
+      if (!(await sure(t("clean_q", { n: u.clean.count, s: sizeText(u.clean.bytes) }), { yes: t("delete_word"), danger: true }))) return;
       try { const r = await post("/api/backup/clean", { by: person.id }); toast(t("clean_done", { n: r.removed, s: sizeText(r.freed) })); viewData(); } catch (err) { problem(err); }
     } }, icon("x"), t("clean_backups", { s: sizeText(u.clean.bytes) })),
     el("label", { class: "storage-keep" }, t("keep_backups"), keep),
@@ -109,8 +123,12 @@ export async function viewPhone() {
   page("phone");
   try {
     const status = await api("/api/status"), h = await api("/api/https");
-    subPage("open_on", addressesCard(status, h));
-  } catch (e) { problem(e); }
+    // Where the family's data lives (FN-06): on this server, and it stays there. Then the addresses for the other devices.
+    subPage("open_on", el("div", { class: "card" }, el("h3", { class: "with-icon" }, icon("server"), " ", t("place_here")), el("p", { class: "small" }, t("place_stays")),
+      el("div", { class: "item" }, t("place_address"), el("span", { class: "bold right addr" }, location.host)),
+      el("div", { class: "item" }, t("place_connection"), el("span", { class: "bold right" }, t(location.protocol === "https:" ? "place_encrypted" : "place_plain")))),
+      addressesCard(status, h));
+  } catch (e) { loadFailed(e, { title: t("open_on"), again: viewPhone, back: backLink() }); }
 }
 // Every address that works, best first, instead of a choice (P2, D1): Anywhere (Tailscale, while Remote access is on),
 // At home secure (Caddy), At home simple (plain HTTP, always). "Use this one" marks the first that works.

@@ -3,8 +3,8 @@
 // The calendar page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { go, lives, page } from "../chrome.js";
-import { $, api, el, filterBar, home, icon, infoTip, lang, modal, navSeq, niceDate, person, post, problem, rememberSpot, show, store, sure, t, tab, titleRow, toast, localeTag } from "../core.js";
+import { go, lives, page, loadFailed } from "../chrome.js";
+import { $, api, el, filterBar, home, icon, infoTip, lang, modal, navSeq, niceDate, person, post, problem, rememberSpot, show, store, sure, t, tab, titleRow, toast, localeTag, emptyState } from "../core.js";
 import { WIDE, asked } from "./home.js";
 import { viewImports } from "./imports.js";
 import { backTo, childMay, isChild, setBackTo } from "./models.js";
@@ -23,7 +23,7 @@ export let calFindOpen = false;
 export const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const fromIso = (iso) => new Date(iso + "T12:00:00");
 export const plusDays = (iso, n) => { const d = fromIso(iso); d.setDate(d.getDate() + n); return isoDay(d); };
-// The family's first day of the week (More → Household): 0 Sunday, 1 Monday … 6 Saturday.
+// The family's first day of the week (More → Settings): 0 Sunday, 1 Monday … 6 Saturday.
 export const firstDay = () => (home && Number.isInteger(home.week_start) ? home.week_start : 1);
 const weekStart = (iso) => plusDays(iso, -((fromIso(iso).getDay() - firstDay() + 7) % 7));
 export const locale = () => (localeTag());
@@ -127,7 +127,7 @@ function doneRow(x, back, showActorIcon = false) {
   const by = actor?.name;
   const undo = async () => { try { await post(`/api/tasks/${x.id}/undo`, { person_id: person?.id }); toast(t("task_undone")); back(); } catch (e) { problem(e); } };
   const remove = async () => {
-    if (!(await sure(t(x.repeat !== "none" ? "remove_series_q" : "remove_task_q")))) return;
+    if (!(await sure(t(x.repeat !== "none" ? "remove_series_q" : "remove_task_q"), { yes: t("remove"), danger: true }))) return;
     try { await api(`/api/tasks/${x.id}`, { method: "DELETE" }); back(); } catch (e) { problem(e); }
   };
   const actions = el("div", {class:"row gap ui-done-actions"},
@@ -253,7 +253,7 @@ export async function viewCalendar() {
         const rows = (list) => list.flatMap((x) => (x.done ? [doneRow(x, viewCalendar)] : entryRows([x], viewCalendar)));  // ticked done: faded, with its day
         const group = (head, list, cls) => list.length > 0 && el("div", { class: "card" }, el("h3", { class: cls || "" }, head), rows(list));
         found.replaceChildren(...[group(t("cal_coming"), r.upcoming), group(t("no_date"), r.undated), group(t("earlier"), r.past)].filter(Boolean));
-        if (!found.children.length) found.append(el("p", { class: "small" }, t("cal_none")));
+        if (!found.children.length) found.append(emptyState("search", t("cal_none")));
       } catch (e) { if (mine === asked && q === calSearch.trim() && found.isConnected) problem(e); }
     };
     // Filled before show(): a redraw after a tick keeps its place only if the page is already as long as before.
@@ -355,7 +355,7 @@ export async function viewCalendar() {
     else calendarFullView = false;
     fitBoardLayout(agendaBox, positionControls);
     if (calSearch.trim()) find();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("calendar"), again: viewCalendar }); }
 }
 // Saving or removing goes back to the page the entry was opened from: Home or the Calendar.
 export function eventForm(event) {
@@ -366,7 +366,7 @@ export function eventForm(event) {
   const save = el("button",{type:"submit",class:"primary wide"},t("ui_save_event"));
   e.person_ids = entryIds(e);
   const [alertBox, alertDraw, alertValue] = alertSelect(e, () => e.start_time);
-  const form = el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (saving || !allFilled()) return;
     saving = true; save.disabled = true; save.textContent = t("ui_saving_event");
@@ -401,7 +401,7 @@ export function taskForm(task) {
     dueField.firstChild.classList.toggle("required", on);
   };
   needDate();
-  const form = el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+  const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (!allFilled()) return;
     const body = { title: x.title, person_ids: x.person_ids, due_on: x.due_on || null, start_time: x.start_time || null, note: x.note || null, repeat: x.repeat, priority: x.priority || "normal", alert: alertValue(), created_by: person?.id };
@@ -415,14 +415,14 @@ export function taskForm(task) {
     field(t("note"), { value: x.note || "", maxlength: 500 }, (v) => { x.note = v; }),
     el("button", { class: "primary wide" }, t("save")));
   show(el("button", { class: "link", onclick: () => go(tab) }, icon("back"), t("calendar")), el("h2", {}, isNew ? t("add_task") : t("edit")), form,
-    !isNew && el("button", { class: "danger wide", onclick: async () => { if (!(await sure(t("remove_task_q")))) return; try { await api(`/api/tasks/${x.id}`, { method: "DELETE" }); go(tab); } catch (err) { problem(err); } } }, t("remove")),
+    !isNew && el("button", { class: "danger wide", onclick: async () => { if (!(await sure(t("remove_task_q"), { yes: t("remove"), danger: true }))) return; try { await api(`/api/tasks/${x.id}`, { method: "DELETE" }); go(tab); } catch (err) { problem(err); } } }, t("remove")),
     el("p", { class: "small" }, t("required_hint")));
 }
 function bookedForm(task) {
   rememberSpot();
   const b = { starts_on: "", start_time: "", location: "" };
   show(el("button", { class: "link", onclick: () => go(tab) }, icon("back"), t("calendar")), el("h2", {}, task.title), el("p", { class: "small" }, t("booked_hint")),
-    el("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+    el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       if (!allFilled()) return;
       try { await post(`/api/tasks/${task.id}/booked`, { person_id: person?.id, starts_on: b.starts_on, start_time: b.start_time || null, location: b.location || null }); calDay = b.starts_on; go(tab); } catch (err) { problem(err); }

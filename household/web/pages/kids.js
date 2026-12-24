@@ -3,8 +3,8 @@
 // The kids page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { drawChrome, lives, page } from "../chrome.js";
-import { $, aiJob, api, el, icon, infoTip, lang, modal, niceDate, person, post, problem, putJson, setTab, show, store, sure, t, tab, toast, localeTag, nameKey, slotOf } from "../core.js";
+import { drawChrome, lives, page, loadFailed } from "../chrome.js";
+import { $, aiJob, api, el, icon, infoTip, lang, modal, niceDate, person, post, problem, putJson, setTab, show, store, sure, t, tab, toast, localeTag, nameKey, slotOf, emptyState } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { people } from "./calendar.js";
@@ -14,6 +14,7 @@ import { num } from "./market.js";
 import { isAdmin, viewMore } from "./models.js";
 import { allFilled, field, save, shrink } from "./scan.js";
 import { stay } from "./stock.js";
+import { markChanged } from "../unsaved.js";
 
 // ---- Children: check-ups, dentist, vaccinations and own activities, each with a reminder task to book it.
 const KID_KINDS = ["u", "dental", "vaccine", "own"];
@@ -40,10 +41,10 @@ export async function viewKids() {
           el("span", { class: "tag block" }, t("kid_age", { d: niceDate(k.born_on) })),
           el("span", { class: "tag block " + (k.waiting ? "soon" : "") }, k.waiting ? t("kid_waiting", { n: k.waiting }) : k.next ? t("kid_next", { x: kidName(k.next), d: niceDate(k.next.from) }) : t("kid_all_done")),
           k.missed > 0 && el("span", { class: "tag block expired" }, t("kid_missed", { n: k.missed })), bookletTag(k.id)),
-        icon("forward")))) : el("p", { class: "small" }, t("kids_none")),
-      el("button", { class: "primary wide", onclick: () => kidForm() }, icon("plus"), t("kid_add")),
+        icon("forward")))) : emptyState("child", t("kids_none"), [t("kid_add"), () => kidForm()]),
+      list.length > 0 && el("button", { class: "primary wide", onclick: () => kidForm() }, icon("plus"), t("kid_add")),
       el("div", { class: "card" }, el("label", {}, t("kid_lead"), lead), el("p", { class: "small" }, t("kid_lead_hint"))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("kids"), again: viewKids }); }
 }
 // The lists are filled in from the home country's schedule. Yusri has one only for the countries in
 // household/checkups/, so elsewhere there is nothing to choose: the page says so instead of offering empty lists.
@@ -71,12 +72,13 @@ async function kidForm() {
     try { page = await readPage(file); } catch (err) { problem(err); }
     if (page) Object.assign(d, { name: page.child || d.name, nickname: d.nickname || (page.child || d.name).trim().split(/\s+/)[0].slice(0, 8), born_on: page.born_on || d.born_on });
     draw();
+    if (page) markChanged();  // read from the photo, not saved yet
   };
   const draw = () => {
     show(el("button", { class: "link", onclick: viewKids }, icon("back"), t("kids")), el("h2", {}, t("kid_add")),
       el("label", { class: "secondary wide filebtn-wrap", "data-needs-ai": "" }, icon("camera"), t("kid_from_photo"), el("input", { type: "file", accept: "image/*,application/pdf", "aria-label": t("kid_from_photo"), onchange: (e) => fromPhoto(e.target.files[0]) })),
       el("p", { class: "small" }, t(page ? "kid_from_photo_done" : "kid_from_photo_hint")),
-      el("form", { class: "card", novalidate: true, onsubmit: save },
+      el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: save },
         field(t("kid_name"), { maxlength: 40, required: true, value: d.name }, (v) => { d.name = v; }),
         field(t("person_nickname"), { maxlength: 8, required: true, value: d.nickname }, (v) => { d.nickname = v; }),
         field(t("kid_born"), { type: "date", required: true, value: d.born_on }, (v) => { d.born_on = v; }), kidKinds(chosen, schedule),
@@ -87,8 +89,9 @@ async function kidForm() {
   };
   draw();
 }
+const kidsBack = () => el("button", { class: "link", onclick: viewKids }, icon("back"), t("kids"));
 async function viewKid(id) {
-  page("kids");
+  page("kids", id);
   setTab("kids"); drawChrome(); lives(() => viewKid(id));
   try {
     const k = await api(`/api/kids/${id}?language=${lang}`);
@@ -110,13 +113,13 @@ async function viewKid(id) {
       KID_KINDS.flatMap((x) => section(x) || []),
       kidRemoved(k),
       el("div", { class: "row gap", style: "margin-top:16px" }, el("button", { class: "link", onclick: () => kidEdit(k) }, t("kid_edit")),
-        el("button", { class: "link", onclick: async () => { if (await sure(t("kid_remove_q", { n: k.name }))) { try { await api(`/api/kids/${k.id}`, { method: "DELETE" }); viewKids(); } catch (e) { problem(e); } } } }, t("kid_remove"))),
+        el("button", { class: "link", onclick: async () => { if (await sure(t("kid_remove_q", { n: k.name }), { yes: t("remove"), danger: true })) { try { await api(`/api/kids/${k.id}`, { method: "DELETE" }); viewKids(); } catch (e) { problem(e); } } } }, t("kid_remove"))),
       isAdmin() && el("button", { class: "danger wide", style: "margin-top:16px", onclick: () => kidErase(k.id) }, icon("trash"), t("kid_erase")));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("kids"), again: () => viewKid(id), back: kidsBack() }); }
 }
 // Delete a child completely (household/erase.py): what goes is counted first, and the admin types the child's name.
 async function kidErase(id) {
-  page("kids");
+  page("kids", "erase" + id);
   try {
     const p = await api(`/api/kids/${id}/erase`);
     let typed = "";
@@ -136,7 +139,7 @@ async function kidErase(id) {
           typed = e.target.value; btn.disabled = typed.trim().toLowerCase() !== p.name.toLowerCase();
         } })),
         btn));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("kid_erase"), again: () => kidErase(id), back: el("button", { class: "link", onclick: () => viewKid(id) }, icon("back"), t("kids")) }); }
 }
 // Removed lines, folded away at the bottom: a line removed by mistake comes back with one tap, done date included.
 // Opened once, the list stays open for that child while lines are brought back or deleted, so the next is one tap away.
@@ -147,7 +150,7 @@ function kidRemoved(k) {
     try { await post(`/api/kids/items/${i.id}/restore?language=${lang}`, {}); toast(t("kid_brought_back", { x: kidName(i) })); await stay(() => viewKid(k.id)); } catch (e) { problem(e); }
   };
   const erase = async (i) => {
-    if (!(await sure(t("kid_erase_line_q", { x: kidName(i) })))) return;
+    if (!(await sure(t("kid_erase_line_q", { x: kidName(i) }), { yes: t("delete_word"), danger: true }))) return;
     try { await post(`/api/kids/items/${i.id}/erase`, {}); toast(t("kid_line_erased", { x: kidName(i) })); await stay(() => viewKid(k.id)); } catch (e) { problem(e); }
   };
   return el("details", { class: "card tight", style: "margin-top:16px", open: kidRemovedOpen === k.id, ontoggle: (e) => { kidRemovedOpen = e.target.open ? k.id : null; } },
@@ -185,7 +188,7 @@ async function kidPlan(k, i, skip, after) {
     note = await modal((finish) => {
       const input = el("input", { maxlength: 200, placeholder: t("kid_skip_note_eg"), "aria-label": t("kid_skip_note") });
       return [el("p", {}, t("kid_skip_q")), el("label", {}, t("kid_skip_note"), input), el("div", { class: "row gap" },
-        el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")),
+        el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")),
         el("button", { class: "primary grow", onclick: () => finish(input.value.trim()) }, t("kid_not_planned")))];
     });
     if (note === null) return;
@@ -197,14 +200,14 @@ async function kidPlan(k, i, skip, after) {
   } catch (e) { problem(e); }
 }
 async function kidLineRemove(k, i, after) {
-  if (!(await sure(t("kid_line_remove_q")))) return;
+  if (!(await sure(t("kid_line_remove_q"), { yes: t("remove"), danger: true }))) return;
   try { await api(`/api/kids/items/${i.id}?language=${lang}`, { method: "DELETE" }); await after(); } catch (e) { problem(e); }
 }
 const askDate = (text, value) => modal((finish) => {
   const box = dateControl({ value: value || "", "aria-label": text });
   const input = box.querySelector("input");
   return [el("div", { class: "date-field" }, el("label", {}, text), box), el("div", { class: "row gap" },
-    el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")),
+    el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")),
     el("button", { class: "secondary grow", onclick: () => finish("") }, t("kid_undo")),
     el("button", { class: "primary grow", onclick: () => finish(input.value || null) }, t("save")))];
 });
@@ -215,7 +218,7 @@ function kidEdit(k) {
     try { await putJson(`/api/kids/${k.id}`, { born_on: d.born_on, kinds: [...chosen], language: lang }); viewKid(k.id); } catch (err) { problem(err); }
   };
   show(el("button", { class: "link", onclick: () => viewKid(k.id) }, icon("back"), k.name), el("h2", {}, t("kid_edit")),
-    el("form", { class: "card", onsubmit: save }, field(t("kid_born"), { type: "date", value: k.born_on, required: true }, (v) => { d.born_on = v; }), kidKinds(chosen, k.schedule),
+    el("form", { class: "card", "data-keep": "", onsubmit: save }, field(t("kid_born"), { type: "date", value: k.born_on, required: true }, (v) => { d.born_on = v; }), kidKinds(chosen, k.schedule),
       el("button", { class: "primary wide" }, t("save"))));
 }
 function ageField(label, value, onvalue) {
@@ -250,7 +253,7 @@ function kidLineForm(k, i) {
     } catch (err) { problem(err); }
   };
   show(el("button", { class: "link", onclick: back }, icon("back"), k.name), el("h2", {}, t(i ? "kid_line_edit" : "kid_own")),
-    el("form", { class: "card", onsubmit: save },
+    el("form", { class: "card", "data-keep": "", onsubmit: save },
       field(t("kid_line_name"), { value: d.name, maxlength: 200, required: true }, (v) => { d.name = v; }),
       el("label", {}, t("kid_when"), el("select", { onchange: (e) => { byAge = e.target.value === "age"; pick(); } },
         el("option", { value: "date", selected: !byAge }, t("kid_by_date")), el("option", { value: "age", selected: byAge }, t("kid_by_age")))),
@@ -355,9 +358,10 @@ async function reviewPage(k, page) {
   show(el("button", { class: "link", onclick: () => viewKid(k.id) }, icon("back"), k.name), el("h2", {}, t("kid_read_title")),
     m.other_child && el("div", { class: "notice bad" }, t("kid_other_child", { n: m.child || "?", d: niceDate(m.born_on) || "?" })),
     el("p", { class: "small" }, t(m.rows.length ? "kid_read_hint" : "kid_read_nothing")),
-    m.rows.length > 0 && el("div", { class: "card" }, m.rows.map(line)),
-    el("div", { class: "row gap" }, el("button", { class: "secondary", onclick: () => viewKid(k.id) }, t("cancel")),
+    m.rows.length > 0 && el("div", { class: "card", "data-keep": "" }, m.rows.map(line)),
+    el("div", { class: "row gap" }, el("button", { class: "secondary", "data-leaves": "", onclick: () => viewKid(k.id) }, t("cancel")),
       m.rows.length > 0 && el("button", { class: "primary grow", onclick: apply }, t("kid_apply"))));
+  markChanged();  // the reading took up to a minute, and nothing of it is saved yet
 }
 
 // Bin collection: the company's calendar, read once and checked by a person, with a task the evening before.

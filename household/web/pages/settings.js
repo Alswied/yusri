@@ -3,13 +3,13 @@
 // The settings page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { askHelp, drawChrome, page } from "../chrome.js";
-import { $, APP_VERSION, api, catName, el, icon, infoTip, lang, modal, niceWhen, person, personColour, personMark, pinBox, post, problem, putJson, setLang, setPerson, show, shown, store, sure, t, titleRow, toast, decimalMark, homeLanguages, LANG_NAMES } from "../core.js";
+import { askHelp, drawChrome, page, loadFailed } from "../chrome.js";
+import { $, api, APP_VERSION, catName, decimalMark, el, homeLanguages, icon, infoTip, lang, LANG_NAMES, modal, niceWhen, person, personColour, personMark, pinBox, post, problem, pushHere, putJson, setLang, setPerson, show, shown, store, sure, t, titleRow, toast, switchRow } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { colour, people } from "./calendar.js";
 import { num } from "./market.js";
-import { GROWN_UP_PAGES, MAY_ADULT_DEFAULT, MAY_LEVELS, isAdmin, subPage, viewProfile } from "./models.js";
+import { GROWN_UP_PAGES, MAY_ADULT_DEFAULT, MAY_LEVELS, isAdmin, subPage, viewProfile, backLink } from "./models.js";
 import { shortDay } from "./routines.js";
 import { field, save } from "./scan.js";
 import { copyText } from "./shop.js";
@@ -26,10 +26,10 @@ export async function viewPeople() {
       !isAdmin() && el("div", { class: "notice" }, t("people_admin_only", { names: admins || "–" })),
       el("div", { class: "card" }, ...everybody.map((p) => el(isAdmin() ? "button" : "div", { class: "item person-row", ...(isAdmin() ? { onclick: () => editPerson(p, everybody) } : {}) },
         el("span", { class: "login-avatar small-avatar", style: `--who:${colour(p.id)}` }, p.name.slice(0, 1).toUpperCase()),
-        el("span", { class: "grow" }, el("span", { class: "bold block" }, p.name), el("span", { class: "tag block" }, [p.role === "admin" && t("role_admin"), p.child && t("role_child"), p.has_pin && t("role_pin"), p.language === "de" ? "Deutsch" : "English"].filter(Boolean).join(" · "))),
+        el("span", { class: "grow" }, el("span", { class: "bold block" }, p.name), el("span", { class: "tag block" }, [p.role === "admin" && t("role_admin"), p.child && t("role_child"), p.has_pin && t("role_pin"), LANG_NAMES[p.language]].filter(Boolean).join(" · "))),
         isAdmin() && icon("edit"))), addRow),
       isAdmin() && trustCard(device));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("family_people"), again: viewPeople, back: backLink() }); }
 }
 // Add a full name, app-wide nickname and optional birth date together; a birth date creates the child profile.
 const addPerson = () => modal((finish) => {
@@ -49,7 +49,7 @@ const addPerson = () => modal((finish) => {
   return [el("h3", {}, t("add_person")), el("label", {}, titleRow("span", t("person_full_name"), identityInfo("person_full_name")), name),
     el("label", {}, titleRow("span", t("person_nickname"), identityInfo("person_nickname")), nickname),
     el("div", { class: "date-field" }, el("label", {}, t("person_born_optional")), bornBox),
-    el("div", { class: "row gap" }, el("button", { class: "secondary grow", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow", onclick: save }, t("add")))];
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow", onclick: save }, t("add")))];
 });
 // Your own PIN (P1): two boxes so a typo can't lock you out, an eye to see them, and the ⓘ for a forgotten one.
 export function pinCard() {
@@ -57,12 +57,12 @@ export function pinCard() {
   const setPin = async (value) => {
     if (value !== null && !/^\d{4,8}$/.test(value)) { toast(t("pin_rule")); first.input.focus(); return; }
     if (value !== null && value !== again.input.value) { toast(t("pin_mismatch")); again.input.focus(); return; }
-    if (value === null && !(await sure(t("pin_remove_sure")))) return;
+    if (value === null && !(await sure(t("pin_remove_sure"), { yes: t("remove"), danger: true }))) return;
     if (now && !now.input.value) { toast(t("pin_current_needed")); now.input.focus(); return; }
     // The card is drawn from person.has_pin, so take the server's answer before redrawing: otherwise the card keeps
     // the old value until the whole app is loaded again and tells you your PIN is off when it is on.
     try {
-      const saved = await putJson(`/api/people/${person.id}/pin`, { by: person.id, pin: value, current: now ? now.input.value : null });
+      const saved = await putJson(`/api/people/${person.id}/pin`, { by: person.id, pin: value, current: now ? now.input.value : null, endpoint: (await pushHere())?.endpoint });
       Object.assign(person, { has_pin: !!saved.has_pin });
       toast(t(value === null ? "pin_removed" : "pin_saved"));
       viewProfile();
@@ -78,7 +78,7 @@ export function pinCard() {
 // Calendar on the phones (F4), its own page under More: the phone's calendar app is about calendars, not about people.
 export async function viewFeeds() {
   page("feeds");
-  try { const everybody = await api("/api/people"); subPage("feed_title", feedsCard(everybody)); } catch (e) { problem(e); }
+  try { const everybody = await api("/api/people"); subPage("feed_title", feedsCard(everybody)); } catch (e) { loadFailed(e, { title: t("feed_title"), again: viewFeeds, back: backLink() }); }
 }
 // The family calendar on the phones (F4): a private link per person for the phone's own calendar app. The links load
 // on a tap, so the People page itself never asks for the household PIN.
@@ -107,11 +107,11 @@ function feedsCard(everybody) {
       try { showOnce(await post("/api/feeds", { person_id: +who.value, by: person.id, bins: bins.checked, plans: plans.checked, alerts: alerts.checked })); toast(t("feed_made")); } catch (e) { problem(e); }
     };
     const renew = async (f) => {
-      if (!(await sure(t("feed_renew_sure", { n: names.get(f.person_id) || "?" })))) return;
+      if (!(await sure(t("feed_renew_sure", { n: names.get(f.person_id) || "?" }), { yes: t("feed_renew"), danger: true }))) return;
       try { showOnce(await post(`/api/feeds/${f.id}/renew?by=${person.id}`, {})); } catch (e) { problem(e); }
     };
     const remove = async (f) => {
-      if (!(await sure(t("feed_remove_sure", { n: names.get(f.person_id) || "?" })))) return;
+      if (!(await sure(t("feed_remove_sure", { n: names.get(f.person_id) || "?" }), { yes: t("feed_remove"), danger: true }))) return;
       try { await api(`/api/feeds/${f.id}?by=${person.id}`, { method: "DELETE" }); open(); } catch (e) { problem(e); }
     };
     const shown = list.filter((f) => isAdmin() || f.person_id === person.id);
@@ -161,25 +161,25 @@ function editPerson(p, everybody) {
     } catch (e) { TEXT[lang]["err_" + e.message] ? say("err_" + e.message) : problem(e); }
   };
   const remove = async () => {
-    if (!(await sure(t("person_remove_sure", { name: p.name })))) return;
+    if (!(await sure(t("person_remove_sure", { name: p.name }), { yes: t("remove"), danger: true }))) return;
     try { await api(`/api/people/${p.id}?by=${person.id}`, { method: "DELETE" }); toast(t("person_removed")); viewPeople(); } catch (e) { TEXT[lang]["err_" + e.message] ? say("err_" + e.message) : problem(e); }
   };
   const identityInfo = (key) => infoTip(t(key), () => [el("p", { class: "small" }, t("person_identity_info"))]);
   show(el("button", { class: "link", onclick: viewPeople }, icon("back"), t("family_people")), el("h2", {}, p.name),
-    el("div", { class: "card" }, el("label", {}, titleRow("span", t("person_full_name"), identityInfo("person_full_name")), name), el("label", {}, titleRow("span", t("person_nickname"), identityInfo("person_nickname")), nickname), el("label", {}, t("language"), language),
+    el("div", { class: "card", "data-keep": "" }, el("label", {}, titleRow("span", t("person_full_name"), identityInfo("person_full_name")), name), el("label", {}, titleRow("span", t("person_nickname"), identityInfo("person_nickname")), nickname), el("label", {}, t("language"), language),
       el("label", { class: "tick mk-opt" }, admin, el("span", {}, t("person_is_admin"), el("span", { class: "tag block" }, lastAdmin ? t("person_last_admin") : t("person_admin_hint")))),
       el("label", { class: "tick mk-opt" }, child, el("span", {}, t("person_is_child"), el("span", { class: "tag block" }, t("person_child_hint")))), bornRow, error,
       el("button", { class: "primary wide", style: "margin-top:14px", onclick: save }, t("save_item"))),
     p.role !== "admin" && mayCard(p, everybody),
     p.has_pin && p.id !== person.id && el("div", { class: "card" }, el("p", { class: "small" }, t("pin_forgot_hint", { n: p.name })),
       el("button", { class: "secondary wide", onclick: async () => {
-        if (!(await sure(t("pin_admin_remove_sure", { n: p.name })))) return;
+        if (!(await sure(t("pin_admin_remove_sure", { n: p.name }), { yes: t("remove"), danger: true }))) return;
         try { await putJson(`/api/people/${p.id}/pin`, { by: person.id, pin: null }); toast(t("pin_removed")); viewPeople(); } catch (e) { problem(e); }
       } }, t("pin_admin_remove", { n: p.name }))),
     p.id !== person.id && p.devices > 0 && el("div", { class: "card" }, el("p", { class: "small" }, t(p.devices === 1 ? "person_devices_one" : "person_devices", { n: p.name, d: p.devices })),
       el("button", { class: "secondary wide", onclick: async () => {  // #12: a child or anyone left signed in on someone else's phone
-        if (!(await sure(t("person_sign_out_q", { n: p.name })))) return;
-        try { const r = await post(`/api/people/${p.id}/sign-out`, { by: person.id }); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewPeople(); } catch (e) { problem(e); }
+        if (!(await sure(t("person_sign_out_q", { n: p.name }), { yes: t("sign_out_yes"), danger: true }))) return;
+        try { const r = await post(`/api/people/${p.id}/sign-out`, { by: person.id, endpoint: (await pushHere())?.endpoint }); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewPeople(); } catch (e) { problem(e); }
       } }, icon("lock"), t("person_sign_out", { n: p.name }))),
     p.id !== person.id && el("div", { class: "card" }, el("p", { class: "small" }, t("person_remove_hint")), el("button", { class: "danger wide", onclick: remove }, icon("trash"), t("person_remove"))));
 }
@@ -254,15 +254,14 @@ function mayPeopleRow(p, everybody = []) {
 // Trusting this device (P1): once anyone has a PIN, a profile without one, such as a child's, can only be chosen on a
 // phone or tablet a parent trusted here. A stranger's phone on the Wi-Fi then can't choose a child at all.
 function trustCard(state) {
-  const toggle = async () => {
+  const toggle = async (on) => {
     try {
-      if (state.trusted) await api(`/api/device/trust?by=${person.id}`, { method: "DELETE" }); else await post("/api/device/trust", { by: person.id });
+      if (on) await post("/api/device/trust", { by: person.id }); else await api(`/api/device/trust?by=${person.id}`, { method: "DELETE" });
       toast(t("saved")); viewPeople();
-    } catch (e) { problem(e); }
+    } catch (e) { problem(e); return false; }
   };
   return el("div", { class: "card" }, titleRow("h3", t("trust_title"), infoTip(t("trust_title"), () => ["trust_why_what", "trust_why_when"].map((k) => el("p", { class: "small" }, t(k))))),
-    el("p", { class: "small" }, t(state.trusted ? "trust_on" : "trust_off")),
-    el("button", { class: state.trusted ? "secondary wide" : "primary wide", onclick: toggle }, t(state.trusted ? "trust_forget" : "trust_this")));
+    switchRow(t("trust_this"), !!state.trusted, toggle, { hint: t(state.trusted ? "trust_on" : "trust_off") }));
 }
 
 // About: what Yusri is, which version runs, and how much room it takes on the computer, part by part.
@@ -315,7 +314,7 @@ export async function viewAbout() {
       el("div", { class: "card" }, el("h3", {}, t("about_docs")), el("p", { class: "small" }, t("about_docs_hint")),
         el("a", { href: a.docs, target: "_blank", rel: "noopener" }, el("button", { class: "secondary wide", type: "button" }, t("about_docs_open")))),
       el("div", { class: "card" }, el("p", { class: "small" }, t("about_private")), person && el("button", { class: "secondary wide", onclick: () => askHelp("general", t("askq_general")) }, icon("spark"), t("about_can"))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("about_title"), again: viewAbout, back: backLink() }); }
 }
 export async function viewShoppingSettings() {
   page("shopping_set");
@@ -342,13 +341,13 @@ export async function viewShoppingSettings() {
       reserveCard.hidden = shop.method === "sure";
     };
     draw();
-    subPage("set_shopping",
+    subPage("shop_days",
       el("div", { class: "card" }, el("h3", {}, t("shop_days")), el("p", { class: "small" }, t("shop_days_hint")), dayBox),
       el("div", { class: "card" }, el("h3", {}, t("shop_method")), methodBox),
       (reserveCard.append(el("h3", {}, t("shop_reserve")), el("p", { class: "small" }, t("shop_reserve_hint")),
         el("select", { "aria-label": t("shop_reserve"), onchange: (e) => { shop.buffer_days = +e.target.value; draw(); saveShop(); } }, reserves.map((n) => el("option", { value: n, selected: n === shop.buffer_days }, reserveName(n))))), reserveCard),
       el("div", { class: "card" }, el("h3", {}, t("shop_means")), example));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("shop_days"), again: viewShoppingSettings, back: backLink() }); }
 }
 export async function viewDepositSettings() {
   page("deposit");
@@ -359,18 +358,5 @@ export async function viewDepositSettings() {
       field(t("deposit_words"), { value: d.words.join(", "), maxlength: 400, onchange: saveDeposit }, (v) => { d.words = v.split(",").map((w) => w.trim()).filter(Boolean); }),  // saved on leaving the box (#2)
       el("label", { class: "tick", style: "margin-top:14px" }, el("input", { type: "checkbox", checked: d.count, onchange: (e) => { d.count = e.target.checked; saveDeposit(); } }), t("deposit_count")),
       el("p", { class: "small" }, t("deposit_count_hint"))));
-  } catch (e) { problem(e); }
-}
-export async function viewReminderSettings() {
-  page("reminders");
-  try {
-    const days = await api("/api/settings/warning-days");
-    subPage("reminders", el("div", { class: "card" }, el("p", { class: "small" }, t("reminder_days")),
-      el("div", { class: "grid3" }, Object.keys(days).map((c) => el("label", {}, catName(c), el("input", { value: days[c], inputmode: "numeric", onchange: async (e) => {
-        const n = parseInt(e.target.value, 10);
-        if (!(n >= 0 && n <= 365)) { e.target.value = days[c]; return; }
-        days[c] = n;
-        try { await api("/api/settings/warning-days", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(days) }); toast(t("days_saved")); } catch (err) { problem(err); }
-      } }))))));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("set_deposit"), again: viewDepositSettings, back: backLink() }); }
 }

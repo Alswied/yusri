@@ -7,6 +7,7 @@ Images stay in memory and are dropped when reading ends (HH-REC-05).
 
 import base64
 import io
+import itertools
 import json
 import os
 import logging
@@ -105,8 +106,92 @@ UNIT = {"kg": "kg", "g": "g", "l": "l", "ml": "ml", "cl": "cl", "er": "piece"}
 PRICE_TERMS = (("member", re.compile(r"lidl\s*plus|payback|deutschlandcard|kundenkarte|mitglied|treue", re.I)),
                ("coupon", re.compile(r"coupon|gutschein|voucher|\bbon\b", re.I)),
                ("discount", re.compile(r"rabatt|nachlass|preisvorteil|aktion|reduziert", re.I)))
-SUMMARY_LINE = re.compile(r"^\W*(?:zwi\w*\.?\s*summe|zwischensumme|summe|gesamt|total|zu zahlen|bar|bargeld|gegeben|"
-                          r"zur[üu]ck|r[üu]ckgeld|karte|ec[- ]?cash|mwst|netto|brutto)\b", re.I)
+# Lines that are never an article: totals, payment, the tax table and what the till prints below the articles. The
+# same words as the iPhone's reader (PhoneReaders.swift `summary`), so both read a receipt the same way (R1, R5).
+SUMMARY_LINE = re.compile(r"^\W*(?:zwi\w*\.?\s*summe|zwischensumme|summe|sub-?total|gesamt\w*|total\w*|zu\s*zahlen|"
+                          r"zu\s*bezahlen|zahlbetrag|amount due|to pay|bar|bargeld|cash|gegeben|zur(?:[üu]|ue)ck|r(?:[üu]|ue)ckgeld|change|"
+                          r"karte|card|ec[- ]?cash|ec[- ]?karte|girocard|visa|mastercard|maestro|mwst|ust|vat|tax|netto|brutto|"
+                          r"steuer|total à payer|montant|à payer|importe|a pagar|"
+                          r"trans(?:aktion\w*)?[- ]?(?:nr|num)\w*|signatur\w*|process\s?data|kassenbeleg\w*|kundenbeleg|tse\w*|"
+                          r"serien\w*|terminal\w*|beleg(?:[- ]?(?:nr|nummer))?|kartenzahlung|kontaktlos)\b", re.I)
+# A row of the tax table, "A: 7% 22,82 1,60 24,42": a tax letter with a rate, or a rate and three amounts where net and
+# tax make the gross. By its shape too, because a scan read "A: 7%" as "A: 78" (R2), and then only the sum tells.
+TAX_RATE = re.compile(r"^\W*[A-E]\s*[:=]?\s*\d{1,2}(?:[.,]\d{1,2})?\s?%", re.I)
+TAX_SHAPE = re.compile(r"^\W*(?:[A-E]\s*[:=]?\s*)?\d{1,2}(?:[.,]\d{1,2})?\s?%?\s+(-?\d+[.,]\d{2})\s+(-?\d+[.,]\d{2})\s+(-?\d+[.,]\d{2})\b", re.I)
+
+TAX_SUM = re.compile(r"(-?\d+[.,]\d{2})\s+(-?\d+[.,]\d{2})\s+(-?\d+[.,]\d{2})\s*$")  # net, tax and gross, whatever stands before them
+TAX_WORD = re.compile(r"\b(?:\w*(?:steuer|umsatz|mwst)\w*|(?:netto|brutto|waren)\w*|erm(?:äßigt|aessigt|\.)\w*|taux|base|imponible|cuota|rate|excl|hors|taxes?)\b", re.I)  # beside TILL_WORDS, after a rate only
+
+# Where a shaken photo spoilt both the rate and the sum, its look still tells: one or two letters, a colon and three
+# amounts or more, "Ac: 788 22,82 2,80 24,42". The same rule as the iPhone's `taxLook` (PhoneReaders.swift).
+TAX_LOOK = re.compile(r"^\W*[^\W\d_]{1,2}\d?\s*[:;](?:[\W\d_]*?\d+[.,]\s?\d+){3}")
+
+
+def tax_row(name: str, price) -> bool:
+    """Whether a line the model copied is a row of the tax table, wherever it put the gross amount."""
+    text = f"{name} {price or ''}".strip()[:200]
+    if TAX_LOOK.match(text) or tax_gross(name, price) is not None:
+        return True
+    # "E 45% Gouda 2,19", "B 3,5% Milch 1,19" begin like one and are food: a rate alone is a tax row only while nothing but the
+    # till's words follow, or net and tax that make the gross. An article dropped here would be missing without a word.
+    rate = TAX_RATE.match(text)
+    return bool(rate) and (not says_more(TAX_WORD.sub(" ", text[rate.end():])) or bool(TAX_SUM.search(text)) and sums_up(TAX_SUM.search(text)))
+
+
+def sums_up(found) -> bool:
+    net, tax, gross = (cents(x) for x in found.groups())
+    return None not in (net, tax, gross) and abs(net + tax - gross) <= 1
+
+
+def tax_gross(name: str, price) -> int | None:
+    """The gross amount of a tax row known by its sum: what was paid at that rate."""
+    shape = TAX_SHAPE.match(f"{name} {price or ''}".strip())
+    if not shape:
+        return None
+    return cents(shape[3]) if sums_up(shape) else None
+
+
+# A photo held askew puts the address beside the shop's name. It begins at a street with its number, a number with its
+# street, or a postcode with its town. The same rules as the iPhone's `shopName` (PhoneReaders.swift).
+_NUMBER_FIRST = (r"\d{1,4}\s?[a-z]?,?\s+(?:(?:rue|avenue|boulevard|chemin|impasse)\b|[^\W\d_]+\s+(?:street|road|avenue|lane)\b)")
+ADDRESS_IN_NAME = re.compile(
+    r"[\s,]+[^\W\d_](?:[^\W\d_]|[.\-])*(?:str|straße|strasse|weg|platz|allee|gasse|damm|ufer|chaussee|street|road|avenue)\.?\s*\d{1,4}\s?[a-z]?\b.*$"
+    r"|[\s,]+(?:rue|avenue|boulevard|calle|plaza|avenida)\s+[^\W\d_].*\d.*$|[\s,]+\d{5}\s+[^\W\d_].*$|[\s,]+" + _NUMBER_FIRST + ".*$", re.I)
+ADDRESS_ALONE = re.compile("^" + _NUMBER_FIRST + r"|[^\W\d_].*\s\d{1,4}\s?[a-z]?\s*(?:,|$)|\b\d{4,5}\s+[^\W\d_]", re.I)
+
+
+def shop_and_address(line) -> tuple[str | None, str | None]:
+    """The shop's name without its address, and the address that was cut off. A name that holds a number itself
+    ("Shop 24", "Studio 54") keeps it, and a name always keeps something with letters."""
+    pieces = [x.strip() for x in re.split(r"\s*\n\s*|\s{2,}", str(line or "")[:300]) if x.strip()]  # what stood apart on the paper
+    if not pieces:
+        return None, None
+    at = next((n for n, piece in enumerate(pieces) if n and ADDRESS_ALONE.search(piece)), len(pieces))
+    name, address = " ".join(pieces[:at]), pieces[at:]
+    if cut := ADDRESS_IN_NAME.search(name):
+        bare = name[:cut.start()].strip(" ,;-")
+        if re.search(r"[^\W\d_]", bare):
+            name, address = bare, [cut[0].strip(" ,;-"), *address]
+    return name, ", ".join(address) or None
+
+
+# The words that say what is to be paid, with one letter misread: "ZU BEZAMLEN" (the iPhone's almostTotal).
+PAY_WORDS = ("bezahlen", "zahlbetrag", "gesamtbetrag", "gesamtsumme", "summe")
+
+
+def almost_total(name: str) -> bool:
+    return any(len(word) == len(known) and word[0] == known[0] and sum(a != b for a, b in zip(word, known)) <= 1
+               for word in re.findall(r"[^\W_]+", name.casefold())[:2] for known in PAY_WORDS)
+
+
+def till_words(name: str) -> bool:
+    """A total, a payment or the till's own line, by how it begins."""
+    return bool(SUMMARY_LINE.match(name)) or almost_total(name)
+
+
+def till_line(name: str, price) -> bool:
+    """A total, a payment, the till's own line or a tax row: never an article (R1, R2)."""
+    return till_words(name) or tax_row(name, price)
 
 
 class ReaderError(Exception):
@@ -192,7 +277,7 @@ def keep_count_lines(found: list[dict], lines: list[dict], exponent: int = 2) ->
             continue
         for near in (number, number - 1, number + 1):
             if 0 <= near < len(lines) and lines[near].get("unit") != "kg" and lines[near]["price_cents"] == int(count) * each:
-                lines[near]["quantity"] = int(count)
+                lines[near] |= {"quantity": int(count), "each_cents": each}
                 break
 
 
@@ -208,8 +293,9 @@ def by_weight(weight, per_kg_cents, price_cents) -> bool:
             and bool(price_cents) and price_cents > 0 and abs(round(weight * per_kg_cents) - price_cents) <= 1)
 
 
-def weigh(line: dict, weight: float) -> None:
+def weigh(line: dict, weight: float, per_kg_cents: int) -> None:
     line["quantity"], line["unit"] = round(weight, 3), "kg"
+    line["each_cents"] = per_kg_cents  # as printed: worked out from the total it can be a cent off (D10)
     if line.get("pack_unit") in ("kg", "g"):
         line["pack_amount"] = line["pack_unit"] = None  # the weight, not a pack size
 
@@ -223,7 +309,7 @@ def keep_weights(found: list[dict], lines: list[dict], exponent: int = 2) -> Non
             continue
         for near in (number, number - 1, number + 1):
             if 0 <= near < len(lines) and lines[near].get("unit") != "kg" and by_weight(weight, per, lines[near]["price_cents"]):
-                weigh(lines[near], weight)
+                weigh(lines[near], weight, per)
                 break
 
 
@@ -318,66 +404,186 @@ def price_terms(name: str, price: int) -> str:
     return "discount" if price < 0 else "normal"
 
 
-def draft_from(found: dict, day_first: bool = False, exponent: int = 2) -> dict:
-    """Turn the model's form into a draft for people to check: code converts every value."""
+def total_lines(lines: list[dict], total: int | None) -> list[dict]:
+    """R3, the same rule as the iPhone's (withoutTotalLines): a line that costs exactly the printed total is most likely
+    the total itself, a payment or a tax row read as an article. Lines that already add up are never doubted. If the
+    rest adds up without such lines, they are left out and returned, so the review screen says so. If the rest is
+    nothing, one article cost the whole receipt: the first is the article, the others are what the till printed under
+    it. Otherwise they stay and are marked, for a person to decide. Never dropped silently."""
+    if not total or total <= 0 or sum(line["price_cents"] for line in lines) == total:
+        return []
+    same = [line for line in lines if line["price_cents"] == total]
+    rest = sum(line["price_cents"] for line in lines) - total * len(same)
+    out = same if rest == total else same[1:] if rest == 0 else []
+    if not out:
+        for line in same:
+            line["doubt"] = (line.get("doubt") or {}) | {"total": True}  # beside a mark it already has, never in its place
+        return []
+    lines[:] = [line for line in lines if not any(line is x for x in out)]
+    return [{"name": line["raw_name"], "price_cents": line["price_cents"]} for line in out]
+
+
+# Every word a till line is made of. A dropped line comes back only when it says something besides these: "MwSt" or
+# "Netto 7%" may cost exactly what an article nobody read cost, and would then hide that it is missing.
+TILL_WORDS = frozenset("""summe zwi zwischensumme sub subtotal gesamt gesamtbetrag gesamtsumme total totalbetrag betrag zu zahlen bezahlen zahlbetrag
+zahlung amount due to pay paid bar bargeld cash gegeben zurück zurueck rückgeld rueckgeld change karte karten card ec eccash eckarte girocard
+visa mastercard maestro debit debitkarte credit kredit kreditkarte vpay mwst ust vat tax netto brutto steuer steuern steuersatz satz payer montant tva
+ttc ht importe pagar iva trans transaktion transaktionsnr transaktionsnummer transnr nr num nummer no signatur signaturzähler zähler process data
+processdata kassenbeleg kundenbeleg händlerbeleg tse serien seriennr seriennummer terminal terminalid id beleg belegnr belegnummer kartenzahlung
+kontaktlos contactless eur euro usd chf gbp inkl incl inklusive exkl enthalten artikel posten pos anzahl stk stück mit von und der die das in am
+""".split())
+
+
+def says_more(name: str) -> bool:
+    """Whether a line that begins like the till's own names something besides it: TOTALREINIGER, CARD HOLDER. Numbers,
+    rates, card digits, single letters and anything with a digit in it are the till's."""
+    return any(len(word) > 1 and word.isalpha() and word not in TILL_WORDS and not almost_total(word)
+               for word in re.findall(r"[^\W_]+", name.casefold()))
+
+
+MOST_DROPPED = 12  # till lines tried together: 4,096 sums at most
+
+
+def put_back(lines: list[dict], dropped: list[tuple], total: int | None) -> None:
+    """TOTALREINIGER, CARD HOLDER: an article can begin like a till line, and was dropped for its words. When the articles
+    don't add up and exactly one choice of the fewest dropped lines makes the sum right to the cent, those were
+    articles and go back where they stood. A line of nothing but till words is never one (says_more). A line costing the total stays out, and with nothing else to add to, nothing is
+    tried: net and tax, or cash less change, always make the total too."""
+    have = sum(line["price_cents"] for line in lines)
+    if not total or not have or have == total:
+        return
+    could = [(after, line) for after, line in dropped if line["price_cents"] not in (0, total) and says_more(line["raw_name"])][:MOST_DROPPED]
+    for size in range(1, len(could) + 1):
+        fits = [some for some in itertools.combinations(could, size) if have + sum(line["price_cents"] for _, line in some) == total]
+        if len(fits) > 1:
+            return  # two ways to make the sum: nobody can say which one was bought
+        if fits:
+            for after, line in reversed(fits[0]):  # the later one first, so two after the same article keep their order
+                # a strip's own copy of a seam line may be gone after joining: then the equal one is meant
+                at = next((n + 1 for same in (lambda x: x is after, lambda x: x == after) for n, x in enumerate(lines) if same(x)), len(lines))
+                lines.insert(0 if after is None else at, line)
+            return
+
+
+def seen_once(strips: list[list[tuple]]) -> list[tuple]:
+    """The dropped lines of a receipt read in strips, a line both strips saw at their seam kept once."""
+    out: list[tuple] = []
+    for strip in strips:
+        known = {(line["raw_name"], line["price_cents"]) for _, line in out}
+        out += [d for d in strip if (d[1]["raw_name"], d[1]["price_cents"]) not in known]
+    return out
+
+
+def only_by_total(draft: dict) -> bool:
+    """One line that costs what the receipt costs only because settle_total gave it the total. As a second reading it proves
+    nothing: any single line would add up like that, and must not take the place of the articles the first one read."""
+    return len(draft["lines"]) == 1 and "one_article" in (draft["lines"][0].get("doubt") or {})
+
+
+def settle_total(draft: dict) -> dict:
+    """Holds the lines of a whole receipt against its total, once every line is there (a long receipt is read in
+    strips, and one strip alone says nothing about the sum)."""
+    lines, total = draft["lines"], draft["total_cents"]
+    put_back(lines, draft.pop("dropped", []), total)
+    if len(lines) == 1 and total and total > 0 and lines[0]["price_cents"] != total:
+        # One article costs the whole receipt; the other number was a price per m² or kilo. Or an article was not read:
+        # the price that was read goes along, so the check screen says so and the sum hides nothing.
+        lines[0]["doubt"] = (lines[0].get("doubt") or {}) | {"one_article": lines[0]["price_cents"]}
+        lines[0]["price_cents"] = total
+    draft.pop("left_out", None)
+    if left_out := total_lines(lines, total):
+        draft["left_out"] = left_out
+    return draft
+
+
+def draft_from(found: dict, day_first: bool = False, exponent: int = 2, whole: bool = True) -> dict:
+    """Turn the model's form into a draft for people to check: code converts every value. `whole` is False for one strip
+    of a long receipt: the lines are held against the total once the strips are joined (settle_total)."""
     cents_ = lambda text: cents(text, exponent)  # noqa: E731  the home currency's own smallest unit
     lines, count_lines, weight_lines = [], [], []
-    for item in found.get("items") or []:
+    dropped = []  # (the article before it, the line) for each line dropped only for its words: see put_back
+    alone = None  # a name printed on its own line: its weight and amount stand on the line below (R4)
+    items = found.get("items") or []
+    for at, item in enumerate(items):
         price = cents_(item.get("price"))
         name = str(item.get("name") or "").replace("\n", " ").strip()
+        named, alone = alone, None
         if WEIGHT_LINE.match(name):
-            if weighed := WEIGHED.search(name):  # belongs to the article above it, or below on some tills
-                weight_lines.append((len(lines), float(weighed[1].replace(",", ".")), cents_(weighed[2])))
+            weighed = WEIGHED.search(name)
+            after = items[at + 1] if at + 1 < len(items) else {}
+            named_after = cents_(after.get("price")) == price and not WEIGHT_LINE.match(str(after.get("name") or ""))  # weight first, then name and amount
+            if named and price and price > 0 and not named_after and weighed and by_weight(float(weighed[1].replace(",", ".")), cents_(weighed[2]), price):
+                item, name = item | {"name": f"{named} {name}"}, f"{named} {name}"  # "HAEHNCHENBRUST" / "0,615 kg x 8,99 EUR/kg 5,53"
+            else:
+                if weighed:  # belongs to the article above it, or below on some tills
+                    weight_lines.append((len(lines), float(weighed[1].replace(",", ".")), cents_(weighed[2])))
+                continue
+        if (counted_alone := COUNT_LINE.match(name)) and price:
+            count_lines.append((len(lines), int(counted_alone[1]), cents_(counted_alone[2]) or price))  # sits before lines[len(lines)]
             continue
-        if (alone := COUNT_LINE.match(name)) and price:
-            count_lines.append((len(lines), int(alone[1]), cents_(alone[2]) or price))  # sits before lines[len(lines)]
+        if price is None and name and re.search(r"[^\W\d_]", name) and not till_line(name, None):
+            alone = name  # perhaps the name of a weighed article whose amount is on the next line
             continue
-        if price is None or not name or SUMMARY_LINE.match(name):
+        if price is None or not name or tax_row(name, item.get("price")):
             continue
         if exponent == 2 and re.search(r"\d[.,]\d{3}(?![\d.,])", str(item.get("price"))):
             continue  # three decimals is a price per litre or kilo, such as Price / L 1.969, not a line (not for yen or dinars: 1.250 is a price)
+        like_till = till_words(name)
         barcode = BARCODE.search(str(item.get("barcode") or "")) or BARCODE.search(name)
         name = BARCODE.sub("", name).strip() or name
         weighed = WEIGHED.search(name)
         weight = float(weighed[1].replace(",", ".")) if weighed and by_weight(float(weighed[1].replace(",", ".")), cents_(weighed[2]), price) else None
+        kilo = cents_(weighed[2]) if weight else None
         if weight is None and isinstance(item.get("quantity"), (int, float)) and item["quantity"] != int(item["quantity"]):
             per = PER_KG.search(" ".join(str(item.get(k) or "") for k in ("name", "barcode", "price")))  # the model's own split
-            weight = item["quantity"] if per and by_weight(item["quantity"], cents_(per[1]), price) else None
+            kilo = cents_(per[1]) if per else None
+            weight = item["quantity"] if by_weight(item["quantity"], kilo, price) else None
         amount, unit = pack_size(WEIGHED.sub(" ", name))
         terms = price_terms(name, price)
         if terms in ("coupon", "discount") and price > 0:
             price = -price  # a saving printed as a plain amount still lowers the total
         counted = item.get("quantity") if isinstance(item.get("quantity"), (int, float)) and item.get("quantity") > 0 else None
         after = re.search(r"\d[.,]\d{2}\s+(\d{1,2})\s*$", str(item.get("price") or ""))  # some tills print the count after the price
+        each = None
         counted = counted if counted and counted > 1 else (int(after[1]) if after and int(after[1]) > 0 else counted)
         if (inside := COUNT_IN_NAME.search(name)) and int(inside[1]) * cents_(inside[2]) == price:
-            counted = int(inside[1])  # printed in the name and it adds up, so it wins over a guess
+            counted, each = int(inside[1]), cents_(inside[2])  # printed in the name and it adds up, so it wins over a guess
         elif counted and counted == int(counted) and counted > 1 and price % int(counted):
             counted = 1  # 3,99 can't be 2 of anything: the count belongs to another line
-        shown = COUNT_TEXT.sub(" ", WEIGHED.sub(" ", name)).strip(" ,;-") or name
-        shown = re.sub(r"\s{2,}", " ", shown)
-        lines.append({"raw_name": name, "name": shown, "brand": None, "barcode": barcode[1] if barcode and real_barcode(barcode[1]) else None,
-                      "quantity": counted or 1, "unit": None, "pack_amount": amount, "pack_unit": unit,
-                      "price_cents": price, "price_terms": terms, "category": "other",
-                      "expires_on": None, "produced_on": None, "note": None})
+        # one space each before the patterns: they try every stretch of spaces anew, and a line of 1,500 took seconds
+        shown = COUNT_TEXT.sub(" ", WEIGHED.sub(" ", " ".join(name.split()))).strip(" ,;-") or name
+        shown = " ".join(shown.split())
+        line = {"raw_name": name, "name": shown, "brand": None, "barcode": barcode[1] if barcode and real_barcode(barcode[1]) else None,
+                "quantity": counted or 1, "unit": None, "pack_amount": amount, "pack_unit": unit,
+                "price_cents": price, "price_terms": terms, "category": "other",
+                "expires_on": None, "produced_on": None, "note": None}
+        if each:
+            line["each_cents"] = each  # the price of one as printed, beside quantity and price
         if weight:
-            weigh(lines[-1], weight)
+            weigh(line, weight, kilo)
+        if like_till:
+            dropped.append((lines[-1] if lines else None, line))
+        else:
+            lines.append(line)
     for after, weight, per in weight_lines:  # most tills print it below the article, a few above
         for near in (after - 1, after):
             if 0 <= near < len(lines) and lines[near]["unit"] != "kg" and by_weight(weight, per, lines[near]["price_cents"]):
-                weigh(lines[near], weight)
+                weigh(lines[near], weight, per)
                 break
     for after, count, each in count_lines:  # Netto prints it above the article, others below: the one that adds up gets it
         for near in (after, after - 1):
             if 0 <= near < len(lines) and lines[near]["price_cents"] == count * each:
-                lines[near]["quantity"] = count
+                lines[near] |= {"quantity": count, "each_cents": each}
                 break
     total = cents_(found.get("total"))
-    if len(lines) == 1 and total and total > 0 and lines[0]["price_cents"] != total:
-        lines[0]["price_cents"] = total  # one article costs the whole receipt; the other number was a price per m² or kilo
+    if total is None and exponent == 2:  # no total could be read: the tax table's gross amounts are what was paid
+        gross = [g for item in items if (g := tax_gross(str(item.get("name") or ""), item.get("price"))) is not None]
+        total = sum(gross) if gross else None
     branch = ", ".join(x.strip() for x in str(found.get("branch") or "").splitlines() if x.strip()) or None
-    return {"store": found.get("store"), "branch": branch, "date": iso_date(found.get("date"), day_first),
-            "total_cents": total, "currency": "EUR", "lines": lines, "raw": found}
+    store, beside = shop_and_address(found.get("store"))
+    draft = {"store": store, "branch": branch or beside, "date": iso_date(found.get("date"), day_first),
+             "total_cents": total, "currency": "EUR", "lines": lines, "raw": found, "dropped": dropped}
+    return settle_total(draft) if whole else draft
 
 
 TRANSLATE_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
@@ -447,6 +653,24 @@ def local_prompts(local: str, first: str = "en") -> tuple[str, str]:
     return TRANSLATE_TEMPLATE.format(a=a, l=word), SUGGEST_TEMPLATE.format(a=a, l=word, example="")
 
 
+# How much text one call may hold (PLAN-D4). Ollama refuses a call longer than the `num_ctx` it is sent (400), and
+# Ask's facts about a home with many products passed 4096 tokens. A call that fits keeps 4096, as every measurement so
+# far used; a longer one is sent with the next size up. Only two sizes, so the model is reloaded for a long question
+# and not for every length; Ask keeps its facts short enough for the larger one (ask.FACTS_BUDGET).
+CONTEXT_SIZES = (4096, 8192)
+CHARS_PER_TOKEN = 3  # on the safe side: English runs near 4 characters a token, German and Arabic product names fewer
+CONTEXT_SPARE = 256  # the chat template's own words around the messages
+
+
+def context_for(messages: list[dict], predict: int) -> int:
+    """The smallest context size that holds these messages and the answer. A call with a picture keeps the first size:
+    a receipt's reading was measured with it, and a picture's tokens can't be counted from its bytes."""
+    if any(m.get("images") for m in messages):
+        return CONTEXT_SIZES[0]
+    needed = -(-sum(len(m.get("content") or "") for m in messages) // CHARS_PER_TOKEN) + max(predict, 0) + CONTEXT_SPARE
+    return next((size for size in CONTEXT_SIZES if needed <= size), CONTEXT_SIZES[-1])
+
+
 class Reader:
     """Talks to the local model, one receipt at a time: this Mac has one GPU."""
 
@@ -497,6 +721,9 @@ class Reader:
                 if r.status_code == 404:  # the model isn't there: say so, never swap in another one silently
                     logging.getLogger("yusri").warning("AI server %s has no model %s", self.other, model)
                     raise ReaderError("other_model_missing")
+                if 400 <= r.status_code < 500:  # it answered, so it is there: it refused this call (PLAN-D4: too long)
+                    logging.getLogger("yusri").warning("AI server %s refused a call (%s)", self.other, r.status_code)
+                    raise ReaderError("model_unavailable")  # not "away": this computer would refuse it the same way
                 r.raise_for_status()
                 self.seen.last = {"host": self.other.split("://", 1)[-1], "model": model, "fell_back": False}
                 logging.getLogger("yusri").info("AI answered by %s with %s", self.seen.last["host"], model)
@@ -518,7 +745,8 @@ class Reader:
     def ask(self, schema: dict, messages: list[dict], longest: int = -1, temperature: float = 0) -> dict:
         return json.loads(self.send({
             "model": self.model, "stream": False, "think": False, "format": schema, "keep_alive": self.held(),
-            "options": {"temperature": temperature, "num_ctx": 4096, "num_predict": longest}, "messages": messages})["message"]["content"])
+            "options": {"temperature": temperature, "num_ctx": context_for(messages, longest), "num_predict": longest},
+            "messages": messages})["message"]["content"])
 
     def fill(self, schema: dict, system: str, text: str) -> dict:
         """One short typed request. Waits for any receipt being read: there's one GPU. A form is a few words, so
@@ -559,11 +787,13 @@ class Reader:
 
     def write(self, system: str, text: str) -> str:
         """A short written answer, for advice. Everything else in this app is a form."""
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": text}]
         with self.lock:
             try:
                 return self.send({
-                    "model": self.model, "stream": False, "think": False, "keep_alive": self.held(), "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 260},
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}]})["message"]["content"]
+                    "model": self.model, "stream": False, "think": False, "keep_alive": self.held(),
+                    "options": {"temperature": 0.2, "num_ctx": context_for(messages, 260), "num_predict": 260},
+                    "messages": messages})["message"]["content"]
             except (httpx.HTTPError, ValueError, KeyError) as exc:
                 raise ReaderError("model_unavailable") from exc
 
@@ -666,13 +896,15 @@ class Reader:
         with self.lock:
             self.receipt_language, self.day_first, self.exponent = country.get("language"), day_first, exponent  # for the steps below, one receipt at a time
             try:
-                readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), day_first, exponent) for piece in pieces]
+                readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), day_first, exponent, len(pieces) == 1) for piece in pieces]
             except (httpx.HTTPError, ValueError, KeyError) as exc:
                 raise ReaderError("model_unavailable") from exc
             draft = readings[0]
             if len(readings) > 1:  # strips: one receipt again, a line read at a seam kept once, the total from the bottom
                 draft["lines"] = prep.join_strips([r["lines"] for r in readings])
+                draft["dropped"] = seen_once([r["dropped"] for r in readings])
                 draft["total_cents"] = next((r["total_cents"] for r in reversed(readings) if r["total_cents"] is not None), None)
+                settle_total(draft)
             self.sort(draft)
             if not adds_up(draft):
                 self.find_savings(draft, image)
@@ -695,11 +927,13 @@ class Reader:
         if self.other_model:
             self.other_model = self.bigger
         try:
-            readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), self.day_first, getattr(self, "exponent", 2)) for piece in pieces]
+            readings = [draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [piece]}]), self.day_first, getattr(self, "exponent", 2), len(pieces) == 1) for piece in pieces]
             better = readings[0]
             if len(readings) > 1:
                 better["lines"] = prep.join_strips([r["lines"] for r in readings])
+                better["dropped"] = seen_once([r["dropped"] for r in readings])
                 better["total_cents"] = next((r["total_cents"] for r in reversed(readings) if r["total_cents"] is not None), None)
+                settle_total(better)
             self.sort(better)
             if not adds_up(better):
                 self.find_savings(better, image)
@@ -709,7 +943,7 @@ class Reader:
             return draft
         finally:
             self.model, self.other_model = small, small_other
-        kept = adds_up(better)
+        kept = adds_up(better) and not only_by_total(better)
         logging.getLogger("yusri").info("receipt didn't add up with %s; %s %s it", first.get("model"), self.bigger, "fixed" if kept else "didn't fix")
         if kept:
             return better | {"cascade": {"model": self.bigger, "why": "sum", "kept": True, "first": first.get("model")}}
@@ -725,17 +959,21 @@ class Reader:
             return
         try:
             sharp = base64.b64encode(prepare(data, filename, SHARP_SIDE)).decode()
-            again = draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [sharp]}]), getattr(self, "day_first", False), getattr(self, "exponent", 2))
+            again = draft_from(self.ask(SCHEMA, [{"role": "user", "content": PROMPT, "images": [sharp]}]), getattr(self, "day_first", False), getattr(self, "exponent", 2), False)
         except (httpx.HTTPError, ValueError, KeyError, ReaderError):
             return
         again["total_cents"] = total
-        if not again["lines"]:
+        settle_total(again)
+        if not again["lines"] or only_by_total(again):
             return
         if not adds_up(again):
             self.find_savings(again, image)
         if adds_up(again):
             self.sort(again)
             draft["lines"], draft["sharper"] = again["lines"], True
+            draft.pop("left_out", None)  # what the first reading left out went with its lines; this one says its own
+            if again.get("left_out"):
+                draft["left_out"] = again["left_out"]
 
     def read_again(self, draft: dict, data: bytes, filename: str, steps: list[str]) -> None:
         """The lines still don't add up: read once more from a differently prepared picture (ML5), and mark on each
@@ -760,6 +998,9 @@ class Reader:
             line["price_terms"] = "coupon"
         if sum(x["price_cents"] for x in draft["lines"] + lines) == draft["total_cents"]:
             draft["lines"] += lines
+            for line in draft["lines"]:  # it adds up now, so a line costing the total is no longer in doubt for that
+                if (line.get("doubt") or {}).pop("total", None) and not line["doubt"]:
+                    del line["doubt"]
 
     def find_details(self, draft: dict, image: str) -> None:
         """Barcodes, the count after the price and the weight of weighed articles. A failure costs nothing: all stay as they are."""

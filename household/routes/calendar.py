@@ -50,7 +50,7 @@ def register(app, ctx):
 
     @router.get("/api/agenda/search")
     def search_agenda(c: Db, q: str = "", person_id: int | None = None):
-        """Events and tasks whose title, place, note or person holds every typed word, from any date."""
+        """Events and tasks whose title, place, note or person holds every typed word, from any date. A family member's name also finds what is for the whole family."""
         viewer, subject = pin.viewing(person_id)
         return find_entries(c, q[:100], viewer, date.today(), subject)
 

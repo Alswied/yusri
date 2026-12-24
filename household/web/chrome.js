@@ -3,14 +3,14 @@
 // The frame around every page: titles, the top bar, the ⓘ, the menu bar, go(), live updates and choosing who you are.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { $, LEGENDS, api, backSpot, el, home, homeLanguages, icon, infoTip, lang, loadCurrency, modal, navSeq, offlineSince, person, personColour, personMark, post, problem, putJson, review, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, store, t, tab, titleRow, toast, LANG_NAMES, RTL_LANGS } from "./core.js";
+import { $, api, backSpot, el, home, homeLanguages, icon, infoTip, lang, LANG_NAMES, LEGENDS, loadCurrency, modal, navSeq, offlineSince, openAfresh, person, personColour, personMark, post, problem, putJson, review, RTL_LANGS, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, stillHere, stillMe, store, t, tab, titleRow, toast } from "./core.js";
 import { calFindOpen, calMode, calSearch, calendarFullView, people, setCalFindOpen, setCalMode, setCalSearch, setCalendarFullView, viewCalendar } from "./pages/calendar.js";
 import { viewContracts } from "./pages/contracts.js";
 import { storagePlaces } from "./pages/data.js";
 import { askAndShow, askDockOpen, askDraft, homeGlintOnEntry, pick, setAskDockOpen, setHomeGlintOnEntry, signOut, viewScan } from "./pages/home.js";
 import { viewKids } from "./pages/kids.js";
 import { viewMarketPick } from "./pages/market.js";
-import { PLACES, backTo, moreY, pageAllowed, placeOf, setBackTo, setMoreY, viewHousehold, viewMore } from "./pages/models.js";
+import { backTo, moreIsSettings, moreY, pageAllowed, placeOf, PLACES, setBackTo, setMoreY, settingOf, settingsParent, viewHousehold, viewMore } from "./pages/models.js";
 import { viewPhotos } from "./pages/photos.js";
 import { viewPurchases } from "./pages/purchases.js";
 import { routineBackY, routineDay, routineMonth, setRoutineBackY, setRoutineDay, setRoutineMonth, stats, viewRoutines } from "./pages/routines.js";
@@ -21,13 +21,18 @@ import { productsSearch, setProductsSearch, setStockPicked, setStockSearch, stay
 import { viewWaste } from "./pages/waste.js";
 import { familyTone } from "./schedule-ui.js";
 import { restoreBackup } from "./start.js";
+import { TEXT } from "./i18n/en.js";
 
 // Each page's help topic in Yusri's written help (household/help.py), and a short line of its own when it has none yet.
 const PAGE_TOPICS = { imports: "imports", home: "general", stock: "stock", shop: "shopping", calendar: "calendar", routines: "routines", kids: "kids", waste: "waste",
-  market: "market", pricecheck: "market", about: "general", who: "setup", stats: "statistics", products: "stock", purchases: "receipts", names: "names", profile: "settings", household: "settings", addons: "online", tabs: "settings", people: "settings",
+  market: "market", pricecheck: "market", about: "general", who: "setup", stats: "statistics", products: "stock", purchases: "receipts", names: "names", profile: "settings", settings: "settings", look: "settings", household: "settings", tabs: "settings", people: "settings",
   shopping_set: "shopping", contracts: "contracts", deposit: "receipts", reminders: "reminders", models: "ai", advanced: "ai", feeds: "settings", photos: "photos", data: "backup", training: "finetune", phone: "setup", online: "online", extras: "extras", more: "settings" };
 export let nextPage = null;
-export const page = (key) => { nextPage = key; setNavSeq(navSeq + 1); };
+// Which page is opening and which one stands on the screen: the page's key and, for a page about one thing (a child, a
+// contract), which one. A failed load needs to know whether it was opening the page or only refreshing it (UX-02).
+let nextWhich = null, shownWhich = null;
+export const page = (key, which = "") => { nextPage = key; nextWhich = `${key}:${which}`; setNavSeq(navSeq + 1); };
+export const pageDrawn = (key) => { shownWhich = key == null ? null : nextWhich; };
 // Pages whose own content has no title get the tab's name.
 export const PAGE_TITLES = { home: "home", calendar: "calendar", stock: "stock", shop: "shop", more: "more" };
 // Each area of the app has its own colour (style.css): its top bar, its tab and its round icons.
@@ -42,6 +47,7 @@ function headerTabKey(key) {
 }
 function listedUnderMore(key, currentTab, visibleTabs) {
   if (!key || key === "more" || key === "home" || key === "who") return false;  // Home and the sign-in page are never under More: no back arrow there
+  if (settingOf(key) && moreIsSettings()) return false;  // More is this list itself
   // A tab of Products or Purchases, opened from its place's own tab on the menu bar: no way back to More.
   const place = placeOf(key);
   if (place && PLACES[place].includes(currentTab) && visibleTabs.includes(currentTab)) return false;
@@ -59,8 +65,8 @@ function refreshBackVisibility() {
   const showBack = showHeaderBack(key, tab, hasBack, returnsToMore, visibleTabs);
   const generated = showBack && !hasBack;
   if (generated) {
-    back.onclick = viewMore;
-    back.tapped = viewMore;
+    back.onclick = settingsParent(key) || viewMore;
+    back.tapped = back.onclick;
   } else if (back.dataset.generatedMore === "true") {
     back.onclick = null;
     back.tapped = null;
@@ -70,6 +76,15 @@ function refreshBackVisibility() {
   back.classList.toggle("menu-return", (returnsToMore || generated) && !listedUnderMore(key, tab, visibleTabs));
 }
 window.addEventListener("resize", refreshBackVisibility);
+// A title too long for one line on a phone gets a little smaller; if that is not enough, two lines with room above them.
+export function fitTitle() {
+  const title = $("title"), range = document.createRange(), lines = () => { range.selectNodeContents(title); return Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)); };
+  title.classList.remove("title-long", "title-two");
+  if (matchMedia(SIDE_MENU).matches || lines() < 2) return;
+  title.classList.add("title-long");
+  if (lines() > 1) title.classList.add("title-two");
+}
+window.addEventListener("resize", () => { if (person) fitTitle(); });
 export function topBar(title, back, key, returnsToMore = false) {
   const actions = document.querySelector("header .head-right");
   if (!actions.contains($("help"))) actions.append($("help"), $("who"));
@@ -88,6 +103,7 @@ export function topBar(title, back, key, returnsToMore = false) {
   $("back").dataset.generatedMore = "false";
   $("back").onclick = back || null;
   refreshBackVisibility();
+  fitTitle();
   $("help").hidden = !key;
   $("help").onclick = key ? () => pageInfo(key) : null;
 }
@@ -105,7 +121,7 @@ function pageInfo(key) {
         : el("span", { class: "legend-chip" }, t(name.text))), el("span", { class: "legend-name" }, t(title)), el("span", { class: "legend-text" }, t(text))))),
     legend?.foot && el("p", { class: "small info-foot" }, t(legend.foot)),
     legend?.tips && el("div", { class: "info-tips" }, el("h4", {}, t("tips_title")), el("ul", {}, ...legend.tips.map((k) => el("li", {}, t(k))))),
-    person && el("button", { class: "primary wide", onclick: () => { finish(true); askHelp(topic, q); } }, icon("forward"), t("ask_more", { q })),  // Ask Yusri needs someone signed in
+    person && el("button", { class: "primary wide", "data-leaves": "page", onclick: () => { finish(true); askHelp(topic, q); } }, icon("forward"), t("ask_more", { q })),  // Ask Yusri needs someone signed in
     el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]);
 }
 // The link opens Home and shows Yusri's help on that page at once, written text, no AI needed.
@@ -127,8 +143,9 @@ export let ownChange = false;
 export const lives = (redraw) => { nextLive = redraw; };
 async function checkChanges() {
   if (document.hidden || !person || nextPage) return;  // a page is still loading: redrawing the old one now would take its place
-  let at;
-  try { at = (await api("/api/changes")).at; } catch { return; }
+  let at, who;
+  try { ({ at, who } = await api("/api/changes")); } catch { return; }
+  if (who !== undefined && !(await stillHere(who))) return;  // the session was ended from another device
   if (changesSeen === null) { changesSeen = at; return; }  // the first look only records where things stand: the page was just drawn
   if (at === changesSeen) return;
   if (ownChange) { changesSeen = at; ownChange = false; return; }  // this device made it; it is already on screen
@@ -141,6 +158,9 @@ setInterval(checkChanges, 10000);
 // Where things stand when Yusri opens, so the first check redraws only for a real change (not the whole of Home again).
 fetch("/api/changes").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && changesSeen === null) changesSeen = d.at; }).catch(() => {});
 document.addEventListener("visibilitychange", checkChanges);
+// Another tab signed out or signed somebody else in, or the browser brought back a page it had put away: never the last person's.
+window.addEventListener("storage", (e) => { if (e.key === "person" && person && e.newValue !== String(person.id)) openAfresh(); });
+window.addEventListener("pageshow", (e) => { if (e.persisted && person) { if (store.get("person") !== String(person.id)) openAfresh(); else checkChanges(); } });
 // Home is always first and More always last, so settings stay reachable. What's between is each device's choice.
 export const TAB_CHOICES = ["stock", "shop", "calendar", "routines", "kids", "waste", "contracts", "statistics", "products", "purchases", "pricecheck"], MOST_TABS = 4;
 export const TAB_ICONS = { photos:"photo", kids: "child", waste: "bin", contracts: "file", routines: "repeat", statistics: "chart", products: "tag", purchases: "receipt", pricecheck: "euro" };
@@ -167,7 +187,7 @@ export function tabPlan() {
 // On a computer the side menu (1000 px and wider) has room for more: after the ticked pages it shows the next pages in
 // the same order, as many as fit the window's height (each row 48 px and a 4 px gap, below 72 px at the top and above
 // 16 px at the bottom, with Home and More always there). The rest stay under More. A phone keeps up to MOST_TABS.
-const SIDE_MENU = "(min-width: 1000px)";
+export const SIDE_MENU = "(min-width: 1000px)";
 function updateFloatingPosition() {
   const root = document.documentElement, nav = $("tabs"), viewport = window.visualViewport;
   const active = document.activeElement;
@@ -194,7 +214,7 @@ document.addEventListener("focusout", () => {
   setTimeout(updateFloatingPosition, 250);
 });
 const tabsBar = document.getElementById("tabs");  // not $(): at load a file may use the browser, not another file
-if ("ResizeObserver" in window && tabsBar) new ResizeObserver(updateFloatingPosition).observe(tabsBar);
+if ("ResizeObserver" in window && tabsBar) new ResizeObserver(() => { updateFloatingPosition(); placeRailArt(); }).observe(tabsBar);  // called later, once core.js is there
 const sideRoom = () => {
   if (!window.matchMedia?.(SIDE_MENU).matches) return 0;
   // Family's rail has a 66px logo block and smaller top/bottom padding; budget for those
@@ -220,7 +240,7 @@ window.addEventListener("resize", () => {
   if (!person || menuOff || now === barShown) return;
   barShown = now;
   drawChrome();
-  if (tab === "more" && $("back").hidden && !document.querySelector("dialog[open]")) { setMoreY(window.scrollY); viewMore(); }
+  if (tab === "more" && shownKey === "more" && !document.querySelector("dialog[open]")) { setMoreY(window.scrollY); viewMore(); }
 });
 // The sign-in page and "can't reach Yusri" have no menu (#11). One switch hides the bar and, on a computer, the room the
 // side menu keeps on the left, so the page isn't pushed right; a resize or drawChrome() never brings the menu back there.
@@ -234,7 +254,19 @@ function showMenu(on) {
 export const backToMore = (name) => (tab === name ? null : el("button", { class: "link", onclick: viewMore }, icon("back"), t("more")));
 // The side menu is only as wide as its longest word needs (Hadi, 4 Dec 2026): measured in the person's language, font
 // and text size, so nothing is cut and no space is wasted. The CSS width stays as the fallback.
+// The side bar's picture uses only what is free between the last menu entry and the ‹ arrow. Under 60% of its proper height it would
+// look like a stamp, so it is left out until there is room (a taller window, fewer entries).
+export function placeRailArt() {
+  const nav = $("tabs"), list = nav?.querySelector(".ui-rail-pages"), fold = nav?.querySelector(".ui-rail-toggle");
+  if (!list || !fold || !matchMedia(SIDE_MENU).matches) return;
+  const box = nav.getBoundingClientRect(), look = getComputedStyle(nav), foot = fold.getBoundingClientRect().top;
+  const free = foot - (list.getBoundingClientRect().top + list.scrollHeight) - 20;
+  const proper = Math.min(parseFloat(look.getPropertyValue("--th-sidebar-h")) || 220, box.width * parseFloat(look.getPropertyValue("--th-sidebar-ratio")) || 0);
+  nav.style.setProperty("--rail-art", `${free >= proper * .6 ? Math.floor(Math.min(free, proper)) : 0}px`);
+  nav.style.setProperty("--rail-art-foot", `${Math.ceil(box.bottom - foot + 4)}px`);
+}
 export function fitRail() {
+  requestAnimationFrame(placeRailArt);
   const nav = $("tabs");
   if (!nav || !matchMedia(SIDE_MENU).matches || nav.dataset.collapsed === "true" || !nav.querySelector(".ui-rail-brand")) return;
   const rail = nav.getBoundingClientRect().width + 13;  // --rail-width is the menu's width plus its outer gap
@@ -350,7 +382,7 @@ export function drawChrome() {
     const pages = el("div", {class:"ui-rail-pages"}, [...tabs.children]);
     tabs.replaceChildren(brand, pages, toggle);
     // Clicking the picture at the foot of the rail folds the bar, exactly as the ‹ button does (Hadi asked for
-    // this for the themed pictures too, 10 December 2026; the botanical branches already worked this way).
+    // this, 10 December 2026). Only the themes have a picture there: the Family leaves went on 23 Dec 2026.
     // Only a click on the rail itself counts, never one on a menu word, and only where a picture is really drawn.
     tabs.onclick = (event) => {
       if (!matchMedia(SIDE_MENU).matches || (event.target !== tabs && event.target !== pages)) return;
@@ -411,6 +443,7 @@ export async function choosePerson() {
   let people;
   let device = { locked: false, trusted: false };
   try { [people, device] = await Promise.all([api("/api/people"), api("/api/session")]); } catch (e) { return cantReach(e, choosePerson); }
+  if (device.person !== undefined && !stillMe(device.person?.id ?? null)) return;  // no way back to a page whose session has ended
   // Once anyone has a PIN, a profile without one can only be chosen on a device a parent trusted (P1).
   const closed = (p) => device.locked && !p.has_pin && !device.trusted && person?.id !== p.id;
   const name = el("input", { required: true, maxlength: 40, autocomplete: "name", "aria-label": t("person_full_name") });
@@ -443,12 +476,12 @@ export async function choosePerson() {
       !people.length && el("p", { class: "small login-first" }, t("login_first_hint")),
       people.map((p) => el("button", { class: "login-person" + (person && person.id === p.id ? " on" : ""), style: `--who:${typeof familyTone === "function" ? familyTone(p.id) : personColour(p)}`, disabled: closed(p), onclick: () => pick(p), "aria-current": person && person.id === p.id ? "true" : false },
         el("span", { class: "login-avatar" + (p.icon ? " login-icon" : "") }, personMark(p)),
-        el("span", { class: "grow" }, p.name, closed(p) && el("span", { class: "tag block" }, t("trust_needed"))), p.has_pin && el("span", { class: "login-pin", "aria-label": t("role_pin") }, icon("lock")),
+        el("span", { class: "grow" }, p.name), (closed(p) || p.has_pin) && el("span", { class: "login-pin", "aria-label": t(closed(p) ? "trust_needed" : "role_pin") }, icon("lock")),
         p.child && el("span", { class: "login-child" }, t("login_child")), icon("forward"))),
-      open),
+      people.some(closed) && el("p", { class: "small login-trust" }, icon("lock"), " ", t("trust_needed")), open),  // said once for all of them (UX-49)
     !people.length && !home.fixed && countryCard("login-currency", choosePerson), add,
     !people.length && el("div", { class: "card login-restore" }, el("p", { class: "small" }, t("restore_hint")),
-      el("label", { class: "secondary wide filebtn" }, t("restore_start"), el("input", { type: "file", accept: ".db,application/octet-stream", hidden: true, onchange: restoreBackup }))),
+      el("label", { class: "secondary wide filebtn" }, t("restore_start"), el("input", { type: "file", accept: ".db,.yusribox,application/octet-stream", hidden: true, onchange: restoreBackup }))),
     person && el("button", { class: "secondary wide login-signout", onclick: signOut }, icon("lock"), t("sign_out")),  // #12: easy to find on a strange device
     el("p", { class: "small login-foot" }, t("login_foot")));
 }
@@ -476,6 +509,20 @@ export function cantReach(e, again) {
   showMenu(false);
   show(el("div", { class: "card login-offline", role: "alert" }, el("p", { class: "bold" }, t("login_offline")), el("p", { class: "small" }, t("login_offline_hint")),
     el("button", { class: "primary wide", onclick: again }, t("try_again"))));
+}
+// What stands on the page when something could not be loaded: what went wrong, and Try again.
+export const failedCard = (e, again) => el("div", { class: "card load-failed", role: "alert" }, icon("info"),
+  el("p", { class: "bold" }, t(e.message === "network" ? "login_offline" : "load_failed")),
+  el("p", { class: "small" }, e.message === "network" ? t("login_offline_hint") : TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other")),
+  el("button", { class: "primary wide", type: "button", onclick: again }, t("try_again")));
+// A page that could not be loaded (UX-02). Opened fresh, it says so itself, under its own title; only refreshed, the
+// page on the screen stays as it is with a short message, so nothing the family was reading goes away.
+// fresh: a page that never calls page() because it has no ⓘ of its own, such as one receipt.
+export function loadFailed(e, { title, again, back = null, fresh = false }) {
+  if (e.message === "stale") return;  // another page is on its way
+  const opening = nextPage === null ? fresh : shownWhich !== nextWhich;
+  if (!opening) { nextPage = null; nextLive = null; problem(e); return; }
+  show(back, el("h2", {}, title), failedCard(e, again));
 }
 // The home's country sets the receipt language and the currency. Every country the server knows is offered (Hadi,
 // 11 December 2026, after trying them: the page offered Germany alone from 0.1.127 while the server always answered

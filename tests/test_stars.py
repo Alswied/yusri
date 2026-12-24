@@ -36,6 +36,14 @@ def card(client, pid):
     return next(c for c in client.get("/api/stars").json() if c["person_id"] == pid)
 
 
+def test_the_app_the_database_and_the_tests_agree_on_the_day(tmp_path):
+    """They did not across midnight: Python's day stands still in a run (conftest.py), SQLite's went on."""
+    conn = db.connect(tmp_path / "x.db")
+    assert conn.execute("SELECT date('now', 'localtime')").fetchone()[0] == date.today().isoformat()
+    assert conn.execute("SELECT date('2026-12-31', '+1 day')").fetchone()[0] == "2027-01-01"  # everything else is SQLite's own
+    conn.close()
+
+
 def test_a_tick_earns_the_routines_stars_and_taking_it_back_takes_them_back(family):
     _, hanna, _, _, ids, r, _ = family
     today = date.today().isoformat()

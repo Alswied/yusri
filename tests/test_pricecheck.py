@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Price check (Market data → Preisvergleich): which products count, how they are ranked and grouped, and every
 threshold of the data scientist's spec, worked out by code from made-up receipts and market files."""
+import json
+import pathlib
+
 from shared import *  # noqa: F403
-from household import ask, db, pin, pricecheck
+from household import ask, db, pin, pricecheck, same_name
 
 TODAY = date.today()
 BREAD = "4000000000037"
@@ -358,3 +361,223 @@ def test_a_child_never_types_a_pack_size(tmp_path, ollama):
     selim.post("/api/session", json={"person_id": ids["Selim"]})
     assert selim.put("/api/market/pack/1", json={"pack_amount": 500, "pack_unit": "ml"}).json()["detail"] == "child_not_allowed"
     assert pin._match(pin.CHILD_NEVER, "PUT", "/api/market/pack/1")
+
+
+# P1 to P3: names from receipts are rarely written as in a price list, so Price check asks about near ones. The names
+# are in tests/pricecheck_names.json, which the iPhone app copies: both must give the same answers.
+NAMES = json.loads((pathlib.Path(__file__).parent / "pricecheck_names.json").read_text(encoding="utf-8"))
+MISSED = {"SUCUK", "MAGERQUARK"}  # known not to be found: the list's name holds much more, or another word
+
+
+def names_list(c, rows=None, name="names.csv", day=3):
+    rows = NAMES["list"] if rows is None else rows
+    text = "name;marke;inhalt;markt;preis;datum\n" + "".join(f"{r['name']};{r['brand']};{r['pack']};{r.get('market', 'Aldi')};{r['price'].replace('.', ',')};{ago(day)}\n" for r in rows)
+    done = market_in(c, text, name, include_unusual=True)
+    assert "id" in done, done
+
+
+def bought_as(c, printed, name, days=5, cents=199, **extra):
+    """A receipt line as a till printed it, saved under the name a person kept."""
+    d = scan(c)
+    line = {"raw_name": printed, "name": name, "quantity": 1, "price_cents": cents, "category": "food"} | extra
+    assert confirm(c, d, store="Lidl", date=ago(days), total_cents=cents, lines=[line]).status_code == 201
+
+
+def asked_about(c):
+    return {m["name"]: [e["name"] for e in m["entries"]] for m in check(c)["maybe"]}
+
+
+def test_near_names_are_found_and_different_things_never(client):
+    c, folder = client
+    names_list(c)
+    conn, key = db.connect(folder / "household.db"), {}
+    for r in conn.execute("SELECT key, name, pack_text, pack_amount FROM market_products"):
+        key.setdefault(r["name"], []).append(r["key"])
+    wanted_names = {r["id"]: r["name"] for r in NAMES["list"]}
+    for n, p in enumerate(NAMES["products"]):
+        conn.execute("INSERT INTO products (id, name, category, created_at) VALUES (?, ?, 'food', '2026-01-01')", (1000 + n, f"{p['name']}"))
+        conn.execute("INSERT INTO aliases (raw_name, product_id) VALUES (?, ?) ON CONFLICT DO NOTHING", (p["printed"], 1000 + n))
+    rows = conn.execute("SELECT id, name, brand, pack_amount, pack_unit FROM products WHERE id >= 1000").fetchall()
+    found = market.ask_about(conn, rows, TODAY)
+    for n, p in enumerate(NAMES["products"]):
+        got = [e["name"] for e in found.get(1000 + n, [])]
+        want = {wanted_names[w] for w in p["wanted"]}
+        assert len(got) <= 3 and set(got) <= want, (p["printed"], got)
+        assert bool(got) == bool(want) or p["printed"] in MISSED, (p["printed"], "not found")
+
+
+def test_the_page_asks_most_bought_first_and_counts_nothing_before_an_answer(client):
+    c, _ = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys", 40, 149)
+    for d in (100, 50, 5):
+        bought_as(c, "Stard. Orange", "Stard. Orange", d, 99)
+    o = check(c)
+    assert [(m["name"], m["times"], m["paid"]["store"]) for m in o["maybe"]] == [("Stard. Orange", 3, "Lidl"), ("Clarkys", 1, "Lidl")]
+    star = o["maybe"][0]["entries"]
+    assert [(e["name"], e["brand"], e["prices"]) for e in star] == [("Stardrink Orange", "Stardrink", [{"market": "Aldi", "price_cents": 79, "kind": "normal"}])]
+    assert not any(o["groups"].values()) and o["possible_year"] == 0 and o["without"] == 2 and o["why_empty"] is None
+    # Same: now it is compared. Taken back: it is asked again.
+    say = {"product_id": pid(c, "Stard. Orange"), "key": star[0]["key"], "same": True}
+    assert c.post("/api/market/matches", json=say).status_code == 201
+    o = check(c)
+    assert [m["name"] for m in o["maybe"]] == ["Clarkys"] and row(c, "Stard. Orange")["group"] == "unclear" and o["without"] == 1
+    back = {"product_id": say["product_id"], "key": say["key"]}
+    assert c.delete("/api/market/matches", params=back).status_code == 200 and c.delete("/api/market/matches", params=back).status_code == 404
+    assert "Stard. Orange" in asked_about(c) and row(c, "Stard. Orange") is None
+
+
+def test_a_refused_entry_shows_on_the_product_with_a_way_back(client):
+    c, _ = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys")
+    key = check(c)["maybe"][0]["entries"][0]["key"]
+    c.post("/api/market/matches", json={"product_id": pid(c, "Clarkys"), "key": key, "same": False})
+    seen = c.get(f"/api/market/compare?product_id={pid(c, 'Clarkys')}").json()
+    assert seen["suggestions"] == [] and [e["key"] for e in seen["not_same"]] == [key]
+
+
+def test_a_different_size_is_said_and_the_same_size_comes_first(client):
+    c, _ = client
+    names_list(c)
+    bought_as(c, "süzme yogurt", "süzme yogurt", pack_amount=1, pack_unit="kg")
+    sizes = lambda: [(e["pack_amount"], e["pack_unit"], e["size"]) for e in check(c)["maybe"][0]["entries"]]  # noqa: E731
+    assert sizes() == [(1, "kg", "same"), (500, "g", "other")]  # the size on the receipt line
+    c.put(f"/api/market/pack/{pid(c, 'süzme yogurt')}", json={"pack_amount": 500, "pack_unit": "g"})
+    assert sizes() == [(500, "g", "same"), (1, "kg", "other")]  # what a person typed on the product wins
+
+
+def test_never_more_than_three_and_the_next_ones_come_after_an_answer(client):
+    c, _ = client
+    names_list(c, [{"name": "Ayran", "brand": b, "pack": "250 ml", "price": "0.49"} for b in ("Alp", "Berg", "Dorf", "Hof", "Tal")])
+    bought_as(c, "AYRAN", "Ayran")
+    entries = check(c)["maybe"][0]["entries"]
+    assert [e["brand"] for e in entries] == ["Alp", "Berg", "Dorf"]
+    c.post("/api/market/matches", json={"product_id": pid(c, "Ayran"), "key": entries[0]["key"], "same": False})
+    assert [e["brand"] for e in check(c)["maybe"][0]["entries"]] == ["Berg", "Dorf", "Hof"]
+
+
+def test_an_empty_page_says_why(client):
+    c, _ = client
+    why = lambda: check(c)["why_empty"]  # noqa: E731
+    assert why() == "no_purchases"
+    bought_as(c, "GLUEHBIRNE", "Glühbirne")
+    assert why() == "no_list"
+    market_in(c, "name;marke;inhalt\nMilchreis;Hof;200 g\n", "products.csv")
+    assert why() == "no_prices"
+    names_list(c, NAMES["list"][:3], "old.csv", day=300)
+    assert why() == "old_prices"
+    names_list(c)
+    assert why() == "no_near"
+
+
+def test_a_home_with_other_money_is_told_that_only_euros_are_compared(tmp_path):
+    """T15: it said "Scan your receipts first" to a home with 17 receipts, because only euro receipts count."""
+    c = TestClient(create_app(tmp_path, FakeReader()), base_url="http://localhost")
+    c.put("/api/settings/country", json={"code": "EG"})
+    c.post("/api/people", json={"name": "Lena", "language": "en"})
+    assert check(c)["why_empty"] == "euro_only"
+    receipt(c, "Market", ago(3), [("Milk", 1, 4200, "food", {})])
+    assert check(c)["why_empty"] == "euro_only"
+    said = c.post("/api/ask", json={"text": "Where could I buy cheaper?", "language": "en", "topic": None}).json()["text"]
+    assert said == ask.TEXT["en"]["pc_ask_euro"]
+    for language in ("en", "de", "fr", "es", "ar"):
+        table = ask.TEXT[language]
+        assert table["pc_ask_euro"] != table["pc_ask_empty"] and "pc_empty_euro_only" in (pathlib.Path(ask.__file__).parent / "web" / "i18n" / f"{language}.js").read_text("utf-8")
+
+
+def test_an_answer_lasts_for_later_receipts(client):
+    """P3: the same printed name reaches the same product, and so the same answer."""
+    c, _ = client
+    names_list(c)
+    bought_as(c, "Kaesaufs.", "Käse vom Stück", 50)
+    first = check(c)["maybe"][0]
+    assert [e["name"] for e in first["entries"]] == ["Käseaufschnitt"]  # by what the till printed, whatever a person calls it
+    c.post("/api/market/matches", json={"product_id": first["product_id"], "key": first["entries"][0]["key"], "same": True})
+    d = scan(c)
+    d2 = server.known_names(db.connect(client[1] / "household.db"), {"lines": [d["lines"][0] | {"raw_name": "Kaesaufs.", "barcode": None}]})
+    assert d2["lines"][0]["name"] == "Käse vom Stück"
+    bought_as(c, "Kaesaufs.", "Käse vom Stück", 2)
+    o = check(c)
+    assert o["maybe"] == [] and row(c, "Käse vom Stück")["all_purchases"] == 2
+
+
+def test_an_answer_survives_a_new_list_a_rename_and_a_correction(client):
+    c, _ = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys")
+    product = pid(c, "Clarkys")
+    key = check(c)["maybe"][0]["entries"][0]["key"]
+    c.post("/api/market/matches", json={"product_id": product, "key": key, "same": False})
+    assert check(c)["maybe"] == []
+    # The same list again, and one that brings the same thing with a barcode, so under another key: not asked again.
+    names_list(c, name="again.csv", day=1)
+    market_in(c, f"ean;name;marke;inhalt;markt;preis;datum\n{MILK};Clarky's;Clarky;175 g;Rewe;1,09;{ago(1)}\n", "coded.csv")
+    assert check(c)["maybe"] == []
+    # Another brand of that name is another thing: it may be asked.
+    market_in(c, f"name;marke;inhalt;markt;preis;datum\nClarky's;Nordwind;175 g;Rewe;1,09;{ago(1)}\n", "other.csv")
+    assert [e["brand"] for e in check(c)["maybe"][0]["entries"]] == ["Nordwind"]
+    c.patch(f"/api/stock/{product}", json={"name": "Clarkys Chips", "language": "de"})
+    asked = check(c)["maybe"]
+    assert not any(e["brand"] == "Clarky" for m in asked for e in m["entries"])
+
+
+def test_a_product_corrected_into_another_takes_its_answers_along(client):
+    c, folder = client
+    names_list(c)
+    bought_as(c, "Clarky-Tuete", "Knabberzeug", 60)
+    bought_as(c, "CLARKYS", "Clarkys", 5)
+    old, new = pid(c, "Clarkys"), pid(c, "Knabberzeug")
+    key = check(c)["maybe"][0]["entries"][0]["key"]
+    c.post("/api/market/matches", json={"product_id": old, "key": key, "same": True})
+    conn = db.connect(folder / "household.db")
+    server.carry_use_over(conn, old, "Knabberzeug", None, "2026-12-23T10:00:00")
+    answers = lambda p: [tuple(r) for r in conn.execute("SELECT key, same FROM market_matches WHERE product_id = ?", (p,))]  # noqa: E731
+    assert answers(new) == []  # something bought is still on it: two products
+    conn.execute("UPDATE receipts SET voided_at = '2026-12-23' WHERE id IN (SELECT receipt_id FROM purchases WHERE product_id = ?)", (old,))
+    server.carry_use_over(conn, old, "Knabberzeug", None, "2026-12-23T10:00:00")
+    assert answers(new) == [(key, 1)] == answers(old)
+
+
+def test_the_list_is_read_once_not_on_every_opening(client, monkeypatch):
+    c, _ = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys")
+    reads, real = [], market._look
+    monkeypatch.setattr(market, "_look", lambda *a: (reads.append(1), real(*a))[1])
+    for _ in range(3):
+        assert asked_about(c) == {"Clarkys": ["Clarky's"]}
+    assert len(reads) == 1
+    bought_as(c, "SUCUK", "Sucuk")  # a new product: looked up once, the others are kept
+    check(c), check(c)
+    assert len(reads) == 2
+    names_list(c, [{"name": "Clarkys", "brand": "", "pack": "1 kg", "price": "3.99"}], "more.csv")
+    assert asked_about(c) == {"Clarkys": ["Clarky's", "Clarkys"]} and len(reads) == 3
+
+
+def test_who_may_answer_and_see_the_questions_is_as_before(tmp_path, ollama):
+    app = create_app(tmp_path, FakeReader())
+    hanna, omar, selim = (TestClient(app) for _ in range(3))
+    ids = {n: hanna.post("/api/people", json={"name": n, "language": "de"}).json()["id"] for n in ("Hanna", "Omar", "Selim")}
+    hanna.post("/api/kids", json={"person_id": ids["Selim"], "born_on": "2018-04-15", "language": "de"})
+    for who, name in ((hanna, "Hanna"), (omar, "Omar"), (selim, "Selim")):
+        who.post("/api/session", json={"person_id": ids[name]})
+    answer = {"product_id": 1, "key": "n:x||", "same": True}
+    for who in (hanna, omar, selim):
+        assert who.post("/api/market/matches", json=answer).status_code == who.delete("/api/market/matches", params={"product_id": 1, "key": "n:x||"}).status_code
+    assert selim.get("/api/market/check").status_code == omar.get("/api/market/check").status_code == 403
+    assert selim.delete("/api/market/matches", params={"product_id": 1, "key": "n:x||"}).status_code == 403
+
+
+@pytest.mark.parametrize("ours, longer", [("Milch.", "Milchreis"), ("Bio Milch.", "Bio Milchreis"), ("Reis.", "Reisnudeln"), ("Bio Reis.", "Bio Reiswaffeln"), ("Bio Butter.", "Bio Buttermilch"),
+                                          ("Bio Apfel.", "Bio Apfelmus"), ("Bio Tomate.", "Bio Tomatenmark"), ("Bio Hafer.", "Bio Haferflocken")])
+def test_a_dot_after_a_whole_word_is_only_a_dot(ours, longer):
+    """"Milch." is milk, not the start of Milchreis: the list WHOLE in same_name.py says which words are whole."""
+    word = ours.split()[-1].rstrip(".")
+    assert same_name.closeness(same_name.Name(ours), same_name.Name(longer)) == 0
+    assert same_name.closeness(same_name.Name(ours), same_name.Name(ours.rstrip("."))) == 1
+    assert same_name.letters(word) in same_name.WHOLE
+
+
+def test_a_dot_after_a_word_cut_short_still_marks_the_cut():
+    assert same_name.closeness(same_name.Name("Kaesaufs."), same_name.Name("Käseaufschnitt")) > 0

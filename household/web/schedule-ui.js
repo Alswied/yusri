@@ -198,7 +198,7 @@ export function familyLittleWins(accounts) {
       el("a", {href:"#routines", onclick:(event) => {event.preventDefault(); openPage("routines", viewRoutines);}}, icon("medal"), t("ui_little_wins"))),
       el("span", {class:"ui-wins-star", "aria-hidden":"true"}, icon("star"))),
     el("ul", {class:"ui-wins-accounts", style:`--wins-count-digits:${countDigits}`}, accounts.map(({member, balance}) =>
-      el("li", {},
+      el("li", {style:`--who:${familyTone(member.id)}`},
         el("span", {class:"ui-wins-avatar", title:member.name}, familyAvatar(member)),
         balance && el("button", {class:"link ui-star-balance", type:"button",
           "aria-label":t("stars_title", {n:member.name}) + " · " + t("ui_star_balance", {count:balance.stars}),
@@ -380,7 +380,7 @@ export async function eventMore(event, back) {
   const choice = await modal((finish) => [el("h3", {}, event.title),
     el("button", {type:"button",class:"danger wide",onclick:()=>finish("delete")}, t("remove")),
     el("button", {type:"button",class:"secondary wide",onclick:()=>finish(null)},t("cancel"))]);
-  if (choice !== "delete" || !(await sure(t(event.repeat !== "none" ? "remove_series_q" : "remove_event_q")))) return;
+  if (choice !== "delete" || !(await sure(t(event.repeat !== "none" ? "remove_series_q" : "remove_event_q"), { yes: t("remove"), danger: true }))) return;
   try { await api(`/api/events/${event.id}`,{method:"DELETE"}); back(); } catch (e) { problem(e); }
 }
 export function familySelectedDay(day) {

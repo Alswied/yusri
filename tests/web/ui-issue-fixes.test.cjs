@@ -302,8 +302,8 @@ test("Home capture shine runs once on Home entry", () => {
 test("Profile separates device appearance from calendar board colors and explains controls", () => {
   const models=read("pages/models.js"),appearance=read("appearance.js"),schedule=read("schedule-ui.js"),css=read("appearance.css"),en=read("i18n/en.js");
   assert.match(models,/countryLine\(\)/);
-  assert.match(models,/profile-section-grid[\s\S]*?lookCard\(\),iconCard\(\)/);
-  assert.match(models,/profile_preferences[\s\S]*?appearanceCard\(\)[\s\S]*?profile_account/);
+  assert.match(models,/function viewProfile\(\)[\s\S]*?profile-section-grid[\s\S]*?lookCard\(\), iconCard\(\)/);
+  assert.match(models,/function viewLook\(\)[\s\S]*?countryLine\(\)[\s\S]*?appearanceCard\(\)/);
   assert.match(models,/appearanceCard\(\)/);
   assert.doesNotMatch(models,/pickFamilyColor\(\)/);
   assert.doesNotMatch(appearance,/familyBoardColorSection\(\)/);
@@ -517,12 +517,68 @@ test("a button that needs the AI shows a pop-up when the model is off, and Home 
   assert.match(core, /if \(e\.message === "model_unavailable"\) \{ aiOff = true; aiOffNotice\(\); return; \}/);
   assert.doesNotMatch(home, /model_status|t\("model_off"\)/);
   assert.equal((home.match(/needsAi:true/g) || []).length, 2, "Capture and Upload");
-  assert.match(home, /class:"ui-ask-launcher", "data-needs-ai": ""/);
-  assert.match(home, /type:"submit", "data-needs-ai": ""/);
+  assert.doesNotMatch(home, /data-needs-ai/, "Ask opens and sends with the AI off (Hadi, 23 Dec 2026, replacing 4 Dec)");
   assert.match(read("pages/kids.js"), /filebtn-wrap", "data-needs-ai": ""/);
   assert.match(read("pages/kids.js"), /type: "file", accept: "image\/\*,application\/pdf", "data-needs-ai": ""/);
   assert.match(read("pages/contracts.js"), /onfile: conScan, needsAi: true/);
   assert.match(read("pages/waste.js"), /readWaste\(w, f\), needsAi: true/);
+});
+
+// askAndShow itself, run with a server that answers or refuses.
+async function asking(refusal, { topic = null, typedMeanwhile = "" } = {}) {
+  const home = read("pages/home.js");
+  const body = home.slice(home.indexOf("async function askAndShow("), home.indexOf("// Draws the kept question into Home"));
+  const state = { problems: [], draft: { text: "" } };
+  const make = new Function("askOnce", "problem", "askDraft", "paintAsk", "newAskId", "lang", "person", "loadCategories", "setPeople", "api",
+    `let asked = null; ${body} return { askAndShow, asked: () => asked };`);
+  const page = make(async () => { state.draft.text = typedMeanwhile; if (refusal) throw new Error(refusal); return { kind: "answer", text: "Yes", rows: [], proposals: [] }; },
+    (e) => state.problems.push(e.message), state.draft, () => {}, () => "id-00001", "de", null);
+  await page.askAndShow("Was steht heute an?", topic);
+  return { ...state, asked: page.asked() };
+}
+
+test("with the AI off a question that needs it brings the pop-up and stays in the box", async () => {
+  const r = await asking("model_unavailable");
+  assert.deepEqual(r.problems, ["model_unavailable"]);  // problem() shows the pop-up for it
+  assert.equal(r.draft.text, "Was steht heute an?");
+  assert.equal(r.asked, null);
+});
+
+test("an answered question leaves the draft empty, and newer typing is never replaced", async () => {
+  const ok = await asking(null);
+  assert.deepEqual([ok.problems, ok.draft.text, ok.asked.r.text], [[], "", "Yes"]);
+  assert.equal((await asking("model_unavailable", { typedMeanwhile: "neu" })).draft.text, "neu");
+  assert.equal((await asking("model_unavailable", { topic: "stock" })).draft.text, "");  // a help button's question was not typed
+});
+
+test("an answer about Yusri itself has a button to the AI model page and to Where your data lives", () => {
+  const home = read("pages/home.js");
+  assert.match(home, /r\.open === "models"\) \{ go\("more"\); viewModels\(\); \}/);
+  assert.match(home, /r\.open === "phone"\) \{ go\("more"\); viewPhone\(\); \}/);
+  assert.match(home, /r\.open === "models" \? "ai_model" : r\.open === "phone" \? "open_on"/);
+});
+
+// restoreBackup itself, run with a file, the passwords typed and a server that answers by the password.
+async function restoring(head, typed, answers) {
+  const start = read("start.js");
+  const body = start.slice(start.indexOf("const isLockedBackup"), start.indexOf("async function restoreBackup")).replace(/const askBackupPassword[\s\S]*$/, "")
+    + start.slice(start.indexOf("async function restoreBackup")).replace(/\n}\n[\s\S]*$/, "\n}\n");
+  const log = { asked: [], sent: [], problems: [], toasts: 0, people: 0 };
+  const run = new Function("askBackupPassword", "api", "sure", "t", "show", "el", "toast", "problem", "loadCurrency", "choosePerson", "FormData", `${body} return restoreBackup;`)(
+    async (wrong) => { log.asked.push(wrong); return typed.shift() ?? null; },
+    async (path, { body: form }) => { log.sent.push(form.get("password")); const why = answers.shift(); if (why) throw new Error(why); return { counts: { people: 2, receipts: 3 } }; },
+    async () => true, (key) => key, () => {}, () => null, () => { log.toasts++; }, (e) => log.problems.push(e.message), async () => {}, () => { log.people++; }, FormData);
+  await run({ target: { files: [new File([head, "rest"], "yusri.yusribox")], value: "x" } });
+  return log;
+}
+
+test("a locked backup asks for its password, again after a wrong one, and Cancel leaves the home alone", async () => {
+  assert.deepEqual(await restoring("YUSRIBOX", ["falsch", "richtig"], ["backup_password", null]),
+    { asked: [false, true], sent: ["falsch", "richtig"], problems: [], toasts: 1, people: 1 });
+  assert.deepEqual(await restoring("YUSRIBOX", [], []), { asked: [false], sent: [], problems: [], toasts: 0, people: 1 });
+  assert.deepEqual(await restoring("YUSRIBOX", ["x"], ["backup_newer"]), { asked: [false], sent: ["x"], problems: ["backup_newer"], toasts: 0, people: 1 });
+  assert.deepEqual(await restoring("SQLite format 3\0", [], [null]), { asked: [], sent: [null], problems: [], toasts: 1, people: 1 });  // a plain backup: as before
+  assert.match(read("chrome.js"), /accept: "\.db,\.yusribox,application\/octet-stream"/);
 });
 
 test("Price check names the shop, lets a grown-up type a pack size with a unit, and Cheapest can be your own shop", () => {
@@ -535,7 +591,7 @@ test("Price check names the shop, lets a grown-up type a pack size with a unit, 
   assert.match(market, /k\.why === "size_unknown" && el\("button", \{[^}]*onclick: packOpen \}, icon\("edit"\), t\("pc_pack_add"\)\)/);
   assert.match(market, /body\.pack = `\$\{size\.amount\} \$\{size\.unit\}`/);  // the pencil form sends number and unit
   assert.doesNotMatch(market, /\["name", "brand", "pack", "category"\]\.map\(box\)/);  // no free-text pack size
-  assert.match(market, /cheap\?\.own \? \[cheap\.market \|\| t\("pc_by_hand"\), t\("pc_cheapest_own"\)\]/);
+  assert.match(market, /cheap\?\.own \? dotted\(\[cheap\.market \|\| t\("pc_by_hand"\), t\("pc_cheapest_own"\)\]\)/);
   for (const key of ["pc_pack", "pc_pack_unit", "pc_pack_add", "pc_pack_title", "pc_pack_hint", "pc_pack_market", "pc_pack_saved", "pc_cheapest_own"]) {
     assert.match(en, new RegExp(key + ':"'), key);
     assert.match(de, new RegExp(key + ':"'), key);
@@ -607,6 +663,16 @@ test("the celebration plays inside a full-screen routines card, and on the page 
   };
   assert.deepEqual(run(true), ["dialog"]);
   assert.deepEqual(run(false), ["body"]);
+});
+
+test("a quick second tick leaves the running celebration alone; leaving the page and less motion end them all", () => {
+  const page = [], ctx = { uiMotionQuery: { matches: false }, setTimeout: () => 0, Math, el: () => { const n = { remove: () => page.splice(page.indexOf(n), 1) }; return n; },
+    document: { documentElement: { dataset: {} }, body: { append: (n) => page.push(n) }, querySelectorAll: (q) => (q === ".routine-celebration" ? [...page] : []) } };
+  vm.createContext(ctx); vm.runInContext(read("celebration.js"), ctx);
+  vm.runInContext("celebrateRoutine('stars'); celebrateRoutine('hearts'); celebrateRoutine('snow')", ctx);
+  assert.equal(page.length, 3);
+  vm.runInContext("stopRoutineCelebration()", ctx); assert.equal(page.length, 0);
+  assert.match(read("core.js"), /if \(key !== "home" && \(key === null \|\| key !== shownKey\)\) stopRoutineCelebration\(\);/);
 });
 
 test("Home has no loading card, and no once-only flag either", () => {

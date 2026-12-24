@@ -3,13 +3,13 @@
 // The purchases page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { cardTitle, go, page } from "../chrome.js";
-import { $, amount, api, catName, categoryPicker, el, fillNames, filterBar, icon, lang, loadCategories, modal, money, niceDate, niceWhen, person, post, pricePair, problem, putJson, show, shown, soldMode, soon, store, sure, t, toast, typedNumber, decimalMark, localeTag } from "../core.js";
+import { cardTitle, go, page, loadFailed } from "../chrome.js";
+import { $, amount, api, catName, categoryPicker, el, fillNames, filterBar, icon, lang, loadCategories, modal, money, niceDate, niceWhen, person, post, pricePair, problem, putJson, show, shown, soldMode, soon, store, sure, t, toast, typedNumber, decimalMark, localeTag, emptyState } from "../core.js";
 import { people } from "./calendar.js";
 import { monthName } from "./charts.js";
 import { contractForm } from "./contracts.js";
 import { backLink, backTo, isAdmin, pageAllowed, placeBack, placeTabs, placeTitle, viewAdvanced, viewModels } from "./models.js";
-import { field, productField, save } from "./scan.js";
+import { field, firstReceipt, productField, save } from "./scan.js";
 import { copyText } from "./shop.js";
 import { buys, correctReceipt } from "./stats.js";
 
@@ -21,6 +21,7 @@ export async function viewPurchases() {
     const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))], stores = [...new Set(rows.map((r) => r.store).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.category))].sort();
     months.sort().reverse();  // newest first, so the chips are the latest months
     if (buys.month && !months.includes(buys.month)) buys.month = "";
+    const none = () => (rows.length ? emptyState("search", t("no_purchases")) : emptyState("receipt", t("purchases_none"), firstReceipt()));
     const list = el("div");
     const row = (r) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => (r.kind === "receipt" ? openReceipt(r.receipt_id) : editAddition(r)) },
       el("div", { class: "grow" }, el("div", { class: "bold" }, shown(r.name)),
@@ -46,11 +47,11 @@ export async function viewPurchases() {
           g.lines += 1; g.cents += r.price_cents || 0; groups.set(r.receipt_id, g);
         }
         list.replaceChildren(el("p", { class: "small" }, t("receipts_total", { n: groups.size, p: money(total) })),
-          groups.size ? el("div", { class: "card" }, [...groups.values()].slice(0, 300).map(receiptRow)) : el("p", { class: "small" }, t("no_purchases")));
+          groups.size ? el("div", { class: "card" }, [...groups.values()].slice(0, 300).map(receiptRow)) : none());
         return;
       }
       list.replaceChildren(el("p", { class: "small" }, t("purchases_total", { n: found.length, p: money(total) })),
-        found.length ? el("div", { class: "card" }, found.slice(0, 300).map(row)) : el("p", { class: "small" }, t("no_purchases")));
+        found.length ? el("div", { class: "card" }, found.slice(0, 300).map(row)) : none());
     };
     const monthName = (m) => new Date(m + "-15T12:00:00").toLocaleDateString(localeTag(), { month: "long", year: "numeric" });
     // The same filter bar as every list (#1): search, and in the sheet items or receipts, the month (or the period
@@ -69,7 +70,7 @@ export async function viewPurchases() {
         apply: (p) => { const keep = p.month === "range"; Object.assign(buys, p, { month: keep ? "" : p.month, range: keep ? buys.range : null }); viewPurchases(); } }),
       list);
     draw();
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: placeTitle("purchases", "purchases"), again: viewPurchases, back: backTo ? backLink() : placeBack("purchases") }); }
 }
 async function editAddition(r) {
   await loadCategories();
@@ -89,14 +90,14 @@ async function editAddition(r) {
     } catch (err) { problem(err); }
   };
   const remove = async () => {
-    if (!(await sure(t("delete_item_q")))) return;
+    if (!(await sure(t("delete_item_q"), { yes: t("delete_word"), danger: true }))) return;
     try { await api(`/api/additions/${r.id}${person ? "?person_id=" + person.id : ""}`, { method: "DELETE" }); toast(t("deleted_done")); viewPurchases(); } catch (e) { problem(e); }
   };
-  show(el("h2", {}, t("edit_addition")), el("p", { class: "small" }, niceDate(r.date)), el("form", { class: "card", onsubmit: save }, productField(t("name"), { value: d.name, maxlength: 200, required: true }, (v) => { d.name = v; }),
+  show(el("h2", {}, t("edit_addition")), el("p", { class: "small" }, niceDate(r.date)), el("form", { class: "card", "data-keep": "", onsubmit: save }, productField(t("name"), { value: d.name, maxlength: 200, required: true }, (v) => { d.name = v; }),
     field(`${t("quantity")} (${money_.unit || (soldMode(money_) === "pack" ? t("unit_pack") : t("unit_piece"))})`, { value: d.quantity, inputmode: "decimal", required: true }, (v) => { d.quantity = v; money_.quantity = typedNumber(v); prices.sync(); }),
     prices.box,
     categoryPicker(d, () => {}), input(t("expires"), "expires_on", { type: "date" }), input(t("note"), "note", { maxlength: 500 }),
-    el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", onclick: viewPurchases }, t("cancel")), el("button", { class: "primary grow" }, t("save_item")))),
+    el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", "data-leaves": "", onclick: viewPurchases }, t("cancel")), el("button", { class: "primary grow" }, t("save_item")))),
     el("button", { class: "danger wide", onclick: remove }, t("delete_item")));
 }
 export async function openReceipt(id) {
@@ -104,7 +105,7 @@ export async function openReceipt(id) {
     const r = await api(`/api/receipts/${id}`);
     const correcting = () => correctReceipt(r);
     const remove = async () => {
-      if (!(await sure(t("delete_receipt_q")))) return;
+      if (!(await sure(t("delete_receipt_q"), { yes: t("delete_word"), danger: true }))) return;
       try { await api(`/api/receipts/${r.id}${person ? "?person_id=" + person.id : ""}`, { method: "DELETE" }); toast(t("deleted_done")); viewPurchases(); } catch (e) { problem(e); }
     };
     show(el("button", { class: "link", onclick: viewPurchases }, icon("back"), t("purchases")), el("h2", {}, r.store || "?"),
@@ -122,7 +123,8 @@ export async function openReceipt(id) {
         el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]) }, icon("clock"), t("con_warranty_add")),
       el("button", { class: "secondary wide", onclick: correcting }, t("correct_receipt")),
       el("button", { class: "danger wide", onclick: remove }, t("delete_receipt")));
-  } catch (e) { problem(e); }
+  } catch (e) { loadFailed(e, { title: t("buy_receipts"), again: () => openReceipt(id), fresh: true,
+    back: el("button", { class: "link", onclick: viewPurchases }, icon("back"), t("purchases")) }); }
 }
 
 export let modelsAt = "here";  // which computer's models the AI model page lists
@@ -164,7 +166,7 @@ function setupSection() {
 }
 export function placeCard(pl, act) {
   const admin = isAdmin();
-  const address = el("input", { value: pl.other ? pl.other.replace(/^http:\/\//, "").replace(/:11434$/, "") : "", placeholder: t("ai_other_address"), "aria-label": t("ai_other_address"), inputmode: "url", disabled: !admin });
+  const address = el("input", { class: "ltr-field", value: pl.other ? pl.other.replace(/^http:\/\//, "").replace(/:11434$/, "") : "", placeholder: t("ai_other_address"), "aria-label": t("ai_other_address"), inputmode: "url", disabled: !admin });
   const status = el("div", {}, checkStatus(pl.check)), when = el("p", { class: "small" }, pl.check ? t("ai_checked_at", { t: clock(pl.check.at) }) : "");
   // One button: Check tries the address, and it is saved only once the server answers. A failed try stays on screen.
   const check = async (e) => {

@@ -11,13 +11,13 @@ export const REWARD_EFFECTS = {
 const CELEBRATION_COLORS = ["#ffc34f","#fa8299","#76c9dc","#b6a4ed","#97d69f"];
 
 export function stopRoutineCelebration() {
-  document.querySelector(".routine-celebration")?.remove();
+  document.querySelectorAll(".routine-celebration").forEach((one) => one.remove());
 }
 
 export function celebrateRoutine(effect) {
   if (!Object.hasOwn(REWARD_EFFECTS,effect) || uiMotionQuery.matches ||
       document.documentElement.dataset.uiMotion === "reduced") return;
-  stopRoutineCelebration();
+  // One that is still running plays to its end beside the new one (D9): a child who ticks fast sees every celebration whole.
   const bursts = [[22,40],[70,30],[48,61],[82,56]];
   const counts = {stars:30, fireworks:64, balloons:14, confetti:90, hearts:28,
     snow:54, bubbles:26, petals:40, sparkles:36};

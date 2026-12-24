@@ -4,16 +4,16 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { activateUserAppearance } from "../appearance.js";
-import { areaChip, barTabs, cardTitle, choosePerson, drawChrome, go, lives, nextPage, page, setNextPage } from "../chrome.js";
-import { $, aiOff, amount, api, applyLook, askPersonPin, categoryPicker, checkAi, el, home, icon, lang, loadCategories, loadPersonPrefs, modal, navSeq, niceDate, person, post, prefsTimer, prefsWaiting, problem, sendPersonPrefs, setAiOff, setLang, setPerson, setPrefsWaiting, shown, shownKey, soon, store, t, unreachable, localeTag, nameKey } from "../core.js";
+import { areaChip, barTabs, cardTitle, choosePerson, drawChrome, go, lives, nextPage, page, setNextPage, loadFailed } from "../chrome.js";
+import { $, aiOff, amount, api, applyLook, askPersonPin, categoryPicker, checkAi, dragHandle, el, forgetKeptData, home, icon, lang, loadCategories, loadPersonPrefs, localeTag, modal, nameKey, navSeq, niceDate, openAfresh, person, personGone, post, prefsTimer, prefsWaiting, problem, pushBack, pushHere, sendPersonPrefs, sendWaiting, setAiOff, setLang, setPerson, setPrefsWaiting, shown, shownKey, soon, store, t, unreachable, waitingTicks } from "../core.js";
 import { dateLocale } from "../date-picker.js";
 import { fromIso, locale, people, personSelectOne, setPeople } from "./calendar.js";
 import { contractPage, viewContracts } from "./contracts.js";
-import { viewData } from "./data.js";
+import { viewData, viewPhone } from "./data.js";
 import { digestCard, stickersCard, useFirstCard } from "./extras.js";
 import { viewKids } from "./kids.js";
 import { pcFromMore, setPcFromMore, viewMarketPick } from "./market.js";
-import { childMay, isChild, pageAllowed } from "./models.js";
+import { childMay, isChild, pageAllowed, viewModels } from "./models.js";
 import { viewPhotos } from "./photos.js";
 import { viewPurchases } from "./purchases.js";
 import { routineColumnsCard, routineDay, routineMonth, setRoutineDay, setRoutineMonth, viewRoutines } from "./routines.js";
@@ -24,35 +24,39 @@ import { viewWaste } from "./waste.js";
 import { familyLittleWins, familyStarMembers, familyToday, scheduleHome } from "../schedule-ui.js";
 
 export let homeGlintOnEntry = false;
-// What the shop keeps for a journey without a connection belongs to whoever fetched it, so it goes when they do.
-// There is no service worker on a plain http page or in a private window, and the app works without one.
-function forgetKeptData() {
-  try { navigator.serviceWorker?.controller?.postMessage({ forget: true }); } catch { /* no service worker here */ }
-}
 // Choosing who you are signs this device in as that person (P1), with their PIN if they have one.
 export async function pick(p) {
   if (person?.id === p.id) return go("scan");  // already you on this device: back in, with no PIN
+  const takesOver = person !== null;
   const previousPersonId = store.get("person");
   clearTimeout(prefsTimer); await sendPersonPrefs(); setPrefsWaiting({});  // the last change belongs to whoever made it, never the next person
-  try { await post("/api/session", { person_id: p.id }); }
+  try { await post("/api/session", { person_id: p.id, endpoint: (await pushHere())?.endpoint }); }
   catch (e) {
     if (e.message !== "pin_needed") return problem(e);
     if (!(await askPersonPin(p))) return;
   }
-  forgetKeptData();  // this is somebody else now: the last person's kept answers are not theirs to be given
   if (typeof activateUserAppearance === "function") activateUserAppearance(p.id, previousPersonId);
+  if (takesOver) {  // nothing the last person typed, asked, searched or had open is left for the next one (T19)
+    store.set("person", String(p.id)); store.set("lastPerson", String(p.id));
+    if (p.theme) store.set("theme", p.theme);
+    return openAfresh();
+  }
+  forgetKeptData();  // this is somebody else now: the last person's kept answers are not theirs to be given
   setPerson(p); setLang(p.language); store.set("person", String(p.id)); store.set("lastPerson", String(p.id)); store.set("lang", lang);
   if (typeof applyLook === "function") applyLook();
   if (p.theme) { store.set("theme", p.theme); applyLook(); }  // their own colour on any phone they sign in on
   if (await loadPersonPrefs()) applyLook();  // their look, tabs and Home cards from any device they used (Q8)
-  drawChrome(); go("scan");
+  drawChrome(); go("scan"); pushBack();
 }
-// Sign out on this device: the next person chooses themselves, and a person with a PIN types it again.
+// Sign out on this device: the next person chooses themselves, and a person with a PIN types it again. Their reminders stop on
+// this phone too, until they sign in here again (pushBack): the browser keeps its address, Yusri forgets it.
 export async function signOut() {
   clearTimeout(prefsTimer); await sendPersonPrefs(); setPrefsWaiting({});
+  if (waitingTicks().length) await sendWaiting();
+  const sub = await pushHere();
+  if (sub) { try { await post("/api/push/unsubscribe", { endpoint: sub.endpoint }); } catch { await sub.unsubscribe().catch(() => null); } }  // not told: then the browser gives the address up
   try { await api("/api/session", { method: "DELETE" }); } catch (e) { return problem(e); }
-  forgetKeptData();
-  setPerson(null); store.set("person", ""); if (typeof applyLook === "function") applyLook(); drawChrome(); choosePerson();
+  personGone();
 }
 
 export function reminderText(r) {
@@ -111,7 +115,9 @@ export function askBox(floating = false) {
     oninput: () => { askDraft.text = input.value; askDraft.at = input.selectionStart; fit(); },
     onfocus: () => { askDraft.focused = true; }, onblur: () => { askDraft.at = input.selectionStart; setTimeout(() => { if (input.isConnected) askDraft.focused = false; }); },  // a box taken away by a redraw keeps it
     onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); input.form.requestSubmit(); } } });
-  const button = el("button", { class: "primary", type:"submit", "data-needs-ai": "" }, t(floating ? "ask" : "ask_send"));
+  // Ask opens and sends with the AI off too (Hadi, 23 Dec 2026): code answers what it can, and only a question that needs
+  // the AI brings the pop-up, from problem(), with the question kept in the box (askAndShow).
+  const button = el("button", { class: "primary", type:"submit" }, t(floating ? "ask" : "ask_send"));
   const send = (e) => { e.preventDefault(); const text = input.value.trim(); if (text) { askDraft.text = ""; askAndShow(text); } };
   const card = el("div", { class:"card ask-card" + (floating ? " ui-ask-floating" : "") },
     !floating && cardTitle("spark", "home", t("ask")), el("form", { class: "row ask-form", onsubmit: send }, input, button), answer);
@@ -132,7 +138,7 @@ export function askBox(floating = false) {
       fit();
     } else launcher.focus({preventScroll:true});
   };
-  const launcher = el("button", {type:"button", class:"ui-ask-launcher", "data-needs-ai": "",
+  const launcher = el("button", {type:"button", class:"ui-ask-launcher",
     "aria-label":t("ask"), "aria-expanded":String(askDockOpen), "aria-controls":card.id,
     onclick:() => toggle(!askDockOpen)}, icon("spark"));
   return el("div", {class:"ui-ask-dock", onkeydown:(event) => {
@@ -152,7 +158,10 @@ export async function askAndShow(text, topic = null) {
     if (offers.some((p) => p.fields.includes("person_id"))) setPeople(await api("/api/people"));
     if (asked === mine) Object.assign(mine, { waiting: false, r });
   } catch (err) {
-    if (asked === mine) asked = null;
+    if (asked === mine) {
+      asked = null;
+      if (!topic && !askDraft.text) askDraft.text = text;  // not answered: the words stay in the box, on a redraw too
+    }
     problem(err);
   }
   paintAsk();
@@ -177,7 +186,7 @@ function drawAnswer(answer, r) {
 }
 function askReply(r, answer) {
   const follows = r.follows && el("p", { class: "small ask-follows" }, "↪ " + t("ask_follows", { q: r.follows }));
-  const openIt = r.open && el("button", { class: "link", type: "button", onclick: () => { if (r.open === "stats") { go("more"); viewStats(); } else if (r.open === "routines") { go("more"); setRoutineMonth(null); setRoutineDay(null); viewRoutines(); } else if (r.open === "kids") { go("more"); viewKids(); } else if (r.open === "waste") { go("more"); viewWaste(); } else if (r.open === "contracts") openPage("contracts", viewContracts); else if (r.open === "pricecheck") openPage("pricecheck", () => { setPcFromMore(true); viewMarketPick(); }); else if (r.open === "photos") { go("more"); viewPhotos(); } else if (r.open === "data") { go("more"); viewData(); } else go(r.open); } }, icon("forward"), t(r.open === "shop" ? "shop" : r.open === "calendar" ? "calendar" : r.open === "routines" ? "routines" : r.open === "kids" ? "kids" : r.open === "waste" ? "waste" : r.open === "contracts" ? "contracts" : r.open === "pricecheck" ? "pricecheck" : r.open === "photos" ? "photo_title" : r.open === "data" ? "set_data" : "statistics"));
+  const openIt = r.open && el("button", { class: "link", type: "button", onclick: () => { if (r.open === "stats") { go("more"); viewStats(); } else if (r.open === "routines") { go("more"); setRoutineMonth(null); setRoutineDay(null); viewRoutines(); } else if (r.open === "kids") { go("more"); viewKids(); } else if (r.open === "waste") { go("more"); viewWaste(); } else if (r.open === "contracts") openPage("contracts", viewContracts); else if (r.open === "pricecheck") openPage("pricecheck", () => { setPcFromMore(true); viewMarketPick(); }); else if (r.open === "photos") { go("more"); viewPhotos(); } else if (r.open === "data") { go("more"); viewData(); } else if (r.open === "models") { go("more"); viewModels(); } else if (r.open === "phone") { go("more"); viewPhone(); } else go(r.open); } }, icon("forward"), t(r.open === "shop" ? "shop" : r.open === "calendar" ? "calendar" : r.open === "routines" ? "routines" : r.open === "kids" ? "kids" : r.open === "waste" ? "waste" : r.open === "contracts" ? "contracts" : r.open === "pricecheck" ? "pricecheck" : r.open === "photos" ? "photo_title" : r.open === "data" ? "set_data" : r.open === "models" ? "ai_model" : r.open === "phone" ? "open_on" : "statistics"));
   return [follows, r.text && el("p", { class: "gap" }, r.text),
     // An answer worded from the guide: the guide's own paragraphs fold away under it, to check it on a phone too
     ...(r.sources ? [el("details", { class: "ask-sources" }, el("summary", {}, r.rows[0].text), ...r.rows.slice(1).map((row) => el("p", { class: "small" }, row.text)))]
@@ -197,7 +206,7 @@ function proposalCard(p, r, answer) {
     try { await post("/api/ask/confirm", { request_id: r.request_id, action: p.action, data: d, person_id: person?.id }); p.saved = true; paintAsk(); }
     catch (err) { problem(err); }
   };
-  return el("form", { class: "line", onsubmit: save }, el("div", { class: "bold" }, p.title), p.note && el("div", { class: "tag" }, p.note), ...p.fields.map((k) => parts[k]()),
+  return el("form", { class: "line", "data-keep": "", onsubmit: save }, el("div", { class: "bold" }, p.title), p.note && el("div", { class: "tag" }, p.note), ...p.fields.map((k) => parts[k]()),
     el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", onclick: () => { p.cancelled = true; paintAsk(); } }, t("cancel")), el("button", { class: "primary grow" }, t("ask_confirm"))));
 }
 // Home opens with a greeting and up to three cards for today. Every count comes from code; a tap opens the page behind it.
@@ -267,20 +276,22 @@ export function orderedHomeItems(section, nodes) {
 }
 function chooseHomeCards(available) {
   const hidden = new Set(homeHidden()), order = {...homeOrder()};
-  const body = el("div", {class:"ui-home-card-options"});
+  const body = el("div", {class:"ui-home-card-options", "data-keep":"off"});
   const draw = (focusKey = null) => {
     const row = (key, section, index, list) => {
       const label = t(key === "running" ? "ui_home_summary_shopping" : "home_card_" + key);
       const fixed = section === "summary";
+      const put = (from, to) => {
+        list.splice(to, 0, list.splice(from, 1)[0]);
+        const moved = new Set(list), reordered = list.values();
+        order[section] = homeSectionOrder(section, order).map((id) => moved.has(id) ? reordered.next().value : id);
+        store.set(homeOrderKey(), JSON.stringify(order));
+        draw(key);
+      };
       const move = (offset, direction) => el("button", {type:"button", class:"mini", disabled:index + offset < 0 || index + offset >= list.length,
-        "aria-label":t(direction, {name:label}), "data-order-focus":`${key}:${offset}`, onclick:() => {
-          [list[index], list[index + offset]] = [list[index + offset], list[index]];
-          const moved = new Set(list), reordered = list.values();
-          order[section] = homeSectionOrder(section, order).map((id) => moved.has(id) ? reordered.next().value : id);
-          store.set(homeOrderKey(), JSON.stringify(order));
-          draw(key);
-        }}, icon(offset < 0 ? "up" : "down"));
-      return el("div", {class:"ui-home-option-row"},
+        "aria-label":t(direction, {name:label}), "data-order-focus":`${key}:${offset}`, onclick:() => put(index, index + offset)}, icon(offset < 0 ? "up" : "down"));
+      return el("div", {class:"ui-home-option-row", "data-drag-row":section ? key : null},
+        section && list.length > 1 && dragHandle(t("drag_hint"), put),
         fixed ? el("span", {class:"grow"}, label) : el("label", {class:"tick mk-opt grow"},
           el("input", {type:"checkbox", checked:!hidden.has(key), "data-home-card":key, onchange:(event) => {
             if (event.target.checked) hidden.delete(key); else hidden.add(key);
@@ -295,7 +306,7 @@ function chooseHomeCards(available) {
       ...Object.keys(HOME_SECTIONS).map((section) => {
         const list = homeSectionOrder(section, order).filter(visible);
         return list.length ? el("section", {}, el("h4", {}, t("ui_home_section_" + section)),
-          list.map((key,index) => row(key,section,index,list))) : null;
+          el("div", {}, list.map((key,index) => row(key,section,index,list)))) : null;
       })
     ].filter(Boolean));
     if (focusKey) body.querySelector(`[data-order-focus^="${focusKey}:"]:not(:disabled)`)?.focus({preventScroll:true});
@@ -402,7 +413,7 @@ export async function viewScan() {
     due = all.reminders;
     awardRoutines = showWins ? (all.award_routines || []) : [];
     setAiOff(status.model === false); if (aiOff) checkAi();  // the AI buttons say so when tapped
-  } catch (e) { if (e.message !== "stale") draw([]); return problem(e); }
+  } catch (e) { return loadFailed(e, { title: t("home"), again: viewScan }); }  // never an empty Home that reads as a free day (UX-21)
   const sequence = requestSequence;
   if (sequence !== navSeq) return;
   let accounts = familyStarMembers(

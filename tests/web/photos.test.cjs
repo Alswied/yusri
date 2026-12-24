@@ -35,7 +35,7 @@ function harness() {
     el, t: (key, values = {}) => key + (values.n == null ? '' : ':' + values.n),
     person: { id: 1 }, isAdmin: () => true, isChild: () => false, lang: 'en', backTo: null,
     setBackTo(v) { this.backTo = v; },  // chrome.js owns backTo, so the page asks it to change (ES modules)
-    icon: (name) => el('svg', {}, name), page() {}, go() {}, toast() {}, problem: (e) => errors.push(e),
+    icon: (name) => el('svg', {}, name), emptyState: (name, text) => el('p', {}, text), page() {}, go() {}, toast() {}, problem: (e) => errors.push(e),
     sizeText: () => '100 B', filterBar: () => el('div'),
     subPage: (title, ...kids) => { root = el('main', {}, ...kids); },
     photoSaverConfig: () => ({ on: false, idle: 5, interval: 10, shuffle: false, albums: [] }),

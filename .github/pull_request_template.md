@@ -17,7 +17,7 @@ Closes #
 - [ ] One focused change
 - [ ] `pytest`, `ruff check .` and the `node --check` loop pass
 - [ ] New behaviour has a test; a bug fix has a test that fails without it
-- [ ] Screen text is in English and German
+- [ ] Screen text is in all five languages (say which ones you need help with)
 - [ ] Every new source file carries the two licence header lines (`CONTRIBUTING.md` spells them out)
 - [ ] I agree to the [contributor agreement](../CLA.md). On a first pull request the **contributor-agreement**
       check asks for it: write `I have read CLA.md and I agree to it.` as a comment here and it turns green

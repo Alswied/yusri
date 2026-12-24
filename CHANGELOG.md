@@ -4,6 +4,50 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### Before you update
+
+- **Make a backup first:** More, Data and backup, Make a backup. This update makes none by itself, because the way
+  your data is kept does not change.
+- **Look at Yusri after the update.** If your home once made a moving backup and you simply carried on with it, Yusri now
+  says that the family moved, and everything can only be read. Nothing is lost: an admin taps "Keep using this one".
+
+### Added
+
+- **All settings in one place.** Settings stands first under More, sorted by topic, with a search. On a wide screen the
+  list stays beside the page. Household and Add-ons, which only led on to other pages, are gone.
+- **Price check asks "Is this the same item?"** when a name on a receipt only nearly matches your price list. Nothing
+  counts before you say so, and you can undo it.
+- **Ask Yusri answers questions about Yusri itself at once,** without the AI: is the server connected, how do I move, where
+  do I change the AI model, and more, in all five languages.
+- **What may be an emergency gets an answer at once,** also while the AI is off: call the emergency number or a poison
+  centre. It is a list of words and can miss one. Never wait for Yusri in an emergency.
+- **A new home can start from a backup locked with a password,** as the iPhone app in the making writes it.
+- **A home that moved away can only be read,** so nothing is typed on the old computer that would never arrive.
+
+### Changed
+
+- **A calmer look.** Plain cards, thin colour bars instead of filled rows, large picture tiles to choose a theme. Snow
+  falls without end behind the cards, and the lanterns glow for about 20 seconds.
+- **On a shared device only the person who is signed in gets reminders.** Theirs come back when they sign in again.
+- **Nothing typed is lost without a question.** Every form asks before it closes with something unsaved.
+- **Data and backup starts with the backup,** and Download latest backup makes a new one first.
+- **Easier to read:** small text, dark mode, the seasonal themes, and Arabic from right to left.
+
+### Fixed
+
+- **Signing out leaves nothing behind.** After a session was ended from another device, the last person's page could
+  still be reached. Now it closes in every tab, and a new sign-in ends the one before it on that device.
+- **A new PIN also stops the reminders on a lost phone,** and changing or removing your own PIN no longer signs you out.
+- **Medical questions are refused more reliably,** also when they name Yusri. What Ask can't do is no longer called a
+  medical question.
+- **Receipts:** till and tax lines are no longer read as articles, weighed articles are not lost, and the price per kilo is
+  the one on the receipt.
+- **A full disk says so,** and a half-written backup is never listed, downloaded or restored.
+- **Prices and sizes in Arabic keep their order,** and page names are the same everywhere in all five languages.
+- **Long questions to Ask Yusri are answered by the chosen AI computer** and no longer by the slower one.
+
 ## [1.2.3] - 2026-12-23
 
 ### Added

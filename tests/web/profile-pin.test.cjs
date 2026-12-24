@@ -13,7 +13,7 @@ const source = plain(fs.readFileSync(path.join(__dirname, "../../household/web/p
 // A stand-in page: el() builds plain objects, so a test can read the card that was built, and viewProfile() keeps
 // every redraw. Every PIN box holds the same four digits, so both boxes match and the current one is filled in.
 function pinPage(hasPin, answer) {
-  const drawn = [], toasts = [];
+  const drawn = [], toasts = [], sent = [];
   const context = vm.createContext({
     el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children: children.flat().filter(Boolean) }),
     t: (key) => key,
@@ -24,12 +24,13 @@ function pinPage(hasPin, answer) {
     toast: (key) => toasts.push(key),
     problem: (e) => { throw e; },
     sure: async () => true,
-    putJson: async () => answer,
+    putJson: async (path, body) => { sent.push(body); return answer; },
+    pushHere: async () => ({ endpoint: "https://push/here" }),
     person: { id: 1, has_pin: hasPin },
   });
   context.viewProfile = () => drawn.push(context.pinCard());
   vm.runInContext(source, context);
-  return { context, drawn, toasts, card: context.pinCard() };
+  return { context, drawn, toasts, sent, card: context.pinCard() };
 }
 
 const words = (node) => typeof node === "string" ? [node]
@@ -62,6 +63,14 @@ test("removing a PIN leaves the card saying the PIN is off", async () => {
   assert.ok(words(after).includes("pin_yours_off"));
   assert.ok(words(button(after, "primary")).includes("pin_set"));
   assert.equal(button(after, "secondary"), undefined, "no Remove button once there is no PIN");
+});
+
+test("a new or removed PIN says where this phone gets reminders, so only the others' stop", async () => {
+  for (const [has, kind] of [[false, "primary"], [true, "secondary"]]) {
+    const page = pinPage(has, { has_pin: !has });
+    await button(page.card, kind).attrs.onclick();
+    assert.equal(page.sent[0].endpoint, "https://push/here");
+  }
 });
 
 test("the card redraws from the server's answer, not from a guess", () => {
