@@ -36,7 +36,8 @@ test("a look without a picture, and a phone, have none", () => {
 });
 
 test("every theme tells the true shape of its picture", () => {
-  const shapes = [...css.matchAll(/--th-sidebar:url\("(themes\/\w+\/sidebar\.webp)"\); --th-sidebar-ratio:([\d.]+);/g)]; assert.equal(shapes.length, 7);
+  const shapes = [...css.matchAll(/--th-sidebar:url\("(themes\/\w+\/sidebar\.webp)"\); --th-sidebar-ratio:([\d.]+);/g)]; assert.equal(shapes.length, 6);
+  assert.match(css, /themes\/snow\/hero\.webp"\); --th-sidebar:none;/, "Snow has none: the page behind it is full of trees (Hadi, 24 Dec 2026)");
   for (const [, file, ratio] of shapes) { const b = fs.readFileSync(web(file)), kind = b.toString("latin1", 12, 16); assert.ok(["VP8X", "VP8 ", "VP8L"].includes(kind), kind);
     const [w, h] = kind === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === "VP8 " ? [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383] : [1 + (b.readUInt32LE(21) & 16383), 1 + ((b.readUInt32LE(21) >> 14) & 16383)];
     assert.ok(Math.abs(h / w - ratio) < .01, `${file}: ${h / w}`); }

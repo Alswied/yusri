@@ -4,6 +4,20 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-24
+
+### Changed
+
+- **The sign-in page shows Yusri's name alone,** large and in the middle under the logo.
+- **Snow has no picture in the side bar any more.** The page behind it is full of trees already.
+- **The Next card's picture is never cut off.** It thins out behind the words, which stay easy to read.
+
+### Fixed
+
+- **In Snow, two lines on the sign-in page lay on top of each other.**
+- **The knob of a switch sits in the middle when it is on.**
+- **A second person's circle shows their letter,** not "1".
+
 ## [1.3.0] - 2026-12-24
 
 ### Before you update

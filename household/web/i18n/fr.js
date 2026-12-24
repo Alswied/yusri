@@ -2418,7 +2418,6 @@ TEXT.fr = {
     more:"Plus",
     add_person:"Ajouter une personne",
     login_hello:"Bonjour ! Qui est-ce ?",
-    login_tagline:"Votre assistant domestique",
     login_foot:"Yusri reste privé chez vous. Une personne ayant un code PIN le saisit une fois sur chaque téléphone.",
     login_first:"Bienvenue sur Yusri",
     login_first_hint:"Ce foyer vivra sur cet ordinateur, et tous vos téléphones, tablettes et navigateurs l'utiliseront d'ici. Cela ne peut pas être changé plus tard. Un foyer uniquement sur iPhone commence plutôt dans l'app Yusri pour iPhone. Ajoutez la première personne pour commencer ; le reste de la famille pourra suivre.",

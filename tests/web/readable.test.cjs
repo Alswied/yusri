@@ -85,11 +85,21 @@ test("on the shopping list the market gives way, so a row never grows wider than
   assert.match(style, /\.item\.shop \.shop-controls \{[^}]*min-width:0;/);
 });
 
-test("the Next card's picture is exactly as wide as the room its words leave free, in every theme", () => {
+test("the Next card's words keep their room, and the picture is never seen cut off: it thins out behind them (Hadi, 24 Dec 2026)", () => {
   // Strong enough to stand over every later padding of the button: on a computer a plain one let a long title run into the picture.
   assert.match(look, /html \.card\.ui-family-hero > \.ui-family-hero-button \{ padding-inline-end:calc\(var\(--hero-art\) \+ 10px\); \}/);
-  for (const [selector, body] of rules(look)) if (/\.ui-family-hero::(?:before|after)/.test(selector) && !selector.includes("nav::after"))
-    for (const m of body.matchAll(/(?:^|;)\s*width:([^;]+)/g)) assert.equal(m[1].trim(), "var(--hero-art)", selector);
+  for (const [selector, body] of rules(look)) if (/\.ui-family-hero[\w.-]*::(?:before|after)/.test(selector) && !selector.includes("nav::after")) {
+    for (const m of body.matchAll(/(?:^|;)\s*width:([^;]+)/g)) assert.equal(m[1].trim(), "var(--hero-reach)", selector);
+    for (const m of body.matchAll(/mask-image:linear-gradient\(([^;]+)\);/g)) assert.match(m[1], /^to (?:right|left),var\(--hero-fade\)$/, selector);
+  }
+  assert.match(look, /--hero-reach:min\(100%,calc\(var\(--hero-art\) \* 1\.8\)\)/);
+  // Behind the words, which end 1 / 1.8 of the way from the card's end, about a third of the picture's strength at most (measured: 6 and more in every look).
+  const fades = [...look.matchAll(/--hero-fade:([^;]+);/g)].map((m) => m[1]); assert.equal(fades.length, 3);
+  for (const fade of fades) {
+    const stops = [...fade.matchAll(/(transparent|#000|rgb\(0 0 0 \/ (\.\d+)\)) (\d+)%/g)].map((m) => [+m[3], m[1] === "transparent" ? 0 : m[1] === "#000" ? 1 : +m[2]]), at = 100 * (1 - 1 / 1.8) - 2;
+    const next = stops.findIndex(([x]) => x > at), [x0, a0] = stops[next - 1], [x1, a1] = stops[next], there = a0 + (a1 - a0) * (at - x0) / (x1 - x0);
+    assert.equal(stops[0][1], 0, "it begins at nothing"); assert.ok(there <= .35, `${fade}: ${there}`);
+  }
 });
 
 test("the Next card's picture has the card's full height in every theme, and a phone shows one whole figure of it (W2)", () => {

@@ -17,7 +17,7 @@ test("sign-in keeps a compact header and Home back navigation replaces stale con
   assert.match(chrome, /if \(name === "scan" && shownKey !== "home"\) setHomeGlintOnEntry\(true\);/);
   assert.doesNotMatch(chrome, /homeLoadingCard/);  // taken out in 0.1.168: it showed the wait instead of shortening it
   assert.match(css, /header\.ui-login-header #title[\s\S]*?font:500 calc\(22px \* var\(--ui-text-scale, 1\)\)\/1\.2/);
-  assert.match(css,/\.login-band \.login-name \{ position:relative; top:5px/);
+  assert.match(css,/#view \.login-band \.login-name \{ font-size:calc\(\(28px\)/);
   assert.match(css,/button#who:hover \{ text-decoration:none; \}/);
   assert.match(css,/header\.ui-login-header #back \{ top:0; \}/);
 });

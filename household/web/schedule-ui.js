@@ -80,7 +80,7 @@ export function familyOwners(entry) {
 }
 export function familyAvatars(entry) {
   const members = familyOwners(entry);
-  return members.length > 0 && el("span", {class:"ui-family-avatars"}, members.map(familyAvatar));
+  return members.length > 0 && el("span", {class:"ui-family-avatars"}, members.map((member) => familyAvatar(member)));
 }
 export function weekOwnerIcons(entry) {
   const name = whoOf(entry);
