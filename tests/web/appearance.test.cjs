@@ -323,10 +323,10 @@ test('theme touch-ups (4 Dec 2026): highlight colours, Ask Yusri, notices, pictu
   // greeting, which needs 3:1, and 4.76:1 for the small date, which needs 4.5:1).
   assert.match(css,/--th-tile:url\("themes\/snow\/board\.webp"\);/);
   assert.doesNotMatch(css,/--th-tile:linear-gradient[^;]*themes\/snow\/board/);
-  // Since 24 December 2026 words on the sky stand on the cards' plain colour instead of a glow round the letters, which reached 1 to 4.
+  // The sky itself is lighter behind the words since 25 December 2026 (Hadi: no other theme has boxes): 8.4 at the lowest, measured. The picture stays as it is.
+  assert.match(css,/\.snowfall:not\(\.snowfront\) \{ background:linear-gradient\(rgb\(240 247 255 \/ \.6\) 0 120px,/);
   assert.doesNotMatch(css,/text-shadow:0 0 3px #F4F9FF/);
-  assert.match(css,/\[data-ui-theme=snow\] :is\(header:not\(\.ui-login-header\) h1#title:not\(:empty\), header:not\(\.ui-login-header\) \.ui-home-page-title, \.greet-date\) \{[^}]*background:var\(--family-panel\);/);
-  assert.match(css,/\[data-ui-theme=snow\] \.ui-home-controls \{[^}]*background:var\(--family-panel\); \}/);
+  assert.doesNotMatch(css,/\[data-ui-theme=snow\][^{}]*(?:\.greet-date|h1#title|\.ui-home-controls|\.greet)[^{}]*\{[^}]*background:var\(--family-panel\)/,"no box round the greeting, the date or the people");
   assert.match(css,/@media \(min-width:778px\) \{ html\[data-ui-style\] header :is\(#help,#who,#back\) \{ background:var\(--family-panel\); \} \}/);
   // The corner branches I drew into a phone's header lay right over its controls: measured on a 375px screen the
   // right one covered x 271-375 with the ⓘ at 238-282 and the person's button at 288-363 underneath it. Nothing

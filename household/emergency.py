@@ -14,6 +14,9 @@ the net behind it. So do not keep widening the list for single sentences: each n
 lead developer closed it on 24 Dec 2026 after three rounds; the linguist's nine repairs of wrong forms came after that and are the last."""
 
 import re
+import unicodedata
+
+from . import emergency_more
 
 TEXT = {
     "en": "This may be an emergency. Call the emergency number or a poison centre now. I can't give medical advice.",
@@ -21,6 +24,24 @@ TEXT = {
     "fr": "C'est peut-être une urgence. Appelez tout de suite le numéro d'urgence ou un centre antipoison. Je ne peux pas donner de conseil médical.",
     "es": "Puede ser una emergencia. Llama ahora al número de emergencias o a un centro de toxicología. No puedo dar consejos médicos.",
     "ar": "قد تكون هذه حالة طارئة. اتصل الآن برقم الطوارئ أو بمركز السموم. لا أستطيع تقديم نصيحة طبية.",
+}
+
+# No list of words is complete (a fresh set of 100 emergencies: 61 caught). So whatever is TOLD about a person and ends without a real answer
+# gets this line too, whether or not a word was known: said once more by code, never by the AI.
+LINE = {
+    "en": "If somebody is in danger, call the emergency number now.",
+    "de": "Wenn jemand in Gefahr ist, ruf jetzt den Notruf an.",
+    "fr": "Si quelqu'un est en danger, appelez tout de suite le numéro d'urgence.",
+    "es": "Si alguien está en peligro, llama ahora al número de emergencias.",
+    "ar": "إذا كان أحد في خطر، فاتصل الآن برقم الطوارئ.",
+}
+# And when the AI is off, busy or gave nothing usable.
+AWAY = {
+    "en": "The AI can't answer right now.",
+    "de": "Die KI kann gerade nicht antworten.",
+    "fr": "L'IA ne peut pas répondre pour le moment.",
+    "es": "La IA no puede responder ahora.",
+    "ar": "لا يستطيع الذكاء الاصطناعي الإجابة الآن.",
 }
 
 # Each by itself: a state of the body, an overdose, somebody poisoned, and "swallowed" as something that happened.
@@ -154,13 +175,20 @@ _RULES = {lang: {
 } for lang in TEXT}
 
 
-def urgent(text: str) -> bool:
-    """Whether a sentence may be an emergency, in any of the five languages, whichever one the person reads Yusri in."""
+_more = emergency_more.rules(FAMILY)
+
+
+def urgent(text: str, names=()) -> bool:
+    """Whether a sentence may be an emergency, in any of the five languages, whichever one the person reads Yusri in. `names`: the people
+    of this home, so "Jonas does not move" is about a person."""
+    text = unicodedata.normalize("NFC", text)  # copied text can carry "ü", "é" or "أ" as two signs, a letter and its mark
     said = " ".join(re.sub(r"[\u064b-\u0652\u0640]", "", text.replace("’", "'")).split())  # no Arabic vowel signs
     said = " ".join(FIGURE.sub(" ", said).split())
     house, coffee, message = bool(HOUSE.search(said)), bool(COFFEE.search(said)), bool(MESSAGE.search(said))
     course = bool(COURSE.search(said) and WHEN.search(said))
     if BLUE.search(said) and not course:
+        return True
+    if not course and _more(said, list(names)):
         return True
     for rule in _RULES.values():
         took = rule["took"].search(said)

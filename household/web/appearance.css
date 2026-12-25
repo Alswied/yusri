@@ -1484,9 +1484,23 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow
 @keyframes snow-fall { from { translate:0 -40px; } to { translate:var(--drift) calc(100vh + 40px); rotate:var(--turn); } }
 @keyframes snow-sway { from { transform:translateX(calc(-1 * var(--wide))); } to { transform:translateX(var(--wide)); } }
 .snowfall.is-still :is(b,i) { animation-play-state:paused; }
+/* Snow's sky is a strong blue, and dark words straight on it reached a contrast of 4 only, less where the branch crosses them. So the sky is lighter, most
+   of all at the top, where the greeting, the date and the names stand; no word has a box of its own, as in every other theme (Hadi, 25 Dec 2026). */
+.snowfall:not(.snowfront) { background:linear-gradient(rgb(240 247 255 / .6) 0 120px, rgb(240 247 255 / .36) 270px, rgb(240 247 255 / .3)); }
+/* The snow in front: from the top of the page to the first card after the Next card (--deep, theme-motion.js). Beside the side menu, never over it. */
+.snowfront { position:absolute; inset:0 auto auto auto; inset-inline:var(--content-side-offset,0px) 0; height:calc(var(--deep,0) * 1px); z-index:2; }  /* under the menu bar (4) */
+.snowfront i { animation:snow-front calc((var(--deep,0) + 60) * var(--slow) * 1s) linear calc((var(--deep,0) + 60) * var(--slow) * var(--late) * 1s) infinite; }
+.snowfront.is-low > b:not(:first-child) { display:none; }
+/* The flakes float over the picture, the card and the bar, but the words and buttons there stand above them: no letter is ever hidden. */
+html[data-ui-style][data-ui-theme=snow] header.ui-family-header:not(.ui-login-header) { z-index:auto; }
+html[data-ui-style][data-ui-theme=snow] .ui-family-hero { isolation:auto; } html[data-ui-style][data-ui-theme=snow] .ui-family-hero::before { z-index:0; }  /* or its words stay under the snow with it */
+html[data-ui-style][data-ui-theme=snow] :is(header.ui-family-header:not(.ui-login-header) > *, .ui-family-home .greet, .ui-family-hero :is(.ui-family-hero-icon, .ui-family-hero-copy, .ui-family-hero-meta)) { position:relative; z-index:3; }
+@keyframes snow-front { from { translate:0 -30px; } to { translate:var(--drift) calc((var(--deep,0) + 30) * 1px); rotate:var(--turn); } }
 /* Less movement asked for: the flakes stand still in the air, they are not taken away. */
 html[data-ui-motion=reduced] .snowfall i { translate:0 var(--rest); will-change:auto; }
 @media (prefers-reduced-motion:reduce) { .snowfall i { translate:0 var(--rest); will-change:auto; } }
+html[data-ui-motion=reduced] .snowfront i { translate:0 calc(var(--deep,0) * var(--rest) * 1px); }
+@media (prefers-reduced-motion:reduce) { .snowfront i { translate:0 calc(var(--deep,0) * var(--rest) * 1px); } }
 /* Blurring what lies behind the bars would make the browser work on every step of every flake. They are nearly solid anyway. */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(header,nav) { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--family-panel); }
 @media (min-width:1000px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] header { background:none; } }
@@ -1660,22 +1674,7 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details
 @media (min-width:1000px) {
   html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(header:not(.ui-login-header) h1#title, header:not(.ui-login-header) .ui-home-page-title) { color:var(--ui-on-board); }
 }
-/* Snow's sky is a strong blue with a dark branch across it, and flakes fall there: dark words straight on it reached a contrast of 1 to 4
-   (measured 24 December 2026). So whatever is written on the sky has the cards' plain colour behind it, just as large as the words; the
-   sky, the branches and the snow stay as they are everywhere else. No haze, no glow round the letters. */
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(main :is(p, h2, h3, h4, .group, .small, .link, .bold, summary), .pc-grouph .tag, .ui-calendar-date-wide):not(:empty):not(:is(.card, section, details, dialog, .modal, [role=dialog], .ui-family-hero, button:not(.link), label, li, table, .chip, .greet, .login-band, p, h2, h3, h4, .group, .small, .link, .today-card) *):not(.login-foot),
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(.profile-section-heading h2, .pc-grouph h3, .pc-grouph .tag, .ui-calendar-date-wide) {
-  width:fit-content; max-width:100%; padding:3px 11px; border-radius:11px; background:var(--family-panel); text-shadow:none;
-}
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] main .place-tabs .chip:not(.on) { background:var(--family-panel); }
-@media (max-width:480px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-home .greet { --home-circle:30px; } html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-home-controls .ui-family-roster { gap:0; } }  /* the card's own margin must not hide a person: five circles stand whole at 375px */
-@media (max-width:999px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-family-home .greet { padding:9px; border:1px solid var(--card-edge); border-radius:17px; background:var(--family-panel); } }
-@media (min-width:1000px) {
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] :is(header:not(.ui-login-header) h1#title:not(:empty), header:not(.ui-login-header) .ui-home-page-title, .greet-date) {
-    flex:0 1 auto; align-self:center; width:fit-content; margin-inline-end:auto; padding:3px 13px; border-radius:13px; background:var(--family-panel);
-  }
-  html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] .ui-home-controls { padding:5px 9px 3px; border-radius:17px; background:var(--family-panel); }
-}
 /* The ⓘ and the name at the top right are solid in every look, never half see-through over a picture. */
 @media (min-width:778px) { html[data-ui-style] header :is(#help,#who,#back) { background:var(--family-panel); } }
 /* Theme choice tiles in Appearance. */
@@ -1825,7 +1824,8 @@ html[data-ui-style] .card > h3 + .wide { margin-top:10px; }
 .move-way { border-top:1px solid var(--hairline); } .move-way > summary::-webkit-details-marker { display:none; } .move-way > summary > .ico { width:18px; height:18px; color:var(--soft); } .move-way[open] > summary > .ico { rotate:180deg; }
 .move-way > summary { list-style:none; min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
 .settings-split { display:grid; grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:20px; align-items:start; }
-.settings-side { position:sticky; top:76px; max-height:calc(100dvh - 92px); overflow-y:auto; padding:0 4px 12px; scrollbar-width:thin; }
+/* It stands as high while the page scrolls as at the top, so choosing a setting never moves it. */
+.settings-side { position:sticky; top:101px; max-height:calc(100dvh - 141px); overflow-y:auto; padding:0 4px 12px; scrollbar-width:thin; }
 .settings-side .menu-icon { width:32px; height:32px; } .settings-side .menu-row { padding:7px 8px; min-height:44px; } .settings-side .menu-row > .ico { display:none; }
 .settings-page { min-width:0; max-width:860px; }
 @media (max-width:999px) { .settings-split { display:block; } .settings-side { display:none; } }

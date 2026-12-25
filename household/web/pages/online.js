@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { page, loadFailed } from "../chrome.js";
-import { $, api, catName, el, forgetPush, icon, infoTip, keyBytes, niceWhen, person, post, problem, putJson, rememberPush, sure, switchRow, t, titleRow, toast } from "../core.js";
+import { $, api, catName, deviceKind, el, forgetPush, icon, infoTip, keyBytes, niceWhen, onIphone, person, post, problem, putJson, rememberPush, sure, switchRow, t, titleRow, toast } from "../core.js";
 import { needsNet } from "./data.js";
 import { isAdmin, subPage, backLink } from "./models.js";
 
@@ -50,6 +50,9 @@ export async function viewNotifications() {
         } }))))));
   } catch (e) { loadFailed(e, { title: t("notify_title"), again: viewNotifications, back: backLink() }); }
 }
+// Why this device can't get notifications: one line, and behind the ⓘ the steps for the device in the hand, never for another one.
+const pushMissing = () => (!window.isSecureContext ? "push_needs_https" : onIphone() && navigator.standalone !== true ? "push_needs_home" : "push_no_browser");
+const pushNote = (key, how) => el("div", { class: "notice row" }, el("span", { class: "grow" }, t(key)), infoTip(t("notify_title"), () => [el("p", { class: "small" }, t(how))]));
 // Web Push (P3, D2), once an admin switched it on: what a message carries, and this phone's notifications.
 function pushPart() {
   const box = el("div", { class: "push-part" });
@@ -97,8 +100,8 @@ function pushPart() {
     };
     box.replaceChildren(titleRow("p", t("push_mode"), infoTip(t("push_mode"), () => ["plain", "text"].map((m) => el("p", { class: "small" }, el("span", { class: "bold block" }, t("push_mode_" + m)), t("push_mode_" + m + "_hint"))))),
       el("div", { class: "row gap" }, mode("plain"), mode("text")),
-      el("div", { class: "push-phone" }, ...(!can || !reg ? [el("p", { class: "notice" }, t("push_needs_https"))]
-        : denied ? [el("p", { class: "notice" }, t("push_denied"))]
+      el("div", { class: "push-phone" }, ...(!can || !reg ? [pushNote(pushMissing(), pushMissing() + "_how")]
+        : denied ? [pushNote("push_denied", "push_allow_" + deviceKind())]
         : phoneOn ? [el("p", { class: "small bold" }, icon("check"), " ", t("push_phone_on")),
           titleRow("p", t("push_kinds"), infoTip(t("push_kinds"), kindTip)), kindRow, el("div", { class: "row gap" },
           el("button", { class: "secondary grow", onclick: test }, t("push_test")), el("button", { class: "secondary grow", onclick: turnOff }, t("push_phone_off")))]

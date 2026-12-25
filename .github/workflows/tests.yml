@@ -18,7 +18,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30  # the whole run took more than 10 on GitHub in December 2026 and was cut off
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

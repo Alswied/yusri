@@ -181,6 +181,7 @@ test("show() gives the place back when it draws the same page again", () => {
   const { doc, el, keepPlace } = helperIn();
   const view = el("div"), back = el("button", { hidden: true });
   doc.body.append(view, back);
+  doc.querySelector = () => null;  // no list of settings stands beside this page
   const from = core.indexOf("function show(...nodes) {");
   const to = core.indexOf("// Whole numbers on a page that arrives count up");
   assert.ok(from > 0 && to > from, "show() moved in core.js");

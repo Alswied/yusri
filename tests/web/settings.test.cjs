@@ -124,3 +124,15 @@ test("People names every person's own language, not only German and English", ()
   assert.match(page, /p\.has_pin && t\("role_pin"\), LANG_NAMES\[p\.language\]\]/);
   for (const f of ["pages/settings.js", "pages/home.js", "chrome.js", "start.js"]) assert.doesNotMatch(read(f), /"Deutsch" : "English"/, f);
 });
+
+test("choosing a setting leaves the list where it was scrolled; one opened from elsewhere is brought into sight", () => {
+  const side = { scrollTop: 0, getBoundingClientRect: () => ({ bottom: 600 }), querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 900 }) }) };
+  const ctx = vm.createContext({ Math, document: { querySelector: () => side } });
+  vm.runInContext(cut(core, "function keepList(", "// Whole numbers") + ";globalThis.keepList = keepList;", ctx);
+  ctx.keepList(456); assert.equal(side.scrollTop, 456, "the place it had");
+  ctx.keepList(0); assert.equal(side.scrollTop, 0, "the top is a place too");
+  ctx.keepList(undefined); assert.equal(side.scrollTop, 312, "a new list shows its lit row");
+  const show = cut(core, "function show(", "\n}");
+  assert.ok(show.indexOf('".settings-side")?.scrollTop') < show.indexOf("replaceChildren(...shown)"), "read before the old list is gone");
+  assert.match(show, /replaceChildren\(\.\.\.shown\);[^\n]*keepList\(listY\)/, "put back right after the new one stands");
+});

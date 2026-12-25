@@ -4,6 +4,21 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-25
+
+### Changed
+- **Snow is calmer to read:** no boxes behind words, a lighter sky, and five shapes of white snowflakes. A few float over the top of the page
+  and the Next card, never over a word.
+
+### Fixed
+- **Ask Yusri knows more emergencies:** somebody who does not wake up, does not react or collapsed, and too much of a medicine. It says at once
+  to call for help.
+- **When Ask does not understand something you tell about a person,** it now adds: "If somebody is in danger, call the emergency number now."
+  Also while the AI is off. Such a sentence never gets an answer about the stock or the calendar any more. Ask can still miss an emergency,
+  so never wait for its answer.
+- **The list of settings stays where you scrolled it** on a wide screen.
+- **Steps for notifications fit the device you are holding.**
+
 ## [1.3.1] - 2026-12-24
 
 ### Changed

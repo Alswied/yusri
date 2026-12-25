@@ -1095,7 +1095,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    "fichiers et d'y comparer vos achats. Yusri ne télécharge rien lui-même.",
                    ['Ouvrez Plus, puis Réglages, puis Données et sauvegardes, puis Importer des données de marché. Choisissez un '
                     "fichier CSV, TSV, JSON ou Excel (.xlsx), ou déposez-le dans le dossier d'import de l'ordinateur "
-                    'sur lequel tourne Yusri, par USB ou AirDrop ; la page indique ce dossier.',
+                    'sur lequel tourne Yusri, par exemple par USB ; la page indique ce dossier.',
                     "Aucune liste de produits n'est fournie avec Yusri. Jusqu'à la version 0.1.173, une liste était "
                     "livrée avec l'application et un nouveau foyer l'importait tout seul ; depuis la 0.1.174, "
                     "l'application ne livre aucune donnée, et depuis la 0.1.245, plus rien ne peut s'importer tout "
@@ -1650,7 +1650,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'distant est activé), À la maison · sécurisé (Caddy, le propre certificat de Yusri créé sur cet '
                    'ordinateur, sans internet ni compte) et À la maison · simple (HTTP simple, toujours). Chacune a '
                    'un bouton Copier. La page montre comment faire confiance au certificat sur un iPhone et sur un '
-                   'téléphone Android. Cela marche dans un onglet privé mais pas dans Safari normal ? Supprimez les '
+                   'téléphone Android. Sur un iPhone, cela marche dans un onglet privé mais pas dans Safari normal ? Supprimez les '
                    'anciennes données de Safari pour cette adresse : Réglages, Apps, Safari, Avancé, Données de '
                    "sites web, cherchez l'adresse, balayez vers la gauche, Supprimer, puis rouvrez-la. Avec le "
                    'script de démarrage, un administrateur y active À la maison · sécurisé, et il démarre au '
@@ -2167,7 +2167,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'ellas tus compras. Yusri no descarga nada por sí mismo.',
                    ['Abre Más, luego Ajustes, luego Datos y copias de seguridad y después Importar datos del mercado. Elige un '
                     'archivo CSV, TSV, JSON o Excel (.xlsx), o déjalo en la carpeta de importación del ordenador '
-                    'donde se ejecuta Yusri, por USB o AirDrop; la página muestra esa carpeta.',
+                    'donde se ejecuta Yusri, por ejemplo por USB; la página muestra esa carpeta.',
                     'Yusri no incluye ninguna lista de productos. Hasta la versión 0.1.173 se incluía una con la app '
                     'y un hogar nuevo la importaba solo; desde la 0.1.174 la app no incluye datos, y desde la '
                     '0.1.245 no se puede importar nada por sí solo: un hogar nuevo empieza con una base de productos '
@@ -2682,7 +2682,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'está activado), En casa · seguro (Caddy, el certificado propio de Yusri creado en este ordenador '
                    'sin internet ni cuentas) y En casa · sencillo (HTTP simple, siempre). Cada una tiene un botón '
                    'Copiar. La página muestra cómo confiar en el certificado en un iPhone y en un teléfono Android. '
-                   '¿Funciona en una pestaña privada pero no en Safari normal? Borra los datos antiguos de Safari '
+                   '¿En un iPhone funciona en una pestaña privada pero no en Safari normal? Borra los datos antiguos de Safari '
                    'para esa dirección: Ajustes, Apps, Safari, Avanzado, Datos de sitios web, busca la dirección, '
                    'desliza a la izquierda, Eliminar, y ábrela de nuevo. Con el script de inicio, un administrador '
                    'activa allí En casa · seguro, y arranca la próxima vez que arranque Yusri.',
@@ -3227,7 +3227,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
         'market': ('تتيح لك «بيانات السوق» إحضار قوائم المنتجات والأسعار كملفات ومقارنة مشترياتك بها. ولا يجلب يُسري '
                    'شيئاً بنفسه.',
                    ['افتح المزيد ← الإعدادات ← البيانات والنسخ الاحتياطي ← «استيراد بيانات السوق». اختر ملف CSV أو TSV أو JSON '
-                    'أو Excel (.xlsx)، أو ضعه في مجلد الاستيراد على الحاسوب الذي يشغّل يُسري، بـ USB أو AirDrop؛ '
+                    'أو Excel (.xlsx)، أو ضعه في مجلد الاستيراد على الحاسوب الذي يشغّل يُسري، مثلاً بـ USB؛ '
                     'وتعرض الصفحة ذلك المجلد.',
                     'لا تأتي مع يُسري أي قائمة منتجات. حتى النسخة 0.1.173 كانت قائمة تأتي مع التطبيق ويستوردها البيت '
                     'الجديد تلقائياً؛ ومنذ 0.1.174 لا يأتي التطبيق بأي بيانات، ومنذ 0.1.245 لا يمكن استيراد شيء '
@@ -3510,7 +3510,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'الأفضل: في أي مكان (Tailscale، ما دام «الوصول عن بُعد» مفعّلاً)، وفي البيت · آمن (Caddy، شهادة '
                    'يُسري الخاصة المُنشأة على هذا الحاسوب بلا إنترنت وبلا حسابات)، وفي البيت · بسيط (HTTP عادي، يعمل '
                    'دائماً). ولكل واحد زر «نسخ». وتعرض الصفحة كيف تثق بالشهادة على آيفون وعلى هاتف أندرويد. يعمل في '
-                   'تبويب خاص لكن ليس في Safari العادي؟ احذف بيانات Safari القديمة لذلك العنوان: الإعدادات ← '
+                   'تبويب خاص على آيفون لكن ليس في Safari العادي؟ احذف بيانات Safari القديمة لذلك العنوان: الإعدادات ← '
                    'التطبيقات ← Safari ← متقدم ← بيانات المواقع، ابحث عن العنوان، مرّر لليسار، احذف، ثم افتحه من '
                    'جديد. ومع سكربت التشغيل يفعّل المشرف «في البيت · آمن» هناك، ويبدأ في المرة القادمة التي يبدأ '
                    'فيها يُسري.',
