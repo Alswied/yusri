@@ -395,7 +395,6 @@ fieldset.plain { border:0; padding:0; margin:10px 0; } fieldset.plain legend { p
 .logo { width:80px; height:80px; display:block; margin:0 auto 10px; }
 .logo-tile { fill:var(--brand-ink); } .logo-mark { fill:none; stroke:var(--brand); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; } .logo-dot { fill:#f2a33a; }
 .login-name { font-size:calc((32px) * var(--ui-text-scale, 1)); font-weight:800; letter-spacing:.5px; }
-.login-tagline { font-size:calc((16px) * var(--ui-text-scale, 1)); opacity:.9; }
 .card.login-card { position:relative; margin-top:-40px; border-radius:22px; padding:20px 14px 6px; display:flex; flex-direction:column; gap:6px; }
 .login-big { font-size:calc((22px) * var(--ui-text-scale, 1)); font-weight:700; text-align:center; margin:0 0 8px; }
 .login-first { text-align:center; margin:-4px 0 10px; }

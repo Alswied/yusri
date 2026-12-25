@@ -19,7 +19,7 @@ import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.3.1";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";

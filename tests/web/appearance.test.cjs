@@ -227,7 +227,7 @@ test('every theme has its art, routine pictures and words in both languages', ()
   for (const [key,{missing,routines}] of Object.entries(JSON.parse(themes))) {
     // Lanterns uses one full board picture plus a top one; the light themes a top and a bottom picture.
     // Snow's board picture already holds the corner branches, so it needs no top picture of its own.
-    const art = key === 'snow' ? ['board','hero','sidebar']
+    const art = key === 'snow' ? ['board','hero']
       : key === 'lanterns' ? ['board','top','hero','sidebar'] : ['top','bottom','hero','sidebar'];
     for (const f of art) assert.ok(fs.existsSync(path.join(web,'themes',key,f+'.webp')),`${key} ${f}`);
     assert.match(css,new RegExp(`\\[data-ui-theme=${key}\\] \\{`),`${key} css`);
@@ -286,8 +286,8 @@ test('Lanterns has the shiny look and its reward mark; the sidebar picture never
   // Hadi, 23 December 2026: text stays clear. The picture stands in the free space under the last menu entry, never behind a word,
   // and never cut or faded: where there is too little room it is left out (rail-picture.test.cjs runs the measuring).
   assert.match(css,/nav::after \{\n    content:""; position:absolute; inset:auto 0 var\(--rail-art-foot,58px\); height:var\(--rail-art,0px\); z-index:-1; pointer-events:none;\n    background:var\(--th-sidebar\) center bottom \/ contain no-repeat;\n  \}/);
-  // Every theme sets its own picture, so clicking the foot of the rail folds the bar in all of them.
-  assert.equal((css.match(/--th-sidebar:url\("themes\//g)||[]).length, 7, 'all seven themes keep a rail picture');
+  // Every theme but Snow sets its own picture (its page is full of trees: Hadi, 24 December 2026), so clicking the foot of the rail folds the bar in all of them.
+  assert.equal((css.match(/--th-sidebar:url\("themes\//g)||[]).length, 6, 'every theme but Snow keeps a rail picture');
   // ...and clicking that picture folds the bar, as the ‹ button does. It used to work only for the botanical
   // decoration; Hadi asked for it on the themed pictures too (10 December 2026).
   const chrome = noModuleLines(fs.readFileSync(path.join(__dirname, "../../household/web/chrome.js"), "utf8"));
@@ -380,8 +380,8 @@ test('Ramadan lanterns glow on the board, the Next card and the sidebar, and sta
   assert.match(css,/url\("themes\/lanterns\/board-glow\.svg"\) right bottom \/ cover no-repeat;/);
   assert.match(css,/background:url\("themes\/lanterns\/hero-glow\.svg"\) right bottom \/ auto 100% no-repeat;/);
   // The Next picture fills the card's height and takes its rounded corners, so its own edges never show.
-  assert.match(css,/\.ui-family-hero::before \{ mask-image:linear-gradient\(to right,transparent,#000 22%\);/);
-  assert.match(css,/ \.ui-family-hero::after \{ inset-block:0; inset-inline:auto 0; width:var\(--hero-art\); background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; \}/);
+  assert.match(css,/\.ui-family-hero::after \{ mask-image:linear-gradient\(to right,var\(--hero-fade\)\);/);
+  assert.match(css,/ \.ui-family-hero::after \{ inset-block:0; inset-inline:auto 0; width:var\(--hero-reach\); background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; \}/);
   assert.match(css,/@media \(prefers-reduced-motion:no-preference\) \{\n  html\[data-ui-glow\]\[data-ui-style\]\[data-ui-theme=lanterns\]\[data-ui-scheme\]\[data-mode\]:not\(\[data-ui-motion=reduced\]\) body::after/);
   assert.match(css,/@keyframes lantern-glow \{/);
 });

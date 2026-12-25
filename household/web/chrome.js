@@ -471,7 +471,7 @@ export async function choosePerson() {
   const open = el("button", { class: "link login-open", type: "button", hidden: true, onclick: () => { add.hidden = false; open.hidden = true; name.focus(); } }, icon("plus"), t("add_person"));
   // A band in the family's colour with Yusri's logo, then one row per person tinted in their calendar colour.
   show(person && el("button", { class: "link", onclick: () => go("scan") }, icon("back"), t("back")),
-    el("div", { class: "login-band" }, logo(), el("p", { class: "login-name" }, "Yusri"), el("p", { class: "login-tagline" }, t("login_tagline"))),
+    el("div", { class: "login-band" }, logo(), el("p", { class: "login-name" }, "Yusri")),
     el("div", { class: "card login-card" }, el("p", { class: "login-big" }, t(people.length ? "login_hello" : "login_first")),
       !people.length && el("p", { class: "small login-first" }, t("login_first_hint")),
       people.map((p) => el("button", { class: "login-person" + (person && person.id === p.id ? " on" : ""), style: `--who:${typeof familyTone === "function" ? familyTone(p.id) : personColour(p)}`, disabled: closed(p), onclick: () => pick(p), "aria-current": person && person.id === p.id ? "true" : false },

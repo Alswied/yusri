@@ -102,6 +102,20 @@ test("Everyone's circle is as large as the people's beside it", () => {
 });
 
 test("a picture with digits is never mirrored in Arabic", () => {
-  assert.match(look, /html\[dir="rtl"\]\[data-ui-style\][^{]*\[data-ui-theme=playground\] \.ui-family-hero::before \{ transform:none; background-position:left bottom; mask-image:linear-gradient\(to left,transparent,#000 18%\); \}/);
+  assert.match(look, /html\[dir="rtl"\]\[data-ui-style\][^{]*\[data-ui-theme=playground\] \.ui-family-hero::before \{ transform:none; background-position:left bottom; mask-image:linear-gradient\(to left,var\(--hero-fade\)\);/);
   assert.match(look, /\[data-mode=dark\]:not\(\[data-ui-scheme=burgundy\]\) \{ --family-nav-active:var\(--brand-deep\); \}/);
+});
+
+test("what Hadi saw in 1.3.0 (24 Dec 2026): the knob, the sign-in page, the circles", () => {
+  // The tick of an ordinary box (style.css) turned, pushed and edged the knob of a switch that was on.
+  assert.match(look, /input\[type=checkbox\]\[role=switch\]::before \{ content:""; box-sizing:border-box; margin:0; border:0; transform:none; position:absolute;/);
+  // One name under the logo, in the band's own colour and size; the rules for words on a theme's board stay out of the band.
+  const chrome = read("chrome.js"), band = chrome.slice(chrome.indexOf('class: "login-band"'), chrome.indexOf('class: "card login-card"'));
+  assert.equal(band.match(/el\("p"/g).length, 1); assert.match(band, /class: "login-name" \}, "Yusri"\)/);
+  assert.match(look, /#view \.login-band \.login-name \{ font-size:calc\(\(28px\)/);
+  const board = rules(look).filter(([s]) => /main p,|main :is\(p/.test(s)); assert.equal(board.length, 2);
+  for (const [s] of board) assert.match(s, /\.login-band/);
+  assert.match(board.find(([s]) => s.includes("ui-theme=snow"))[0], /:not\(\.login-foot\)/);
+  // map() hands over the place in the list as well, and the second person's circle said "1".
+  assert.doesNotMatch(read("schedule-ui.js"), /\.map\(familyAvatar\)/);
 });

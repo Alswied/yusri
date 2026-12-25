@@ -2418,7 +2418,6 @@ TEXT.es = {
     more:"Más",
     add_person:"Añadir una persona",
     login_hello:"¡Hola! ¿Quién es?",
-    login_tagline:"Tu asistente para el hogar familiar",
     login_foot:"Yusri permanece privado en tu hogar. Alguien con PIN lo introduce una vez en cada teléfono.",
     login_first:"Bienvenido a Yusri",
     login_first_hint:"Este hogar vivirá en este ordenador, y todos tus teléfonos, tabletas y navegadores lo usarán desde aquí. Eso no se puede cambiar después. Un hogar solo en iPhone empieza en la app Yusri para iPhone. Añade la primera persona para empezar; el resto de la familia puede venir después.",

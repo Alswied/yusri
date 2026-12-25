@@ -8,7 +8,7 @@ def test_the_sign_in_page_is_plain_in_both_languages():
     js = page_js()
     english, german = text_tables(js)
     shown = re.search(r'const LOGIN_ERRORS = \[([^\]]*)\]', js)[1]
-    keys = ["err_" + k for k in re.findall(r'"(\w+)"', shown)] + ["err_other", "login_hello", "login_tagline", "login_foot", "login_first", "login_first_hint",
+    keys = ["err_" + k for k in re.findall(r'"(\w+)"', shown)] + ["err_other", "login_hello", "login_foot", "login_first", "login_first_hint",
                                                                  "login_offline", "login_offline_hint", "try_again", "about_who"]
     assert {"err_empty_name", "err_person_taken", "err_network"} <= set(keys)
     for strings in (english, german):
