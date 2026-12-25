@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go, page, loadFailed } from "../chrome.js";
-import { $, amount, api, el, fillNames, filterBar, icon, lang, modal, money, niceDate, niceWhen, offlineSince, oneSeparator, person, post, problem, sendTick, sendWaiting, setShopEditing, setShopTimer, shopEditing, shopTimer, show, shown, store, t, tab, toast, unitPicker, waitingTicks, writtenOther, decimalMark, LANG_NAMES, otherLang, emptyState, dotted, leftToRight } from "../core.js";
+import { $, amount, api, el, fillNames, filterBar, icon, lang, modal, money, niceDate, niceWhen, offlineSince, onAndroid, oneSeparator, onIphone, person, post, problem, sendTick, sendWaiting, setShopEditing, setShopTimer, shopEditing, shopTimer, show, shown, store, t, tab, toast, unitPicker, waitingTicks, writtenOther, decimalMark, LANG_NAMES, otherLang, emptyState, dotted, leftToRight } from "../core.js";
 import { pick } from "./home.js";
 import { childMay, isChild } from "./models.js";
 import { field, productField, save, suggestions } from "./scan.js";
@@ -12,8 +12,6 @@ import { editStock } from "./stock.js";
 
 // Two people can shop from one list, so it refreshes itself, leaving what someone's typing alone.
 // Taking the list along. A page on the home network can't write to another app, so the text is copied and the phone does the rest.
-const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const onAndroid = () => /Android/.test(navigator.userAgent);
 function listText(items) {
   const lines = items.filter((i) => i.status === "open").map((i) => `${amount(i.quantity)}${i.unit ? " " + i.unit : ""} × ${shown(i.name)}${i.note ? ` (${i.note})` : ""}`);
   return { title: t("note_title", { d: niceDate(new Date().toLocaleDateString("sv")) }), lines };

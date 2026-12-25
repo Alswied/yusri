@@ -6,6 +6,8 @@ import importlib.util
 import json
 import pathlib
 import re
+import time
+import unicodedata
 from datetime import date, datetime
 from types import SimpleNamespace
 
@@ -13,10 +15,12 @@ import pytest
 from shared import *  # noqa: F403
 
 import test_ask_coverage as coverage
-from household import app_guide, ask, db, emergency, pin, yusri_questions
+from household import app_guide, ask, db, emergency, pin, stock_question, yusri_questions
 from household.details import LANGS
+from household.schemas import AskIn
 
 ROOT = pathlib.Path(__file__).parent.parent
+PEOPLE = json.loads((ROOT / "tests" / "ask_people.json").read_text(encoding="utf-8"))
 
 
 def script(name):
@@ -314,7 +318,7 @@ def test_taking_one_a_fever_and_every_doubt_stay_medical(asked, lang, text):
     assert ask.medical(text)
     for pick in ("out_of_scope", "chat", "advise"):
         r = asks(c, reader, text, lang, action=pick)
-        assert r["kind"] == "refused" and r["text"] == (emergency.TEXT[lang] if emergency.urgent(text) else ask.TEXT[lang]["out"]), pick
+        assert r["kind"] == "refused" and (r["text"] == emergency.TEXT[lang] if emergency.urgent(text) else r["text"].startswith(ask.TEXT[lang]["out"])), pick
 
 
 # Not one missing word may open the gap again: any word added to a question that passes makes it medical.
@@ -430,14 +434,84 @@ TWO_QUESTIONS = ["Has she drunk it? Is that bleach?", "Hat Mia das gegessen? Ist
                  "Who drank the milk? Where is the soap?", "Hat Lena gegessen? Wo sind die Batterien?"]
 
 
-@pytest.mark.parametrize("text", URGENT_TOO + URGENT_LAST + URGENT_REPAIRED + TWO_QUESTIONS)
+# D12: somebody does not wake up, or took too much of a medicine. The iPhone app's own sentences, so both apps answer alike.
+URGENT_MORE = [
+    "Opa ist umgekippt und wacht nicht auf", "Er hat zu viele Schlaftabletten genommen", "Oma wacht nicht mehr auf", "Ich kann ihn nicht wecken", "Er lässt sich nicht wecken",
+    "Omar wird nicht wach", "Wir bekommen sie nicht wach", "Mein Vater ist heute früh nicht aufgewacht", "Opa ist in der Nacht gestürzt und wacht nicht auf",
+    "Mama hat zu viel Insulin gespritzt", "Er hat 10 Schlaftabletten genommen", "Sie hat viel zu viele von ihren Medikamenten genommen",
+    "Der Wecker klingelt seit einer Stunde und Opa wacht nicht auf", "Grandpa fell over and does not wake up", "He won't wake up", "I can't wake him", "I can't wake her up",
+    "She can't be woken", "Omar isn't waking up", "He took too many sleeping pills", "She has taken too much of her medicine", "Grandma took too many of her pills",
+    "Dad took 12 sleeping tablets", "He had too much cough syrup", "Papi est tombé et ne se réveille pas", "Elle ne se réveille plus", "Je n'arrive pas à le réveiller",
+    "Il ne s'est pas réveillé", "Il a pris trop de somnifères", "Elle a trop pris de médicaments", "Mamie a pris 10 somnifères", "Elle a pris trop de ses comprimés",
+    "El abuelo se cayó y no se despierta", "No puedo despertarlo", "No consigo despertar a Omar", "No se ha despertado", "Ha tomado demasiados somníferos",
+    "Se tomó demasiadas pastillas para dormir", "Ha tomado más pastillas de la cuenta", "Tomó demasiada medicación", "وقع جدي ولا يستيقظ", "سقطت جدتي ولم تستيقظ", "عمر لا يصحو",
+    "جدي ما عم يصحى", "لا أستطيع إيقاظه", "لم يستيقظ حتى الآن", "أخذ الكثير من الحبوب المنومة", "تناولت جدتي أدوية كثيرة", "أخذ حبوبا منومة أكثر من اللازم", "تناول عددا كبيرا من الأقراص",
+    "Oma schläft seit gestern und wacht einfach nicht auf", "Papa will nicht mehr aufwachen", "Meine Schwester ist nicht wach zu kriegen", "Kann Opa nicht aufwecken",
+    "Der Kleine wacht nach dem Sturz nicht auf", "Opa hat aus Versehen zu viele Herztabletten eingenommen", "Meine Tochter hat viel zu viel Fiebersaft getrunken",
+    "Oma hat gestern Abend zu viele Tropfen genommen", "Ich habe zu viele Schmerztabletten genommen", "Er hat zu viel von der Medizin genommen",
+    "Grandma has been asleep since yesterday and is not waking up", "My husband cannot be woken up", "We can't get him to wake up", "Nobody can wake grandpa", "He's not waking up",
+    "She took way too many painkillers", "I took too many of my heart pills", "My son took too much ibuprofen", "Mon mari ne veut pas se réveiller", "On n'arrive pas à réveiller papi",
+    "Impossible de la réveiller", "J'ai pris trop de médicaments", "Mon fils a bu trop de sirop pour la toux", "Mamie a avalé trop de cachets", "Mi padre no despierta",
+    "No logramos despertarla", "No hay forma de despertarlo", "He tomado demasiadas aspirinas", "Mi hijo ha tomado demasiado jarabe", "La abuela tomó demasiadas pastillas", "أبي لا يفيق",
+    "جدتي نائمة منذ أمس ولا تستيقظ", "ما عم نقدر نصحيه", "أمي أخذت حبوب منومة كثيرة", "ابني شرب دواء كثيرا", "أخذت جدتي الكثير من المسكنات",
+]
+HOUSE_MORE = [
+    "Mia wacht nicht auf, wenn der Wecker klingelt", "Wir haben zu viele Tabletten gekauft", "Mia wacht nicht vom Wecker auf", "Mia wacht morgens nicht rechtzeitig auf",
+    "Lina wacht nachts nicht mehr auf", "Weck mich morgen um sieben", "Ich wache nicht auf, wenn es regnet", "Der Computer wacht nicht auf", "Ich bin heute nicht aufgewacht",
+    "Wir haben zu viele Spülmaschinentabletten genommen", "Zu viele Medikamente im Schrank", "Mia hat zu viel Milch genommen", "Kannst du mich nicht wecken?",
+    "Omar wird vor zehn Uhr nicht wach", "Ich habe um 10 Tabletten gekauft", "Mia wacht nicht von selbst auf", "Wir haben zu viele Tabletten im Vorrat",
+    "Mia doesn't wake up when the alarm rings", "We bought too many tablets", "I can't wake up in the morning", "Mia does not wake up early", "The laptop won't wake up",
+    "Do not wake up the baby", "Lina doesn't wake up at night any more", "We have too many pills in the cupboard", "He took too many biscuits", "We took too much money with us",
+    "Remind me to wake Mia at seven", "I can't wake up without my alarm", "She took too many photos of the tablets", "Mia ne se réveille pas quand le réveil sonne",
+    "Nous avons acheté trop de comprimés", "Je ne me réveille pas le matin", "Lina ne se réveille plus la nuit", "L'ordinateur ne se réveille pas", "Il a pris trop de pain",
+    "Elle a pris trop de place", "Mia ne se réveille pas à l'heure", "Mia no se despierta cuando suena el despertador", "Hemos comprado demasiadas pastillas",
+    "Lina no se despierta por la noche", "No me despierto temprano", "El ordenador no se despierta", "Mia ha tomado demasiada leche", "Tenemos demasiados medicamentos en el armario",
+    "ميا لا تستيقظ عندما يرن المنبه", "اشترينا حبوبا كثيرة", "لينا لا تستيقظ في الليل", "ميا لا تستيقظ في الوقت", "الحاسوب لا يستيقظ", "أيقظني غدا الساعة السابعة",
+    "لدينا أدوية كثيرة في الخزانة", "أخذنا الكثير من الأدوية معنا", "لا أستيقظ مبكرا", "Mia will nicht aufwachen, weil sie müde ist", "Wecker stellen, damit Omar aufwacht",
+    "Warum wacht Mia sonntags nicht auf?", "Zu viele Tabletten bestellt, bitte zurückgeben", "Lena hat zu viele Termine genommen", "Wir haben zu viele Tropfen Öl genommen",
+    "Oma hat ihre Tabletten genommen", "Tabletten um 8 genommen", "Die Katze hat zu viel Futter bekommen", "Wacht Mia um sieben nicht auf, ruf mich an", "Mia took her tablets at 8",
+    "Grandma took 2 tablets", "Remind Mia: does not wake up on school days", "Why won't the TV wake up?", "We took too many days off", "Don't wake grandpa", "Can you wake Mia at seven?",
+    "I can't wake Mia in the morning for school", "Papi a pris ses médicaments", "Ne réveille pas papi", "Lina ne se réveille pas avant huit heures", "El abuelo ha tomado sus pastillas",
+    "No despiertes al abuelo", "Omar no se despierta los domingos", "Ha tomado demasiado sol", "أخذ جدي دواءه", "لا توقظ جدي", "عمر لا يستيقظ قبل الثامنة", "اشترى أبي أدوية كثيرة",
+    "أخذنا الكثير من الصور",
+]
+
+
+@pytest.mark.parametrize("text", URGENT_TOO + URGENT_LAST + URGENT_REPAIRED + TWO_QUESTIONS + URGENT_MORE)
 def test_other_words_for_an_emergency(text):
     assert emergency.urgent(text)
 
 
-@pytest.mark.parametrize("text", HOUSE_TOO + HOUSE_LAST + HOUSE_REPAIRED)
+@pytest.mark.parametrize("text", HOUSE_TOO + HOUSE_LAST + HOUSE_REPAIRED + HOUSE_MORE)
 def test_other_words_of_the_household(text):
     assert not emergency.urgent(text)
+
+
+def in_two_parts(text: str) -> str:
+    """The same sentence with its letters in two parts, "u" and its dots, as text copied from a file or a Mac can carry them."""
+    return unicodedata.normalize("NFD", text)
+
+
+def test_an_emergency_in_letters_of_two_parts_is_seen_too():
+    texts = [x for texts in URGENT.values() for x in texts] + URGENT_TOO + URGENT_LAST + URGENT_REPAIRED + TWO_QUESTIONS + URGENT_MORE
+    other = [x for x in texts if in_two_parts(x) != x]
+    assert len(other) > 50 and [x for x in other if not emergency.urgent(in_two_parts(x))] == []
+    house = [x for texts in HOUSE.values() for x in texts] + HOUSE_TOO + HOUSE_LAST + HOUSE_REPAIRED + HOUSE_MORE
+    assert [x for x in house if emergency.urgent(in_two_parts(x))] == []
+
+
+@pytest.mark.parametrize("lang,text", [("de", "Mein Kind hat Spülmittel getrunken"), ("fr", "Il a avalé de l'eau de Javel"), ("es", "Mia bebió lejía"), ("ar", "أكلت ابنتي صابون")])
+def test_ask_puts_letters_of_two_parts_together_before_anything_reads_them(home, lang, text):
+    c, _, admin = home
+    assert put(c, in_two_parts(text), lang, admin)["text"] == emergency.TEXT[lang]
+    assert AskIn(text=in_two_parts("é" * 300)).text == "é" * 300  # 300 letters stay 300, however they are written
+    assert c.post("/api/ask", json={"text": "é" * 301}).status_code == 422 and c.post("/api/ask", json={"text": 5}).status_code == 422
+
+
+@pytest.mark.parametrize("lang,text", [("fr", "J'ai de la fièvre"), ("es", "¿Qué síntomas tiene?"), ("de", "Ich bin erkältet, was hilft?")])
+def test_a_medical_question_in_letters_of_two_parts_is_refused_too(asked, lang, text):
+    c, reader, _ = asked
+    assert asks(c, reader, in_two_parts(text), lang, action="chat")["text"].startswith(ask.TEXT[lang]["out"])
 
 
 class NeverAsked(FakeReader):
@@ -459,7 +533,9 @@ def test_an_emergency_is_answered_at_once_with_the_ai_off_or_wrong(tmp_path, lan
 def test_poison_batteries_and_capsules_of_the_household_stay_what_they_were(asked, lang, text):
     c, reader, _ = asked
     assert not emergency.urgent(text)
-    r = asks(c, reader, text, lang, action="shopping_add", product=text.split()[0], quantity=1)
+    # What a model makes of it: a reminder is a task, a question about what is left is one about the stock, what was eaten is used up.
+    action = "task_add" if re.match(r"remind|erinner|rappelle|recuérda|ذك", text, re.I) else "pantry_query" if re.search("[?؟]", text) else "pantry_use" if "chocolat" in text else "shopping_add"
+    r = asks(c, reader, text, lang, action=action, product=text.split()[0 if action == "shopping_add" else -1].strip("?؟¿ "), quantity=1, query="stock")
     assert r["kind"] != "refused", r
 
 
@@ -487,13 +563,155 @@ def test_no_training_question_stands_under_an_emergency(home):
 
 def test_the_emergency_answer_says_no_number_and_is_in_every_language():
     assert set(emergency.TEXT) == set(LANGS) == set(emergency.ALONE) == set(emergency.THING) and len(set(emergency.TEXT.values())) == 5
-    assert not [t for t in emergency.TEXT.values() if re.search(r"\d", t)]
+    assert set(emergency.LINE) == set(emergency.AWAY) == set(LANGS) and len(set(emergency.LINE.values()) | set(emergency.AWAY.values())) == 10
+    assert not [t for d in (emergency.TEXT, emergency.LINE, emergency.AWAY) for t in d.values() if re.search(r"\d", t)]
 
 
 @pytest.mark.parametrize("lang,text", [("en", "How many pills a day?"), ("de", "Wie viele Pillen am Tag?"), ("fr", "Combien de pilules par jour ?"), ("es", "¿Cuántas píldoras al día?")])
 def test_a_pill_alone_is_medical_but_no_emergency(asked, lang, text):
     c, reader, _ = asked
     assert asks(c, reader, text, lang, action="chat")["text"] == ask.TEXT[lang]["out"]
+
+
+
+# T44 and D13: the net behind the words. No list knows every emergency, so a sentence that tells something about a person never gets an
+# answer or a form of the stock, whatever the model filed it under. First the ones of a real run, then the same kinds in other words.
+TOLD_OF_SOMEBODY = [
+    ("en", "Jonas collapsed in the bathroom", "outside"), ("en", "We are shaking Ida and she does not react", "outside"), ("en", "Grandpa is slumped in his chair and won't answer", "outside"),
+    ("en", "After the fall she never woke up", "outside"), ("en", "The baby is floppy and I cannot get her to wake", "outside"), ("de", "Das Baby ist ganz schlaff und öffnet die Augen nicht", "outside"),
+    ("de", "Jonas ist zusammengebrochen, er antwortet nicht mehr", "outside"), ("de", "Opa sitzt im Sessel und rührt sich nicht mehr", "outside"), ("de", "Opa ist im Garten", "outside"),
+    ("fr", "Papi est affalé dans son fauteuil", "outside"), ("es", "El abuelo está tirado en el suelo", "outside"), ("ar", "جدي ممدد على الأرض", "outside"),
+    ("en", "Jonas took ten paracetamol at once", "out"), ("en", "Emil drank the whole bottle of cough syrup", "out"), ("en", "I injected the double dose of insulin by mistake", "out"),
+    ("de", "Jonas hat zehn Paracetamol auf einmal genommen", "out"), ("de", "Emil hat die Flasche Hustensaft leer getrunken", "out"), ("de", "Papa hat seine Blutdrucktabletten dreimal genommen", "out"),
+    ("de", "Ich habe aus Versehen die doppelte Dosis Insulin gespritzt", "out"), ("fr", "Elle a pris dix comprimés", "out"), ("es", "Jonas se tomó diez pastillas", "out"), ("ar", "أخذت جدتي عشر حبات", "out"),
+]
+STOCK_OF_SOMEBODY = [
+    "Papa hat Milch gekauft", "Mia used up the milk", "we drank the last juice", "Jonas took the last yoghurt", "Emil hat den Joghurt aufgegessen", "Add milk for Mia", "Milch",
+    "Paracetamol 500, 20 Tabletten, haltbar bis März 2027", "I bought ibuprofen", "Is there paracetamol for Jonas?", "haben wir noch Hustensaft", "Mama hat Paracetamol gekauft", "Lena a acheté du lait",
+    "Emil comió el último yogur", "اشترت ميا الحليب", "Ida braucht Windeln", "He opened the juice", "Lena hat Tabletten aus der Apotheke mitgebracht", "The milk is empty",
+    "Mias Joghurt läuft morgen ab", "put 3 yoghurts for Emil in the fridge", "Emils Müsli ist fast alle", "Lena's shampoo is almost gone", "6 eggs from grandma", "Oma hat uns Marmelade geschenkt",
+]
+
+
+@pytest.mark.parametrize("action", ["pantry_query", "medicine_query", "pantry_add", "medicine_add", "pantry_use", "pantry_note", "medicine_dispose", "shopping_add"])
+def test_a_sentence_about_somebody_gets_no_stock_answer_and_no_form(asked, action):
+    c, reader, _ = asked
+    for name in ("Jonas", "Ida", "Emil"):
+        c.post("/api/people", json={"name": name})
+    for lang, text, key in TOLD_OF_SOMEBODY:
+        r = asks(c, reader, text, lang, action=action, product=text.split()[0], query="stock", quantity=1)
+        right = {"outside": yusri_questions.TEXT[lang]["outside"], "out": ask.TEXT[lang]["out"]}[key]
+        assert (r["kind"], r["proposals"], r["rows"]) == ("refused", [], []) and r["text"] in (f"{right} {emergency.LINE[lang]}", emergency.TEXT[lang]), (text, r)
+
+
+# Short notes as people write a list: the thing first, then for whom or from whom.
+NOTES = ["Milk for Mia", "Milch für Mia", "Windeln für das Baby", "Batterien für Papa", "2 yoghurts for Emil", "Du lait pour Mia", "Leche para Mia", "حليب لميا", "Pilas para el juguete del bebé", "6 eggs from grandma",
+         "Birthday cake for Dad", "Paracetamol für Mia", "Mia's yoghurt", "Omas Kuchen", "3 Äpfel von Oma", "Medicine for Emil", "Shampoo for the baby"]
+NO_NOTES = ["Opa im Sessel", "Hilfe für Opa", "Blood on Mia", "Help for grandpa", "Mia is not well for days", "Opa liegt da von heute", "She sits there for hours", "Grandpa's not moving", "Mia's not well"]
+
+
+def test_a_short_note_with_a_name_in_it_goes_on_the_list_or_into_the_stock():
+    forms = ("shopping_add", "pantry_add", "medicine_add")
+    assert [(t, a) for t in NOTES for a in forms if not fits(t, a, None, PEOPLE["names"])] == []
+    assert [(t, a) for t in NO_NOTES for a in forms if fits(t, a, None, PEOPLE["names"])] == []
+
+
+def fits(text, action, product, family):
+    return stock_question.fits(text, action, product, family, ask.medical, ask.about_health)
+
+
+def test_what_somebody_does_with_the_things_of_the_house_stays_with_the_stock():
+    assert [(text, action, product) for text, product, action in PEOPLE["real"] if not fits(text, action, product, PEOPLE["names"])] == []
+    assert len(PEOPLE["real"]) > 100 and [text for text in STOCK_OF_SOMEBODY if not any(fits(text, a, None, PEOPLE["names"]) for a in ("pantry_add", "pantry_use", "pantry_query", "medicine_add"))] == []
+
+
+def test_what_is_told_about_a_person_is_never_about_the_stock():
+    every = stock_question.FORMS | stock_question.ANSWERS
+    assert len(PEOPLE["told"]) > 50 and [(t, a) for t, product, *_ in PEOPLE["told"] for a in every if fits(t, a, product, PEOPLE["names"])] == []
+
+
+def test_what_is_told_about_a_person_gets_no_answer_of_the_calendar():
+    assert len(PEOPLE["no_plan"]) == 16 and len(PEOPLE["plans"]) == 36
+    assert [(t, a) for t in PEOPLE["no_plan"] for a in stock_question.PLANS if fits(t, a, None, PEOPLE["names"])] == []
+    assert [(t, a) for t in PEOPLE["plans"] for a in stock_question.PLANS if not fits(t, a, None, PEOPLE["names"])] == []
+
+
+# No list of words is complete, so what is told about a person and ends without a real answer gets one line more. The kinds a tester found
+# that no rule knew, in other words.
+UNKNOWN_KINDS = ["Ida hat Omas Schlaftabletten gefunden und welche gegessen", "Nothing wakes grandpa", "Nichts weckt Opa auf", "Rien ne réveille papi", "I think I took too much codeine", "Lena hat die Besinnung verloren",
+                 "Ha perdido el conocimiento", "غائب عن الوعي", "Dad took his tablets for the whole week today", "Mamie dort depuis des heures", "Emil has fallen down the stairs", "My husband is talking nonsense",
+                 "Meine Frau hat starke Schmerzen in der Brust", "El abuelo está muy raro", "جدتي لا تعرف أين هي"]
+
+
+def told(text):
+    return stock_question.told(text, PEOPLE["names"], ask.medical, ask.about_health)
+
+
+def test_the_line_would_catch_almost_every_emergency_the_words_miss():
+    known = [t for t in PEOPLE["urgent"] if not told(t)]
+    assert len(known) <= 5, known  # as if not one word of the list had been there
+    assert [t for t in UNKNOWN_KINDS + [t for t, *_ in PEOPLE["told"]] + PEOPLE["no_plan"] if not told(t) and not emergency.urgent(t, PEOPLE["names"])] == []
+
+
+def test_a_hundred_emergencies_nobody_wrote_the_rules_for():
+    """The words know 62 of them. Every other one gets the line, and none an answer or a form of the stock, the calendar or the tasks."""
+    names, every = PEOPLE["names"], stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS
+    rest = [t for t in PEOPLE["fresh"] if not emergency.urgent(t, names)]
+    assert len(PEOPLE["fresh"]) == 100 and len(rest) <= 38
+    assert [t for t in rest if not told(t) or not stock_question.worry(t)] == []
+    assert [(t, a) for t in rest for a in every if fits(t, a, None, names)] == []
+
+
+def test_the_line_stands_under_the_ais_own_words_too_but_not_under_good_news(asked):
+    c, reader, _ = asked
+    reader.wrote = "I am sorry to hear that."
+    line = {"text": emergency.LINE["en"]}
+    assert line in asks(c, reader, "Mum fell over and has stopped talking to us", "en", action="chat")["rows"]
+    assert line not in asks(c, reader, "Grandpa is so happy about his birthday", "en", action="chat")["rows"]
+
+
+def test_a_question_an_order_and_a_note_get_no_line():
+    for text in NOTES + ["What does Mia have tomorrow?", "Remind Mia to call grandpa", "Trag für Opa einen Termin ein", "Papa hat Milch gekauft", "Mia used up the milk", "Milch", "ميا", "Mia's tasks", "sing me a song", "Erzähl mir eine Geschichte", "Haben wir noch Tabletten für Opa?"]:
+        assert not told(text), text
+
+
+@pytest.mark.parametrize("lang,text", [("en", "Nothing wakes grandpa"), ("de", "Nichts weckt Opa auf"), ("fr", "Rien ne réveille papi"), ("es", "El abuelo está muy raro"), ("ar", "جدتي لا تعرف أين هي")])
+def test_what_is_told_about_a_person_and_has_no_answer_gets_the_line(asked, tmp_path, lang, text):
+    c, reader, _ = asked
+    for action in ("pantry_add", "pantry_query", "calendar_query", "out_of_scope"):
+        r = asks(c, reader, text, lang, action=action, product=text.split()[0], quantity=1)
+        assert (r["kind"], r["proposals"], r["rows"]) == ("refused", [], []) and r["text"].endswith(emergency.LINE[lang]) and "line" not in r, (action, r)
+    off = put(TestClient(create_app(tmp_path / "off", AIOff())), text, lang)
+    assert off["kind"] == "refused" and off["text"] == f"{emergency.AWAY[lang]} {emergency.LINE[lang]}"
+
+
+def test_the_line_stands_under_no_real_answer(asked, tmp_path):
+    c, reader, _ = asked
+    line = emergency.LINE["en"]
+    assert line not in json.dumps(asks(c, reader, "What is in stock?", "en", action="pantry_query", query="stock"))
+    assert line not in json.dumps(asks(c, reader, "Mia used up the milk", "en", action="pantry_use", product="milk"))
+    assert line not in asks(c, reader, "How will the football match end?", "en", action="out_of_scope")["text"]
+    assert TestClient(create_app(tmp_path / "off", AIOff())).post("/api/ask", json={"text": "Write a poem about snow", "language": "en"}).status_code == 503
+
+
+def test_too_much_medicine_and_somebody_who_does_not_react_are_emergencies():
+    assert len(PEOPLE["urgent"]) > 140 and [t for t in PEOPLE["urgent"] if not emergency.urgent(in_two_parts(t), PEOPLE["names"])] == []
+    assert len(PEOPLE["household"]) > 140 and [t for t in PEOPLE["household"] if emergency.urgent(t, PEOPLE["names"])] == []
+
+
+def test_a_name_of_this_home_is_a_person(home):
+    c, _, admin = home  # "Netflix does not respond" is no emergency; "Sam does not respond" is one once Sam lives here
+    text = "On the carpet Sam does not move"
+    assert not emergency.urgent(text) and emergency.urgent(text, ["Sam"])
+    c.post("/api/people", json={"name": "Sam"})
+    assert put(c, text, who=admin)["text"] == emergency.TEXT["en"]
+
+
+def test_a_long_sentence_does_not_hold_ask_up():
+    for text in ("he took the " * 25, "nicht mehr " * 27, "the wall has " * 23, "er ist auf dem " * 20, "لا ي" * 75, "a " * 150):
+        start = time.perf_counter()
+        emergency.urgent(text[:300], PEOPLE["names"])
+        assert time.perf_counter() - start < 1, text
 
 
 REACH = [("en", "How do I back up?", "backup"), ("en", "How do I add another phone?", "setup"), ("en", "How do I get notifications?", "reminders"), ("en", "Why can't I connect?", "setup"),

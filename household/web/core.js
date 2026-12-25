@@ -19,7 +19,7 @@ import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.3.1";
+export const APP_VERSION = "1.3.2";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -219,6 +219,10 @@ export function filterBar({ search = null, groups = [], apply, extra = null, aft
       ...changed.map((g) => el("button", { type: "button", class: "chip on", "aria-label": `${t("remove")}: ${label(g, g.value)}`, onclick: () => apply({ ...now(), [g.key]: g.start }) }, label(g, g.value), icon("x"))),
       extra));
 }
+// Which kind of device this is, for steps that differ: a text never speaks of an iPhone to somebody who holds another device (Hadi, 25 Dec 2026).
+export const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const onAndroid = () => /Android/.test(navigator.userAgent);
+export const deviceKind = () => (onIphone() ? "iphone" : onAndroid() ? "android" : "computer");
 // A small ⓘ beside a heading: the long explanation opens in a sheet, so the page itself stays short and calm.
 export const infoTip = (title, body) => el("button", { class: "mini info-tip", type: "button", "aria-label": `${t("info_title")}: ${title}`,
   onclick: () => modal((finish) => [el("h3", { class: "row" }, icon("info"), title), ...body().flat().filter(Boolean), el("button", { class: "secondary wide", onclick: () => finish(null) }, t("close"))]) }, icon("info"));
@@ -949,7 +953,9 @@ export function show(...nodes) {
   const first = shownKey === null;  // the page Yusri opens with: nobody asked for it, so nothing is taken over
   shownKey = key;
   $("view").classList.toggle("enter", arrives);
-  const paint = () => { $("view").replaceChildren(...shown); window.scrollTo(0, again ? y : 0); };
+  // The list of settings beside a page is drawn anew with it, but stays where somebody had scrolled it (Hadi, 25 Dec 2026).
+  const listY = document.querySelector(".settings-side")?.scrollTop;
+  const paint = () => { $("view").replaceChildren(...shown); window.scrollTo(0, again ? y : 0); keepList(listY); };
   if (again) keepPlace($("view"), paint); else paint();  // the same page drawn again keeps the place someone was in
   letBack();
   // A page you opened is where you are. Its title takes the focus, so a screen reader says which page this is, and
@@ -963,6 +969,13 @@ export function show(...nodes) {
   if (back && fromStart) backSpot = { tab, y: startY };
   if (backSpot && backSpot.tab === tab && !back) { returnTo(backSpot.y); backSpot = null; }
   if (arrives) countUp($("view"));
+}
+// A list that was not there before (a setting opened from Ask or another page) shows the row that is lit.
+function keepList(y) {
+  const side = document.querySelector(".settings-side"), row = side?.querySelector(".setting-row.on");
+  if (!side) return;
+  if (y != null) side.scrollTop = y;
+  else if (row) side.scrollTop = Math.max(0, row.getBoundingClientRect().bottom - side.getBoundingClientRect().bottom + 12);
 }
 // Whole numbers on a page that arrives count up to their value.
 export let quietShow = false, shownKey = null, backSpot = null;

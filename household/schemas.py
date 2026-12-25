@@ -5,6 +5,7 @@ in household/routes take them from here."""
 
 import json
 import re
+import unicodedata
 from datetime import date
 from typing import Annotated, Literal
 
@@ -709,6 +710,12 @@ class AskIn(BaseModel):
     follows: str | None = Field(default=None, pattern=r"^[\w-]{8,64}$")  # the ask_id of the question just before, for "and tomorrow?" (Q4)
 
     _text = field_validator("text")(not_blank)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def whole_letters(cls, value):
+        """Copied text can carry "ü", "é" or "أ" as two signs. Every word rule behind this reads whole letters."""
+        return unicodedata.normalize("NFC", value) if isinstance(value, str) else value
 
 
 class AskConfirmIn(BaseModel):

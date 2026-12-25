@@ -3,27 +3,68 @@
 // What moves in a seasonal theme: Snow's falling flakes and the first glow of Lanterns. applyAppearance() says which theme is on.
 // The movement itself is CSS (appearance.css, "Falling snow"): transform and opacity only, which the browser slides on its
 // own without drawing the page again. Yusri may stand on a tablet on the wall for days, so this file does next to nothing while it runs.
-let layer = null, wide = 0, glowEnds = null, themeOn = null;
+let layer = null, front = null, watching = null, wide = 0, glowEnds = null, themeOn = null;
 const anywhere = (low, high) => low + Math.random() * (high - low), asCss = (value, unit) => value.toFixed(2) + unit;
+
+// The shapes (themes/snow/flake-N.svg): the five snowflakes Hadi chose (25 Dec 2026), all white, with a soft shadow, so they show on a white card too.
+// No dots and nothing round, and none so small that its arms run together.
+const any = (list) => list[Math.floor(Math.random() * list.length)], FLAKES = [1, 2, 3, 4, 5];
+const turned = () => asCss((Math.random() < .5 ? -1 : 1) * anywhere(60, 300), "deg");
 
 // How many flakes: by the size of the screen, within what a phone or an old tablet carries with ease.
 export const flakesFor = (width, height) => Math.max(36, Math.min(72, Math.round(width * height / 16000)));
 
 // One flake. Far ones are small, slow and pale, near ones large and faster; a few come close. Nothing about two flakes is the same, so no pattern repeats.
 export function dress(style, near = Math.random() ** 1.3) {
-  const size = 5 + near * 21, shape = size < 9 ? (Math.random() < .6 ? 6 : 5) : 1 + Math.floor(Math.random() * 5), seconds = anywhere(24, 31) - near * 14;
+  const size = 11 + near * 17, shape = any(size < 16 ? [1, 3, 5] : FLAKES), seconds = anywhere(24, 31) - near * 14;
   const values = { "--size": asCss(size, "px"), "--at": asCss(anywhere(-2, 100), "%"), "--fall": asCss(seconds, "s"), "--late": asCss(-Math.random() * seconds, "s"),
     "--drift": asCss(anywhere(-34, 58), "px"),
-    "--turn": asCss((Math.random() < .5 ? -1 : 1) * anywhere(60, 300), "deg"), "--rest": asCss(anywhere(0, 96), "vh"), "--clear": asCss(.6 + near * .38, ""),
+    "--turn": turned(), "--rest": asCss(anywhere(0, 96), "vh"), "--clear": asCss(.6 + near * .38, ""),
     "--flake": 'url("themes/snow/flake-' + shape + '.svg")' };
   for (const [name, value] of Object.entries(values)) style.setProperty(name, value);
+}
+// Snow in front (Hadi, 25 Dec 2026): some flakes float over the top of the page and over Home's Next card, and are gone behind the card
+// that follows. It is a strip of its own that ends exactly there; it takes no tap, and no word is under it.
+export const frontFlakesFor = (width) => Math.max(9, Math.min(22, Math.round(width / 62)));
+export function dressFront(style, near = Math.random()) {
+  const size = 14 + near * 16, shape = any(size < 17 ? [1, 3, 5] : FLAKES), slow = 1 / (24 + near * 18);  // seconds for a point of the way
+  const values = { "--size": asCss(size, "px"), "--at": asCss(anywhere(0, 98), "%"), "--slow": slow.toFixed(4), "--late": (-Math.random()).toFixed(3), "--drift": asCss(anywhere(-26, 40), "px"),
+    "--turn": turned(), "--rest": Math.random().toFixed(3), "--clear": asCss(.88 + near * .12, ""), "--flake": 'url("themes/snow/flake-' + shape + '.svg")' };
+  for (const [name, value] of Object.entries(values)) style.setProperty(name, value);
+}
+// Where the strip ends: at the first card after the Next card, on other pages at the first thing under the top bar.
+export function frontFoot(doc = document) {
+  const view = doc.getElementById("view"), hero = view?.querySelector(".ui-family-hero"), after = hero ? hero.nextElementSibling : view?.firstElementChild;
+  const foot = after?.getBoundingClientRect().top ?? doc.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  return Math.max(0, Math.round(foot + window.scrollY));
+}
+let placing = 0;
+function placeFront() {
+  cancelAnimationFrame(placing);
+  placing = requestAnimationFrame(() => {
+    if (!front) return;
+    const deep = frontFoot();
+    front.style.setProperty("--deep", String(deep)); front.classList.toggle("is-low", deep < 170);  // only a title: fewer flakes
+  });
+}
+function snowInFront(on) {
+  front?.remove(); front = null; watching?.forEach((w) => w.disconnect()); watching = null;
+  if (!on || typeof ResizeObserver === "undefined") return;
+  front = document.createElement("div"); front.className = "snowfall snowfront"; front.setAttribute("aria-hidden", "true");
+  const winds = Array.from({ length: 3 }, (_, i) => { const wind = document.createElement("b"); wind.style.setProperty("--sway", asCss(anywhere(4, 5.5) + i, "s")); wind.style.setProperty("--wide", asCss(8 + i * 5, "px")); wind.style.setProperty("--late", asCss(-Math.random() * 8, "s")); front.append(wind); return wind; });
+  for (let i = 0, many = frontFlakesFor(innerWidth); i < many; i += 1) { const flake = document.createElement("i"); dressFront(flake.style); winds[i % 3].append(flake); }
+  front.addEventListener("animationiteration", (e) => { if (e.animationName === "snow-front") e.target.style.setProperty("--at", asCss(anywhere(0, 98), "%")); });
+  document.body.append(front);
+  const view = document.getElementById("view"), size = new ResizeObserver(placeFront), drawn = new MutationObserver(placeFront);
+  size.observe(view); size.observe(document.querySelector("header")); drawn.observe(view, { childList: true });
+  watching = [size, drawn]; placeFront();
 }
 function snowfall(on) {
   // Only another width starts the snow anew: a keyboard or a browser bar that takes some height must not make it jump.
   if (on ? layer && wide === innerWidth : !layer) return;
   const many = on ? flakesFor(innerWidth, innerHeight) : 0;
   wide = innerWidth;
-  layer?.remove(); layer = null;
+  layer?.remove(); layer = null; snowInFront(on);
   if (!many) return;
   layer = document.createElement("div");
   layer.className = "snowfall"; layer.setAttribute("aria-hidden", "true");
@@ -56,5 +97,5 @@ if (typeof window !== "undefined" && window.addEventListener) {
   let settle = null;
   window.addEventListener("resize", () => { clearTimeout(settle); settle = setTimeout(() => snowfall(themeOn === "snow"), 400); });  // turned to landscape
   // Nothing falls while nobody can see it.
-  document.addEventListener?.("visibilitychange", () => layer?.classList.toggle("is-still", document.hidden));
+  document.addEventListener?.("visibilitychange", () => [layer, front].forEach((snow) => snow?.classList.toggle("is-still", document.hidden)));
 }

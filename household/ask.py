@@ -9,7 +9,7 @@ import functools
 import re
 from datetime import date, timedelta
 
-from . import app_guide, categories, contracts, db, emergency, kids, pin, pricecheck, routines, schedule, storage, training, waste, yusri_questions
+from . import app_guide, categories, contracts, db, emergency, kids, pin, pricecheck, routines, schedule, stock_question, storage, training, waste, yusri_questions
 from .details import slot, COUNTRIES, DECIMAL_COMMA, CURRENCIES, country_name, week_of, clean_product, find_date, find_past_range, find_period, find_person, find_range, find_time, find_unit, priced
 from .ask_languages import TEXT_EXTRA
 from .help import HELP, OPENS, TOPICS
@@ -620,11 +620,16 @@ def about_yusri(text: str) -> str | None:
     return yusri_questions.about(text)
 
 
+# Somebody took something, and medicine that MEDICAL does not name: together they get the words for a medical question.
+TAKEN = re.compile(r"\b(?:took|taken|takes|injected|swallowed|had|drank|drunk|genommen|eingenommen|nimmt|nahm|gespritzt|geschluckt|getrunken|pris|prise?s?|prend|injecté\w*|avalé\w*|bu|tom[óoa]\w*|inyect\w*|beb(?:ió|ido))\b|[وف]?(?:أخذ|اخذ|تناول|حقن|شرب|ابتلع|بلع)", re.I)
+REMEDY = re.compile(r"\binsulin\w*|\w*(?:hustensaft|fiebersaft|zäpfchen|dragees?|arznei\w*)|\bcough (?:syrup|medicine)|\bpain ?killers?|\bsedatives?|\bmeds\b|\bdos(?:e|es|is|en|age)\b|\bdosis\b|\bsirop\b|\bcachets?\b|\bgélules?\b|\bjarabe\b|\bcápsulas?\b|أنسولين|انسولين|شراب السعال|حبوب|أقراص|حبة|حبات|جرعة", re.I)
+
+
 def understand(fill, text: str, family: list[str], today: date, routines=(), previous: dict | None = None) -> dict:
     """Step 1 picks the action, step 2 fills in only that action's fields, and code reads the rest. `previous` is the
     question just before ({"text", "form", "answer"}), for a short follow-up such as "and tomorrow?" (Q4), or a
     reply such as "yes please" to what the AI answered."""
-    if emergency.urgent(text):  # before everything else, and with no AI: off, busy or wrong, it changes nothing here
+    if emergency.urgent(text, family):  # before everything else, and with no AI: off, busy or wrong, it changes nothing here
         return {"action": "out_of_scope", "urgent": True}
     if previous and previous.get("answer") and previous["form"].get("action") in CONVERSATION and REPLY.match(text.strip()):
         return {"action": previous["form"]["action"], "asked": f"{previous['text'].rstrip()} → {text.strip()}", "follows": previous["text"],
@@ -667,6 +672,8 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
             if str(exc) != "not_understood":
                 raise
     form = settle_help(settle_action(form, text, today, routines), text)
+    if not stock_question.fits(text, form["action"], form.get("product"), family, medical, about_health):
+        return {"action": "out_of_scope", "medical": bool(TAKEN.search(text) and REMEDY.search(text))}
     named = clean_product(form.get("product"))
     form["product"] = only_what_was_said(named, text) or (copied_name(fill, text) if named else None)
     try:
@@ -1713,7 +1720,31 @@ def ask_language(lang: str) -> str:
     return lang if lang in TEXT and lang in HELP else "en"
 
 
+def told(conn, text: str) -> bool:
+    """Whether a sentence tells something about a person (stock_question.told), with the names of this home."""
+    family = [r["name"] for r in conn.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
+    return stock_question.told(text, family, medical, about_health)
+
+
 def answer(conn, form: dict, text: str, lang: str, person_id: int | None, today: date, tools) -> dict:
+    """The answer, and under one that is none, or under the AI's own words about somebody's health, the line for an emergency."""
+    said, line = _answer(conn, form, text, lang, person_id, today, tools), emergency.LINE[ask_language(lang)]
+    if form.get("urgent") or not told(conn, text):
+        return said
+    if said["kind"] == "refused":
+        return said | {"text": f"{said['text']} {line}"}
+    if form.get("action") in ("chat", "advise") and (about_health(text) or stock_question.worry(text)):
+        return said | {"rows": [{"text": line}, *said["rows"]]}
+    return said
+
+
+def away(conn, text: str, lang: str) -> dict | None:
+    """What a sentence about a person gets when the AI is off, busy or gave nothing usable; None for any other sentence."""
+    lang = ask_language(lang)
+    return Answers.reply("refused", f"{emergency.AWAY[lang]} {emergency.LINE[lang]}") if told(conn, text) else None
+
+
+def _answer(conn, form: dict, text: str, lang: str, person_id: int | None, today: date, tools) -> dict:
     lang = ask_language(lang)
     action = form.get("action")
     worker = Answers(conn, form, text, lang, person_id, today, tools)
@@ -1721,7 +1752,7 @@ def answer(conn, form: dict, text: str, lang: str, person_id: int | None, today:
         if form.get("urgent"):
             return worker.reply("refused", emergency.TEXT[lang])
         # The medical words only for a medical request: the model files anything it does not know under out_of_scope.
-        return worker.reply("refused", worker.t("out") if medical(text) or DOSE.search(text) else yusri_questions.TEXT[lang]["outside"])
+        return worker.reply("refused", worker.t("out") if form.get("medical") or medical(text) or DOSE.search(text) else yusri_questions.TEXT[lang]["outside"])
     page = ACTION_PAGE.get(action)
     if page and not facts_for_me(page):  # a child asking about money, contracts, check-ups or a hidden page
         return worker.reply("refused", worker.t("child_never"))

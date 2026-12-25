@@ -170,7 +170,9 @@ def register(app, ctx):
             if before and before.get("answer") and len(forms) == 1 and forms[0].get("action") in ask.CONVERSATION and not forms[0].get("reply_to"):
                 forms[0] = forms[0] | {"earlier": {"question": before["text"], "answer": before["answer"]}}  # the AI may build on it
         except ReaderError as exc:
-            record({}, "failed")
+            rid = record({}, "failed")
+            if line := ask.away(c, body.text, body.language):
+                return line | {"request_id": rid, "ai": ai_used(), "_form": {"action": "out_of_scope"}}
             raise HTTPException(503 if str(exc) in UNAVAILABLE else 422, str(exc)) from exc
         parts = []
         me = pin.signed_in.get()
@@ -179,11 +181,13 @@ def register(app, ctx):
             try:
                 answer = ask.answer(c, form, form.get("asked") or body.text, body.language, body.person_id, today, ask_tools(c, request, body.client))
             except ReaderError as exc:
-                record(form, "failed")
+                rid = record(form, "failed")
+                if len(forms) == 1 and (line := ask.away(c, form.get("asked") or body.text, body.language)):
+                    return line | {"request_id": rid, "ai": ai_used(), "_form": form}
                 raise HTTPException(503, str(exc)) from exc
             proposed = json.dumps(answer["proposals"], ensure_ascii=False) if answer["proposals"] else None
             outcome = "refused" if answer["kind"] == "refused" else "proposed" if proposed else "answered"
-            medical = answer["kind"] == "refused" and answer["text"] == ask.TEXT[ask.ask_language(body.language)]["out"]  # nobody is asked whether that was right
+            medical = answer["kind"] == "refused" and answer["text"].startswith(ask.TEXT[ask.ask_language(body.language)]["out"])  # nobody is asked whether that was right
             parts.append(answer | {"request_id": record(form, outcome, proposed)} | ({"check": True} if check and form.get("action") and not form.get("urgent") and not medical else {}))
         if len(parts) == 1:
             follows = {"follows": forms[0]["follows"]} if forms[0].get("follows") else {}
