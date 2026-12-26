@@ -776,6 +776,7 @@ class MarketMatchIn(BaseModel):
     key: str = Field(min_length=2, max_length=400)
     same: bool
     person_id: int | None = None
+    barcode: str | None = Field(default=None, max_length=40)  # scanned to confirm: it must be the entry's own
 
 
 class MarketEntryEdit(BaseModel):

@@ -4,6 +4,49 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Before you update
+
+- **Make a backup first:** More, Data and backup, Make a backup. This update makes none by itself, because the way your data is kept does
+  not change.
+- **Open Yusri once on every device that gets notifications.** One that is not opened shows reminder titles for 30 days at most after this
+  update.
+
+### Added
+
+- **First steps in a new home:** Home shows an admin what to do first, until there is something to see.
+- **A dark version of all seven themes.** They follow light, dark or your device.
+- **Notifications for every grown-up:** each sets their own device under Settings. What a message carries stays with an admin.
+- **Price check: scan to confirm.** The barcode of the pack in your hand says whether it is the same product.
+- **Any date in two taps:** the date above the calendar opens the date sheet.
+- **Undo after removing** a line from a receipt or from the shopping list.
+
+### Changed
+
+- **Calmer rows in Stock, Shop, Children, Bins and Routines:** a tap opens a row, and what is done now and then stands behind three dots. In
+  Shop the circle ticks and the name opens the line.
+- **Checking a receipt is a short list:** a tap opens a line in its place, doubtful lines stand out, and the sum and Save stay in view.
+- **Names are a list on a phone,** with both boxes behind one tap.
+- **Routines opens with today,** Bins and Contracts with their lists. What you can add stands behind one *+*.
+- **+ on Home and in the calendar opens the form at once,** with Event or Task as a switch. A second tap on a tick opens a task again.
+- **Round buttons and larger names in lists.**
+- **Price check is more careful:** each match says how sure it is, and a shop's own brand is only similar, never the same.
+
+### Fixed
+
+- **Ask Yusri helps in more emergencies.** Wanting to die, fire, gas, no pulse, an accident on the road, bad bleeding and burns get the call for
+  help at once. When Ask is not sure what you mean, the line to call the emergency number stands above its answer. Ask can still miss
+  an emergency, so call first and never wait for its answer.
+- **"What should I do?" right after an emergency repeats the call for help,** also while the AI is off.
+- **Children can save what Ask filled in,** where their own pages allow it.
+- **"Do I have milk?" is answered again.** Ask took it for something told about a person.
+- **A device whose sign-in has run out shows no reminder titles any more,** only that there is one and to sign in.
+- **A full disk is said at every save,** and nothing typed is lost.
+- **Home stays where you are when you tick a task** on a wide screen.
+- **Purchases shows up to 2,000 lines** instead of 300; Show more brings the rest.
+- **Single pieces stay single pieces** after saving a receipt.
+
 ## [1.3.2] - 2026-12-25
 
 ### Changed

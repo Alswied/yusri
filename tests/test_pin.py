@@ -1003,3 +1003,113 @@ def test_a_sign_in_that_ends_while_it_is_renewed_sends_no_dead_cookie(home, monk
     conn.execute("DELETE FROM sessions")  # somebody else signed in between the look and the renewal
     monkeypatch.setattr(pin, "span", lambda *a: before)
     assert pin.renew(conn, token) is None
+
+
+# --- a device whose sign-in has run out (25 Dec 2026): it keeps its push address, so what it shows is decided by the sign-in ---
+
+def pushing(folder, app, phone):
+    """What each check of the clock sends to a device, read as the device reads it."""
+    sent = []
+    app.state.ctx.push_sender["post"] = lambda url, headers, body: sent.append(phone.read(body)["body"] if body else "") or 201
+
+    def tick(day):
+        sent.clear()
+        db.connect(folder / "household.db").execute("DELETE FROM push_sent").connection.commit()
+        app.state.ctx.push_tick(datetime.combine(date.today(), datetime.min.time()).replace(hour=9, minute=day))
+        return list(sent)
+    return tick
+
+
+@pytest.fixture
+def ringing(home):
+    from test_installable import Phone
+    app, tablet, *_, ids, folder = home
+    sign_in(tablet, ids["Hanna"])
+    tablet.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    tablet.put("/api/online/webpush", json={"by": ids["Hanna"], "on": True})
+    phone = Phone()
+    assert tablet.post("/api/push/subscribe", json={"person_id": ids["Hanna"], **phone.sub}).status_code == 201
+    tablet.post("/api/tasks", json={"title": "Secret task", "due_on": date.today().isoformat(), "person_id": ids["Hanna"]})
+    return app, tablet, phone, pushing(folder, app, phone), ids["Hanna"], folder
+
+
+@pytest.mark.parametrize("mode", ["plain", "text"])
+def test_a_sign_in_that_ran_out_shows_no_title_and_after_thirty_days_nothing(ringing, mode):
+    app, tablet, phone, tick, hanna, folder = ringing
+    tablet.put("/api/push/mode", json={"by": hanna, "mode": mode})
+    assert tick(1) == (["Heute: Secret task"] if mode == "text" else [""])
+    aged(folder, 31)  # the 30 days of the sign-in are over since yesterday
+    assert tablet.get("/api/session").json()["person"] is None
+    assert tick(2) == ["Yusri hat eine Erinnerung. Melde dich auf diesem Gerät an, um sie zu sehen."]
+    again = lambda: sign_in(tablet, hanna, "2468") and tablet.get("/api/push", params={"person_id": hanna, "endpoint": phone.endpoint}).json()  # noqa: E731
+    assert again()["this_phone"] and tick(3) == (["Heute: Secret task"] if mode == "text" else [""])  # in again: as chosen
+    aged(folder, 61)
+    assert tick(4) == [] and again()["this_phone"] is False  # forgotten; the device's own note brings it back when she signs in (pushBack)
+
+
+def test_the_days_count_on_when_the_old_sign_in_is_swept_away(ringing):
+    """Signing in anywhere deletes the sign-ins that ran out. The device must not become an unknown one that counts as in."""
+    app, tablet, phone, tick, hanna, folder = ringing
+    tablet.put("/api/push/mode", json={"by": hanna, "mode": "text"})
+    assert tick(1) == ["Heute: Secret task"]
+    aged(folder, 31)
+    assert "Melde dich" in tick(2)[0]
+    other = TestClient(app)
+    sign_in(other, hanna, "2468")  # her phone is in, and the tablet's row is gone
+    assert "Melde dich" in tick(3)[0]
+
+
+def test_a_sign_out_on_purpose_sends_nothing_even_when_the_page_could_not_say_so(ringing):
+    app, tablet, phone, tick, hanna, folder = ringing
+    assert tablet.delete("/api/session").status_code == 200  # the page's own call to stop the reminders never arrived
+    assert tick(1) == []
+    assert db.connect(folder / "household.db").execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
+
+
+def test_a_new_pin_or_another_sign_in_keeps_this_devices_reminders(ringing):
+    app, tablet, phone, tick, hanna, folder = ringing
+    tablet.put("/api/push/mode", json={"by": hanna, "mode": "text"})
+    assert tablet.put(f"/api/people/{hanna}/pin", json={"by": hanna, "pin": "1357", "current": "2468", "endpoint": phone.endpoint}).status_code == 200
+    assert tick(1) == ["Heute: Secret task"]
+    other = TestClient(app)
+    sign_in(other, hanna, "1357")
+    assert other.delete("/api/session").status_code == 200 and tick(2) == ["Heute: Secret task"]  # her other device's sign-out is not this one's
+
+
+def test_an_address_from_before_counts_as_in_until_yusri_is_opened_there(ringing):
+    app, tablet, phone, tick, hanna, folder = ringing
+    tablet.put("/api/push/mode", json={"by": hanna, "mode": "text"})
+    conn = db.connect(folder / "household.db")
+    forget = lambda: conn.execute("DELETE FROM settings WHERE key = 'push_signed_in'").connection.commit()  # noqa: E731
+    forget()
+    assert tick(1) == ["Heute: Secret task"]
+    aged(folder, 31)  # she is in nowhere, in a home with PINs: nothing says this device is hers any more
+    assert "Melde dich" in tick(2)[0]
+    conn.execute("UPDATE settings SET value = replace(value, ?, ?) WHERE key = 'push_signed_in'", (str(date.today().year) + "-", "2025-"))
+    conn.commit()
+    assert tick(3) == []
+
+
+def test_an_address_from_before_shows_titles_for_thirty_days_at_most_while_its_person_is_in_elsewhere(ringing, monkeypatch):
+    """The old tablet: its own sign-in ran out long ago, she is signed in on her phone, and it showed her titles for ever."""
+    app, tablet, phone, tick, hanna, folder = ringing
+    tablet.put("/api/push/mode", json={"by": hanna, "mode": "text"})
+    conn = db.connect(folder / "household.db")
+    conn.execute("DELETE FROM settings WHERE key = 'push_signed_in'").connection.commit()
+    from household import push_devices
+    subs, real = conn.execute("SELECT * FROM push_subscriptions").fetchall(), pin._now()
+    monkeypatch.setattr(push_devices.pin, "devices", lambda *a: [1])  # she is in on another device all the time
+    seen = {}
+    for day in (0, 29, 31, 59, 62):
+        monkeypatch.setattr(push_devices.pin, "_now", lambda day=day: real + timedelta(days=day))
+        seen[day] = set(push_devices.states(conn, subs).values())
+    assert seen == {0: {"in"}, 29: {"in"}, 31: {"out"}, 59: {"out"}, 62: {"silent"}}
+
+
+def test_the_message_for_a_run_out_sign_in_exists_in_every_language():
+    from household.routes.push import WORDS
+    said = [w["out"] for w in WORDS.values()]
+    assert set(WORDS) == {"en", "de", "fr", "es", "ar"} and len(set(said)) == 5
+    worker = (pathlib.Path(server.__file__).parent / "web" / "sw.js").read_text()
+    without = dict(re.findall(r'(\w\w): "([^"]+)"', re.search(r"const REMINDER = \{([^}]*)\}", worker)[1]))
+    assert set(without) == set(WORDS) and len(set(without.values())) == 5

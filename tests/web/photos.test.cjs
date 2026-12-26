@@ -32,6 +32,7 @@ function harness() {
   const walk = (n) => n instanceof Element ? [n, ...n.children.flatMap(walk)] : [];
   const data = { photos: [1, 2, 3].map((id) => ({ id, name: 'Photo ' + id, albums: [], featured: true })), albums: [{ id: 7, name: 'Holiday' }], bytes: 100 };
   const context = vm.createContext({ console, JSON, Set, Math, Number, String,
+    counted: (key, n, values = { n }) => key + ':' + values.n,
     el, t: (key, values = {}) => key + (values.n == null ? '' : ':' + values.n),
     person: { id: 1 }, isAdmin: () => true, isChild: () => false, lang: 'en', backTo: null,
     setBackTo(v) { this.backTo = v; },  // chrome.js owns backTo, so the page asks it to change (ES modules)

@@ -65,14 +65,14 @@ test('a category row has no bin, because products and receipt lines point at its
 
 test("every category is listed, Yusri's own six included, read from its own texts", () => {
   assert.match(namesPage, /const builtInCategoryRows = \(\) => CATEGORIES\.map/);
-  assert.match(namesPage, /en: TEXT\.en\["cat_" \+ c\], de: TEXT\.de\["cat_" \+ c\]/);
+  assert.match(namesPage, /TEXT\[slotLanguage\(slot\)\]\["cat_" \+ c\]/);
   assert.match(namesPage, /\.\.\.builtInCategoryRows\(\)\]\.sort/);
 });
 
 test("Yusri's own category is only to read: no typing, no translate button", () => {
   assert.match(namesPage, /const own = r\.kind !== "builtin";/);
   assert.match(namesPage, /el\("input", \{ "aria-label": label, value: r\[key\], readonly: true, "aria-readonly": "true" \}\)/);
-  assert.match(namesPage, /own && el\("button",[^\n]*icon\("translate"\)\)/);
+  assert.match(namesPage, /own && !oneLanguage\(\) && el\("button",[^\n]*icon\("translate"\)\)/);
 });
 
 test('the Categories filter and its count take in both kinds of category', () => {

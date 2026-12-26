@@ -46,7 +46,7 @@ CHILD_REACHES = {
     ("GET", "/api/shopping"), ("POST", "/api/shopping"), ("PATCH", "/api/shopping/{sid}"),
     ("GET", "/api/settings/shopping"),
     ("GET", "/api/stock"), ("GET", "/api/lookup"), ("GET", "/api/use-first"),
-    ("GET", "/api/waste"), ("POST", "/api/ask"),
+    ("GET", "/api/waste"), ("POST", "/api/ask"), ("POST", "/api/ask/line"), ("POST", "/api/ask/confirm"),
 }
 
 SUB = {"token": "abc123", "code": "de", "page": "home", "key": "k", "name": "x", "lang": "de", "kind": "task"}

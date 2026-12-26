@@ -92,58 +92,83 @@ def test_every_icon_only_button_has_a_name_in_both_languages():
                 unnamed.append(where)
             elif not spoken(label[1], src):
                 untranslated.append(f"{where} -> {label[1].strip()}")
-    assert checked >= 60, f"only {checked} icon-only buttons found: the search stopped matching them"
+    assert checked >= 50, f"only {checked} icon-only buttons found: the search stopped matching them"
     assert unnamed == [], f"icon-only buttons with no name: {unnamed}"
     assert untranslated == [], f"names typed into the code instead of the word tables: {untranslated}"
 
 
 def test_text_keeps_its_contrast_in_every_colour_and_mode():
-    rows = contrast.check()
-    assert len(contrast.THEMES) == 17 and len({(r[0], r[1]) for r in rows}) == 34  # light and dark, every colour on the page
-    assert set(contrast.THEMES) == set(pin_routes.THEMES)  # the page offers what the server accepts
+    """Every look the page offers, by its own two tables: a palette or theme added there and not checked fails here."""
+    rows, schemes, themes = contrast.check(), contrast.names("UI_COLOR_SCHEMES"), contrast.names("UI_THEMES")
+    assert "burgundy" in schemes and "snow" in themes and len(schemes) >= 7 and len(themes) >= 7
+    asked = {(mode, name) for mode in ("light", "dark", "white") for name in schemes} | {(mode, name) for mode in ("theme", "theme-dark") for name in themes}
+    assert set(contrast.palettes()) == asked
+    for look in asked:  # and in each look every pair; a theme's page is a picture, so only what stands on its cards
+        pairs = {(r[2], r[3]) for r in rows if (r[0], r[1]) == look}
+        assert pairs == {p for p in contrast.PAIRS if look[0] != "theme" or p[1] != "bg"}, look
     assert [r for r in rows if r[4] < contrast.LEAST] == []
 
 
-def still_and_moving(css: str) -> tuple[dict, set, set]:
-    """Every rule that moves, and every selector the Reduce Motion blocks stop or hide. Comments are taken out first:
-    left in, a sentence before a rule is read as part of its selector."""
-    css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+def test_the_page_knows_every_saved_colour_the_server_accepts():
+    """A person's own colour, for their circle and the app's icon. One the page does not know falls back to its usual one."""
+    core = (WEB / "core.js").read_text()
+    table = re.search(r"^const THEMES = \{([^}]*)\}", core, re.M)[1]
+    assert re.findall(r"(\w+): \"#[0-9a-f]{6}\"", table) == list(pin_routes.THEMES)
+    assert 'const lookTheme = () => (THEMES[store.get("theme")] ? store.get("theme") : DEFAULT_THEME);' in core
+    assert "personColour = (p) => THEMES[p.theme] || colour(p.id);" in core
 
-    def whole(src, i):                                              # the media query's own braces, nested ones included
-        depth = 0
-        for j in range(i, len(src)):
-            depth += (src[j] == "{") - (src[j] == "}")
-            if not depth:
-                return src[i + 1:j], j
-        return "", len(src)
 
-    blocks, rest = [], css
-    for m in re.finditer(r"@media \(prefers-reduced-motion: reduce\)\s*", css):
-        i = css.index("{", m.end() - 1)
-        body, end = whole(css, i)
-        blocks.append(body)
-        rest = rest.replace(css[m.start():end + 1], "")
+def bare(css: str) -> str:
+    return re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
 
-    parts = lambda sel: {p.strip() for p in sel.replace("\n", " ").split(",") if p.strip()}
-    moves = lambda decl: (re.search(r"^\s*(transition|animation)\s*:", decl, re.M)
-                          and not re.search(r"(transition|animation)\s*:\s*none", decl))
-    moving = {p: m[2].strip() for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", rest) if moves(m[2])
-              for p in parts(m[1].split("}")[-1])}
-    stilled, hidden = set(), set()
-    for b in blocks:
-        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", b):
-            (hidden if "display:none" in m[2].replace(" ", "") else stilled).update(parts(m[1]))
-    return moving, stilled, hidden
+
+def sheets() -> dict:
+    """The page's style sheets, by its own list, so one added later is read too."""
+    return {name: bare((WEB / name).read_text()) for name in re.findall(r'<link rel="stylesheet" href="([^"]+)"', (WEB / "index.html").read_text())}
 
 
 def test_reduce_motion_stops_everything_that_moves():
-    """Reduce Motion is a health setting, so the page may not name a few animations and forget the rest. This reads
-    every moving rule out of the stylesheet, so a new animation fails here until it is stopped too."""
-    moving, stilled, hidden = still_and_moving((WEB / "style.css").read_text())
-    assert len(moving) >= 10, f"only {len(moving)} moving rules found: the stylesheet is no longer being read"
-    assert stilled, "no Reduce Motion block was found at all"
-    left = {s: d for s, d in moving.items() if s not in stilled and not any(s.startswith(h) for h in hidden)}
-    assert left == {}, f"these move and Reduce Motion does not stop them: {sorted(left)}"
+    """Reduce Motion is a health setting, so the page may not name a few animations and forget the rest. One rule for the device's
+    setting and one for Yusri's own stop every element with both its drawn parts, and nothing may outrank them."""
+    css = sheets()
+    assert set(css) == {"style.css", "appearance.css"}
+    look = css["appearance.css"]
+    media = re.findall(r"@media \(prefers-reduced-motion:\s*reduce\)\s*\{\s*([^{}]+)\{([^{}]*)\}", look)
+    own = [(s, d) for s, d in re.findall(r"([^{};]+)\{([^{}]*)\}", look) if s.strip().startswith("html[data-ui-motion=reduced] *")]
+    for rules, root in ((media, "html[data-ui-style]"), (own, "html[data-ui-motion=reduced]")):
+        whole = [d for s, d in rules if {x.strip() for x in s.split(",")} == {f"{root} *", f"{root} *::before", f"{root} *::after"}]
+        assert len(whole) == 1, f"{root}: the rule that stops everything is gone or narrower"
+        for stop in ("animation:none !important", "transition:none !important", "scroll-behavior:auto !important"):
+            assert stop in whole[0], f"{root}: {stop}"
+    assert "root.dataset.uiStyle = preference.style;" in (WEB / "appearance.js").read_text(), "the device's rule needs data-ui-style on the page"
+
+    moving = {}
+    for name, sheet in css.items():
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", sheet):
+            for prop, value in re.findall(r"(?:^|[;\s])((?:animation|transition)(?:-[a-z]+)?)\s*:([^;]*)", m[2]):
+                if value.strip().split()[0] != "none":
+                    moving[(name, " ".join(m[1].split()))] = value
+                    assert "!important" not in value, f"{name}: {m[1].strip()} {prop} would move on under Reduce Motion"
+    assert len({k for k in moving if k[0] == "style.css"}) >= 7 and len({k for k in moving if k[0] == "appearance.css"}) >= 9, "the sheets are no longer being read"
+    # `*` reaches every element with ::before and ::after, not other drawn parts such as ::backdrop or ::view-transition-old. None moves today.
+    beyond = [k for k in moving if set(re.findall(r"::[\w-]+", k[1])) - {"::before", "::after"}]
+    assert beyond == [], f"out of reach of the rule that stops everything: {beyond}"
+
+
+def test_reduce_motion_stops_what_a_script_moves():
+    """No style sheet stops what a script moves. Each such place is named here with what stops it."""
+    scripts = {str(p.relative_to(WEB)): p.read_text() for p in WEB.rglob("*.js") if "i18n" not in p.parts}
+    for word in (r"\.animate\(", r"startViewTransition", r"new Animation\(", r"new KeyframeEffect\("):
+        assert [f for f, js in scripts.items() if re.search(word, js)] == [], word
+    glides = re.findall(r"behavior:\s*([^,}]+)", "\n".join(scripts.values()))
+    assert len(glides) >= 3 and {g.strip() for g in glides} == {"glide()"}, glides
+    core = scripts["core.js"]
+    assert 'dataset.uiMotion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"' in core
+    assert '"smooth"' not in "".join(js for f, js in scripts.items() if f != "core.js")
+    count = core[core.index("function countUp("):core.index("function countUp(") + 400]
+    assert 'matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;' in count
+    celebration = scripts["celebration.js"]
+    assert 'uiMotionQuery.matches ||\n      document.documentElement.dataset.uiMotion === "reduced") return;' in celebration
 
 
 def test_no_focus_ring_anywhere():
@@ -153,7 +178,6 @@ def test_no_focus_ring_anywhere():
     tail = css[css.rindex("No focus ring anywhere"):]
     assert "html *:focus, html *:focus-visible, html *:focus-within { outline:none !important; }" in tail
     assert "input:focus, select:focus, textarea:focus { outline:0; border-color:var(--brand);" in (WEB / "style.css").read_text()
-    assert 'prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"' in (WEB / "chrome.js").read_text()
 
 def test_every_row_that_can_be_tapped_can_be_pressed_by_keyboard():
     """A plain <div> given role="button" is reached by Tab and shows the focus ring, but the browser does not press

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { brandLogo, changesSeen, go, ownChange, setChangesSeen, setOwnChange } from "./chrome.js";
-import { $, api, el, icon, modal, navSeq, person, problem, putJson, setStopBoardLayout, show, shown, shownKey, stopBoardLayout, sure, t, tab, toast } from "./core.js";
+import { $, api, counted, el, icon, modal, navSeq, person, problem, putJson, setStopBoardLayout, show, shown, shownKey, stopBoardLayout, sure, t, tab, toast } from "./core.js";
 import { calDay, calMode, calPerson, calendarFullView, dayName, doneRows, entryIds, entryRows, eventForm, eventRow, fromIso, isoDay, locale, people, setCalDay, setCalMode, setCalPerson, setPeople, taskDetailsView, taskForm, taskRow, viewCalendar, whoOf } from "./pages/calendar.js";
 import { WIDE, askBox, askDraft, asked, greeting, greetingPart, homeCardOn, homeItem, openPage, orderedHomeItems, viewScan } from "./pages/home.js";
 import { childMay, isAdmin, isChild, viewProfile } from "./pages/models.js";
@@ -120,15 +120,8 @@ export function nextUpCard(info) {
 export function scheduleAdd(day, personId, {iconOnly = false, labelVisible = true} = {}) {
   const label = t("ui_add");
   return el("button", {type:"button", class:iconOnly ? "mini ui-home-add" : "primary ui-schedule-add" + (labelVisible ? "" : " ui-calendar-add"),
-    "aria-label":label, ...(iconOnly || !labelVisible ? {title:label} : {}), onclick:async () => {
-    const choice = await modal((finish) => [
-      el("h3", {id:"ui-schedule-add-title"}, t("ui_add")),
-      el("button", {type:"button", class:"primary wide", onclick:() => finish("event")}, t("add_event")),
-      el("button", {type:"button", class:"secondary wide", onclick:() => finish("task")}, t("add_task")),
-      el("button", {type:"button", class:"secondary wide", onclick:() => finish(null)}, t("cancel"))], "ui-schedule-add-title");
-    if (choice === "event") eventForm({starts_on:day, repeat:"none", person_id:personId});
-    if (choice === "task") taskForm({due_on:day, repeat:"none", person_id:personId});
-  }}, iconOnly ? el("span", {class:"ui-home-action-icon"}, icon("plus")) : icon("plus"),
+    "aria-label":label, ...(iconOnly || !labelVisible ? {title:label} : {}),
+    onclick:() => eventForm({starts_on:day, repeat:"none", person_id:personId})}, iconOnly ? el("span", {class:"ui-home-action-icon"}, icon("plus")) : icon("plus"),
   labelVisible && (iconOnly ? el("span", {class:"ui-home-action-label"}, label) : label));
 }
 function familyTaskTotals(days, memberId = null) {
@@ -170,7 +163,7 @@ function familyRewardMilestones(card) {
   return [...reached.slice(reached.length - Math.max(0, 2 - ahead.length)), ...ahead];
 }
 function familyStarCount(count) {
-  return [String(count), el("span", {class:"ui-wins-gold", "aria-hidden":"true"}, t("ui_star_balance", {count:""}))];
+  return el("span", {class:"nowrap"}, String(count), el("span", {class:"ui-wins-gold star-mark", "aria-hidden":"true"}, icon("star")));
 }
 function familyRewardBar(card) {
   const milestones = familyRewardMilestones(card);
@@ -201,7 +194,7 @@ export function familyLittleWins(accounts) {
       el("li", {style:`--who:${familyTone(member.id)}`},
         el("span", {class:"ui-wins-avatar", title:member.name}, familyAvatar(member)),
         balance && el("button", {class:"link ui-star-balance", type:"button",
-          "aria-label":t("stars_title", {n:member.name}) + " · " + t("ui_star_balance", {count:balance.stars}),
+          "aria-label":t("stars_title", {n:member.name}) + " · " + counted("stars", balance.stars),
           onclick:() => viewStars(member.id, viewScan, "home")},
           familyStarCount(balance.stars)),
         balance && familyRewardBar(balance)))));
@@ -215,8 +208,12 @@ export function fitBoardLayout(root, positionControls = () => {}) {
     positionControls();
     for (const grid of grids) {
       const pack = grid.children.length > 1 && getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1;
+      // While the cards are measured the grid is nearly empty, and the browser would pull a scrolled page up to the top (Hadi, 25 Dec 2026:
+      // a tick on Home). So it keeps its height until the cards have their new places.
+      grid.style.minHeight = `${grid.offsetHeight}px`;
       grid.classList.toggle("pack-cards", pack);
       for (const card of grid.children) card.style.gridRowEnd = pack ? `span ${Math.ceil(card.getBoundingClientRect().height + 12)}` : "";
+      grid.style.minHeight = "";
     }
   };
   let frame = 0;
@@ -265,7 +262,7 @@ export function familyToday(day, overdue, accounts) {
   const canSeeCalendar = childMay("calendar", "see");
   const agenda = canSeeCalendar && homeCardOn("agenda") && el("section", {class:"ui-family-agenda"},
     familySectionTitle("calendar", "today", el("button", {type:"button", class:"mini ui-agenda-more", "aria-label":t("calendar"),
-      onclick:() => go("calendar")}, icon("more"))),
+      onclick:() => go("calendar")}, icon("forward"))),
     el("div", {class:"ui-family-list"}, timings(true),
       allDay.length > 0 && el("h3", {class:"ui-all-day-label"}, t("ui_all_day")), allDay,
       !events.length && el("p", {class:"small ui-empty"}, t("nothing_planned"))));
@@ -278,7 +275,7 @@ export function familyToday(day, overdue, accounts) {
   return [homeItem("agenda", agenda), homeItem("wins", homeCardOn("wins") && familyLittleWins(accounts)),
     homeItem("task_list", tasks), homeItem("overdue", overdueCard)];
 }
-export function scheduleHome(cards, start, rest, info, kid, familyItems, choose) {
+export function scheduleHome(cards, start, rest, info, kid, familyItems, choose, firstSteps = null) {
   // The same layout for every account, a child's included (Hadi, 4 Dec 2026).
   const ask = childMay("ask","on") && askBox(true);
   const add = person && childMay("calendar", "add") &&
@@ -303,7 +300,7 @@ export function scheduleHome(cards, start, rest, info, kid, familyItems, choose)
   const more = orderedHomeItems("more", [...cards, ...rest]);
   const home = el("div", {class:"ui-family-home"}, heading, next, start,
     summaries.length > 0 && el("div", {class:"today-cards ui-home-summaries"}, summaries),
-    today.length + more.length > 0 && el("div", {class:"ui-family-board-grid"}, [...today, ...more]), ask);
+    firstSteps, today.length + more.length > 0 && el("div", {class:"ui-family-board-grid"}, [...today, ...more]), ask);
   show(home);
   const greetHi = heading.querySelector(".greet-hi");
   const date = heading.querySelector(".greet-date");
@@ -363,24 +360,28 @@ function setHomeScheduleHeader(greetingTitle) {
   title.replaceChildren(el("span", {class:"ui-home-brand"}, brandLogo(), "Yusri"),
     el("span", {class:"ui-home-page-title"}, greetingTitle));
 }
+// What and when together, then one named row for each thing more; the buttons last (UX-27, as on the iPhone).
+export function entryDetails(entry, day, titleId) {
+  const task = !entry.starts_on, until = entry.start_time && entry.end_time ? "–" + entry.end_time : "";
+  const row = (name, value) => value && el("div", {class:"ui-detail-row"}, el("dt", {}, t(name)), el("dd", {}, value));
+  return [el("h3", {id:titleId}, entry.title),
+    el("p", {class:"ui-detail-when"}, el("span", {class:"block"}, dayName(day)), el("span", {class:"block"}, entry.start_time ? entry.start_time + until : t(task ? "task_no_time" : "ui_all_day"))),
+    el("dl", {class:"ui-detail-rows"}, row("for_whom", whoOf(entry)), row("location", entry.location),
+      row("repeats", (entry.repeat || "none") !== "none" && t("repeat_" + entry.repeat)), row("note", entry.note))];
+}
 export function eventDetails(event, compact = false) {
-  const date = event.on || event.starts_on, trigger = document.activeElement;
+  const trigger = document.activeElement, may = childMay("calendar","all");
   return modal((finish) => [el("section", {class:"ui-event-details" + (compact ? " ui-next-event-details" : "")},
-    el("h3", {id:"ui-event-title"}, event.title), el("p", {}, dayName(date)),
-    el("p", {class:"ui-detail-time"}, event.start_time ? event.start_time + (event.end_time ? "–" + event.end_time : "") : t("ui_all_day")),
-    el("p", {}, whoOf(event)), event.location && el("p", {}, event.location), event.note && el("p", {}, event.note),
-    event.repeat !== "none" && el("p", {class:"small"}, t("all_series")),
-    el("div", {class:"photo-actions"}, childMay("calendar","all") && el("button",{type:"button",class:"primary",onclick:()=>{finish(null);eventForm(event);}},t("edit")),
-      childMay("calendar","all") && el("button",{type:"button",class:"secondary",onclick:()=>{finish(null);eventMore(event,()=>go(tab));}},t("ui_event_more")),
+    entryDetails(event, event.on || event.starts_on, "ui-event-title"),
+    may && event.repeat !== "none" && el("p", {class:"small"}, t("all_series")),
+    el("div", {class:"photo-actions"}, may && el("button",{type:"button",class:"primary",onclick:()=>{finish(null);eventForm(event);}},t("edit")),
+      may && el("button",{type:"button",class:"danger",onclick:()=>{finish(null);removeEvent(event,()=>go(tab));}},t("remove")),
       el("button",{type:"button",class:"secondary",onclick:()=>finish(null)},t("close"))))], "ui-event-title").then(() => {
     if (trigger?.isConnected && !document.querySelector("dialog[open]")) trigger.focus({preventScroll:true});
   });
 }
-export async function eventMore(event, back) {
-  const choice = await modal((finish) => [el("h3", {}, event.title),
-    el("button", {type:"button",class:"danger wide",onclick:()=>finish("delete")}, t("remove")),
-    el("button", {type:"button",class:"secondary wide",onclick:()=>finish(null)},t("cancel"))]);
-  if (choice !== "delete" || !(await sure(t(event.repeat !== "none" ? "remove_series_q" : "remove_event_q"), { yes: t("remove"), danger: true }))) return;
+export async function removeEvent(event, back) {
+  if (!(await sure(t(event.repeat !== "none" ? "remove_series_q" : "remove_event_q"), { yes: t("remove"), danger: true }))) return;
   try { await api(`/api/events/${event.id}`,{method:"DELETE"}); back(); } catch (e) { problem(e); }
 }
 export function familySelectedDay(day) {
@@ -425,7 +426,7 @@ export function calendarOverview(days, mode, today) {
       return el("div", {class:"ui-month-cell"+(empty?" ui-month-empty-week":"")+(d.date===today?" now":"")+(fromIso(d.date).getMonth()===fromIso(calDay).getMonth()?"":" dim"),
         "data-selected":selected, tabindex:0, "aria-label":dayName(d.date), onclick:selectedCell, onkeydown:selectCellKey},
         el("button", {type:"button", class:"ui-month-date", "aria-pressed":selected,
-          "aria-label":dayName(d.date)+" · "+t("ui_calendar_count",{n:list.length}), onclick:()=>select(d.date,calendarFullView)},
+          "aria-label":dayName(d.date)+" · "+counted("entries",list.length), onclick:()=>select(d.date,calendarFullView)},
           String(fromIso(d.date).getDate()), list.length > 0 && el("span", {class:"ui-month-phone-count"}, String(list.length))),
         ...list.slice(0,3).map((entry) => el("button", {type:"button", class:"ui-month-entry",
           style:`--who:${familyEntryTone(entry)}`, onclick:() => entry.kind === "event"

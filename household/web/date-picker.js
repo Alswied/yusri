@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { $, el, icon, lang, modal, niceDate, shown, t, localeTag } from "./core.js";
+import { $, el, glide, icon, lang, modal, niceDate, shown, t, localeTag } from "./core.js";
 
 // Yusri's own date box (Hadi, 9 December 2026). The browser's date popup cannot be styled: it matches neither the
 // chosen theme nor the rest of the app, and on a phone it takes over the screen. So a date box here is a button that
@@ -97,7 +97,7 @@ function dateWheel(name, onpick) {
       // scrolled. So the first move waits for the sheet to be laid out, for up to a second; without this every
       // wheel would open on the first row instead of on the date the box holds.
       if (!wheel.clientHeight && waited++ < 60) { requestAnimationFrame(place); return; }
-      if (smooth) wheel.scrollTo({ top: index * DATE_ROW, behavior: "smooth" });
+      if (smooth) wheel.scrollTo({ top: index * DATE_ROW, behavior: glide() });
       else wheel.scrollTop = index * DATE_ROW;
       clearTimeout(settle);
       setTimeout(() => { quiet = false; }, smooth ? 400 : 80);
@@ -115,7 +115,7 @@ function dateWheel(name, onpick) {
 }
 
 // The sheet itself: the three wheels, the date written out, and four buttons of one shape.
-function dateSheet(label, value, { optional = true, min = null, max = null } = {}) {
+export function dateSheet(label, value, { optional = true, min = null, max = null } = {}) {
   let iso = dateLimit(dateSplit(value) ? value : dateToday(), min, max);
   return modal((finish) => {
     const spelled = el("p", { class: "date-chosen" });

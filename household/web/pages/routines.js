@@ -6,7 +6,8 @@
 import { themedArt, uiTheme } from "../appearance.js";
 import { REWARD_EFFECTS, celebrateRoutine } from "../celebration.js";
 import { backToMore, lives, page, loadFailed } from "../chrome.js";
-import { $, api, el, icon, infoTip, modal, niceDate, person, personMark, post, problem, putJson, show, store, sure, t, titleRow, toast, emptyState } from "../core.js";
+import { $, api, counted, dragHandle, el, icon, infoTip, modal, niceDate, person, personMark, post, problem, putJson, show, starMark, store, sure, t, titleRow, toast, emptyState, orderMoves, plusMenu, rowMenu } from "../core.js";
+import { stay } from "./stock.js";
 import { TEXT } from "../i18n/en.js";
 import { dayName, fromIso, isoDay, locale, nameOf, people, personSelectOne, plusDays, rank, setPeople } from "./calendar.js";
 import { openPage } from "./home.js";
@@ -28,7 +29,7 @@ export const hours = (minutes) => (minutes >= 60 ? `${Math.round(minutes / 6) / 
 function rhythmText(r) {
   const named = r.slots ? JSON.parse(r.slots) : [];
   const weeks = r.weeks === "all" ? null : r.weeks === "other" ? t("weeks_other") : t("weeks_of_month", { w: r.weeks.split(",").join(", ") });
-  return [r.days.split(",").map(shortDay).join(" "), weeks, named.length ? t("times_a_day", { n: named.length }) : r.start_time, r.duration_minutes && `${r.duration_minutes} ${t("minutes_short")}`].filter(Boolean).join(" · ");
+  return [r.days.split(",").map(shortDay).join(" "), weeks, named.length ? counted("times_a_day", named.length) : r.start_time, r.duration_minutes && `${r.duration_minutes} ${t("minutes_short")}`].filter(Boolean).join(" · ");
 }
 const LABEL_LANGS = ["en", "de", "fr", "es", "ar"];
 // A preset's name is the same name with or without accents, Arabic vowel marks, hamza or tatweel, and either apostrophe.
@@ -77,7 +78,7 @@ export function routineDayRow(r, day, redraw) {
     } catch (err) { input.checked = slot.done; problem(err); }
     finally { input.disabled = locked; } } }), label, sub);
   say();
-  const gives = r.stars > 0 && isChildId(r.person_id) && el("span", { class: "star-plus", title: t("stars_per_tick_n", { n: r.stars }) }, `⭐ +${r.stars}`);
+  const gives = r.stars > 0 && isChildId(r.person_id) && el("span", { class: "star-plus", title: counted("stars_per_tick_n", r.stars) }, starMark(), ` +${r.stars}`);
   const label = el("span", {class:"bold row routine-name"}, routineName(r));
   if (r.total === 1) return box(r.slots[0], el("span", { class: "grow" }, label, status), gives);
   return el("div", { class: "line" }, el("div", { class: "row between" }, label, el("span", {}, status, gives || "")),
@@ -174,7 +175,7 @@ function routinePresetPicker(members, existing, returnTo=viewRoutines) {
           existing.push({person_id:member.id,name});
         }
         finish(true);
-        toast(t("routine_presets_saved", {n:picks.length, name:member.name}));
+        toast(counted("routine_presets_saved", picks.length, {n:picks.length, name:member.name}));
         returnTo();
       } catch (error) { finish(null); problem(error); returnTo(); }
     };
@@ -184,18 +185,8 @@ function routinePresetPicker(members, existing, returnTo=viewRoutines) {
     return [el("h3", {id:"routine-presets-title"}, t("routine_presets")), el("p", {class:"small"}, t("routine_presets_hint")), personSelect, list, status, actions];
   }, "routine-presets-title");
 }
-// Add a routine, Yusri's routines and Family routines in one line: shorter labels when the line gets narrow, and only
-// + for Add when it is very narrow (CSS container query on .ui-routine-add-row). Same on the Routines page and a person's.
-function routineAddRow(onAdd, onPresets, onFamily) {
-  const label = (long, short) => [el("span", {class:"ui-add-long"}, long), el("span", {class:"ui-add-short"}, short)];
-  return el("div", {class:"ui-routine-add-row"},
-    el("button", {type:"button", class:"primary ui-routine-add-main", "aria-label":t("add_routine"), title:t("add_routine"), onclick:onAdd},
-      icon("plus"), el("span", {class:"ui-add-text"}, ...label(t("add_routine"), t("add_routine_short")))),
-    el("button", {type:"button", class:"secondary", "aria-label":t("routine_presets"), title:t("routine_presets"), onclick:onPresets},
-      icon("spark"), ...label(t("routine_presets"), t("routine_kind_everyday_short"))),
-    el("button", {type:"button", class:"secondary", "aria-label":t("family_routines"), title:t("family_routines"), onclick:onFamily},
-      icon("people"), ...label(t("family_routines"), t("family_routines_short"))));
-}
+// The three ways to add stand behind one + (UX-39). Same on the Routines page and on a person's.
+const routineAdd = (onAdd, onPresets, onFamily) => plusMenu("add_routine", [["plus", t("routine_own_new"), onAdd], ["spark", t("routine_presets"), onPresets], ["people", t("family_routines"), onFamily]]);
 // A folding section of the Routines page that stays open or closed as the person left it, also after switching pages.
 function routineFold(key, title, ...content) {
   const fold = el("details", {class:"ui-routine-people-details", open:store.get("routinesOpen:" + key) === "1"}, el("summary", {}, title), ...content);
@@ -233,7 +224,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
             event.target.checked ? selected.add(item.id) : selected.delete(item.id); status.textContent = ""; }}),
           familyRoutineArt(item),
           el("span", {class:"grow ui-routine-preset-label"}, el("span", {class:"block"}, routineLabel(item.name)),
-            el("span", {class:"small"}, added ? t("routine_presets_added") : item.stars ? `${item.stars} ⭐` : "")),
+            el("span", {class:"small"}, added ? t("routine_presets_added") : item.stars ? [String(item.stars), " ", starMark()] : "")),
           allowed && el("span", {class:"ui-family-routine-actions"},
           grownUp && el("button", {type:"button", class:"mini secondary", "aria-label":t("family_routine_edit", {r:routineLabel(item.name)}),
             title:t("family_routine_edit", {r:routineLabel(item.name)}), onclick:(event) => { event.preventDefault(); event.stopPropagation(); openForm(item); }}, icon("edit")),
@@ -280,7 +271,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
     };
     const formHint = el("p", {class:"small", hidden:true}, t("family_routine_edit_hint"));
     const form = el("div", {class:"ui-family-routine-new", hidden:true}, formHint,
-      el("div", {class:"row gap ui-family-routine-name"}, newName, el("label", {class:"row ui-family-routine-stars"}, newStars, "⭐")),
+      el("div", {class:"row gap ui-family-routine-name"}, newName, el("label", {class:"row ui-family-routine-stars"}, newStars, starMark())),
       el("div", {class:"row gap ui-routine-custom-icon-preview-row"}, el("label", {class:"ui-routine-icon-upload"}, t("routine_custom_icon"), fileInput), preview),
       el("div", {class:"row gap"}, el("button", {type:"button", class:"primary", onclick:create}, t("save")),
         el("button", {type:"button", class:"secondary", "data-leaves":"", onclick:closeForm}, t("cancel"))));
@@ -295,7 +286,7 @@ function familyRoutinePicker(members, existing, returnTo=viewRoutines) {
             stars:item.stars, family_routine_id:item.id, created_by:person?.id});
           existing.push({person_id:member.id, name:item.name, family_routine_id:item.id});
         }
-        finish(true); toast(t("routine_presets_saved", {n:picks.length, name:member.name})); returnTo();
+        finish(true); toast(counted("routine_presets_saved", picks.length, {n:picks.length, name:member.name})); returnTo();
       } catch (error) { finish(null); problem(error); returnTo(); }
     };
     const actions = el("div", {class:"row gap wrap"},
@@ -379,12 +370,13 @@ export function routineColumnsCard(list, members, redraw) {
   const selected=homeRoutineSelectedIds;
   const filters=el("div",{class:"ui-home-routine-filters", role:"group", "aria-label":t("routine_filter_people")});
   const columns=el("div",{class:"ui-home-routine-columns"});
-  const kindToggle=el("button",{type:"button",class:"ui-home-routine-kind-toggle"+(homeRoutineShowEveryday?" is-selected":""),"aria-pressed":String(homeRoutineShowEveryday),title:t(homeRoutineShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),"aria-label":t(homeRoutineShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),onclick:()=>{
+  const kindToggle=el("button",{type:"button",class:"ui-home-routine-kind-toggle"+(homeRoutineShowEveryday?" is-selected":""),"aria-pressed":String(homeRoutineShowEveryday),title:t(homeRoutineShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),"aria-label":t(homeRoutineShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),onclick:switchKind},icon("sun"));
+  function switchKind(){
     homeRoutineShowEveryday=!homeRoutineShowEveryday;
     kindToggle.classList.toggle("is-selected",homeRoutineShowEveryday); kindToggle.setAttribute("aria-pressed",String(homeRoutineShowEveryday));
     kindToggle.title=t(homeRoutineShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday");
     kindToggle.setAttribute("aria-label",kindToggle.title); draw();
-  }},icon("sun"));
+  }
   const drawFilters=()=>filters.replaceChildren(...members.map((member)=>{
     const id=String(member.id), included=selected.has(id);
     return el("button",{type:"button",class:"ui-home-routine-filter"+(included?" is-selected":""),"aria-label":member.name,title:member.name,"aria-pressed":String(included),onclick:()=>{included?selected.delete(id):selected.add(id);draw();}},familyAvatar(member));
@@ -414,7 +406,8 @@ export function routineColumnsCard(list, members, redraw) {
         el("span", {class:"ui-home-routine-name"}, name), sub && el("span", {class:"ui-home-routine-slot"}, sub));
       return button;
     }))))));
-    if(!visible.length) columns.replaceChildren(el("div",{class:"ui-home-routine-empty"},el("p",{class:"small"},selected.size===0?t("routine_filter_none_selected"):groups.length?t("routine_person_empty"):t("routine_columns_empty"))));
+    const away=!homeRoutineShowEveryday&&groups.some(({member})=>selected.has(String(member.id)));  // theirs are all Yusri's own, and put away
+    if(!visible.length) columns.replaceChildren(el("div",{class:"ui-home-routine-empty"},away?routinesHidden(switchKind):el("p",{class:"small"},selected.size===0?t("routine_filter_none_selected"):groups.length?t("routine_person_empty"):t("routine_columns_empty"))));
   };
   const board = el("section", {class:"card ui-home-routine-board", "aria-label":t("routines")});
   const expand = el("button", {type:"button",class:"ui-routine-expand", "aria-label":t("ui_expand_routine_card"),title:t("ui_expand_routine_card"),onclick:() => expandRoutineBoard(board,expand)}, icon("fullscreen"));
@@ -438,7 +431,7 @@ const starsNextText = (n) => (n.reached ? t("stars_reached", { r: n.name }) : t(
 function starCard(s, back=viewRoutines) {
   const goal = s.next, share = goal ? Math.max(0, Math.min(100, Math.round((s.stars / goal.stars) * 100))) : 0;
   return el("button", { class: "card star-card", onclick: () => viewStars(s.person_id,back) },
-    el("span", { class: "bold block" }, "⭐ ", t(s.stars === 1 ? "stars_of_one" : "stars_of", { n: s.name, s: s.stars })),
+    el("span", { class: "bold block" }, `${s.name} · ${counted("stars", s.stars)}`),
     el("span", { class: "small block" }, goal ? starsNextText(goal) : isChild() ? t("stars_no_reward_child") : t("stars_no_reward")),
     goal ? el("span", { class: "bar-track block star-track" }, el("span", { class: "bar-fill star-fill", style: `width:${Math.max(share, 2)}%` })) :
       el("span", {class:"bar-track block star-track star-track-empty", role:"img", "aria-label":t("ui_reward_add_first")}));
@@ -454,7 +447,7 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
   try {
     const s = await api(`/api/stars/${pid}`), grown = !isChild() && childMay("routines", "all");
     const again = () => viewStars(pid, back, backLabel);
-    const give = async (w) => { if (!(await sure(t("stars_give_q", { r: w.name, n: w.stars }), { yes: t("ui_mark_collected") }))) return; try { await post(`/api/rewards/${w.id}/redeem${person ? "?person_id=" + person.id : ""}`, {}); toast(t("stars_given", { r: w.name })); again(); } catch (e) { problem(e); } };
+    const give = async (w) => { if (!(await sure(counted("stars_give_q", w.stars, { r: w.name, n: w.stars }), { yes: t("ui_mark_collected") }))) return; try { await post(`/api/rewards/${w.id}/redeem${person ? "?person_id=" + person.id : ""}`, {}); toast(t("stars_given", { r: w.name })); again(); } catch (e) { problem(e); } };
     const drop = async (w) => { if (!(await sure(t("stars_drop_q", { r: w.name }), { yes: t("remove"), danger: true }))) return; try { await api(`/api/rewards/${w.id}`, { method: "DELETE" }); again(); } catch (e) { problem(e); } };
     // Rewards as one table (Hadi, 4 Dec 2026): Reward, Stars and Celebration, an ✕ on each row, and one Edit and one
     // Save for the whole table. Mark collected stays on a reached reward.
@@ -464,8 +457,8 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
       ? f === "name" ? el("input", { name: "rname", maxlength: 80, value: w.name, "aria-label": t("stars_reward"), "data-id": w.id, "data-clear": "off" })
         : f === "stars" ? el("input", { name: "rstars", inputmode: "numeric", maxlength: 4, value: String(w.stars), class: "star-n", "aria-label": t("stars_needed"), "data-id": w.id, "data-clear": "off" })
         : rewardEffectSelect(w.effect, null, "effect")
-      : f === "name" ? [el("span", { class: "bold block" }, w.name), w.reached ? el("span", { class: "tag" }, t("stars_can_have", { n: w.stars })) : null]
-        : f === "stars" ? `${w.stars} ⭐`
+      : f === "name" ? [el("span", { class: "bold block" }, w.name), w.reached ? el("span", { class: "tag" }, t("stars_can_have")) : null]
+        : f === "stars" ? [String(w.stars), " ", starMark()]
         : t("ui_reward_effect_" + (w.effect || "stars"));
     const drawTable = () => table.replaceChildren(
       el("table", { class: "reward-table" + (editing ? " is-editing" : "") },
@@ -497,12 +490,12 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
       if (!name || !(n > 0)) { toast(t("fill_required")); return; }
       try { await post(`/api/stars/${pid}/rewards`, { name, stars: n, effect:e.target.elements.effect.value, created_by: person?.id }); again(); } catch (err) { problem(err); }
     } }, el("input", { name: "rname", maxlength: 80, placeholder: t("stars_reward_eg"), "aria-label": t("stars_reward") }),
-      el("input", { name: "rstars", inputmode: "numeric", maxlength: 4, placeholder: "⭐", "aria-label": t("stars_needed"), class: "star-n" }),
+      el("input", { name: "rstars", inputmode: "numeric", maxlength: 4, placeholder: "10", "aria-label": t("stars_needed"), class: "star-n" }),
       rewardEffectSelect("stars",null,"effect"),
       el("button", { class: "primary", "aria-label": t("add"), title: t("add") }, icon("plus")));
     show(el("button", { class: "link", onclick: back }, icon("back"), t(backLabel)),
       el("h2", {}, t("stars_title", { n: s.name })),
-      el("div", { class: "card star-card" }, el("span", { class: "bold block star-big" }, "⭐ ", String(s.stars)), el("span", { class: "small block" }, s.next ? starsNextText(s.next) : t("stars_no_reward"))),
+      el("div", { class: "card star-card" }, el("span", { class: "bold block star-big" }, starMark(), " ", String(s.stars)), el("span", { class: "small block" }, s.next ? starsNextText(s.next) : t("stars_no_reward"))),
       el("h3", { class: "group" }, t("stars_rewards")),
       el("p", {class:"small"}, t(grown ? "ui_rewards_collect" : "ui_rewards_collect_child")),
       grown && el("p", {class:"small"}, t("ui_reward_effect_hint")),
@@ -516,6 +509,13 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
         : el("p", { class: "small" }, t("stars_history_none", { d: niceDate(s.since) }))));
   } catch (e) { loadFailed(e, { title: t("stars_rewards"), again: () => viewStars(pid, back, backLabel), back: el("button", { class: "link", onclick: back }, icon("back"), t(backLabel)) }); }
 }
+export function openingPerson(members, list, me) {
+  const busy=members.filter((member)=>list.some((routine)=>routine.person_id===member.id&&routineHomeVisible(routine,false)));
+  return busy.find((member)=>member.id===me) || busy[0] || members[0];
+}
+// Nothing shows because Yusri's own routines are put away: say so, with the button that shows them (UX-40).
+const routinesHidden = (show) => el("div",{class:"ui-routines-hidden"}, el("p",{class:"small"},t("routines_hidden")),
+  el("button",{type:"button",class:"secondary",onclick:show},icon("sun"),t("routine_home_show_everyday")));
 export let routineBackY = null;
 export async function viewRoutines() {
   page("routines");
@@ -528,7 +528,8 @@ export async function viewRoutines() {
     const [list, planned, starred] = await Promise.all([api(`/api/routines?month=${routineMonth}`), api(`/api/routines/on/${routineDay}`), api("/api/stars").catch(() => [])]);
     const filterPeople=people.filter((member)=>(isAdmin()||member.id===person?.id)&&list.some((routine)=>routine.person_id===member.id));
     const allowedPeople=new Set(filterPeople.map((member)=>String(member.id)));
-    if(!allowedPeople.has(String(routinePersonFilter)))routinePersonFilter=String(filterPeople[0]?.id || "");
+    // Opens on whoever is signed in, or on the first person with something to show, never on an empty day of somebody else (UX-38).
+    if(!allowedPeople.has(String(routinePersonFilter)))routinePersonFilter=String(openingPerson(filterPeople,list,person?.id)?.id || "");
     const peopleFilters=el("div",{class:"ui-routine-filter-people",role:"group","aria-label":t("routine_filter_people")});
     const filterTools=el("div",{class:"ui-routine-filter-tools"});
     const kindToggle=el("button",{type:"button",class:"ui-home-routine-kind-toggle ui-routine-page-kind-toggle"+(routineShowEveryday?" is-selected":""),
@@ -553,27 +554,21 @@ export async function viewRoutines() {
     sum();
     filterTools.replaceChildren(peopleFilters,kindToggle);
     const orderedDay=routineDayOrder(planned,routineDay).filter((routine)=>String(routine.person_id)===routinePersonFilter&&visibleByKind(routine)&&matchesSearch(routine));
-    const dayItems=orderedDay.map((routine,index)=>el("div",{class:"ui-routine-day-order-row"},routineDayRow(routine,routineDay,sum),
-      orderedDay.length>1&&el("div",{class:"ui-routine-order-controls"},
-        el("button",{type:"button",class:"secondary mini",disabled:index===0,"aria-label":t("routine_move_top"),title:t("routine_move_top"),onclick:()=>{saveRoutineDayOrder(planned,orderedDay,routineDay,index,0);viewRoutines();}},icon("top")),
-        el("button",{type:"button",class:"secondary mini",disabled:index===0,"aria-label":t("routine_move_up"),title:t("routine_move_up"),onclick:()=>{saveRoutineDayOrder(planned,orderedDay,routineDay,index,index-1);viewRoutines();}},icon("up")),
-        el("button",{type:"button",class:"secondary mini",disabled:index===orderedDay.length-1,"aria-label":t("routine_move_down"),title:t("routine_move_down"),onclick:()=>{saveRoutineDayOrder(planned,orderedDay,routineDay,index,index+1);viewRoutines();}},icon("down")),
-        el("button",{type:"button",class:"secondary mini",disabled:index===orderedDay.length-1,"aria-label":t("routine_move_bottom"),title:t("routine_move_bottom"),onclick:()=>{saveRoutineDayOrder(planned,orderedDay,routineDay,index,orderedDay.length-1);viewRoutines();}},icon("bottom")))));
-      show(backToMore("routines"), el("h2", {}, t("routines")),
-      routineFold("people",t("routine_manage_people"),el("div", {class:"ui-routine-people-grid"}, people.filter((member) => isAdmin() || member.id === person?.id).map((member) => {
-        const owned=list.filter((routine)=>routine.person_id===member.id);
-        return el("button", {type:"button",class:"card ui-routine-person",onclick:()=>viewPersonRoutines(member.id)},
-          familyAvatar(member,personMark(member)),el("span",{class:"grow"},el("strong",{},member.name),el("span",{class:"small block"},t("ui_routine_person_summary",{count:owned.length}))),icon("forward"));
-      }))),
-      starred.length > 0 && routineFold("stars", t("routine_stars_progress"), starCards(starred)),
-      childMay("routines", "all") && people.length > 0 && routineAddRow(() => routineForm({ days: "", weeks: "all" }), () => routinePresetPicker(people, list), () => familyRoutinePicker(people, list)),
+    const dayHidden=!routineShowEveryday&&planned.some((routine)=>String(routine.person_id)===routinePersonFilter&&!visibleByKind(routine)&&matchesSearch(routine));
+    // The order of a day: by the handle, or by the moves behind ⋯ (UX-37). Which row it was keeps its place on the screen.
+    const moveInDay=(from,to)=>{saveRoutineDayOrder(planned,orderedDay,routineDay,from,to);viewRoutines();};
+    const dayItems=orderedDay.map((routine,index)=>el("div",{class:"ui-routine-day-order-row","data-drag-row":""},routineDayRow(routine,routineDay,sum),
+      orderedDay.length>1&&el("div",{class:"ui-routine-order-controls"},dragHandle(t("drag_hint"),moveInDay),
+        rowMenu(routineLabel(routine.name),orderMoves(index,orderedDay.length,(to)=>moveInDay(index,to))))));
+    show(backToMore("routines"), el("h2", {}, t("routines")),
       el("div", { class: "row between" }, el("button", { class: "secondary", "aria-label": t("earlier"), onclick: () => moveDay(-1) }, icon("back")),
         el("button", { class: "link bold", onclick: () => { routineDay = today; routineMonth = monthOf(today); viewRoutines(); } }, routineDay === today ? `${t("today")}, ${niceDate(today)}` : dayName(routineDay)),
         el("button", { class: "secondary", "aria-label": t("later_month"), onclick: () => moveDay(1) }, icon("forward"))), el("p"),
-      el("div",{class:"ui-routine-filter-bar"},search,filterTools),
+      el("div",{class:"ui-routine-filter-bar"},search,filterTools,
+        childMay("routines", "all") && people.length > 0 && routineAdd(() => routineForm({ days: "", weeks: "all" }), () => routinePresetPicker(people, list), () => familyRoutinePicker(people, list))),
       el("div", { class: "card" }, el("div", { class: "row between" }, el("h3", {}, t("routine_planned_day")), summary),
-        orderedDay.length>1&&el("p",{class:"small ui-routine-order-hint"},t("routine_order_hint")),
-        orderedDay.length ? dayItems : !list.length ? emptyState("repeat", t("routines_none"), childMay("routines", "all") && [t("add_routine"), () => routineForm({ days: "", weeks: "all" })]) : el("p", { class: "small" }, filteredPlanned().length===0&&(planned.length>0||routineSearchText.trim())?t("routine_filter_no_day"):t("routine_nothing_day")),
+        orderedDay.length ? dayItems : !list.length ? emptyState("repeat", t("routines_none"), childMay("routines", "all") && [t("add_routine"), () => routineForm({ days: "", weeks: "all" })]) : dayHidden ? routinesHidden(()=>{routineShowEveryday=true;viewRoutines();}) : el("p", { class: "small" }, filteredPlanned().length===0&&(planned.length>0||routineSearchText.trim())?t("routine_filter_no_day"):t("routine_nothing_day")),
+        orderedDay.length > 0 && dayHidden && el("p", { class: "small" }, t("routines_hidden")),
         routineDay > today && orderedDay.length > 0 && el("p", { class: "small" }, t("routine_future"))),
       filteredList().length > 0 && el("h3", { class: "group" }, t("routine_progress_month")),
       filteredList().length > 0 && el("div", { class: "row between" }, el("button", { class: "secondary", "aria-label": t("earlier"), onclick: () => move(-1) }, icon("back")), el("span", { class: "bold" }, title),
@@ -582,8 +577,13 @@ export async function viewRoutines() {
         el("button", {type:"button", class:"grow ui-task-details", onclick: () => { routineBackY = window.scrollY; viewRoutine(r.id); }},
           el("span", {class:"bold block"}, routineName(r)), el("span", {class:"tag block"}, rhythmText(r)),
           el("span", {class:"small block"}, progressText(r.progress)), progressBar(r.progress)),
-        childMay("routines", "all") && el("button", {type:"button", class:"mini danger", "aria-label":t("remove"),
-          title:t("remove"), onclick:() => removeRoutine(r)}, icon("trash"))))));
+        childMay("routines", "all") && rowMenu(routineLabel(r.name), [["edit", t("edit"), () => { routineBackY = window.scrollY; routineForm(r); }], ["trash", t("remove"), () => removeRoutine(r), true]])))),
+      routineFold("people",t("routine_manage_people"),el("div", {class:"ui-routine-people-grid"}, people.filter((member) => isAdmin() || member.id === person?.id).map((member) => {
+        const owned=list.filter((routine)=>routine.person_id===member.id);
+        return el("button", {type:"button",class:"card ui-routine-person",onclick:()=>viewPersonRoutines(member.id)},
+          familyAvatar(member,personMark(member)),el("span",{class:"grow"},el("strong",{},member.name),el("span",{class:"small block"},counted("routines",owned.length))),icon("forward"));
+      }))),
+      starred.length > 0 && routineFold("stars", t("routine_stars_progress"), starCards(starred)));
     if (routineBackY !== null) { window.scrollTo(0, routineBackY); routineBackY = null; }  // back from a routine: where it was
   } catch (e) { loadFailed(e, { title: t("routines"), again: viewRoutines }); }
 }
@@ -624,10 +624,10 @@ async function viewPersonRoutines(pid) {
         for(const id of selectedRoutines){
           const routine=owned.find((item)=>String(item.id)===id);if(!routine)continue;
           const body={name:routine.name,person_id:routine.person_id,days:days.size?[...days]:routine.days.split(",").map(Number),slots:routine.slots?JSON.parse(routine.slots):[],weeks:routine.weeks,start_time:routine.start_time||null,duration_minutes:routine.duration_minutes||null,starts_on:routine.starts_on||null,ends_on:routine.ends_on||null,note:routine.note||null,stars:starSelect.value===""?routine.stars:Number(starSelect.value)};
-          try{await putJson(`/api/routines/${routine.id}`,body);}catch{failed++;}
+          try{await putJson(`/api/routines/${routine.id}`,body);}catch(e){failed++;if(e.message==="disk_full"){button.disabled=false;return problem(e);}}  // the window and its choices stay
         }
         finish(true);selectedRoutines.clear();selecting=false;viewPersonRoutines(pid);
-        if(failed)toast(t("routine_bulk_failed",{n:failed}));
+        if(failed)toast(counted("routine_bulk_failed", failed));
       };
       const actions=el("div",{class:"row gap wrap"},el("button",{type:"button",class:"primary grow",onclick:save},t("save")),el("button",{type:"button",class:"secondary","data-leaves":"",onclick:()=>finish(null)},t("cancel")));
       return [el("h3",{id:"routine-bulk-title"},t("routine_bulk_edit")),el("label",{},t("routine_bulk_stars"),starSelect),el("div",{class:"field-label"},t("routine_days")),el("p",{class:"small"},t("routine_bulk_days_hint")),dayBox,actions];
@@ -646,26 +646,26 @@ async function viewPersonRoutines(pid) {
     };
     const drawItems=()=>{
       const visible=orderedOwned().filter((routine)=>(personShowEveryday||routineKind(routine)!=="everyday")&&routineLabel(routine.name).toLocaleLowerCase().includes(searchText));
-      const items=visible.map((routine)=>{
-      const personOrderIndex=orderedOwned().findIndex((item)=>item.id===routine.id),personOrderCount=orderedOwned().length;
+      // A place is counted among the rows on the screen, so with a search or hidden routines a move is always one you can see.
+      const moveVisible=(from,to)=>moveOwned(visible[from],orderedOwned().findIndex((item)=>item.id===visible[to].id));
+      const items=visible.map((routine,index)=>{
       const selector=selecting&&el("label",{class:"ui-routine-select"},el("input",{type:"checkbox",checked:selectedRoutines.has(String(routine.id)),"aria-label":t("select_routine",{name:routineLabel(routine.name)}),onchange:(event)=>setRoutineSelected(routine.id,event.target.checked)}));
       const actions=allowed?[
-        el("button",{class:"mini danger","aria-label":t("remove"),onclick:async()=>{if(await sure(t("routine_remove_q"), { yes: t("remove"), danger: true })){try{await api(`/api/routines/${routine.id}`,{method:"DELETE"});viewPersonRoutines(pid);}catch(error){problem(error);}}}},icon("trash"))
+        !selecting&&visible.length>1&&dragHandle(t("drag_hint"),moveVisible),
+        rowMenu(routineLabel(routine.name),[...orderMoves(index,visible.length,(to)=>moveVisible(index,to)),["edit",t("edit"),()=>routineForm(routine,()=>viewPersonRoutines(pid),{shortAll:true})],
+          ["trash",t("remove"),async()=>{if(await sure(t("routine_remove_q"), { yes: t("remove"), danger: true })){try{await api(`/api/routines/${routine.id}`,{method:"DELETE"});await stay(()=>viewPersonRoutines(pid));}catch(error){problem(error);}}},true]])
       ].filter(Boolean):[];
-      const order=el("div",{class:"ui-routine-person-order"},
-        el("button",{type:"button",class:"mini secondary","aria-label":t("routine_move_top"),title:t("routine_move_top"),disabled:personOrderIndex===0,onclick:()=>moveOwned(routine,0)},icon("top")),
-        el("button",{type:"button",class:"mini secondary","aria-label":t("routine_move_up"),title:t("routine_move_up"),disabled:personOrderIndex===0,onclick:()=>moveOwned(routine,personOrderIndex-1)},icon("up")),
-        el("button",{type:"button",class:"mini secondary","aria-label":t("routine_move_down"),title:t("routine_move_down"),disabled:personOrderIndex===personOrderCount-1,onclick:()=>moveOwned(routine,personOrderIndex+1)},icon("down")),
-        el("button",{type:"button",class:"mini secondary","aria-label":t("routine_move_bottom"),title:t("routine_move_bottom"),disabled:personOrderIndex===personOrderCount-1,onclick:()=>moveOwned(routine,personOrderCount-1)},icon("bottom")));
-      return el("div",{class:"card ui-routine-person-item"+(selecting?" is-selecting":""),role:selecting?"checkbox":allowed?"button":null,tabindex:selecting||allowed?0:null,
+      return el("div",{class:"card ui-routine-person-item"+(selecting?" is-selecting":""),"data-drag-row":"",role:selecting?"checkbox":allowed?"button":null,tabindex:selecting||allowed?0:null,
         "aria-checked":selecting?String(selectedRoutines.has(String(routine.id))):null,
         "aria-label":selecting?t("select_routine",{name:routineLabel(routine.name)}):allowed?t("edit_routine_named",{name:routineLabel(routine.name)}):null,
-        onclick:(event)=>{if(event.target.closest?.("button,label,input,.ui-routine-item-controls"))return;if(selecting)setRoutineSelected(routine.id,!selectedRoutines.has(String(routine.id)));else if(allowed)routineForm(routine,()=>viewPersonRoutines(pid),{shortAll:true});},
+        onclick:(event)=>{if(event.target.closest?.("button,label,input,.drag-handle,.ui-routine-item-controls"))return;if(selecting)setRoutineSelected(routine.id,!selectedRoutines.has(String(routine.id)));else if(allowed)routineForm(routine,()=>viewPersonRoutines(pid),{shortAll:true});},
         onkeydown:(event)=>{if(event.target!==event.currentTarget||!( ["Enter"," "].includes(event.key)))return;event.preventDefault();if(selecting)setRoutineSelected(routine.id,!selectedRoutines.has(String(routine.id)));else if(allowed)routineForm(routine,()=>viewPersonRoutines(pid),{shortAll:true});}},selector,routineTileIcon(routine,style,"ui-routine-art"),
         el("span",{class:"grow"},el("strong",{},routineLabel(routine.name)),el("span",{class:"small block"},rhythmText(routine))),
-        el("div",{class:"ui-routine-item-controls"},order,el("div",{class:"ui-routine-item-actions"},actions)));
+        el("div",{class:"ui-routine-item-controls"},actions));
       });
-      itemList.replaceChildren(...(items.length?items:[el("p",{class:"small"},t(searchText?"routine_search_empty":"routines_none"))]));
+      const away=!personShowEveryday&&owned.some((routine)=>routineKind(routine)==="everyday"&&routineLabel(routine.name).toLocaleLowerCase().includes(searchText));
+      itemList.replaceChildren(...(items.length?items:[away?routinesHidden(()=>{personShowEveryday=true;personRoutineShowEveryday.add(pid);drawKindButtons();drawItems();})
+        :el("p",{class:"small"},t(searchText?"routine_search_empty":"routines_none"))]));
     };
     drawKindButtons();
     const filterActions=el("div",{class:"ui-routine-person-filter-actions"});
@@ -683,7 +683,7 @@ async function viewPersonRoutines(pid) {
       isChildId(pid)&&starred.length?starCards(starred,()=>viewPersonRoutines(pid)):null,
       el("div",{class:"ui-routine-person-toolbar"},
         canSetStyle&&el("div",{class:"ui-routine-style-choices",role:"group","aria-label":t("ui_routine_icon_set")},styleButtons),
-        allowed&&routineAddRow(()=>routineForm({name:"",days:"",weeks:"all",person_id:pid,stars:0},()=>viewPersonRoutines(pid),{shortAll:true}),
+        allowed&&routineAdd(()=>routineForm({name:"",days:"",weeks:"all",person_id:pid,stars:0},()=>viewPersonRoutines(pid),{shortAll:true}),
           ()=>routinePresetPicker([member],list,()=>viewPersonRoutines(pid)),()=>familyRoutinePicker([member],list,()=>viewPersonRoutines(pid)))),
       el("div",{class:"ui-routine-person-filters"},filterActions),itemList);
     drawItems();
@@ -800,7 +800,7 @@ function routineForm(routine, returnTo=viewRoutines, options={}) {
     el("div", { class: "grid2" }, field(t("routine_from"), { type: "date", value: r.starts_on || "" }, (v) => { r.starts_on = v; }), field(t("routine_until"), { type: "date", value: r.ends_on || "" }, (v) => { r.ends_on = v; })),
     field(t("note"), { value: r.note || "", maxlength: 500 }, (v) => { r.note = v; }),
     !isChild() && el("label", {}, t("stars_per_tick"), el("select", { "aria-label": t("stars_per_tick"), onchange: (e) => { r.stars = Number(e.target.value); sayWhy(); } },
-      Array.from({ length: 11 }, (_, n) => el("option", { value: n, selected: n === (r.stars ?? 0) }, n ? "⭐".repeat(Math.min(n, 3)) + (n > 3 ? ` ${n}` : "") : t("stars_none"))))),
+      Array.from({ length: 11 }, (_, n) => el("option", { value: n, selected: n === (r.stars ?? 0) }, n ? counted("stars", n) : t("stars_none"))))),
     el("p", { class: "small" }, t("stars_per_tick_hint")), !isChild() && why,
     el("button", { class: "primary wide" }, t("save")));
   show(el("button", { class: "link", onclick: returnTo }, icon("back"), t("routines")), heading, form,

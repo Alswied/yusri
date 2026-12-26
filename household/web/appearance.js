@@ -31,9 +31,9 @@ const UI_COLOR_SCHEMES = {
     dark:{bg:"#20201F",card:"#30302E",ink:"#F5F5F2",soft:"#C6C6C1",line:"#90908A",brand:"#D2D2CC",foreground:"#292927"}}
 };
 const UI_PALETTE_NAMES = Object.keys(UI_COLOR_SCHEMES);
-// Seasonal themes (HH-UI-THEME-01): one tap sets their own fixed look: colours, board, decoration and routine pictures,
-// the same by day and night. The person keeps only font, text size and motion; everything else waits until the theme
-// is switched off, and comes back as it was. Pictures live in themes/<name>/ (made for Yusri, see NOTICE).
+// Seasonal themes (HH-UI-THEME-01): one tap sets their own fixed look: colours, board, decoration and routine pictures.
+// Each has a night version (VD-04, 25 Dec 2026), with the iPhone's colours: light or dark is the person's own choice, or the device's, as without a
+// theme. Font, text size and motion stay free too; everything else waits until the theme is switched off, and comes back as it was. Pictures live in themes/<name>/ (made for Yusri, see NOTICE).
 // A theme without its own picture for an activity (missing) shows the usual one.
 // Renamed on 9 December 2026: the look a person already chose must survive the new name, because the choice is kept
 // in their profile and follows them to every device. Without this they would silently land back on Standard.
@@ -43,19 +43,26 @@ const UI_THEMES = {
   // Snow is built from Hadi's own artwork and mockup (10 December 2026): a bright snowy day, not a dark night,
   // so it is a light theme like the others. Its routine set is the only one with a picture for waking up.
   snow:{ folder:"themes/snow", onBoard:"#14334A",
-    colors:{bg:"#CFE2F5",card:"#EDF5FE",ink:"#14334A",soft:"#3F6079",line:"#B9D5EC",brand:"#095AA0",foreground:"#FFFFFF"} },
+    colors:{bg:"#CFE2F5",card:"#EDF5FE",ink:"#14334A",soft:"#3F6079",line:"#B9D5EC",brand:"#095AA0",foreground:"#FFFFFF"},
+    dark:{bg:"#08131F",card:"#1B2938",ink:"#F2F0ED",soft:"#B6B8BA",line:"#424D59",brand:"#84ACD0",foreground:"#08131F"} },
   lanterns:{ folder:"themes/lanterns", onBoard:"#FFF1D6",
-    colors:{bg:"#032F3A",card:"#FCEFDB",ink:"#2E1C13",soft:"#6B4B32",line:"#BB781F",brand:"#0B5C5A",foreground:"#FFF1D6"} },
+    colors:{bg:"#032F3A",card:"#FCEFDB",ink:"#2E1C13",soft:"#6B4B32",line:"#BB781F",brand:"#0B5C5A",foreground:"#FFF1D6"},
+    dark:{bg:"#081315",card:"#1B2A2B",ink:"#F2F0ED",soft:"#B6B8B7",line:"#424D4E",brand:"#85AEAC",foreground:"#081315"} },
   explorers:{ folder:"themes/explorers", onBoard:"#34251F", missing:["wake_up"],
-    colors:{bg:"#F1E3CC",card:"#FFFAED",ink:"#34251F",soft:"#6B4B32",line:"#DCC6A8",brand:"#944927",foreground:"#FFFFFF"} },
+    colors:{bg:"#F1E3CC",card:"#FFFAED",ink:"#34251F",soft:"#6B4B32",line:"#DCC6A8",brand:"#944927",foreground:"#FFFFFF"},
+    dark:{bg:"#1B110E",card:"#342622",ink:"#F2F0ED",soft:"#BDB7B4",line:"#564A47",brand:"#CAA493",foreground:"#1B110E"} },
   playground:{ folder:"themes/playground", onBoard:"#34251F", missing:["wake_up"],
-    colors:{bg:"#F7EED7",card:"#FFF8E9",ink:"#34251F",soft:"#6B4B32",line:"#ECD6B6",brand:"#AC481B",foreground:"#FFFFFF"} },
+    colors:{bg:"#F7EED7",card:"#FFF8E9",ink:"#34251F",soft:"#6B4B32",line:"#ECD6B6",brand:"#AC481B",foreground:"#FFFFFF"},
+    dark:{bg:"#1F110D",card:"#382620",ink:"#F2F0ED",soft:"#BEB7B4",line:"#5A4A45",brand:"#D6A38D",foreground:"#1F110D"} },
   garden:{ folder:"themes/garden", onBoard:"#34251F", missing:["wake_up"],
-    colors:{bg:"#F6EDD8",card:"#FFF9E9",ink:"#34251F",soft:"#6B4B32",line:"#DED4B6",brand:"#465B26",foreground:"#FFFFFF"} },
+    colors:{bg:"#F6EDD8",card:"#FFF9E9",ink:"#34251F",soft:"#6B4B32",line:"#DED4B6",brand:"#465B26",foreground:"#FFFFFF"},
+    dark:{bg:"#10130E",card:"#262922",ink:"#F2F0ED",soft:"#B9B8B4",line:"#4B4D47",brand:"#A2AD92",foreground:"#10130E"} },
   stickers:{ folder:"themes/stickers", onBoard:"#34251F", missing:["wake_up"],
-    colors:{bg:"#FBEBE5",card:"#FFF9F5",ink:"#34251F",soft:"#6B4B32",line:"#EED0CB",brand:"#A63249",foreground:"#FFFFFF"} },
+    colors:{bg:"#FBEBE5",card:"#FFF9F5",ink:"#34251F",soft:"#6B4B32",line:"#EED0CB",brand:"#A63249",foreground:"#FFFFFF"},
+    dark:{bg:"#1E0E13",card:"#372228",ink:"#F2F0ED",soft:"#BEB6B6",line:"#59474C",brand:"#D298A4",foreground:"#1E0E13"} },
   woodland:{ folder:"themes/woodland", onBoard:"#34251F", missing:["wake_up"],
-    colors:{bg:"#EEE7DC",card:"#FFF9F0",ink:"#34251F",soft:"#6B4B32",line:"#D7C8B9",brand:"#314C34",foreground:"#FFFFFF"} },
+    colors:{bg:"#EEE7DC",card:"#FFF9F0",ink:"#34251F",soft:"#6B4B32",line:"#D7C8B9",brand:"#314C34",foreground:"#FFFFFF"},
+    dark:{bg:"#0D1110",card:"#222725",ink:"#F2F0ED",soft:"#B8B7B5",line:"#474B49",brand:"#98A69A",foreground:"#0D1110"} },
 };
 export const uiTheme = () => UI_THEMES[document.documentElement.dataset.uiTheme] || null;
 // A seasonal theme brings its own routine pictures; any other picture keeps its usual place.
@@ -153,11 +160,11 @@ export function applyAppearance() {
   if (preference?.motion === "reduced" || uiMotionQuery.matches) stopRoutineCelebration();
   const preferenceKey = person ? userAppearanceKey(person.id) : UI_APPEARANCE_KEY;
   if (store.get(preferenceKey) === null) store.set(preferenceKey, JSON.stringify(preference));
-  const theme = UI_THEMES[preference.theme] || null;  // a seasonal theme fixes colours, day and night alike
-  const style = UI_STYLES[preference.style], dark = !theme && (preference.appearance === "dark" || (preference.appearance === "auto" && uiColourQuery.matches));
+  const theme = UI_THEMES[preference.theme] || null;  // a seasonal theme fixes the colours, one set for the day and one for the night
+  const style = UI_STYLES[preference.style], dark = preference.appearance === "dark" || (preference.appearance === "auto" && uiColourQuery.matches);
   const white = !theme && !dark && preference.canvas === "white";
   const mode = dark ? "dark" : "light", scheme = preference.scheme || "burgundy";
-  const colors = theme ? theme.colors : UI_COLOR_SCHEMES[scheme][mode] || style[mode];
+  const colors = theme ? theme[dark ? "dark" : "colors"] : UI_COLOR_SCHEMES[scheme][mode] || style[mode];
   const palette = theme ? colors : calmColours(colors, dark, white);
   const fonts = UI_TYPE_STYLES[preference.typography || (style.serif ? "classic" : "sans")];
   root.dataset.mode = dark ? "dark" : "light";
@@ -168,7 +175,7 @@ export function applyAppearance() {
   if (theme) root.dataset.uiTheme = preference.theme; else delete root.dataset.uiTheme;
   root.dataset.uiMotion = preference.motion === "reduced" || uiMotionQuery.matches ? "reduced" : "standard";
   const tokens = { "--bg":palette.bg, "--card":palette.card, "--ink":palette.ink, "--soft":palette.soft, "--line":palette.line,
-    "--brand":palette.brand, "--brand-ink":palette.foreground, "--brand-2":palette.brand, "--brand-deep":theme ? palette.brand : UI_COLOR_SCHEMES[scheme].light.brand, "--ui-radius":`${style.radius}px`,
+    "--brand":palette.brand, "--brand-ink":palette.foreground, "--brand-2":palette.brand, "--brand-deep":theme ? theme.colors.brand : UI_COLOR_SCHEMES[scheme].light.brand, "--ui-radius":`${style.radius}px`,
     "--soft-plain":palette.soft, "--chev":dropArrow(palette.soft), "--ui-heading-font":fonts.heading, "--ui-body-font":fonts.body,
     "--wash-a":palette.bg, "--wash-b":palette.bg, "--wash-c":palette.card, "--glass":palette.card, "--glass-line":palette.line,
     "--series-1":palette.brand, "--series-2":dark ? "#BDD09F" : "#52643B",
@@ -179,13 +186,13 @@ export function applyAppearance() {
     "--c-bins":dark ? "#E8CB91" : "#755814", "--c-stats":dark ? "#D2BCAC" : "#705546", "--c-receipts":dark ? "#BBD0A5" : "#4C633C",
     "--c-contracts":dark ? "#DDBA9C" : "#805331", "--c-prices":dark ? "#BBD0A5" : "#4C633C" };
   tokens["--ui-text-scale"] = String((preference.textSize ?? 100) / 100);
-  tokens["--ui-on-board"] = theme ? theme.onBoard : palette.ink;  // text that sits straight on the page background
+  tokens["--ui-on-board"] = theme && !dark ? theme.onBoard : palette.ink;  // text that sits straight on the page background
   Object.entries(tokens).forEach(([key,value]) => { root.style.setProperty(key,value); uiAppliedTokens.push(key); });
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.bg);
   document.querySelector('link[rel="icon"]')?.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(logoSvg((UI_COLOR_SCHEMES[scheme].light || style.light).brand)));
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `icons/${style.accent}/180.png`);
   document.querySelector('link[rel="manifest"]')?.setAttribute("href", `manifest/${style.accent}.webmanifest`);
-  themeMotion(theme ? preference.theme : null);
+  themeMotion(theme ? preference.theme : null, dark);
   const canvasSelect=document.querySelector('[data-appearance-control="canvas"]');
   const canvasDisabled=preference.appearance === "dark" || (preference.appearance === "auto" && dark);
   if(canvasSelect) canvasSelect.disabled=canvasDisabled;
@@ -196,7 +203,7 @@ export function appearanceCard() {
   const draw = () => {
     const current = appearancePreference();
     const themeOn = Boolean(UI_THEMES[current.theme]);  // a seasonal theme sets these itself
-    const themeLocked = (key) => themeOn && ["appearance","canvas","decoration","scheme"].includes(key);
+    const themeLocked = (key) => themeOn && ["canvas","decoration","scheme"].includes(key);
     // A menu applies its choice where it stands. Redrawing the whole card threw the menu away and built a new one, so
     // every choice made it vanish and come back (Hadi, 19 Dec 2026); the look itself, and the one control that depends
     // on another (White is off in dark mode), are updated by applyLook.

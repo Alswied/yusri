@@ -4,14 +4,14 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go } from "../chrome.js";
-import { $, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, keepPrinted, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast } from "../core.js";
+import { $, counted, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, keepPrinted, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast, catName, countText, dotted, packMissing, packSize, plainUnit, soldMode, holdPlace } from "../core.js";
 import { dateField } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { pick } from "./home.js";
 import { openReceipt } from "./purchases.js";
 import { familySectionTitle } from "../schedule-ui.js";
 import { timeField } from "../time-picker.js";
-import { markChanged } from "../unsaved.js";
+import { markChanged, pageChanged, startsHere } from "../unsaved.js";
 import { childMay } from "./models.js";
 
 // A phone photo can be 5 MB and an iPhone may send HEIC: shrink it here so upload is quick on any Wi-Fi.
@@ -27,7 +27,7 @@ export async function shrink(file, largest = 2000) {
 }
 // How long reading takes on the computer that will read it, and whether the AI server is away (HH-AI-16).
 function readingHint(reading) {
-  const n = reading?.seconds, time = !n ? t("reading_hint") : n < 90 ? t("reading_secs", { n: Math.round(n / 5) * 5 }) : t("reading_mins", { n: Math.round(n / 60) });
+  const n = reading?.seconds, time = !n ? t("reading_hint") : n < 90 ? counted("reading_secs", Math.round(n / 5) * 5) : counted("reading_mins", Math.round(n / 60));
   if (reading?.away) return [el("div", { class: "notice" }, t("reading_here_slow")), el("div", { class: "small" }, time)];
   return [reading?.where === "server" ? el("div", { class: "small" }, t("reading_server")) : null, el("div", { class: "small" }, time)];
 }
@@ -99,7 +99,7 @@ function scanFailed(file, e) {
 
 export async function openReview(draft) {
   await loadCategories();
-  setReview(draft);
+  setReview(draft); openLine = null;
   review.lines.forEach(keepPrinted);
   review.lines.forEach((l) => { l.in_stock = l.price_cents >= 0 && l.category !== "deposit"; });
   drawReview();
@@ -108,9 +108,9 @@ export async function openReview(draft) {
 function sumNote() {
   const sum = review.lines.reduce((a, l) => a + (l.price_cents || 0), 0);
   if (review.total_cents == null) return ["notice", t("no_total")];
-  return sum === review.total_cents ? ["notice good", t("adds_up", { a: money(sum) })] : ["notice bad", t("no_match", { a: money(sum), b: money(review.total_cents) })];
+  return sum === review.total_cents ? ["notice good", [icon("check"), " ", t("adds_up", { a: money(sum) })]] : ["notice bad", t("no_match", { a: money(sum), b: money(review.total_cents) })];
 }
-function refreshSum() { const [c, m] = sumNote(), n = $("sum"); n.className = c; n.textContent = m; }
+function refreshSum() { const [c, m] = sumNote(), n = $("sum"); n.className = c; n.replaceChildren(...[m].flat()); }
 export function field(label, attrs, onvalue) {
   const { required, ...rest } = attrs;
   const input = { ...rest, "data-required": required ? "1" : false, "aria-required": required ? "true" : false,
@@ -170,13 +170,18 @@ export function allFilled() {
   const gaps = [...document.querySelectorAll("#view [data-required]")].filter((n) => !n.value.trim());
   gaps.forEach((n) => n.classList.add("missing"));
   if (!gaps.length) return true;
-  gaps[0].closest("details")?.setAttribute("open", "");
+  goToGap(gaps[0]);
+  return false;
+}
+// Into the box that is empty, or holds nothing that can be used, such as 0 pieces; and it is said.
+function goToGap(gap) {
+  gap.classList.add("missing");
+  gap.closest("details")?.setAttribute("open", "");
   // A date keeps its value in a hidden input, so the family is sent to the button that says the date instead.
-  const seen = gaps[0].type === "hidden" ? gaps[0].parentElement.querySelector(".date-open") || gaps[0] : gaps[0];
+  const seen = gap.type === "hidden" ? gap.parentElement.querySelector(".date-open") || gap : gap;
   seen.scrollIntoView({ block: "center" });
   seen.focus();
   toast(t("fill_required"));
-  return false;
 }
 // A medicine in stock needs an expiry date. The field becomes required as soon as the category says so.
 export function expiryRule(root, item) {
@@ -275,48 +280,107 @@ function twinNames(l) {
     l.typed.name = !!mainInput.value.trim();  // emptied to write it again: the other box may fill it (Hadi, 10 Dec 2026)
     followName(l, mainInput.value, other, () => l.typed.other, (text) => { l.other_name = text; secondInput.value = text; });
   });
-  const failed = el("p", { class: "small problem", role: "status", hidden: true }, t("translate_failed", { l: t("receipt_lang_" + other) }));
-  l.translateFailed = (bad) => { failed.hidden = !bad; };
-  l.fillOther = (text) => { if (!l.typed.other && secondInput.isConnected) { l.other_name = text; secondInput.value = text; } };
-  return [main, box, second, failed];
+  const state = translateState(l, other, () => followName(l, mainInput.value, other, () => l.typed.other, (text) => l.fillOther(text), 0));
+  l.fillOther = (text) => { if (!l.typed.other) { l.other_name = text; secondInput.value = text; } };  // the line may be closed by now: its data counts
+  return [main, box, second, state];
+}
+// Under a name's second box: that it is being translated, or that it could not be, with Try again (FN-20). What it says is kept
+// on the line, so it still stands when the form is drawn again.
+export function translateState(l, to, again) {
+  const box = el("div", { class: "small translate-state", role: "status" });
+  l.translated = (now) => {
+    l.translating = now;
+    l.redrawHead?.();
+    box.hidden = !now;
+    box.replaceChildren(...(now === "asking" ? [el("span", { class: "spin small-spin", "aria-hidden": "true" }), t("translating")]
+      : now === "failed" ? [el("span", { class: "problem grow" }, t("translate_failed", { l: t("receipt_lang_" + to) })), el("button", { class: "link", type: "button", onclick: again }, t("try_again"))] : []));
+  };
+  l.translated(l.translating || "");
+  return box;
 }
 // One translation at a time, after a short pause in typing; an answer that came too late (more was typed since, or
 // the box it's for was typed in by hand) is dropped. With the AI off the box simply stays as it is.
 let nameTurn = Promise.resolve();
-function followName(l, text, to, handTyped, put) {
+export function followName(l, text, to, handTyped, put, pause = 700) {
   clearTimeout(l.wait);
   const asked = (l.asked = (l.asked || 0) + 1);
-  if (!text.trim()) return;
+  if (!text.trim() || handTyped()) { l.translated?.(""); return; }
   l.wait = setTimeout(() => {
+    l.translated?.("asking");
     nameTurn = nameTurn.then(async () => {
-      if (asked !== l.asked || handTyped()) return;
+      if (asked !== l.asked) return;
+      if (handTyped()) { l.translated?.(""); return; }
       try {
         const r = await post("/api/scan/translate", { name: text.trim(), to: nameSlot(to) });
-        if (asked === l.asked && !handTyped()) { put(r.name); l.translateFailed?.(false); }
-      } catch { if (asked === l.asked) l.translateFailed?.(true); /* the AI is off, busy or gave nothing: the box keeps what it had, and the line says so */ }
+        if (asked === l.asked) { if (!handTyped()) put(r.name); l.translated?.(""); }
+      } catch { if (asked === l.asked) l.translated?.("failed"); /* the AI is off, busy or gave nothing: the box keeps what it had, and the line says so */ }
     });
-  }, 700);
+  }, pause);
 }
 // The second box of every line still empty when the check screen opens, filled one by one while the person reads.
 export function fillOtherNames() {
   const printed = receiptLanguage();
   if (!printed || oneLanguage()) return;
   const to = otherOf(printed);
+  let missed = 0;  // two in a row: the AI is away, and every further name would only make the wait longer
   for (const l of review.lines.filter((x) => !x.other_name && x.name)) {
+    // A line that was never opened has no boxes yet: its data is filled, and its row says when that failed.
+    l.translated ||= (now) => { l.translating = now; l.redrawHead?.(); };
+    l.fillOther ||= (text) => { if (!l.typed?.other) l.other_name = text; };
+    l.translated("asking");
     nameTurn = nameTurn.then(async () => {
-      if (l.typed?.other || l.other_name || !review?.lines.includes(l)) return;
-      try { l.fillOther?.((await post("/api/scan/translate", { name: l.name, to: nameSlot(to) })).name); l.translateFailed?.(false); } catch { l.translateFailed?.(true); /* stays empty, and the line says so */ }
+      if (l.typed?.other || l.other_name || !review?.lines.includes(l)) return l.translated?.("");
+      if (missed > 1) return l.translated?.("failed");
+      try { l.fillOther?.((await post("/api/scan/translate", { name: l.name, to: nameSlot(to) })).name); missed = 0; l.translated?.(""); } catch { missed += 1; l.translated?.("failed"); /* stays empty, and the line says so */ }
     });
   }
 }
-function lineCard(l, i) {
-  const card = lineBody(l, i);
+// Checking a receipt is a short list (UX-35): each line in one row, marked when the reading is doubtful or something is missing, and a tap
+// opens it in its place. Only the open line has input boxes, so a receipt with 60 lines stays quick. What is typed stands in the line itself.
+let openLine = null;
+export const openReviewLine = (l) => { openLine = l; };
+export const lineMissing = (l) => !l.name?.trim() || !(l.quantity > 0) || packMissing(l) || l.price_cents == null || (l.category === "medicine" && l.in_stock !== false && !l.expires_on);
+const lineRoots = new WeakMap();  // line -> { root, draw }
+function lineRow(l) {
+  const root = el("div", {}), head = el("button", { type: "button", onclick: () => toggleLine(l) }), body = el("div", { class: "receipt-body" });
+  const drawHead = () => {
+    const open = openLine === l, gap = lineMissing(l), ask = !gap && !!l.doubt && !l.looked, many = soldMode(l) !== "piece" || l.quantity !== 1;
+    root.className = "receipt-line" + (open ? " open" : "") + (gap ? " is-gap" : ask ? " is-ask" : "");
+    head.className = "row-open receipt-head"; head.setAttribute("aria-expanded", String(open));
+    head.replaceChildren(...[(gap || ask) && el("span", { class: "line-mark", "aria-hidden": "true" }, gap ? "!" : "?"),
+      el("span", { class: "grow receipt-words" }, el("span", { class: "bold block" }, l.name?.trim() || l.raw_name || t("line_unnamed")),
+        el("span", { class: "tag block" }, dotted([catName(l.category), many && l.quantity > 0 && countText(l), packSize(l)])),
+        (gap || ask) && el("span", { class: "line-says block" }, t(gap ? "line_gap" : "line_ask")),
+        l.translating === "failed" && !l.other_name && el("span", { class: "tag block" }, t("line_no_translation"))),
+      el("span", { class: "nowrap receipt-price" }, l.price_cents == null ? "–" : money(l.price_cents)), icon(open ? "fold" : "unfold")].filter(Boolean));
+  };
+  const draw = () => { drawHead(); body.replaceChildren(...(openLine === l ? [lineCard(l)] : [])); body.hidden = openLine !== l; };
+  for (const kind of ["input", "change"]) body.addEventListener(kind, drawHead);  // the row says what is typed below it
+  l.redrawHead = drawHead;
+  root.append(head, body);
+  draw();
+  lineRoots.set(l, { root, draw });
+  return root;
+}
+// Opens a line and closes the one that was open. The tapped row stays under the finger; closed from its far end, it comes back into sight.
+function toggleLine(l) {
+  const changed = pageChanged(), { root } = lineRoots.get(l), was = openLine;
+  if (was) was.looked = true;  // somebody had it open: its doubt is no longer news
+  openLine = was === l ? null : l;
+  holdPlace(root, () => {
+    if (was) lineRoots.get(was)?.draw();
+    if (openLine) lineRoots.get(l).draw();
+  });
+  if (changed) markChanged(); else startsHere(root);  // boxes that came or went are nobody's change
+}
+function lineCard(l) {
+  const card = lineBody(l);
   expiryRule(card, l);
   return card;
 }
-function lineBody(l, i) {
+function lineBody(l) {
   const root = el("div", { class: "line" }), card = () => root;
-  root.append(...lineParts(l, i, card).flat().filter(Boolean));
+  root.append(...lineParts(l, card).flat().filter(Boolean));
   return root;
 }
 // The line as printed on the receipt, in its own box above the names (Hadi, 10 Dec 2026). It is what the next receipt
@@ -338,12 +402,11 @@ function receiptText(l) {
       infoTip(t("on_receipt"), () => ["on_receipt_what", "on_receipt_fix"].map((k) => el("p", { class: "small" }, t(k)))), pencil),
     input);
 }
-function lineParts(l, i, card) {
+function lineParts(l, card) {
   const wasDeposit = l.category === "deposit";
   const prices = pricePair(l, true);
   return [
     receiptText(l),
-    i === 0 && review.cascade ? el("div", { class: "notice" }, icon("info"), " ", t(review.cascade.kept ? "cascade_kept" : "cascade_not", { m: review.cascade.model })) : null,
     l.doubt ? el("div", { class: "notice bad" }, icon("info"), " ",  // every mark the line has, one after the other
       [l.doubt.line && t("doubt_line"),  // ML5: the second reading saw this differently
         l.doubt.total && t("doubt_total"),  // R3: it costs the whole receipt's total, and the rest doesn't add up without it
@@ -351,7 +414,7 @@ function lineParts(l, i, card) {
         l.doubt.price_cents != null && t("doubt_price", { p: money(l.doubt.price_cents) }), l.doubt.name && t("doubt_name", { a: l.doubt.name }),
         l.doubt.quantity != null && t("doubt_quantity", { n: l.doubt.quantity })].filter(Boolean).join(" ")) : null,
     twinNames(l),
-    l.learned && !l.known ? el("div", { class: "tag" }, icon("spark"), " ", l.learned.store ? t("learned_from_store", { p: shown(l.learned.product), n: l.learned.count, s: l.learned.store }) : t("learned_from", { p: shown(l.learned.product), n: l.learned.count })) : null,
+    l.learned && !l.known ? el("div", { class: "tag" }, icon("spark"), " ", l.learned.store ? counted("learned_from_store", l.learned.count, { p: shown(l.learned.product), n: l.learned.count, s: l.learned.store }) : counted("learned_from", l.learned.count, { p: shown(l.learned.product), n: l.learned.count })) : null,
     l.barcode ? el("div", { class: "tag" }, `${t("barcode")}: ${l.barcode}`) : null,
     l.discount_cents > 0 ? el("div", { class: "tag soon" }, t("coupon_line", { a: money(l.price_cents + l.discount_cents), b: money(l.discount_cents) })) : null,
     l.category === "deposit" ? el("div", { class: "tag soon" }, t("deposit_line")) : null,
@@ -374,7 +437,21 @@ function lineParts(l, i, card) {
       field(t("note"), { value: l.note || "", maxlength: 500 }, (v) => { l.note = v || null; })),
     el("div", { class: "row between" },
       el("label", { style: "margin:0" }, el("input", { type: "checkbox", checked: l.in_stock, disabled: l.category === "deposit", onchange: (e) => { l.in_stock = e.target.checked; expiryRule(e.target.closest(".line"), l); } }), t("in_stock")),
-      el("button", { class: "link", onclick: () => { review.lines.splice(i, 1); redrawReview(); } }, t("remove")))];
+      el("button", { class: "link", type: "button", onclick: () => removeLine(l) }, t("remove"))),
+    el("button", { class: "secondary wide", type: "button", onclick: () => toggleLine(l) }, icon("fold"), t("line_close"))];
+}
+// A line taken away by mistake comes back in its place, with all that was typed in it (UX-36).
+function removeLine(l) {
+  const from = review, at = from.lines.indexOf(l);
+  if (at < 0) return;
+  from.lines.splice(at, 1);
+  if (openLine === l) openLine = null;
+  redrawReview();
+  toast(t("line_removed", { x: l.name || t("line_unnamed") }), { label: t("task_undo"), run: () => {
+    if (review !== from || from.lines.includes(l)) return;  // saved or put away meanwhile: nothing to bring it back to
+    from.lines.splice(Math.min(at, from.lines.length), 0, l);
+    redrawReview(at);
+  } });
 }
 // Removing or adding a line keeps the screen where it was, so nobody loses their place in a long receipt.
 function redrawReview(scrollTo) {
@@ -382,7 +459,7 @@ function redrawReview(scrollTo) {
   drawReview();
   markChanged();  // a line added, removed or filled from a saved product: drawn again, still unsaved
   window.scrollTo(0, y);
-  if (scrollTo) $("view").querySelectorAll(".line")[scrollTo]?.scrollIntoView({ block: "center" });
+  if (scrollTo) $("view").querySelectorAll(".receipt-line")[scrollTo]?.scrollIntoView({ block: "center" });
 }
 // The store and its address. Typing in either offers stores from saved receipts, each with its address,
 // and a tap fills in both.
@@ -420,8 +497,10 @@ export function drawReview() {
       el("div", { class: "grid2" },
         field(t("date"), { type: "date", value: review.date || "", required: true }, (v) => { review.date = v || null; }),
         field(t("total"), { value: euros(review.total_cents), inputmode: "decimal" }, (v) => { review.total_cents = toCents(v); }))),
-    el("div", { class: "card", "data-keep": "" }, review.lines.map(lineCard),
-      el("button", { class: "secondary wide", onclick: () => { review.lines.push({ raw_name: null, name: "", quantity: 1, unit: null, price_cents: null, category: "other", in_stock: true }); redrawReview(review.lines.length - 1); } }, t("add_line"))),
+    review.cascade && el("div", { class: "notice" }, icon("info"), " ", t(review.cascade.kept ? "cascade_kept" : "cascade_not", { m: review.cascade.model })),
+    review.lines.length > 0 && el("p", { class: "small" }, t("lines_hint")),
+    el("div", { class: "card receipt-lines", "data-keep": "" }, review.lines.map(lineRow),
+      el("button", { class: "secondary wide", onclick: () => { const line = { raw_name: null, name: "", quantity: 1, unit: null, price_cents: null, category: "other", in_stock: true }; review.lines.push(line); openLine = line; redrawReview(review.lines.length - 1); } }, t("add_line"))),
     el("div", { class: "bar stick" }, el("div", { id: "sum", class: cls, "aria-live": "polite" }, message), el("div", { class: "row" },
       el("button", { class: "secondary", "data-leaves": review.correcting ? "" : null, onclick: review.correcting ? () => openReceipt(review.correcting) : discard }, t(review.correcting ? "cancel" : "discard")),
       el("button", { class: "primary grow", onclick: save }, t("save")))));
@@ -432,8 +511,17 @@ export async function discard() {
 }
 export async function save() {
   if (!allFilled()) return;
+  const gap = review.lines.find(lineMissing);  // a closed line has no boxes to look at: open the first that misses something
+  if (gap) {
+    if (openLine !== gap) toggleLine(gap);
+    if (!allFilled()) return;
+    // No box is empty, so one holds something that is no amount or no price (0, letters): that one is shown and said.
+    const part = !(gap.quantity > 0) ? "quantity" : packMissing(gap) ? "pack" : "price", box = document.querySelector(`#view .receipt-line.open [data-part="${part}"]`);
+    if (box) goToGap(box); else toast(t("fill_required"));
+    return;
+  }
   const body = { person_id: person?.id, store: review.store, branch: review.branch, currency: review.currency || "EUR", date: review.date, total_cents: review.total_cents,
-    lines: review.lines.map((l) => ({ purchase_id: l.purchase_id || null, raw_name: l.raw_name, read_as: l.read_as && l.read_as !== l.raw_name ? l.read_as : null, name: l.name, other_name: receiptLanguage() && l.other_name?.trim() || null, brand: l.brand || null, barcode: l.barcode || null, quantity: l.quantity, unit: l.unit, pack_amount: l.pack_amount ?? null, discount_cents: l.discount_cents || 0, pack_unit: l.pack_unit || null, price_cents: l.price_cents, price_terms: l.price_terms || "normal", category: l.category,
+    lines: review.lines.map((l) => ({ purchase_id: l.purchase_id || null, raw_name: l.raw_name, read_as: l.read_as && l.read_as !== l.raw_name ? l.read_as : null, name: l.name, other_name: receiptLanguage() && l.other_name?.trim() || null, brand: l.brand || null, barcode: l.barcode || null, quantity: l.quantity, unit: plainUnit(l.unit), pack_amount: l.pack_amount ?? null, discount_cents: l.discount_cents || 0, pack_unit: l.pack_unit || null, price_cents: l.price_cents, price_terms: l.price_terms || "normal", category: l.category,
       expires_on: l.expires_on || null, produced_on: l.produced_on || null, note: l.note || null, in_stock: l.in_stock })) };
   if (review.correcting) {
     try { const r = await api(`/api/receipts/${review.correcting}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); toast(t("corrected_done")); setReview(null); openReceipt(r.id); } catch (e) { problem(e); }

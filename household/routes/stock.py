@@ -11,7 +11,7 @@ from datetime import date
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, pin, similar, stock as stock_logic
+from .. import db, packs, pin, similar, stock as stock_logic
 from ..barcode import read_barcode
 from ..receipts import ReaderError
 from ..schemas import AdditionIn, ChangeIn, StockEdit
@@ -58,6 +58,8 @@ def register(app, ctx):
         at = db.now()
         with db.tx(c):
             added, pid, estimate, basis = save_addition(c, body, at)
+            if body.pack_amount:  # a person typed a pack: that is the newer choice
+                packs.say_single(c, pid, False)
         return {"id": added, "product_id": pid, "estimated_cents": estimate if pin.child_sees_money() else None,
                 "estimate_basis": basis if pin.child_sees_money() else None}
 

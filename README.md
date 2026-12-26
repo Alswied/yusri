@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏡 Yusri Household
+# 🏡 Yusri
 
 **Your family’s local AI helper, at home.**
 
@@ -155,7 +155,7 @@ Issues, pull requests, translations and tests on Linux or Windows are welcome. S
 ## 💛 Donate
 
 Yusri is free software, and it stays free. If it helps your family and you would like to support the work,
-you can [sponsor it on GitHub](https://github.com/sponsors/Alswied).
+you can [sponsor it on GitHub](https://github.com/sponsors/Alswied?metadata_source=yusri-readme).
 
 A donation is voluntary. It does not unlock features, buy support or give a say over others, and it is usually
 not tax-deductible.

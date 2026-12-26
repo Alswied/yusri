@@ -56,7 +56,7 @@ export function checkRow(r) {
   const send = async (right, meant = null) => {
     try { await post("/api/ask/check", { request_id: r.request_id, person_id: person.id, right, meant }); r.checked = right ? "right" : "wrong"; r.meant = meant; r.choosing = false; paintAsk(); } catch (e) { problem(e); }
   };
-  if (r.checked) return el("p", { class: "small ask-check" }, r.checked === "right" ? "✓ " + t("check_right_done") : "✗ " + (r.meant ? t("check_meant_done", { a: t("meant_" + r.meant) }) : t("check_unsure_done")));
+  if (r.checked) return el("p", { class: "small ask-check" }, icon(r.checked === "right" ? "check" : "x"), " ", r.checked === "right" ? t("check_right_done") : r.meant ? t("check_meant_done", { a: t("meant_" + r.meant) }) : t("check_unsure_done"));
   if (r.choosing) {
     const pick = el("select", { "aria-label": t("check_what") }, el("option", { value: "" }, t("meant_unsure")),
       ...TRAINING_CHOICES.map((a) => el("option", { value: a }, t("meant_" + a))));

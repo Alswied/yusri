@@ -33,15 +33,15 @@ export async function viewOnline() {
         x.on && x.key === "webpush" && el("button", { class: "link", onclick: viewNotifications }, t("notify_title"), icon("forward")))));  // what each device gets is set there
   } catch (e) { loadFailed(e, { title: t("online_title"), again: viewOnline, back: backLink() }); }
 }
-// Notifications (FN-05): what this device gets while Yusri is closed, and how early Yusri reminds everyone, on one page.
+// Notifications (FN-05): what this device gets while Yusri is closed, for every grown-up; how early Yusri reminds everyone is an admin's.
 export async function viewNotifications() {
   page("reminders");
   try {
-    const [v, days] = await Promise.all([api("/api/online"), api("/api/settings/warning-days")]), push = v.extras.find((x) => x.key === "webpush");
+    const admin = isAdmin(), [push, days] = await Promise.all([api("/api/push"), admin && api("/api/settings/warning-days")]);
     subPage("notify_title",
-      el("div", { class: "card" }, titleRow("h3", t("notify_here"), needsNet(), infoTip(t("notify_here"), () => ["what", "off"].map((k) => el("p", { class: "small" }, t(`online_webpush_${k}`))))),
-        push?.on ? pushPart() : [el("p", { class: "small" }, t("notify_off")), el("button", { class: "secondary wide", onclick: viewOnline }, t("online_title"), icon("forward"))]),
-      el("div", { class: "card" }, el("h3", {}, t("notify_early")), el("p", { class: "small" }, t("reminder_days")),
+      el("div", { class: "card" }, titleRow("h3", t("notify_here"), needsNet(), infoTip(t("notify_here"), () => ["online_webpush_what", "push_signed_out", "online_webpush_off"].map((k) => el("p", { class: "small" }, t(k))))),
+        push.on ? pushPart() : [el("p", { class: "small" }, t("notify_off")), !admin ? el("p", { class: "small" }, t("notify_admin_on")) : el("button", { class: "secondary wide", onclick: viewOnline }, t("online_title"), icon("forward"))]),
+      admin && el("div", { class: "card" }, el("h3", {}, t("notify_early")), el("p", { class: "small" }, t("reminder_days")),
         el("div", { class: "grid3" }, Object.keys(days).map((c) => el("label", {}, catName(c), el("input", { value: days[c], inputmode: "numeric", onchange: async (e) => {
           const n = parseInt(e.target.value, 10);
           if (!(n >= 0 && n <= 365)) { e.target.value = days[c]; return; }
@@ -66,7 +66,7 @@ function pushPart() {
     const denied = can && Notification.permission === "denied";
     const phoneOn = sub && s.this_phone && can && Notification.permission === "granted";
     if (phoneOn) rememberPush(s.kinds, s.since);
-    const mode = (m) => el("button", { class: (s.mode === m ? "primary" : "secondary") + " grow", disabled: !isAdmin(), "aria-pressed": s.mode === m,
+    const mode = (m) => el("button", { class: (s.mode === m ? "primary" : "secondary") + " grow", "aria-pressed": s.mode === m,
       onclick: async () => { try { await putJson("/api/push/mode", { by: person.id, mode: m }); viewNotifications(); } catch (e) { problem(e); } } }, t("push_mode_" + m));
     const turnOn = async () => {
       try {
@@ -99,7 +99,7 @@ function pushPart() {
       catch (e) { problem(e); if (e.message === "push_gone" || e.message === "not_found") viewNotifications(); }
     };
     box.replaceChildren(titleRow("p", t("push_mode"), infoTip(t("push_mode"), () => ["plain", "text"].map((m) => el("p", { class: "small" }, el("span", { class: "bold block" }, t("push_mode_" + m)), t("push_mode_" + m + "_hint"))))),
-      el("div", { class: "row gap" }, mode("plain"), mode("text")),
+      isAdmin() ? el("div", { class: "row gap" }, mode("plain"), mode("text")) : el("p", { class: "small" }, t("push_mode_" + s.mode)),
       el("div", { class: "push-phone" }, ...(!can || !reg ? [pushNote(pushMissing(), pushMissing() + "_how")]
         : denied ? [pushNote("push_denied", "push_allow_" + deviceKind())]
         : phoneOn ? [el("p", { class: "small bold" }, icon("check"), " ", t("push_phone_on")),

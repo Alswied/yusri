@@ -32,7 +32,7 @@ from . import calendar as cal
 from . import backups, db, deposit, hosts, market, names, routine_icons, routines
 from .details import COUNTRIES, LANGS, OTHER_COUNTRY, home_currency, home_exponent, home_languages, language_is_fixed, local_language, other_slot, slot, slot_language, slot_languages  # noqa: F401
 from . import models as fitting
-from . import moving, online, pin, place, secure, training, worded
+from . import moving, online, packs, pin, place, secure, training, worded
 from .learn import matcher
 from .models import Models, hardware
 from .receipts import CATEGORIES, Reader, ReaderError
@@ -101,13 +101,16 @@ def compare(found: list[dict], kept: list) -> dict:
 def known_names(conn, draft: dict) -> dict:
     """Fill in what we've learned about each receipt name (HH-REC-06)."""
     for line in draft["lines"]:
-        row = conn.execute("SELECT p.name, p.category, p.unit, p.brand, p.barcode FROM aliases a "
+        row = conn.execute("SELECT p.id, p.name, p.category, p.unit, p.brand, p.barcode, p.pack_amount, p.pack_unit FROM aliases a "
                            "JOIN products p ON p.id = a.product_id WHERE a.raw_name = ?", (line["raw_name"],)).fetchone()
         if not row and line["barcode"]:  # a known barcode names the product better than a shortened receipt line
             row = product_by_barcode(conn, line["barcode"])
         if row:
             line |= {"name": row["name"], "category": row["category"], "unit": line["unit"] or row["unit"],
                      "brand": row["brand"] or line["brand"], "barcode": line["barcode"] or row["barcode"], "known": True}
+            # Counted in packs last time and nothing printed now: the size a person once put right is filled in (FN-20).
+            if not line["unit"] and not line.get("pack_amount") and row["category"] != deposit.CATEGORY:
+                line |= packs.shown(conn, row)
     return draft
 
 
@@ -590,6 +593,11 @@ def correct_stock(conn, product, body: StockEdit, at: str) -> None:
         conn.execute("UPDATE products SET category = ? WHERE id = ?", (item.category, pid))
     if body.barcode and conn.execute("SELECT 1 FROM products WHERE barcode = ? AND id <> ?", (body.barcode, pid)).fetchone():
         raise HTTPException(409, "barcode_taken")
+    if "pack_amount" in body.model_fields_set:  # a size taken away is a choice: single pieces, not "nobody said" (D14)
+        if body.pack_amount:
+            packs.say_single(conn, pid, False)
+        elif packs.shown(conn, product):
+            packs.say_single(conn, pid, True)
     for field in {"unit", "note", "buying", "brand", "barcode", "pack_amount", "pack_unit"} & body.model_fields_set:  # sent empty, it's cleared
         conn.execute(f"UPDATE products SET {field} = ? WHERE id = ?", (getattr(body, field) or None, pid))
     if body.reorder_at is not None:
@@ -969,6 +977,17 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     @app.exception_handler(names.NameTaken)
     async def name_taken(request: Request, exc: names.NameTaken):
         return JSONResponse({"detail": "name_taken"}, status_code=409)
+
+    async def no_room(request: Request, exc: Exception):
+        """Any save on a full disk says so (507 `disk_full`), not only a backup. Its transaction is rolled back, so nothing is
+        half-written. Every other database or file error stays what it was: an error in the log and a plain 500."""
+        if not isinstance(exc, db.DiskFull) and not db.is_disk_full(exc, data_dir):
+            raise exc
+        logging.getLogger("yusri").error("the disk is full: %s %s saved nothing", request.method, request.url.path)
+        return JSONResponse({"detail": "disk_full"}, status_code=507)
+
+    for kind in (sqlite3.Error, OSError, db.DiskFull):
+        app.add_exception_handler(kind, no_room)
 
     daily_lock, daily_failed = threading.Lock(), {"at": None}
 

@@ -5,7 +5,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { cardTitle, page, loadFailed } from "../chrome.js";
-import { $, api, el, icon, infoTip, lang, money, niceDate, niceWhen, person, post, problem, putJson, sure, switchRow, t, titleRow, toast, nameKey } from "../core.js";
+import { $, counted, api, el, icon, infoTip, lang, money, niceDate, niceWhen, person, post, problem, putJson, sure, switchRow, t, titleRow, toast, nameKey } from "../core.js";
 import { isoDay } from "./calendar.js";
 import { chartTable } from "./charts.js";
 import { reminderText } from "./home.js";
@@ -124,15 +124,15 @@ export function digestCard(d) {
 export function stickersCard(k, redraw) {
   return el("div", { class: "card" }, cardTitle("repeat", "routines", t("stickers_title")),
     k.routines.length ? k.routines.map((r) => el("div", { class: "line" }, routineDayRow(r, isoDay(new Date()), redraw),
-      el("div", { class: "row wrap stickers", "aria-label": t("stickers_streak", { n: r.streak }) }, r.stickers.map((s) => el("span", { class: "sticker" + (s.done ? " done" : ""), title: niceDate(s.day) }, s.done ? icon("check") : ""))),
-      r.streak > 0 && el("p", { class: "small bold" }, t("stickers_streak", { n: r.streak }))))
+      el("div", { class: "row wrap stickers", "aria-label": counted("stickers_streak", r.streak) }, r.stickers.map((s) => el("span", { class: "sticker" + (s.done ? " done" : ""), title: niceDate(s.day) }, s.done ? icon("check") : ""))),
+      r.streak > 0 && el("p", { class: "small bold" }, counted("stickers_streak", r.streak))))
       : el("p", { class: "small" }, t("stickers_none")));
 }
 // H3: under Statistics → Prices, from the family's own receipts of 90 days.
 export function cheapestCard(x) {
   if (!x) return null;
   if (!x.cheapest) return el("div", { class: "card" }, el("h3", {}, t("cheapest_title")), el("p", { class: "small" }, t("cheapest_none")));
-  return el("div", { class: "card" }, el("h3", {}, t("cheapest_title")), el("p", { class: "small" }, t("cheapest_sub", { n: x.compared, d: x.days })),
+  return el("div", { class: "card" }, el("h3", {}, t("cheapest_title")), el("p", { class: "small" }, counted("cheapest_sub", x.compared, { n: x.compared, d: x.days })),
     el("p", { class: "bold" }, t("cheapest_best", { s: x.cheapest })),
     ...x.shops.map((s) => el("div", { class: "item" }, el("span", { class: "grow" }, s.store), el("span", { class: "bold" }, money(s.cents)), s.more_cents > 0 && el("span", { class: "tag" }, "+" + money(s.more_cents)))),
     el("details", {}, el("summary", {}, t("cheapest_items")), chartTable([t("name"), ...x.shops.map((s) => s.store)], x.items.map((i) => [`${i.name} (${t("per_" + i.unit)})`, ...x.shops.map((s) => money(i.prices[s.store]))]))));

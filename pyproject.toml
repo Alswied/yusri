@@ -1,6 +1,6 @@
 [project]
 name = "yusri-household"
-version = "1.3.2"
+version = "1.4.0"
 description = "Your family’s local AI helper, at home"
 readme = "README.md"
 license = { text = "AGPL-3.0-or-later" }
@@ -88,4 +88,4 @@ build-backend = "setuptools.build_meta"
 include = ["household*"]
 
 [tool.setuptools.package-data]
-household = ["web/*", "web/**/*", "checkups/*.json", "catalog.json"]
+household = ["web/*", "web/**/*", "checkups/*.json", "catalog.json", "goods.json"]

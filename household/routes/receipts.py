@@ -11,12 +11,25 @@ import asyncio
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, deposit, insights, names, pin, similar, sync, training
+from .. import db, deposit, insights, names, packs, pin, similar, sync, training
 from ..learn import matcher
 from ..details import LANGS, home_exponent, home_languages, one_language, slot_pair
 from ..receipts import PROMPT_VERSION, ReaderError, local_kw
 from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn, ReceiptIn
 from ..server import other_language, already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
+
+
+def packs_read(found: list[dict], kept: list) -> list[tuple | None]:
+    """The pack size each kept line had when it was read, or None for a line a person added. Matched as `compare` does."""
+    left: dict = {}
+    for line in found:
+        left.setdefault(line["raw_name"], []).append(line)
+    out = []
+    for line in kept:
+        same = left.get(line.read_as or line.raw_name)
+        was = same.pop() if same else None
+        out.append((was.get("pack_amount"), was.get("pack_unit")) if was else None)
+    return out
 
 
 def register(app, ctx):
@@ -79,8 +92,8 @@ def register(app, ctx):
         except HTTPException as exc:
             outcome(ticket, {"state": "failed", "code": exc.detail})
             raise
-        except Exception:
-            outcome(ticket, {"state": "failed", "code": "other"})
+        except Exception as exc:
+            outcome(ticket, {"state": "failed", "code": "disk_full" if db.is_disk_full(exc, ctx.data_dir) else "other"})
             raise
         finally:
             c.close()
@@ -196,6 +209,7 @@ def register(app, ctx):
         at = db.now()
         with db.tx(c):
             rid = save_receipt(c, body, at)
+            packs.typed(c, rid, body.lines, packs_read(found["lines"], body.lines))
             c.execute("DELETE FROM drafts WHERE id = ?", (did,))
             c.execute("UPDATE extractions SET status = 'confirmed', receipt_id = ?, lines_unchanged = ?, lines_edited = ?, "
                       "lines_added = ?, lines_removed = ?, header_edited = ?, finished_at = ? WHERE draft_id = ? AND status = 'waiting'",
@@ -314,7 +328,7 @@ def register(app, ctx):
                 raise HTTPException(404, "not_found")
             if old["voided_at"]:
                 raise HTTPException(409, "already_changed")
-            was = {r["id"]: r for r in c.execute("SELECT p.id, p.product_id, d.name FROM purchases p JOIN products d ON d.id = p.product_id "
+            was = {r["id"]: r for r in c.execute("SELECT p.id, p.product_id, p.pack_amount, p.pack_unit, d.name FROM purchases p JOIN products d ON d.id = p.product_id "
                                                  "WHERE p.receipt_id = ?", (rid,))}
             moved: dict[int, str] = {}
             for line in body.lines:
@@ -323,6 +337,8 @@ def register(app, ctx):
                     if not rename_if_alone(c, previous["product_id"], rid, line.name, barcode=line.barcode):
                         moved[previous["product_id"]] = line.name
             new = save_receipt(c, body, at, replaces=rid)
+            before = [was.get(line.purchase_id) for line in body.lines]
+            packs.typed(c, new, body.lines, [(x["pack_amount"], x["pack_unit"]) if x else None for x in before])
             void_receipt(c, rid, "corrected", body.person_id, at, replaced_by=new)
             for product_id, name in moved.items():
                 carry_use_over(c, product_id, name, body.person_id, at)

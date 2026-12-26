@@ -9,7 +9,7 @@ from datetime import date, datetime
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import ValidationError
 
-from .. import db, market, pin, pricecheck
+from .. import db, market, packs, pin, price_levels, pricecheck
 from ..schemas import MarketEntryEdit, MarketImportIn, MarketMatchIn, MarketOptions, PackSizeIn, real_date
 from ..server import home_currency, MAX_MARKET_FILE
 
@@ -138,10 +138,18 @@ def register(app, ctx):
     @router.get("/api/market/compare")
     def market_compare(product_id: int, c: Db):
         """Compares a product's price with the imported market prices: the price check, with the family's full price history."""
-        found = market.compare(c, product_id, date.today())
+        found = pricecheck.compared(c, product_id, date.today(), home_currency(c) == "EUR")
         if found is None:
             raise HTTPException(404, "not_found")
-        return found | {"check": pricecheck.assess(c, product_id, date.today(), home_currency(c) == "EUR")}
+        return found
+
+    @router.get("/api/market/scan")
+    def market_scan(product_id: int, c: Db, barcode: str = Query(max_length=40)):
+        """Scan to confirm: which entry of the price list a scanned barcode is. Saves nothing; the answer goes to /api/market/matches."""
+        found = pricecheck.scan(c, product_id, barcode, date.today())
+        if found is None:
+            raise HTTPException(404, "not_found")
+        return found
 
     @router.get("/api/market/check")
     def market_check(c: Db):
@@ -154,23 +162,36 @@ def register(app, ctx):
         the purchases that had no size; the receipts themselves stay as they are."""
         if not c.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
             raise HTTPException(404, "not_found")
-        c.execute("UPDATE products SET pack_amount = ?, pack_unit = ? WHERE id = ?", (round(body.pack_amount, 3), body.pack_unit, product_id))
+        with db.tx(c):
+            c.execute("UPDATE products SET pack_amount = ?, pack_unit = ? WHERE id = ?", (round(body.pack_amount, 3), body.pack_unit, product_id))
+            packs.say_single(c, product_id, False)
         return {"ok": True, "pack_amount": round(body.pack_amount, 3), "pack_unit": body.pack_unit}
 
     @router.post("/api/market/matches", status_code=201)
     def market_match(body: MarketMatchIn, c: Db):
-        """A person's own answer: this market entry is our product, or it isn't. Kept for good."""
+        """A person's own answer: this market entry is our product, or it isn't. Kept for good. With the `barcode` that was scanned
+        to confirm it, the two are identical; a barcode that isn't the entry's answers 422 `barcode_differs`."""
+        if body.barcode is not None and (not body.same or body.key != "b" + (market.canonical(body.barcode) or "")):
+            raise HTTPException(422, "barcode_differs")
         if not c.execute("SELECT 1 FROM products WHERE id = ?", (body.product_id,)).fetchone() or not c.execute("SELECT 1 FROM market_products WHERE key = ?", (body.key,)).fetchone():
             raise HTTPException(404, "not_found")
-        c.execute("INSERT OR REPLACE INTO market_matches (product_id, key, same, person_id, at) VALUES (?, ?, ?, ?, ?)",
-                  (body.product_id, body.key, int(body.same), body.person_id, db.now()))
+        with db.tx(c):
+            c.execute("INSERT OR REPLACE INTO market_matches (product_id, key, same, person_id, at) VALUES (?, ?, ?, ?, ?)",
+                      (body.product_id, body.key, int(body.same), body.person_id, db.now()))
+            price_levels.say_scanned(c, body.product_id, body.key, body.barcode is not None)
         return {"ok": True}
 
     @router.delete("/api/market/matches")
-    def market_unmatch(product_id: int, key: str, c: Db):
-        """Takes such an answer back, so Price check asks again."""
-        if not c.execute("DELETE FROM market_matches WHERE product_id = ? AND key = ?", (product_id, key)).rowcount:
-            raise HTTPException(404, "not_found")
+    def market_unmatch(product_id: int, key: str, c: Db, pack: bool = False):
+        """Takes such an answer back, so Price check asks again. `pack`: the entry's pack size was taken over with it and goes too,
+        unless somebody has changed it since."""
+        with db.tx(c):
+            if not c.execute("DELETE FROM market_matches WHERE product_id = ? AND key = ?", (product_id, key)).rowcount:
+                raise HTTPException(404, "not_found")
+            price_levels.say_scanned(c, product_id, key, False)
+            if pack:
+                c.execute("UPDATE products SET pack_amount = NULL, pack_unit = NULL WHERE id = ? AND (pack_amount, pack_unit) = "
+                          "(SELECT pack_amount, pack_unit FROM market_products WHERE key = ?)", (product_id, key))
         return {"ok": True}
 
     app.include_router(router)

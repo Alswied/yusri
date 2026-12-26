@@ -393,3 +393,57 @@ def test_standard_adult_calendar_levels_apply_to_family_views(family):
     assert client.get("/api/agenda", params={"first": task["due_on"], "last": task["due_on"]}).status_code == 403
     assert not client.get("/api/today").json()["today"]["tasks"]
     assert admin.get("/api/today").json()["today"]["tasks"]
+
+
+def test_a_grown_up_sets_notifications_for_their_own_device_and_only_an_admin_what_the_home_sends():
+    """The Notifications page is open to every grown-up: these routes answer them, and the household's stay an admin's."""
+    from household import pin
+    for method, path in (("GET", "/api/push"), ("POST", "/api/push/subscribe"), ("POST", "/api/push/unsubscribe"), ("POST", "/api/push/test"), ("PUT", "/api/push/kinds")):
+        assert not pin.admin_only(method, path), path
+    for method, path in (("PUT", "/api/push/mode"), ("PUT", "/api/settings/warning-days"), ("GET", "/api/online"), ("PUT", "/api/online/webpush")):
+        assert pin.admin_only(method, path), path
+
+
+def test_a_child_confirms_in_ask_what_their_own_pages_allow_and_nothing_more(family):
+    """T61: Ask offered a child the form for their own task, and Confirm said "not yours to see". The address was not on a child's list,
+    while the ordinary form saved the same task."""
+    app, admin, child, _, ids, folder = family
+    may = lambda **levels: admin.put(f"/api/people/{ids['Ari']}/may", json={"by": ids["Parent"], "may": levels})
+    confirm = lambda action, **data: child.post("/api/ask/confirm", json={"action": action, "person_id": ids["Ari"], "data": data})
+    due = (date.today() + timedelta(days=2)).isoformat()
+    assert confirm("add_shopping", name="Apples", quantity=1).status_code == 201  # a child may add to the list by default
+    assert may(ask="on", calendar="see", shopping="see", stock="see").status_code == 200
+    for action, data in (("add_task", {"title": "Read", "due_on": due}), ("add_shopping", {"name": "Pears", "quantity": 1}),
+                         ("add_stock", {"name": "Rice", "quantity": 1, "category": "food"}), ("use_stock", {"product_id": 1, "quantity": 1}), ("add_event", {"title": "x", "starts_on": due}),
+                         ("set_note", {"product_id": 1, "note": "x"})):
+        assert confirm(action, **data).status_code == 403, action
+    may(ask="on", calendar="add", shopping="see", stock="see")
+    assert confirm("add_task", title="Read", due_on=due, person_id=ids["Ari"]).status_code == 201
+    assert confirm("add_task", title="Clean up", due_on=due, person_id=ids["Parent"]).status_code == 403  # nobody else's plans
+    assert child.post("/api/ask/confirm", json={"action": "add_task", "person_id": ids["Parent"], "data": {"title": "x"}}).status_code == 403
+    may(ask="off", calendar="add")
+    assert confirm("add_task", title="Read", due_on=due, person_id=ids["Ari"]).status_code == 403
+    c = db.connect(folder / "household.db")
+    assert [r["title"] for r in c.execute("SELECT title FROM tasks WHERE title IN ('Read', 'Clean up', 'x')")] == ["Read"]
+    c.close()
+
+
+@pytest.mark.parametrize("action, data", [("use_stock", {"product_id": 1, "quantity": [1]}), ("use_stock", {"product_id": [1], "quantity": 1}),
+    ("use_stock", {"product_id": 10 ** 40, "quantity": 1}), ("use_stock", {"quantity": 1}), ("set_note", {"product_id": {"a": 1}, "note": "x"}), ("set_note", {"product_id": 1, "note": ["x"]}),
+    ("use_stock", {"product_id": float("1e400"), "quantity": 1})])
+def test_malformed_data_is_refused_and_not_a_server_fault(family, action, data):
+    import json
+    answer = family[1].post("/api/ask/confirm", content=json.dumps({"action": action, "data": data}), headers={"content-type": "application/json"})
+    assert answer.status_code in (404, 422), answer.text
+
+
+def test_confirming_never_touches_the_question_of_somebody_else(family):
+    _, admin, child, _, ids, folder = family
+    asked = admin.post("/api/ask", json={"text": "How do I use stock?", "topic": "stock", "person_id": ids["Parent"]}).json()["request_id"]
+    outcome = lambda: db.connect(folder / "household.db").execute("SELECT outcome FROM requests WHERE id = ?", (asked,)).fetchone()[0]
+    before = outcome()
+    body = {"request_id": asked, "action": "add_shopping", "data": {"name": "Apples", "quantity": 1}}
+    assert child.post("/api/ask/confirm", json=body | {"person_id": ids["Ari"]}).status_code == 201
+    assert outcome() == before
+    assert admin.post("/api/ask/confirm", json=body | {"person_id": ids["Parent"]}).status_code == 201
+    assert outcome() == "changed"

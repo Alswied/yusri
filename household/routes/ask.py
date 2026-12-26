@@ -4,7 +4,9 @@
 
 import hashlib
 import json
+import logging
 import re
+import sqlite3
 import threading
 import time
 from datetime import date, timedelta
@@ -130,15 +132,26 @@ def register(app, ctx):
         finally:
             job["done"].set()
 
+    @router.post("/api/ask/line")
+    def ask_line(body: AskIn, c: Db, request: Request):
+        """Whether the line to call the emergency number belongs to a question, at once and without the AI: the page shows it when the answer
+        takes long. The sentence comes in the body, never in an address, and is neither kept nor logged."""
+        me = pin.signed_in.get()
+        if me and body.person_id not in (None, me["id"]):
+            raise HTTPException(403, "not_you")
+        return {"line": None if body.topic else ask.line_for(c, ask.with_before(body.text, previous(body, request)), body.language)}
+
     def remember(body: AskIn, request: Request, form: dict | None, result: dict) -> None:
-        """An answered question is kept for its follow-ups; a refused one, or several items at once, isn't."""
-        if result.get("kind") in ("refused", "several") or not form:
+        """An answered question is kept for its follow-ups; a refused one, or several items at once, isn't, unless it told of somebody in
+        danger: then "What should I do?" may come next."""
+        danger = ask.danger_in(result.get("text"), body.language)
+        if result.get("kind") in ("refused", "several") and not danger or not form:
             return
         me = pin.signed_in.get()
         with lock:
             recent[(device(request), me["id"] if me else None, body.person_id, body.ask_id)] = {"at": time.time(), "person_id": body.person_id, "device": device(request), "me": me["id"] if me else None,
                                    "text": form.get("asked") or body.text, "form": {k: v for k, v in form.items() if k not in ("asked", "follows", "follow_up", "reply_to", "earlier")},
-                                   "answer": answer_text(form, result)}
+                                   "danger": danger, "answer": None if result.get("kind") == "refused" else answer_text(form, result)}
 
     def answer_text(form: dict, result: dict) -> str | None:
         """What was answered, for the AI to build on: the AI's own words, or code's heading with its list. At most
@@ -156,11 +169,22 @@ def register(app, ctx):
         family = [r["name"] for r in c.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
         if hasattr(reader, "forget"):
             reader.forget()
-        record = lambda form, outcome, proposed=None: c.execute(
-            "INSERT INTO requests (at, person_id, text, model, prompt_version, action, form, proposed, seconds, outcome, ai_host) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (at, body.person_id, body.text, (ai_used() or {}).get("model", reader.model), ask.PROMPT_VERSION,
-                                                         form.get("action"), json.dumps(form, ensure_ascii=False), proposed, round(time.time() - start, 2),
-                                                         outcome, ai_host(ai_used()))).lastrowid
+
+        def record(form: dict, outcome: str, proposed: str | None = None) -> int | None:
+            """Keeps the question and what came of it. On a full disk there is no line and no id, and the answer goes out all the same:
+            a call for help must never fail because its log line cannot be written. Any other error stays an error."""
+            try:
+                return c.execute(
+                    "INSERT INTO requests (at, person_id, text, model, prompt_version, action, form, proposed, seconds, outcome, ai_host) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (at, body.person_id, body.text, (ai_used() or {}).get("model", reader.model), ask.PROMPT_VERSION,
+                                                                 form.get("action"), json.dumps(form, ensure_ascii=False), proposed, round(time.time() - start, 2),
+                                                                 outcome, ai_host(ai_used()))).lastrowid
+            except (sqlite3.Error, OSError) as exc:
+                if not db.is_disk_full(exc, ctx.data_dir):
+                    raise
+                logging.getLogger("yusri").error("the disk is full: an answer was given and not logged")
+                return None
+
         try:
             routine_names = [r["name"] for r in c.execute("SELECT name FROM routines WHERE removed_at IS NULL")]
             forms = [{"action": "app_help", "topic": body.topic, "whole": True}] if body.topic else \
@@ -171,7 +195,7 @@ def register(app, ctx):
                 forms[0] = forms[0] | {"earlier": {"question": before["text"], "answer": before["answer"]}}  # the AI may build on it
         except ReaderError as exc:
             rid = record({}, "failed")
-            if line := ask.away(c, body.text, body.language):
+            if line := ask.away(c, ask.with_before(body.text, before), body.language):
                 return line | {"request_id": rid, "ai": ai_used(), "_form": {"action": "out_of_scope"}}
             raise HTTPException(503 if str(exc) in UNAVAILABLE else 422, str(exc)) from exc
         parts = []
@@ -188,7 +212,8 @@ def register(app, ctx):
             proposed = json.dumps(answer["proposals"], ensure_ascii=False) if answer["proposals"] else None
             outcome = "refused" if answer["kind"] == "refused" else "proposed" if proposed else "answered"
             medical = answer["kind"] == "refused" and answer["text"].startswith(ask.TEXT[ask.ask_language(body.language)]["out"])  # nobody is asked whether that was right
-            parts.append(answer | {"request_id": record(form, outcome, proposed)} | ({"check": True} if check and form.get("action") and not form.get("urgent") and not medical else {}))
+            rid = record(form, outcome, proposed)
+            parts.append(answer | {"request_id": rid} | ({"check": True} if rid and check and form.get("action") and not form.get("urgent") and not medical else {}))
         if len(parts) == 1:
             follows = {"follows": forms[0]["follows"]} if forms[0].get("follows") else {}
             return parts[0] | follows | {"ai": ai_used(), "_form": forms[0]}
@@ -211,6 +236,10 @@ def register(app, ctx):
             d = {k: None if v == "" else v for k, v in body.data.items()}
             who = body.person_id
             try:
+                if body.action in ("use_stock", "set_note"):  # plain numbers, or nothing is touched
+                    d["product_id"] = int(d.get("product_id") or 0)
+                    if not 0 <= d["product_id"] < 2 ** 53 or not isinstance(d.get("note") or "", str):
+                        raise ValueError
                 if body.action == "add_stock":
                     add_stock(AdditionIn(**d | {"person_id": who}), c)
                 elif body.action == "use_stock":
@@ -230,10 +259,10 @@ def register(app, ctx):
             except ValidationError as exc:
                 message = exc.errors()[0]["msg"].removeprefix("Value error, ")
                 raise HTTPException(422, message if re.fullmatch(r"[a-z_]+", message) else "missing_field") from exc
-            except ValueError as exc:
+            except (ValueError, TypeError, OverflowError) as exc:
                 raise HTTPException(422, "missing_field") from exc
-            row = c.execute("SELECT proposed FROM requests WHERE id = ?", (body.request_id,)).fetchone()
-            if row:  # a changed form shows where the AI misunderstood
+            row = c.execute("SELECT proposed, person_id FROM requests WHERE id = ?", (body.request_id,)).fetchone()
+            if row and (not me or row["person_id"] == me["id"]):  # a changed form shows where the AI misunderstood
                 same = any(p["action"] == body.action and p["data"] == body.data for p in json.loads(row["proposed"] or "[]"))
                 c.execute("UPDATE requests SET outcome = ? WHERE id = ?", ("confirmed" if same else "changed", body.request_id))
             return {"ok": True}

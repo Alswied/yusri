@@ -5,7 +5,7 @@
 // from it is marked export. See docs/dev/README.md.
 import { activateUserAppearance } from "./appearance.js";
 import { cantReach, choosePerson, drawChrome, go } from "./chrome.js";
-import { $, api, applyLook, checkAi, el, fillNames, forgetKeptData, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, pinBox, post, problem, pushBack, pushHere, sendWaiting, setLang, setPerson, show, stillMe, store, sure, t, toast, waitingTicks } from "./core.js";
+import { $, counted, api, applyLook, checkAi, el, fillNames, forgetKeptData, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, pinBox, post, problem, pushBack, pushHere, sendWaiting, setLang, setPerson, show, stillMe, store, sure, t, toast, waitingTicks } from "./core.js";
 import { people } from "./pages/calendar.js";
 import { contractPage } from "./pages/contracts.js";
 import { asked } from "./pages/home.js";
@@ -34,8 +34,11 @@ function clearable(input) {
   } }, icon("x"));
   const show = () => { x.hidden = !input.value || input.disabled; };
   ["input", "change", "focus", "blur"].forEach((n) => input.addEventListener(n, show));
+  // Moving a box takes the focus out of it. Somebody who was just put into it, or is typing already, stays there with the caret.
+  const here = document.activeElement === input, caret = here ? [input.selectionStart, input.selectionEnd] : null;
   input.replaceWith(wrap);
   wrap.append(input, x);
+  if (here) { input.focus({ preventScroll: true }); if (caret[0] != null) input.setSelectionRange(...caret); }
   show();
 }
 new MutationObserver((changes) => {
@@ -199,7 +202,7 @@ export async function restoreBackup(e) {  // the first page of a new home: start
       form.append("password", password);
     }
     show(el("div", { class: "busy", role: "status" }, el("div", { class: "spin" }), el("div", { class: "bold" }, t("restoring"))));
-    try { const r = await api("/api/restore", { method: "POST", body: form }); toast(t("restored", { n: r.counts.people, m: r.counts.receipts })); break; }
+    try { const r = await api("/api/restore", { method: "POST", body: form }); toast(t("restored", { n: counted("people", r.counts.people), m: counted("receipts", r.counts.receipts) })); break; }
     catch (err) {
       if (!["backup_password", "backup_locked"].includes(err.message)) { problem(err); break; }
       wrong = err.message === "backup_password"; locked = true;

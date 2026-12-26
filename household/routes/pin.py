@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .. import board_colors, db, pin
+from .. import board_colors, db, pin, push_devices
 from ..schemas import ByIn, PrefsIn
 
 # Settings that follow a person to every device (Q8). Who is signed in, the photo screensaver, the side menu, unsent
@@ -82,14 +82,16 @@ def register(app, ctx):
     Db = ctx.Db
     tries = ctx.pin_tries
 
-    def signed_in_reply(c, pid: int, body: dict, request: Request, stay: bool = True, like: tuple[str, str] | None = None) -> JSONResponse:
+    def signed_in_reply(c, pid: int, body: dict, request: Request, stay: bool = True, like: tuple[str, str] | None = None, endpoint: str | None = None) -> JSONResponse:
         """The answer, with this device signed in as the person in an HttpOnly cookie: for 30 days, or without
         staying signed in until the browser closes; `like` keeps the end and the kind of the sign-in it replaces. The session the request came with ends here, whoever it belonged to (T30): a
         device cut off before it kept the new cookie would otherwise come back with the old one, into the last person's pages
         with no PIN. Sessions on other devices, and the trust in this one, stay."""
         pin.sign_out(c, request.cookies.get(pin.COOKIE))
+        token = pin.sign_in(c, pid, stay, like)
+        push_devices.tie(c, endpoint, token)
         reply = JSONResponse(body)
-        pin.set_cookie(reply, request, pin.sign_in(c, pid, stay, like), pin.cookie_age(like) if like else pin.DAYS * 86400 if stay else None)
+        pin.set_cookie(reply, request, token, pin.cookie_age(like) if like else pin.DAYS * 86400 if stay else None)
         return reply
 
     def pin_or_403(c, pid: int, typed: str | None) -> None:
@@ -126,6 +128,7 @@ def register(app, ctx):
             me = pin.who(c, request.cookies.get(pin.COOKIE))
             if me and me["id"] == row["id"]:
                 only_mine(c, row["id"], body.endpoint)
+                push_devices.tie(c, body.endpoint, request.cookies.get(pin.COOKIE))
                 return row  # already you on this device
             if pin.has_pin(c, row["id"]):
                 if not body.pin:
@@ -134,12 +137,13 @@ def register(app, ctx):
             elif pin.any_pin(c) and not pin.trusted(c, request.cookies.get(pin.DEVICE_COOKIE)):
                 raise HTTPException(403, "untrusted_device")  # a child's profile isn't open to any phone on the Wi-Fi
             only_mine(c, row["id"], body.endpoint)
-            return signed_in_reply(c, row["id"], row, request, body.stay)
+            return signed_in_reply(c, row["id"], row, request, body.stay, endpoint=body.endpoint)
 
     @router.delete("/api/session")
     def sign_out(request: Request, c: Db):
-        """Sign out on this device: the next person chooses themselves again."""
+        """Sign out on this device: the next person chooses themselves again, and nothing more is sent to it."""
         with db.tx(c):
+            push_devices.signed_out(c, request.cookies.get(pin.COOKIE))
             pin.sign_out(c, request.cookies.get(pin.COOKIE))
         reply = JSONResponse({"ok": True})
         reply.delete_cookie(pin.COOKIE, path="/")
@@ -194,7 +198,7 @@ def register(app, ctx):
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
             if body.by == pid and (body.pin or here):
-                return signed_in_reply(c, pid, {"has_pin": bool(body.pin)}, request, like=here)
+                return signed_in_reply(c, pid, {"has_pin": bool(body.pin)}, request, like=here, endpoint=body.endpoint)
         return {"has_pin": bool(body.pin)}
 
     @router.put("/api/people/{pid}/may")

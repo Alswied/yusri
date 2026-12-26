@@ -82,8 +82,15 @@ def test_french_spanish_and_arabic_have_every_english_key_and_the_same_placehold
     holes = lambda s: sorted(re.findall(r"\{[^}]*\}", s))  # noqa: E731
     for name in ("fr.js", "es.js", "ar.js"):
         words = table(name)
-        assert set(words) == set(english), (name, sorted(set(english) ^ set(words))[:5])
-        assert [k for k in english if english[k] and holes(words[k]) != holes(english[k])] == [], name
+        # A counted word or sentence has forms (counted() in core.js). Arabic says two, a few, many and hundreds differently, so
+        # it has forms the others lack; "one" and "two" may be a word without its number. Every other gap stays.
+        base = lambda k: re.sub(r"_(two|few|many|other)$", "", k)  # noqa: E731
+        forms = {k for k in set(words) - set(english) if name == "ar.js" and (base(k) in english or base(k) + "_other" in english)}
+        assert set(words) - forms == set(english), (name, sorted(set(english) ^ (set(words) - forms))[:5])
+        like = lambda k: english[next(x for x in (k, base(k), base(k) + "_other") if x in english)]  # noqa: E731
+        lost = lambda k: [h for h in holes(like(k)) if h not in holes(words[k])]  # noqa: E731
+        number = lambda k: re.search(r"_(one|two)$", k) and len(lost(k)) == 1 and re.fullmatch(r"\{[nmdx]\}", lost(k)[0])  # noqa: E731
+        assert [k for k in words if like(k) and (set(holes(words[k])) - set(holes(like(k))) or lost(k) and not number(k))] == [], name
         assert (web.parent / "main.js").read_text().count(f'import "./i18n/{name}";') == 1
 
 
@@ -242,7 +249,7 @@ def test_a_failed_translation_is_shown_on_the_check_screen_not_swallowed():
 
     from household import server
     scan = (pathlib.Path(server.__file__).parent / "web" / "pages" / "scan.js").read_text()
-    assert scan.count("l.translateFailed?.(true)") == 2 and scan.count("l.translateFailed?.(false)") == 2
+    assert scan.count("catch { if (asked === l.asked) l.translated?.(\"failed\")") == 1 and scan.count("catch { missed += 1; l.translated?.(\"failed\")") == 1
     assert 'role: "status"' in scan and 't("translate_failed"' in scan
 
 

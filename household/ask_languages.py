@@ -309,7 +309,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'sure_until': 'unas {n} por semana, con un 90 % de certeza de que dura hasta el {d}',
         'routine_none': 'Aún no hay rutinas. Añade una en Más, Rutinas.',
         'waste_none': 'Aún no hay fechas de recogida guardadas. Lee el calendario de tu empresa de recogida en Más, '
-                      'Recogida de basura.',
+                      'Recogida de los contenedores.',
         'waste_next': 'Próxima recogida: {d}, {b}.',
         'waste_next_bin': '{b} se recoge el {d}.',
         'waste_on': 'Recogida del {first} al {last}:',
@@ -347,7 +347,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'kids_not_listed': '{n} no tiene lista en la página Niños. Añade una en Más, Niños.',
         'waste_who': '{n} saca los contenedores.',
         'waste_who_many': '{n} sacan los contenedores.',
-        'waste_who_family': 'Toda la familia saca los contenedores: elige quién en Más, Recogida de basura, '
+        'waste_who_family': 'Toda la familia saca los contenedores: elige quién en Más, Contenedores, '
                             'Ajustes.',
         'kids_none_saved': 'Aún no hay lista de ningún niño. Añade una en Más, Niños.',
         'kids_head': 'De la página Niños. Decide tu médico:',
@@ -500,7 +500,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'low_item': 'على وشك النفاد',
         'sure_until': 'نحو {n} في الأسبوع، وبثقة 90٪ أنه يكفي حتى {d}',
         'routine_none': 'لا توجد روتينات بعد. أضف واحداً من المزيد ← الروتينات.',
-        'waste_none': 'لم تُحفظ مواعيد جمع بعد. اقرأ تقويم شركة النفايات من المزيد ← جمع النفايات.',
+        'waste_none': 'لم تُحفظ مواعيد جمع بعد. اقرأ تقويم شركة النفايات من المزيد ← الحاويات.',
         'waste_next': 'الجمع القادم: {d}، {b}.',
         'waste_next_bin': 'يُجمع {b} في المرة القادمة يوم {d}.',
         'waste_on': 'الجمع من {first} إلى {last}:',
@@ -536,7 +536,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'kids_not_listed': 'ليس لـ {n} قائمة في صفحة الأطفال. أضف واحدة من المزيد ← الأطفال.',
         'waste_who': '{n} يُخرج الحاويات.',
         'waste_who_many': '{n} يُخرجون الحاويات.',
-        'waste_who_family': 'العائلة كلها تُخرج الحاويات: اختر من المزيد ← جمع النفايات ← الإعدادات.',
+        'waste_who_family': 'العائلة كلها تُخرج الحاويات: اختر من المزيد ← الحاويات ← الإعدادات.',
         'kids_none_saved': 'لا توجد قائمة لأي طفل بعد. أضف واحدة من المزيد ← الأطفال.',
         'kids_head': 'من صفحة الأطفال. وطبيبك هو من يقرر:',
         'kids_nothing': 'لا شيء مستحق أو قادم',
@@ -665,8 +665,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'naissance. Cochez Je vérifierai moi-même toutes les dates : les dates sont calculées ou lues et '
                   'peuvent être fausses ou manquer ; vous, les parents, les comparez donc avec le Kinderheft, le '
                   "Kinderpass du dentiste et l'Impfpass, et vous les corrigez.",
-                  "Un administrateur peut supprimer un enfant entièrement avec Supprimer entièrement l'enfant sur sa "
-                  "page : la liste de ce qui disparaît pour de bon et de ce qui reste s'affiche, et le prénom de "
+                  "Un administrateur peut supprimer un enfant entièrement avec "
+                  "Supprimer entièrement l'enfant, derrière les trois points en haut de sa page"
+                  " : la liste de ce qui disparaît pour de bon et de ce qui reste s'affiche, et le prénom de "
                   "l'enfant est demandé. Retirer la liste de cet enfant ne retire que ses listes.",
                   'Quand Yusri connaît le calendrier du pays du foyer, il le remplit à partir de la date de '
                   "naissance. Pour l'Allemagne, cela va de U1 à J2, avec les contrôles dentaires FU puis tous les 6 "
@@ -679,13 +680,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'période : 90 jours, sauf si vous le changez sur la page Enfants. Chaque ligne peut avoir son '
                   "propre nombre. Elle apparaît sur l'Accueil de tout le monde, pas seulement celui de l'enfant.",
                   "Touchez la coche quand c'est fait et choisissez la date. Une ligne qui se répète, comme le "
-                  'dentiste tous les 6 mois, repart de cette date. Pour corriger une date enregistrée, touchez le '
-                  'crayon et modifiez ou videz Fait le. Le x retire une ligne. Les lignes retirées sont rangées sous '
+                  'dentiste tous les 6 mois, repart de cette date. '
+                  "Pour corriger une date enregistrée, touchez la ligne et modifiez ou videz Fait le. Supprimer est derrière ses trois points."
+                  ' Les lignes retirées sont rangées sous '
                   "Lignes retirées en bas de la page de l'enfant : Remettre en remet une, avec sa date de "
                   'réalisation, et la corbeille en supprime une définitivement, avec ses dates. Une date scannée '
                   "pour une ligne retirée propose aussi Remettre, pour qu'elle retrouve sa propre liste. Une ligne "
                   "que vous ne ferez pas, comme un vaccin déconseillé par le médecin ou fait à l'étranger, peut "
-                  'rester sur la liste en Non planifié : ouvrez-la avec le crayon et touchez Non planifié, avec un '
+                  'rester sur la liste en Non planifié : choisissez Non planifié derrière ses trois points, avec un '
                   "motif si vous voulez. Elle est grisée, n'a pas de rappel et n'est pas comptée comme manquée. "
                   'Planifier à nouveau annule cela, et une date de réalisation enregistrée plus tard pour elle '
                   'compte comme faite.',
@@ -711,12 +713,15 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'Réservé permet de transformer la tâche de rappel en rendez-vous dans le calendrier.']),
         'waste': ('La collecte des poubelles lit le calendrier de votre service de collecte et vous rappelle la '
                   'veille au soir.',
-                  ["Ouvrez Plus, puis Poubelles. Touchez d'abord Poubelles et rappels : choisissez votre service, "
+                  ["Ouvrez Plus, puis Poubelles. "
+                  "Touchez d'abord Poubelles et rappels, le bouton de réglages à côté du + :"
+                  " choisissez votre service, "
                    'cochez les poubelles pour lesquelles vous voulez un rappel, et qui les sort : une ou plusieurs '
                    "personnes, ou tout le monde. L'alerte sur le téléphone y règle l'heure à laquelle les téléphones "
                    'sonnent pour tous les jours de collecte à la fois, et seuls les liens de calendrier des '
                    'personnes choisies reçoivent les jours de collecte.',
-                   "Touchez Lire un calendrier et choisissez le PDF du service, comme l'Entsorgungskalender d'ALBA. "
+                   "Touchez + puis Lire un calendrier (tant qu'il n'y a aucune date, le bouton est sur la page) et choisissez"
+                   " le PDF du service, comme l'Entsorgungskalender d'ALBA. "
                    "Le code lit exactement chaque image de poubelle. Une photo est lue par l'IA et fonctionne mieux "
                    'avec un mois par photo.',
                    "Vous vérifiez chaque ligne avant d'enregistrer : décochez-la, ou changez la date ou la poubelle. "
@@ -726,17 +731,17 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    "les déchets organiques et la poubelle jaune. Elle apparaît sur l'Accueil et dans le Calendrier.",
                    "Chaque couleur doit correspondre à l'image de la poubelle dans le calendrier de votre service. "
                    'Changez les couleurs et les noms, ou ajoutez une poubelle, sous Poubelles et rappels.',
-                   "Modifiez ou retirez n'importe quelle collecte avec le crayon ou le x. Lire le calendrier de "
+                   "Touchez une collecte pour la modifier ; Supprimer est derrière ses trois points. Lire le calendrier de "
                    "l'année suivante avec Remplacer coché remplace les jours à venir."]),
         'contracts': ("Contrats garde ce que vous payez régulièrement, jusqu'à quand, et si vous avez résilié, ainsi "
                       'que les papiers qui expirent et les garanties.',
                       ['Ouvrez Plus, puis Contrats. En haut, vous voyez ce que coûtent vos contrats en cours par '
                        'mois et par an.',
-                       "Touchez Saisir pour ajouter un contrat de salle de sport, d'internet, de mobile, de "
+                       "Touchez + puis Saisir pour ajouter un contrat de salle de sport, d'internet, de mobile, de "
                        "streaming, d'énergie, d'assurance ou de caisse maladie : le prix et la fréquence de "
                        'paiement, le début, la fin de la période en cours, le nombre de mois de renouvellement et le '
                        "préavis, tels qu'ils figurent dans votre contrat.",
-                       "Ou touchez Scanner et choisissez une photo ou un PDF du contrat. L'IA ne remplit que ce "
+                       "Ou touchez + puis Scanner et choisissez une photo ou un PDF du contrat. L'IA ne remplit que ce "
                        "qu'elle trouve sur la page ; vérifiez chaque champ avant d'enregistrer. Le fichier n'est pas "
                        'conservé.',
                        'Yusri calcule le dernier jour pour résilier à partir de vos propres dates : la fin de la '
@@ -756,16 +761,17 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        "Une garantie part d'un ticket : ouvrez Achats, ouvrez le ticket, touchez Garder pour la "
                        'garantie et choisissez la ligne. Sa date de fin est remplie à deux ans après la date du '
                        'ticket et peut être modifiée.',
-                       'Année montre ce que chaque contrat a coûté sur un an, avec un CSV pour vos propres papiers. '
+                       'Coûts par an, tout en haut, montre ce que chaque contrat a coûté sur un an, avec un CSV pour vos propres papiers. '
                        "Statistiques montre les coûts des contrats à part des courses : rien n'est compté deux fois.",
                        'Demandez-moi, par exemple : quels contrats avons-nous ? ou quand puis-je résilier la salle '
                        "de sport ? Je réponds d'après ce que vous avez enregistré, jamais avec un conseil juridique.",
                        'Les enfants ne voient jamais les contrats, les papiers ni les prix.']),
         'names': ('Produits, sous Plus, a deux onglets : les produits, tous ceux déjà enregistrés, et Noms '
-                  '(autrefois Traduction du stock), qui garde chaque produit et chaque catégorie en anglais et en '
-                  'allemand, pour que chacun lise dans sa propre langue.',
-                  ["Ouvrez Plus, puis Produits, puis l'onglet Noms. Saisissez dans l'une ou l'autre case pour "
-                   'corriger un nom ; Yusri garde votre version.',
+                  '(autrefois Traduction du stock), '
+                  "qui garde chaque produit et chaque catégorie dans les deux langues de votre foyer, pour"
+                  ' que chacun lise dans sa propre langue.',
+                  ["Ouvrez Plus, puis Produits, puis l'onglet Noms. "
+                  "Sur un écran étroit, touchez un nom pour l'ouvrir. Saisissez dans l'une ou l'autre case pour le corriger ; Yusri garde votre version.",
                    'Vos propres catégories sont dans la même liste, marquées Votre propre catégorie, et fonctionnent '
                    "pareil. Ce sont les mots que vos tickets ont apportés, comme Blumen ou École, qui s'écrivaient "
                    'autrefois de la même façon dans les deux langues. Une catégorie garde le mot sous lequel elle a '
@@ -779,7 +785,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'montre les noms écrits pareil dans les deux langues, comme Fool | Fool ; ils viennent en '
                    "premier. Non utilisé montre les noms qu'aucun produit, aucune ligne de ticket ni aucun article "
                    "de liste ouverte n'utilise plus, pour qu'ils puissent disparaître.",
-                   'La troisième colonne, Ticket, montre toutes les façons dont chaque produit a été imprimé sur vos '
+                   'Sous Ticket, vous voyez toutes les façons dont chaque produit a été imprimé sur vos '
                    'tickets, avec les mots du ticket, jamais traduits. Touchez un texte pour corriger une mauvaise '
                    'lecture et appuyez sur Entrée : le ticket garde ce qui a été lu, la page montre votre '
                    "correction, et le prochain ticket retrouve le produit avec l'une ou l'autre orthographe. Un nom "
@@ -793,7 +799,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'autre formulation. Enregistrer un nom conserve votre recherche et votre position.',
                    'La corbeille ne retire que la traduction, et un nom encore utilisé est traduit de nouveau.']),
         'routines': ('Routines suit ce que vous faites régulièrement, comme le sport ou la lecture.',
-                     ['Ouvrez Plus, puis Routines, et touchez Ajouter une routine. Tous les jours choisit toute la '
+                     ['Ouvrez Plus, puis Routines, touchez + et choisissez Votre propre routine. Tous les jours choisit toute la '
                       "semaine d'un coup. Sur l'Accueil, Petites victoires montre les étoiles de chaque enfant et la "
                       "distance qui reste jusqu'à la prochaine récompense, seulement pour les enfants qui ont une "
                       'routine rapportant des étoiles.',
@@ -822,12 +828,13 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "s'affichent par défaut ; touchez le soleil pour ajouter les routines de Yusri, et touchez de "
                       'nouveau pour les masquer. Sur la page Routines, cherchez à gauche et choisissez une personne '
                       'avec les icônes à droite ; le soleil ajoute les routines de Yusri aux routines personnelles '
-                      'et aux autres, toujours visibles. De petits boutons sans texte (tout en haut, monter, '
-                      "descendre, tout en bas) ordonnent les entrées d'une date ; cet ordre est le même sur chaque "
+                      'et aux autres, toujours visibles. '
+                      "La journée d'aujourd'hui y vient en premier. Glissez une entrée par ses six points pour ordonner la journée, ou déplacez-la depuis ses trois points ; cet ordre"
+                      " est le même sur chaque "
                       "appareil. Les détails d'une personne ont un seul bouton Routines de Yusri, pas de bouton "
                       "Autre séparé. L'ordre que vous y fixez est enregistré pour toute la famille : le même sur "
                       "chaque appareil et sur la carte Routines de l'Accueil. Touchez la carte d'une routine pour la "
-                      "modifier ; Ajouter une routine ouvre son formulaire. Sur la carte Routines de l'Accueil, les "
+                      "modifier ; le + en ajoute une. Sur la carte Routines de l'Accueil, les "
                       'colonnes se partagent la largeur de la carte à parts égales ; quand elles ne tiennent pas, '
                       'elles rétrécissent à parts égales sans jamais descendre sous leur mot ou leur image le plus '
                       "long, et ce n'est qu'ensuite que la carte défile sur le côté. En retard, sur l'Accueil, a les "
@@ -835,25 +842,25 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "routine que vous créez peut avoir sa propre image : un PNG jusqu'à 10 Mo, choisi sous le nom "
                       '; une image plus grande est réduite pour tenir dans 312 × 312 px en gardant sa forme (les '
                       'routines de Yusri gardent leurs images). Elle est enregistrée avec les données de la famille, '
-                      'donc elle suit chaque sauvegarde. Routines familiales (bouton à côté de Routines de Yusri) '
+                      'donc elle suit chaque sauvegarde. Routines familiales (derrière le +) '
                       'garde une routine une seule fois avec son nom, ses étoiles et son image : choisissez-la dans '
                       "la liste, avec une recherche en haut, et ajoutez-la à qui vous voulez. L'image n'est stockée "
                       "qu'une fois, pas une fois par personne ; ✕ la retire de la liste, et tous ceux qui l'ont la "
                       'gardent. Le crayon (adultes seulement) change son nom, ses étoiles ou son image pour tous '
                       "ceux qui l'ont, d'un seul coup : leurs jours, heures et ordre restent, et personne n'a besoin "
                       "de la rajouter. Quelqu'un qui a renommé sa propre copie ou lui a donné d'autres étoiles garde "
-                      'son choix. Les étoiles déjà gagnées restent. Ajouter une routine, Routines de Yusri et '
-                      'Routines familiales tiennent sur une ligne ; sur un téléphone, ils se lisent Ajouter, De '
-                      'Yusri et Famille, et sur un très petit écran Ajouter devient seulement +. Sur la page '
-                      'Routines, Gérer les routines par personne et Étoiles et récompenses se déplient avec leur '
+                      'son choix. Les étoiles déjà gagnées restent. '
+                      "Votre propre routine, Routines de Yusri et Routines familiales se trouvent derrière le +. En bas de la page Routines, Gérer"
+                      ' les routines par personne et Étoiles et récompenses se déplient avec leur '
                       'flèche et restent comme vous les avez laissés quand vous changez de page. La recherche reste '
                       "au-dessus des commandes Sélectionner, Modifier et Yusri. Demandez à Yusri « Qu'ai-je réglé "
                       'pour tous les jours ? » pour lister chaque routine réglée pour tous les jours.',
                       "Étoiles : chaque coche d'une routine d'enfant lui rapporte des étoiles selon Étoiles par "
                       'coche (une routine de Yusri démarre à 1, une routine que vous créez sans rien) ; retirer une '
                       'coche les retire. Les étoiles comptent à partir du jour où elles sont arrivées, pas pour les '
-                      "coches antérieures. La carte d'étoiles de chaque enfant est en haut de Routines et sur "
-                      "l'Accueil. Touchez-la pour fixer des récompenses, comme Cinéma = 20 étoiles ; les récompenses "
+                      "coches antérieures. "
+                      "La carte d'étoiles de chaque enfant est en bas de Routines, sous Étoiles et récompenses, et sur l'Accueil."
+                      " Touchez-la pour fixer des récompenses, comme Cinéma = 20 étoiles ; les récompenses "
                       'sont dans un tableau (Récompense, Étoiles nécessaires, Célébration) ; un adulte touche '
                       "Modifier pour changer le nom, les étoiles ou la célébration de n'importe laquelle, puis "
                       'Enregistrer une seule fois, et ✕ sur une ligne retire cette récompense. Les récompenses déjà '
@@ -901,7 +908,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "raison reste affichée avec votre photo : touchez Réessayer. L'IA lit une chose à la fois ; "
                       "pendant qu'on lit la photo d'un autre téléphone, la vôtre indique En attente d'une autre "
                       'tâche.',
-                      "Vérifiez les lignes avec le ticket, corrigez ce qui doit l'être et touchez Enregistrer.",
+                      "Vérifiez les lignes avec le ticket. Touchez une ligne pour l'ouvrir et la corriger. Une ligne marquée est douteuse ou incomplète. Touchez ensuite Enregistrer.",
                       "Chaque ligne a deux cases de nom : Produit dans la langue du ticket (l'allemand pour un foyer "
                       'en Allemagne), quelle que soit la langue dans laquelle vous utilisez Yusri, pour que vous '
                       "corrigiez une mauvaise lecture d'après le papier, et Produit dans l'autre langue. Changez "
@@ -946,9 +953,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    "emballage montre ce qu'il contient. Quand vous ajoutez ou modifiez un article, Vendu en indique "
                    'comment le magasin le vend : à la pièce, en emballages (sachet, boîte, bouteille), au poids ou '
                    'au volume ; un emballage demande aussi ce que contient un exemplaire, comme 5 pièces. Prix par … '
-                   "et Prix total se remplissent l'un l'autre. La corbeille à côté d'un article sert à ce qui s'est "
-                   'abîmé ou a été jeté : elle demande la quantité, et la compte comme gaspillage, pas comme '
-                   "utilisé. Le crayon modifie un article. Les quantités s'affichent avec deux décimales au plus, et "
+                   "et Prix total se remplissent l'un l'autre. "
+                   "Toucher le nom d'un article le modifie. Jeté, derrière ses trois points, sert à ce qui s'est abîmé : Yusri demande la quantité, et la compte comme gaspillage, pas comme utilisé."
+                   " Les quantités s'affichent avec deux décimales au plus, et "
                    'les unités se choisissent dans une liste : pièces, g, kg, ml, cl ou l. Prix et quantités '
                    'prennent un point comme séparateur décimal ; une virgule saisie en devient un.',
                    'Ajoutez un article avec Scanner, Photo ou Ajouter. Pour des courses entières, photographiez le '
@@ -975,17 +982,17 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'sont proposés pendant la saisie. Ou touchez Remplir ma liste. La recherche trouve une ligne '
                       'de la liste.',
                       'Les articles marqués À toujours avoir vont sur la liste quand le stock baisse.',
-                      'Réglez cela avec le crayon sur un article du stock, et cochez vos jours de courses, un ou '
+                      'Ouvrez un article du stock pour régler cela, et cochez vos jours de courses, un ou '
                       "plusieurs, sous Plus, Réglages, Jours de courses. La réserve qui s'y trouve ajoute de quoi tenir un peu "
                       'plus longtemps, au cas où vous ne pourriez pas y aller le jour prévu. Ou choisissez Niveau de '
                       "certitude : chaque produit reçoit de quoi durer jusqu'au prochain passage 9 fois sur 10, "
                       "d'après ses propres habitudes.",
-                      'Moins et plus changent la quantité. Le crayon ouvre le produit, où vous pouvez changer le '
+                      'Moins et plus changent la quantité. Le cercle coche. Toucher le nom ouvre le produit, où vous pouvez changer le '
                       'moment où il passe sur la liste.',
-                      'Copier ma liste copie la liste pour que vous la colliez dans vos notes pour le magasin.',
+                      "Copier la liste emporte la liste au magasin : la fenêtre de partage du téléphone s'ouvre s\'il y en a une, sinon la liste est copiée pour vos notes. Une ligne supprimée par erreur revient avec Annuler dans le message en bas.",
                       "Avec HTTPS (Plus, Réglages, Où vivent vos données), Yusri s'ouvre vite : le téléphone garde les propres "
                       'fichiers de Yusri, et une nouvelle version est récupérée en arrière-plan et utilisée la fois '
-                      'suivante. Plus, Réglages, À propos de Yusri montre la version qui tourne sur ce téléphone, et Mettre à jour '
+                      'suivante. Plus, Réglages, À propos de Yusri montre la version qui tourne sur cet appareil, et Mettre à jour '
                       "maintenant quand l'ordinateur en a une plus récente. Le téléphone garde aussi la dernière "
                       'liste pour le magasin sans connexion. Les coches attendent sur le téléphone et sont envoyées '
                       "dès qu'il rejoint Yusri, une seule fois chacune.",
@@ -1008,15 +1015,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "se met à jour chaque minute tant que l'Accueil est ouvert. Les événements sur toute la "
                       "journée ne reçoivent pas d'heure inventée. Si le calendrier est indisponible, l'Accueil le "
                       "dit ; s'il n'y a aucun rendez-vous à heure fixe, il le dit clairement.",
-                      "Sur l'Accueil et dans le Calendrier, touchez Ajouter pour choisir un événement ou une tâche "
-                      'pour la date sélectionnée. Touchez un rendez-vous pour lire ses détails ; modifiez-le ou '
-                      'retirez-le depuis Plus, avec confirmation. Enregistrer indique quand il travaille, empêche un '
+                      "Sur l'Accueil et dans le Calendrier, "
+                      "touchez + pour ajouter quelque chose à la date sélectionnée, puis choisissez Événement ou Tâche en haut du formulaire ; ce que vous avez saisi reste quand vous changez. La fin suit le début d'une heure tant que vous ne la fixez pas vous-même. Touchez un rendez-vous pour lire ses détails, le modifier ou le supprimer, avec confirmation."
+                      ' Enregistrer indique quand il travaille, empêche un '
                       "second envoi et garde le formulaire si l'enregistrement échoue.",
                       'Jour montre une colonne par compte de la famille. Semaine montre sept colonnes de jours au '
                       "lieu d'un tableau horaire, avec l'heure de chaque élément sous son titre ; Mois montre la "
                       'grille du calendrier. Les commandes Tout le monde / personne, de taille égale, tiennent sur '
-                      "une ligne et choisissent les entrées à afficher. Aujourd'hui, précédent et suivant parcourent "
-                      'la période choisie. En Semaine ou en Mois, choisissez Calendrier plein écran pour agrandir la '
+                      "une ligne et choisissent les entrées à afficher. "
+                      "Précédent et suivant parcourent la période choisie, toucher la date mène directement à n'importe quel jour, et Aujourd'hui apparaît dès que ce jour n'est plus visible."
+                      ' En Semaine ou en Mois, choisissez Calendrier plein écran pour agrandir la '
                       "grille, ou touchez une entrée pour l'ouvrir. Petites victoires montre la progression des "
                       'récompenses des enfants concernés, et son titre ouvre Routines.',
                       "Choisissez dans le formulaire pour qui c'est et une priorité : tout le monde, ou une ou "
@@ -1031,9 +1039,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'peuvent être cochées une fois échues.',
                       "Touchez la coche ronde d'une tâche quand elle est terminée. Les tâches en retard restent sur "
                       "l'Accueil jusque-là. Une tâche cochée reste sur son jour, estompée, avec qui l'a cochée et "
-                      'quand. Coché par erreur ? Touchez Annuler sur la note qui apparaît en bas, ou plus tard sur '
-                      'la tâche estompée, et elle est de nouveau ouverte. La corbeille à côté supprime la tâche '
-                      'définitivement.',
+                      'quand. Coché par erreur ? '
+                      "Touchez encore une fois sa coche, ou Annuler sur la note qui apparaît en bas, et elle est de nouveau ouverte. Supprimer, derrière les trois points à côté, efface la tâche définitivement.",
                       'Alerte du téléphone, dans le formulaire, choisit quand le téléphone sonne pour cette entrée : '
                       'pour un événement avec heure, à son début ou 15 minutes, 1 heure ou 1 jour avant ; pour une '
                       'journée entière ou une tâche, le matin même, la veille au soir ou deux jours avant ; Heure '
@@ -1057,8 +1064,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       ["Les produits avec une date de péremption donnent lieu à un rappel tant qu'il en reste.",
                        'Plus, Produits liste tous les produits jamais enregistrés ; son Filtrer montre En stock, '
                        'Épuisé ou Pas de code-barres, et une catégorie.',
-                       'Sur un rappel, choisissez Utilisé, Jeté, Plus tard ou Ignorer.',
-                       "Changez l'avance avec laquelle vous êtes prévenu sous Plus, Réglages, Notifications.",
+                       'Un rappel a un seul bouton, Utilisé, ou Jeté une fois la date passée. Les trois points à côté contiennent le reste, avec Plus tard et Ignorer.',
+                       "Un administrateur change l'avance avec laquelle Yusri prévient sous Plus, Réglages, Notifications.",
                        'Quand Yusri est fermé, le calendrier du téléphone vous rappelle les choses grâce à son lien '
                        'de calendrier (Calendrier, Calendrier de Yusri sur mon téléphone). Chaque entrée y a un lien '
                        "Ouvrir dans Yusri pour la cocher d'un toucher. Avec HTTPS, un administrateur peut aussi "
@@ -1137,7 +1144,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'la pièce ou en emballages, il va dans Prix par ; au poids ou au volume, il devient le prix au '
                     "kg ou au litre quand la liste connaît la taille d'emballage, sinon le Prix total d'un "
                     "emballage. Rien n'est rempli tout seul.",
-                    "Comparaison des prix est l'onglet Prix de Achats, pour les administrateurs : sous Plus, Achats, puis Prix, ou sur la barre de menu si vous l'y avez mis sous Barre de menu (sur un ordinateur, il est dans le menu latéral), et sous Importer des données de marché, Données stockées. Demandez aussi à Yusri où vous pourriez acheter moins cher. Elle liste chaque produit que vous avez acheté et que les données du marché connaissent, en trois groupes : Moins cher ailleurs, Vous achetez déjà bon marché, et Pas encore comparable (la taille d'emballage est inconnue ou différente) ; une ligne nomme le magasin où vous l'avez acheté et son prix. Quand la taille d'emballage est inconnue, ouvrez le produit et touchez Ajouter la taille de l'emballage, ou le crayon à côté de votre prix : saisissez ce que contient un emballage et choisissez ml, l, g, kg ou pièce. Elle est gardée sur le produit, vos tickets restent comme ils sont, et le produit est comparé dès lors. Le moins cher nomme le magasin le moins cher, le vôtre quand vous payez déjà le moins. La taille d'emballage d'une entrée du marché se corrige de la même façon : un nombre et une unité. Une carte en haut indique à peu près combien vous pourriez économiser par an, si les prix se maintiennent. Recherche et Filtrer sont en haut ; les produits que les données du marché ne connaissent pas sont seulement comptés. D'abord vient Est-ce le même article ? : le ticket et la liste écrivent rarement un nom de la même façon, Yusri demande donc pour les noms proches, trois au plus par produit, les plus achetés d'abord. Touchez Le même ou Pas le même ; une autre taille est indiquée. Rien ne compte avant votre réponse, elle vaut aussi pour les tickets suivants et les nouvelles listes, et Annuler la reprend, là ou sur la page du produit. Si la page est vide, elle dit pourquoi et quoi faire.",
+                    "Comparaison des prix est l'onglet Prix de Achats, pour les administrateurs : sous Plus, Achats, puis Prix, ou sur la barre de menu si vous l'y avez mis sous Barre de menu (sur un ordinateur, il est dans le menu latéral), et sous Importer des données de marché, Données stockées. Demandez aussi à Yusri où vous pourriez acheter moins cher. Elle liste chaque produit que vous avez acheté et que les données du marché connaissent, en trois groupes : Moins cher ailleurs, Vous achetez déjà bon marché, et Pas encore comparable (la taille d'emballage est inconnue ou différente) ; une ligne nomme le magasin où vous l'avez acheté et son prix. Quand la taille d'emballage est inconnue, ouvrez le produit et touchez Ajouter la taille de l'emballage, ou le crayon à côté de votre prix : saisissez ce que contient un emballage et choisissez ml, l, g, kg ou pièce. Elle est gardée sur le produit, vos tickets restent comme ils sont, et le produit est comparé dès lors. Le moins cher nomme le magasin le moins cher, le vôtre quand vous payez déjà le moins. La taille d'emballage d'une entrée du marché se corrige de la même façon : un nombre et une unité. Une carte en haut indique à peu près combien vous pourriez économiser par an, si les prix se maintiennent. Recherche et Filtrer sont en haut ; les produits que les données du marché ne connaissent pas sont seulement comptés. D'abord vient Est-ce le même article ? : le ticket et la liste écrivent rarement un nom de la même façon, Yusri demande donc pour les noms proches, trois au plus par produit, les plus achetés d'abord. Touchez Le même ou Pas le même ; une autre taille est indiquée. Rien ne compte avant votre réponse, elle vaut aussi pour les tickets suivants et les nouvelles listes, et Annuler la reprend, là ou sur la page du produit. Si la page est vide, elle dit pourquoi et quoi faire. Scanner pour confirmer lit le code-barres du paquet : le même que dans la liste veut dire identique. Quand une marque de magasin est d'un côté, le bouton dit Semblable au lieu de Le même : un autre magasin vend quelque chose de comparable, comparé seulement au kg, au litre ou à la pièce. Après Le même, une touche reprend la taille d'emballage de la liste si la vôtre est inconnue.",
                     "Touchez un produit pour voir Vous payez et Le moins cher, puis jusqu'à trois phrases : où c'est "
                     'moins cher (une offre avec son dernier jour), comment votre prix a évolué, et votre magasin le '
                     'moins cher. Dessous figurent un graphique sur 12 mois de vos prix, des points colorés par '
@@ -1200,7 +1207,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  "Les questions de suivi courtes fonctionnent : après Qu'y a-t-il aujourd'hui ?, demandez et demain "
                  '? ; après Quand passe la poubelle organique ?, demandez et la poubelle papier ? ; après Avons-nous '
                  'du lait ?, demandez et du beurre ?. Je garde votre dernière question 10 minutes, seulement pour '
-                 "vous sur ce téléphone. La réponse dit à quelle question elle fait suite ; le x l'oublie. Une "
+                 "vous sur cet appareil. La réponse dit à quelle question elle fait suite ; le x l'oublie. Une "
                  "question qui nomme tout se suffit à elle-même, comme avant. Après une réponse de l'IA, une réponse "
                  "courte comme oui, s'il te plaît ou non, merci reprend à partir de cette réponse. Il en va de même "
                  "pour les messages courts qui s'appuient sur la réponse précédente, comme pourquoi ?, dis-m'en "
@@ -1265,18 +1272,19 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "choisie et les autres choix d'apparence. Taille du texte : − et + changent le texte par pas "
                       'de 5 % de 90 % à 125 %, tandis que les cartes, les bordures et les icônes gardent leur taille '
                       '; Réinitialiser le texte ne remet que le texte à 100 %. Réinitialiser tout rechoisit '
-                      'Famille/appareil/Bordeaux/Botanique. Thème : sept styles, un toucher chacun : Neige (un jour '
-                      'de neige lumineux, avec des flocons qui tombent derrière les cartes) et Lanternes (tableau sarcelle '
-                      'foncé, lanternes, bords dorés brillants), et cinq clairs : Explorateurs, Aire de jeux, Jardin '
+                      'Famille/appareil/Bordeaux/Botanique. Thème : sept styles, un toucher chacun : '
+                      "Neige (un jour de neige lumineux, sombre la nuit, avec des flocons"
+                      ' qui tombent derrière les cartes) et Lanternes (tableau sarcelle '
+                      'foncé, lanternes, bords dorés brillants), et cinq autres : Explorateurs, Aire de jeux, Jardin '
                       'de printemps, Club de stickers et Forêt hivernale. Neige a ses propres images de routine '
                       "tricotées et c'est le seul thème qui en a une pour se lever. Ses flocons tombent tout seuls ; "
                       'si votre téléphone ou votre Mac est réglé sur moins de mouvement, ils restent immobiles. '
                       "Chacun apporte ses couleurs, ses images et ses images de routine ; quand un thème n'a pas "
                       "d'image pour une routine, l'image habituelle s'affiche, et les images que vous avez importées "
                       'ne changent jamais. La page de connexion montre le thème de la dernière personne connectée '
-                      "sur cet appareil, sans images. Tant qu'un thème est actif, ses couleurs, son aspect clair, "
-                      'son fond et sa décoration sont fixes : palette, clair ou sombre, fond et décoration sont donc '
-                      'grisés ; la police, la taille du texte et le mouvement fonctionnent toujours. Standard '
+                      "sur cet appareil, sans images. "
+                      "Chaque thème a une version claire et une version sombre et suit Clair, Sombre ou l'appareil, selon votre choix. Tant qu'un thème est actif, ses couleurs, son fond et sa décoration sont fixes : palette, fond et décoration sont donc grisés ; clair ou sombre, la police,"
+                      ' la taille du texte et le mouvement fonctionnent toujours. Standard '
                       "rétablit exactement ce que vous aviez avant. Le thème ne change que l'aspect, jamais ce que "
                       "fait un bouton. Le bouton de profil dans l'en-tête change d'utilisateur.",
                       'La recherche en haut des Réglages trouve aussi un réglage à l\'intérieur d\'une page et le nomme.'
@@ -1308,7 +1316,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "personne pour l'application calendrier du téléphone, avec des alertes, à sens unique. iPhone "
                       ': Réglages, Calendrier, Comptes, Ajouter un calendrier avec abonnement. Android : '
                       "l'application ICSx⁵. Pas le De l'URL de Google Agenda, qui ne peut pas atteindre une maison.",
-                      'Choisir votre nom connecte ce téléphone comme vous. Mon profil a Votre code PIN : tout adulte '
+                      'Choisir votre nom connecte cet appareil comme vous. Mon profil a Votre code PIN : tout adulte '
                       'peut ajouter 4 à 8 chiffres, saisis deux fois, avec un œil pour les voir ; vous choisir '
                       'demande alors le code une fois sur chaque téléphone ou navigateur, qui reste connecté 30 '
                       "jours. Dès que quelqu'un a un code PIN, un téléphone non connecté ne voit rien, seuls les "
@@ -1328,7 +1336,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'enfants allumés et un enfant seulement lui-même. Ce que toute la famille partage, sans que '
                       'personne soit nommé, atteint toujours tout le monde. Un enfant, ou toute personne sans code '
                       "PIN, ne peut être choisi que sur un appareil qu'un administrateur a déclaré de confiance sous "
-                      'Personnes, Cet appareil. Se déconnecter de ce téléphone est à la fin de Mon profil, sous Vos '
+                      'Personnes, Cet appareil. Se déconnecter de cet appareil est à la fin de Mon profil, sous Vos '
                       "appareils, et sur la page où l'on arrive en touchant son nom en haut. Vos appareils indique "
                       "aussi sur combien d'autres appareils vous êtes connecté, et Se déconnecter des autres "
                       'appareils y met fin, par exemple pour un téléphone utilisé chez un ami ; celui-ci reste '
@@ -1395,12 +1403,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Notifications push : des rappels sur le téléphone même quand Yusri est fermé. Elles passent par '
                     "le service push d'Apple ou de Google. Choisissez des messages sans contenu, ou le texte du "
                     'rappel chiffré pour que le service push ne puisse pas le lire. Chaque téléphone les active '
-                    'ensuite pour lui-même avec Me notifier sur ce téléphone, choisit ce qui en envoie (Liste du '
-                    'jour, Alertes de tâche, Rendez-vous, Poubelles) et les arrête avec Arrêter sur ce téléphone ; '
+                    'ensuite pour lui-même avec Me notifier sur cet appareil, choisit ce qui en envoie (Liste du '
+                    'jour, Alertes de tâche, Rendez-vous, Poubelles) et les arrête avec Arrêter sur cet appareil ; '
                     'les autres téléphones gardent les leurs. Elles arrivent aussi hors de la maison. Si les '
                     'notifications de Yusri sont désactivées dans les réglages du téléphone, la page le dit.'
                     " Sur un appareil partagé, seule la personne connectée reçoit des rappels. Les vôtres "
-                    "reviennent quand vous vous reconnectez ici.",
+                    "reviennent quand vous vous reconnectez ici. Quand votre connexion sur cet appareil a expiré, un message dit seulement qu'il y a un rappel et qu'il faut se connecter. Après 30 jours, plus rien n'arrive.",
                     'Vérifier internet teste seulement si cet ordinateur peut joindre internet : une connexion vers '
                     "le serveur push de Google (ou d'Apple), sans donnée, seulement quand vous la touchez. Une "
                     "connexion ne veut pas dire que Yusri s'en sert : Yusri ne cherche jamais la météo, les "
@@ -1574,7 +1582,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'create yusri-family:4b. Un modèle qui lit des photos demande aussi de convertir sa partie '
                       "image, l'étape la plus difficile.",
                       'Mesurer avant de changer : lancez proof/typed.py et proof/bench_receipts.py avec le nouveau '
-                      "modèle et comparez avec the proof test. Ne changez que s'il est meilleur pour ce que vous lui avez "
+                      "modèle et comparez avec les résultats de votre modèle actuel. Ne changez que s'il est meilleur pour ce que vous lui avez "
                       'appris et pas moins bon pour le reste. Votre ancien modèle reste installé : vous pouvez donc '
                       'revenir en arrière sous Plus, Réglages, Modèle IA.',
                       "À garder en tête : un adaptateur ne convient qu'à un modèle de base précis, donc un nouveau "
@@ -1643,7 +1651,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'La première page demande qui vous êtes : touchez votre nom. Une personne ayant un code PIN '
                    'personnel le saisit une fois sur chaque téléphone. Le téléphone se souvient de vous. Pour '
                    'changer, touchez votre nom en haut. Pour vous déconnecter, Plus, Réglages, Mon profil, Se déconnecter de '
-                   "ce téléphone. Si la page dit qu'elle ne peut pas joindre Yusri, vérifiez que l'ordinateur est "
+                   "cet appareil. Si la page dit qu'elle ne peut pas joindre Yusri, vérifiez que l'ordinateur est "
                    'allumé et que le téléphone est sur le Wi-Fi de la maison, puis touchez Réessayer.',
                    'Plus, Réglages, Où vivent vos données liste chaque adresse qui fonctionne, la meilleure en premier, avec '
                    "Utilisez celle-ci sur vos téléphones sur la meilleure : Partout (Tailscale, tant que l'Accès "
@@ -1752,8 +1760,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'Comprobaré yo mismo todas las fechas: las fechas se calculan o se leen y pueden estar mal o '
                   'faltar, así que vosotros, los padres, las comparáis con el Kinderheft, el Kinderpass del dentista '
                   'y el Impfpass, y las corregís.',
-                  'Un administrador puede eliminar a un niño por completo con Eliminar al niño por completo en su '
-                  'página: muestra lo que se borra para siempre y lo que se queda, y pide el nombre del niño. Quitar '
+                  'Un administrador puede eliminar a un niño por completo con '
+                  "Eliminar al niño por completo, tras los tres puntos arriba en su página"
+                  ': muestra lo que se borra para siempre y lo que se queda, y pide el nombre del niño. Quitar '
                   'la lista de este niño solo quita las listas.',
                   'Cuando Yusri conoce el calendario del país del hogar, lo rellena a partir de la fecha de '
                   'nacimiento. Para Alemania va de la U1 a la J2, con los controles dentales FU y luego cada 6 '
@@ -1766,13 +1775,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'salvo que lo cambies en la página Niños. Cada línea puede tener su propio número. Aparece en el '
                   'Inicio de todos, no solo en el del niño.',
                   'Toca la marca cuando esté hecho y elige la fecha. Una línea que se repite, como el dentista cada '
-                  '6 meses, vuelve a empezar desde esa fecha. Para corregir una fecha guardada, toca el lápiz y '
-                  'cambia o vacía Hecha el. La x quita una línea. Las líneas quitadas se guardan plegadas en Líneas '
+                  '6 meses, vuelve a empezar desde esa fecha. '
+                  "Para corregir una fecha guardada, toca la línea y cambia o vacía Hecha el. Eliminar está tras sus tres puntos."
+                  ' Las líneas quitadas se guardan plegadas en Líneas '
                   'quitadas, al final de la página del niño: Recuperar devuelve una, con su fecha de realización, y '
                   'la papelera elimina una para siempre, con sus fechas. Una fecha escaneada para una línea quitada '
                   'también ofrece Recuperar, para que vuelva a su propia lista. Una línea que no vas a hacer, como '
                   'una vacuna desaconsejada por el médico o puesta en el extranjero, puede quedarse en la lista como '
-                  'No planificado: ábrela con el lápiz y toca No planificado, con un motivo si quieres. Aparece en '
+                  'No planificado: elige No planificado tras sus tres puntos, con un motivo si quieres. Aparece en '
                   'gris, no tiene recordatorio y no cuenta como pendiente perdida. Planificar de nuevo lo deshace, y '
                   'una fecha de realización guardada después para ella cuenta como hecha.',
                   'Escanear la cartilla es opcional: Yusri ya lista las revisiones habituales, los controles '
@@ -1796,13 +1806,13 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'Añadir una actividad propia sirve para cualquier otra cosa, como un curso de natación o la '
                   'matrícula escolar, por fecha o por edad.',
                   'Con cita permite convertir la tarea de recordatorio en la cita del calendario.']),
-        'waste': ('La recogida de basura lee el calendario de tu empresa de recogida y te avisa la tarde anterior.',
-                  ['Abre Más y luego Contenedores. Toca primero Contenedores y recordatorios: elige tu empresa, '
+        'waste': ('La recogida de los contenedores lee el calendario de tu empresa de recogida y te avisa la tarde anterior.',
+                  ['Abre Más y luego Contenedores. Toca primero Contenedores y recordatorios, el botón de ajustes junto al +: elige tu empresa, '
                    'marca los contenedores de los que quieres un recordatorio, y quién los saca: una o varias '
                    'personas, o todos. La alerta del teléfono, ahí mismo, fija cuándo suenan los teléfonos para '
                    'todos los días de recogida a la vez, y solo los enlaces de calendario de las personas elegidas '
                    'reciben los días de recogida.',
-                   'Toca Leer un calendario y elige el PDF de la empresa, como el Entsorgungskalender de ALBA. El '
+                   'Toca + y Leer un calendario (mientras no haya fechas, el botón está en la página) y elige el PDF de la empresa, como el Entsorgungskalender de ALBA. El '
                    'código lee exactamente cada dibujo de contenedor. Una foto la lee la IA y funciona mejor con un '
                    'mes por foto.',
                    'Compruebas cada fila antes de guardar: desmárcala, o cambia la fecha o el contenedor. Volver a '
@@ -1811,16 +1821,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'Sacar los residuos orgánicos y el contenedor amarillo. Aparece en Inicio y en el Calendario.',
                    'Cada color debe coincidir con el dibujo del contenedor en el calendario de tu empresa. Cambia '
                    'los colores y los nombres, o añade un contenedor, en Contenedores y recordatorios.',
-                   'Cambia o quita cualquier recogida con el lápiz o la x. Leer el calendario del año siguiente con '
+                   'Toca una recogida para cambiarla; Eliminar está tras sus tres puntos. Leer el calendario del año siguiente con '
                    'Reemplazar marcado sustituye los días que vienen.']),
         'contracts': ('Contratos guarda lo que pagas con regularidad, hasta cuándo, y si lo has cancelado, además de '
                       'los documentos que caducan y las garantías.',
                       ['Abre Más y luego Contratos. Arriba ves lo que cuestan tus contratos en vigor al mes y al '
                        'año.',
-                       'Toca Escribir a mano para añadir un gimnasio, internet, móvil, streaming, energía, seguro o '
+                       'Toca + y Escribir a mano para añadir un gimnasio, internet, móvil, streaming, energía, seguro o '
                        'mutua de salud: el precio y cada cuánto pagas, el inicio, cuándo termina el plazo actual, '
                        'cuántos meses se renueva y el preaviso, tal como figura en tu contrato.',
-                       'O toca Escanear y elige una foto o un PDF del contrato. La IA solo rellena lo que encuentra '
+                       'O toca + y Escanear, y elige una foto o un PDF del contrato. La IA solo rellena lo que encuentra '
                        'en la página; comprueba cada campo antes de guardar. El archivo no se conserva.',
                        'Yusri calcula el último día para cancelar a partir de tus propias fechas: el fin del plazo '
                        'menos el preaviso. Si falta algo, te pide que lo añadas en lugar de adivinar. También puedes '
@@ -1838,17 +1848,18 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'Una garantía parte de un ticket: abre Compras, abre el ticket, toca Mantener para garantía y '
                        'elige la línea. Su fecha de fin se rellena dos años después de la fecha del ticket y se '
                        'puede cambiar.',
-                       'Año muestra lo que costó cada contrato en un año, con un CSV para tus propios papeles. '
+                       'Costes por año, arriba del todo, muestra lo que costó cada contrato en un año, con un CSV para tus propios papeles. '
                        'Estadísticas muestra los costes de los contratos aparte de la compra, así que nada se cuenta '
                        'dos veces.',
                        'Pregúntame, por ejemplo: ¿qué contratos tenemos? o ¿cuándo puedo cancelar el gimnasio? '
                        'Respondo con lo que has guardado, nunca con consejos legales.',
                        'Los niños nunca ven los contratos, los documentos ni los precios.']),
         'names': ('Productos, en Más, tiene dos pestañas: los productos, todos los que se han guardado, y Nombres '
-                  '(antes Traducción de existencias), que guarda cada producto y cada categoría en inglés y en '
-                  'alemán, para que cada persona lea en su propio idioma.',
-                  ['Abre Más, luego Productos y después la pestaña Nombres. Escribe en cualquiera de las dos '
-                   'casillas para corregir un nombre; Yusri conserva tu versión.',
+                  '(antes Traducción de existencias), '
+                  "que guarda cada producto y cada categoría en los dos idiomas de tu hogar, para"
+                  ' que cada persona lea en su propio idioma.',
+                  ['Abre Más, luego Productos y después la pestaña Nombres. '
+                  "En una pantalla estrecha, toca un nombre para abrirlo. Escribe en cualquiera de las dos casillas para corregirlo; Yusri conserva tu versión.",
                    'Tus propias categorías están en la misma lista, marcadas Tu categoría propia, y funcionan igual. '
                    'Son las palabras que trajeron tus tickets, como Blumen o Colegio, que antes se leían igual en '
                    'los dos idiomas. Una categoría conserva la palabra con la que se guardó, porque cada producto y '
@@ -1861,7 +1872,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'nombres escritos igual en los dos idiomas, como Fool | Fool; salen primero. No usado muestra los '
                    'nombres que ya no usa ningún producto, línea de ticket ni artículo de una lista abierta, para '
                    'que puedan desaparecer.',
-                   'La tercera columna, Ticket, muestra todas las formas en que se imprimió cada producto en tus '
+                   'En Ticket ves todas las formas en que se imprimió cada producto en tus '
                    'tickets, con las palabras del propio ticket, sin traducir. Toca un texto para corregir una mala '
                    'lectura y pulsa Intro: el ticket conserva lo que se leyó, la página muestra tu corrección y el '
                    'siguiente ticket encuentra el producto con cualquiera de las dos grafías. Un nombre que es solo '
@@ -1874,7 +1885,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'formulación. Guardar un nombre conserva tu búsqueda y tu posición.',
                    'La papelera quita solo la traducción, y un nombre que aún se usa se traduce de nuevo.']),
         'routines': ('Rutinas registra lo que haces con regularidad, como deporte o lectura.',
-                     ['Abre Más, luego Rutinas, y toca Añadir una rutina. Todos los días elige toda la semana de '
+                     ['Abre Más, luego Rutinas, toca + y elige Una rutina propia. Todos los días elige toda la semana de '
                       'golpe. En Inicio, Pequeñas victorias muestra las estrellas de cada niño y cuánto falta para '
                       'la próxima recompensa, solo para los niños que tienen una rutina que da estrellas.',
                       'Ponle un nombre y elige los días. Las semanas, la hora y la duración son opcionales.',
@@ -1900,37 +1911,39 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'En Inicio, selecciona uno o varios iconos de persona. Las otras rutinas se muestran por '
                       'defecto; toca el sol para añadir las rutinas de Yusri, y toca de nuevo para ocultarlas. En la '
                       'página Rutinas, busca a la izquierda y elige una persona con los iconos de la derecha; el sol '
-                      'añade las rutinas de Yusri a las rutinas propias y a las otras, siempre visibles. Unos '
-                      'pequeños botones sin texto (arriba del todo, subir, bajar, abajo del todo) ordenan las '
-                      'entradas de una fecha; ese orden es el mismo en todos los dispositivos. Los detalles de una '
+                      'añade las rutinas de Yusri a las rutinas propias y a las otras, siempre visibles. '
+                      "El día de hoy va primero. Arrastra una entrada por sus seis puntos para ordenar el día, o muévela desde sus tres puntos; ese orden"
+                      ' es el mismo en todos los dispositivos. Los detalles de una '
                       'persona tienen un solo botón Rutinas de Yusri, no un botón Otro aparte. El orden que fijas '
                       'ahí se guarda para toda la familia: el mismo en todos los dispositivos y en la tarjeta '
-                      'Rutinas de Inicio. Toca la tarjeta de una rutina para editarla; Añadir una rutina abre su '
-                      'formulario. En la tarjeta Rutinas de Inicio, las columnas se reparten el ancho de la tarjeta '
+                      'Rutinas de Inicio. Toca la tarjeta de una rutina para editarla; '
+                      "El + añade una."
+                      ' En la tarjeta Rutinas de Inicio, las columnas se reparten el ancho de la tarjeta '
                       'a partes iguales; cuando no caben, se encogen por igual sin bajar nunca de su palabra o '
                       'imagen más larga, y solo entonces la tarjeta se desplaza hacia los lados. Atrasado, en '
                       'Inicio, tiene los mismos iconos de persona, solo para quienes tienen algo atrasado. Una '
                       'rutina que creas tú puede tener su propia imagen: un PNG de hasta 10 MB, elegido bajo el '
                       'nombre; una imagen más grande se reduce para caber en 312 × 312 px manteniendo su forma (las '
                       'rutinas de Yusri conservan sus imágenes). Se guarda con los datos de la familia, así que '
-                      'viaja con cada copia de seguridad. Rutinas familiares (botón junto a Rutinas de Yusri) guarda '
+                      'viaja con cada copia de seguridad. Rutinas familiares (tras el +) guarda '
                       'una rutina una sola vez con su nombre, sus estrellas y su imagen: elígela de la lista, con un '
                       'cuadro de búsqueda arriba, y añádela a quien quieras. La imagen se guarda una sola vez, no '
                       'una por persona; ✕ la quita de la lista, y todos los que la tienen la conservan. El lápiz '
                       '(solo adultos) cambia su nombre, sus estrellas o su imagen para todos los que la tienen, de '
                       'una vez: sus días, horas y orden se mantienen, y nadie tiene que añadirla de nuevo. Quien '
                       'haya renombrado su propia copia o le haya dado otras estrellas conserva su elección. Las '
-                      'estrellas ya ganadas se mantienen. Añadir una rutina, Rutinas de Yusri y Rutinas familiares '
-                      'caben en una línea; en un teléfono se leen Añadir, De Yusri y Familia, y en una pantalla muy '
-                      'pequeña Añadir es solo +. En la página Rutinas, Gestionar rutinas por persona y Estrellas y '
+                      'estrellas ya ganadas se mantienen. '
+                      "Una rutina propia, Rutinas de Yusri y Rutinas familiares están tras el +. Al final de la página Rutinas, Gestionar"
+                      ' rutinas por persona y Estrellas y '
                       'recompensas se despliegan con su flecha y se quedan como los dejaste al cambiar de página. La '
                       'búsqueda queda encima de los controles Seleccionar, Editar y Yusri. Pregunta a Yusri «¿Qué '
                       'tengo configurado para todos los días?» para listar cada rutina configurada para todos los '
                       'días.',
                       'Estrellas: cada marca de una rutina de un niño le da estrellas según Estrellas por marca (una '
                       'rutina de Yusri empieza con 1, una rutina que creas tú con ninguna); quitar una marca se las '
-                      'quita. Las estrellas cuentan desde el día en que llegaron, no para marcas anteriores. La '
-                      'tarjeta de estrellas de cada niño está arriba en Rutinas y en Inicio. Tócala para fijar '
+                      'quita. Las estrellas cuentan desde el día en que llegaron, no para marcas anteriores. '
+                      "La tarjeta de estrellas de cada niño está al final de Rutinas, en Estrellas y recompensas, y en Inicio."
+                      ' Tócala para fijar '
                       'recompensas, como Cine = 20 estrellas; las recompensas están en una tabla (Recompensa, '
                       'Estrellas necesarias, Celebración); un adulto toca Editar para cambiar el nombre, las '
                       'estrellas o la celebración de cualquiera de ellas, y luego Guardar una sola vez, y ✕ en una '
@@ -1976,7 +1989,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'que este ordenador lo lee en su lugar, más despacio. Si la lectura falla, el motivo queda en '
                       'pantalla con tu foto: toca Intentar de nuevo. La IA lee una cosa a la vez; mientras se lee la '
                       'foto de otro teléfono, la tuya dice Esperando otro trabajo.',
-                      'Comprueba las líneas con el ticket, corrige lo que haga falta y toca Guardar.',
+                      'Comprueba las líneas con el ticket. Toca una línea para abrirla y corregirla. Una línea marcada es dudosa o le falta algo. Luego toca Guardar.',
                       'Cada línea tiene dos casillas de nombre: Producto en el idioma del ticket (alemán para un '
                       'hogar en Alemania), sea cual sea el idioma en que uses Yusri, para que corrijas una mala '
                       'lectura con el papel, y Producto en el otro idioma. Cambia una y la otra la sigue un momento '
@@ -2021,8 +2034,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'muestra lo que contiene. Al añadir o cambiar un artículo, Vendido como indica cómo lo vende la '
                    'tienda: por unidades, en envases (bolsa, caja, botella), por peso o por volumen; un envase '
                    'también necesita lo que hay en uno, como 5 ud. Precio por … y Precio total se rellenan entre sí. '
-                   'La papelera junto a un artículo es para lo que se estropeó o se tiró: pregunta cuánto, y lo '
-                   'cuenta como desperdicio, no como usado. El lápiz cambia un artículo. Las cantidades se muestran '
+                   "Tocar el nombre cambia un artículo. Tirado, tras sus tres puntos, es para lo que se estropeó: pregunta cuánto, y lo cuenta como desperdicio, no como usado."
+                   ' Las cantidades se muestran '
                    'con dos decimales como máximo, y las unidades se eligen de una lista: ud., g, kg, ml, cl o l. '
                    'Los precios y las cantidades usan un punto como separador decimal; una coma escrita se convierte '
                    'en uno.',
@@ -2050,17 +2063,17 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'los productos guardados. O toca Rellenar mi lista. El cuadro de búsqueda encuentra una línea '
                       'de la lista.',
                       'Los artículos marcados Tener siempre pasan a la lista cuando se están acabando.',
-                      'Ajústalo con el lápiz en un artículo de las existencias, y marca tus días de compra, uno o '
+                      'Abre un artículo de las existencias para ajustarlo, y marca tus días de compra, uno o '
                       'varios, en Más, Ajustes, Días de compra. La reserva que hay allí añade lo suficiente para un poco más '
                       'de tiempo, por si no puedes ir ese día. O elige Con qué seguridad alcanza: cada producto '
                       'recibe lo suficiente para durar hasta la próxima compra 9 veces de cada 10, según sus propios '
                       'hábitos.',
-                      'Menos y más cambian la cantidad. El lápiz abre el producto, donde puedes cambiar cuándo pasa '
+                      'Menos y más cambian la cantidad. El círculo marca. Tocar el nombre abre el producto, donde puedes cambiar cuándo pasa '
                       'a la lista.',
-                      'Copiar mi lista copia la lista para que la pegues en tus notas para la tienda.',
+                      'Copiar lista lleva la lista a la tienda: abre la ventana de compartir del teléfono si la hay y, si no, copia la lista para tus notas. Una línea quitada por error vuelve con Deshacer en el aviso de abajo.',
                       'Con HTTPS (Más, Ajustes, Dónde viven tus datos), Yusri se abre rápido: el teléfono guarda los propios '
                       'archivos de Yusri, y una versión nueva se descarga en segundo plano y se usa la vez '
-                      'siguiente. Más, Ajustes, Sobre Yusri muestra la versión que ejecuta este teléfono, y Actualizar ahora '
+                      'siguiente. Más, Ajustes, Sobre Yusri muestra la versión que ejecuta este dispositivo, y Actualizar ahora '
                       'cuando el ordenador tiene una más reciente. El teléfono también guarda la última lista para '
                       'la tienda sin conexión. Las marcas esperan en el teléfono y se envían en cuanto vuelve a '
                       'llegar a Yusri, una sola vez cada una.',
@@ -2082,15 +2095,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'mientras Inicio está abierto. A los eventos de todo el día no se les inventa una hora. Si el '
                       'calendario no está disponible, Inicio lo dice; si no hay ninguna cita con hora, lo dice '
                       'claramente.',
-                      'En Inicio y en Calendario, toca Añadir para elegir un evento o una tarea para la fecha '
-                      'seleccionada. Toca una cita para leer sus detalles; edítala o quítala desde Más, con '
-                      'confirmación. Guardar indica cuándo está trabajando, impide un segundo envío y conserva el '
+                      'En Inicio y en Calendario, '
+                      "toca + para añadir algo en la fecha seleccionada y elige Evento o Tarea arriba en el formulario; lo que has escrito se queda al cambiar. El final sigue al inicio una hora después hasta que lo pongas tú. Toca una cita para leer sus detalles, editarla o eliminarla, con confirmación."
+                      ' Guardar indica cuándo está trabajando, impide un segundo envío y conserva el '
                       'formulario si falla el guardado.',
                       'Día muestra una columna por cada cuenta de la familia. Semana muestra siete columnas de días '
                       'en lugar de una tabla por horas, con la hora de cada elemento debajo de su título; Mes '
                       'muestra la cuadrícula del calendario. Los controles Todos / persona, de igual tamaño, caben '
-                      'en una fila y eligen las entradas que se muestran. Hoy, anterior y siguiente recorren el '
-                      'periodo elegido. En Semana o Mes, elige Calendario completo para ampliar la cuadrícula, o '
+                      'en una fila y eligen las entradas que se muestran. '
+                      "Anterior y siguiente recorren el periodo elegido, un toque en la fecha lleva directamente a cualquier día, y Hoy aparece cuando el día de hoy no está a la vista."
+                      ' En Semana o Mes, elige Calendario completo para ampliar la cuadrícula, o '
                       'toca una entrada para abrirla. Pequeñas victorias muestra el progreso de recompensas de los '
                       'niños que corresponda, y su título abre Rutinas.',
                       'En el formulario, elige para quién es y una prioridad: todos, o una o varias personas, por '
@@ -2104,9 +2118,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'cuando les toque.',
                       'Toca la marca redonda de una tarea cuando esté terminada. Las tareas atrasadas se quedan en '
                       'Inicio hasta entonces. Una tarea marcada se queda en su día, atenuada, con quién la marcó y '
-                      'cuándo. ¿Marcada por error? Toca Deshacer en la nota que aparece abajo, o más tarde en la '
-                      'tarea atenuada, y vuelve a estar abierta. La papelera de al lado elimina la tarea para '
-                      'siempre.',
+                      'cuándo. ¿Marcada por error? '
+                      "Toca su marca otra vez, o Deshacer en la nota que aparece abajo, y vuelve a estar abierta. Eliminar, tras los tres puntos de al lado, borra la tarea para siempre.",
                       'Alerta del teléfono, en el formulario, elige cuándo suena el teléfono para esa entrada: para '
                       'un evento con hora, cuando empieza o 15 minutos, 1 hora o 1 día antes; para un día entero o '
                       'una tarea, esa mañana, la tarde anterior o dos días antes; Hora propia elige el día (hasta 7 '
@@ -2129,8 +2142,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       ['De los productos con fecha de caducidad se avisa mientras quede algo.',
                        'Más, Productos lista todos los productos guardados alguna vez; su Filtrar muestra En '
                        'existencias, Agotado o Sin código de barras, y una categoría.',
-                       'En un recordatorio, elige Usado, Tirado, Más tarde o Cerrar.',
-                       'Cambia con cuánta antelación se te avisa en Más, Ajustes, Notificaciones.',
+                       'Un recordatorio tiene un solo botón, Usado, o Tirado si ya ha caducado. Los tres puntos de al lado guardan el resto, con Más tarde y Cerrar.',
+                       'Un administrador cambia con cuánta antelación avisa Yusri en Más, Ajustes, Notificaciones.',
                        'Mientras Yusri está cerrado, el calendario del propio teléfono te avisa mediante su enlace '
                        'de calendario (Calendario, Calendario de Yusri en mi teléfono). Cada entrada tiene allí un '
                        'enlace Abrir en Yusri para marcarla con un toque. Con HTTPS, un administrador también puede '
@@ -2207,7 +2220,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'usarla. Vendido por unidades o en envases, va a Precio por; por peso o volumen, se convierte en '
                     'el precio por kg o litro cuando la lista conoce el tamaño del envase, y si no, en el Precio '
                     'total de un envase. No se rellena nada por sí solo.',
-                    'Comparación de precios es la pestaña Precios de Compras, para administradores: en Más, Compras, luego Precios, o en la barra de menú si la pusiste allí en Barra de menú (en un ordenador está en el menú lateral), y en Importar datos del mercado, Datos almacenados. Pregunta también a Yusri dónde podrías comprar más barato. Lista cada producto que compraste y que conocen los datos del mercado, en tres grupos: Más barato en otro lugar, Ya compras barato y Aún no comparable (el tamaño del envase es desconocido o distinto); una fila nombra la tienda donde lo compraste y su precio. Cuando se desconoce el tamaño del envase, abre el producto y toca Añadir tamaño del envase, o el lápiz junto a tu precio: escribe lo que contiene un envase y elige ml, l, g, kg o unidad. Se guarda en el producto, tus tickets se quedan como están, y el producto se compara a partir de entonces. Más barato nombra la tienda más barata, la tuya cuando ya pagas lo menos. El tamaño del envase de una entrada del mercado se corrige igual: un número y una unidad. Una tarjeta arriba indica cuánto podrías ahorrar al año, más o menos, si los precios se mantienen. Búsqueda y Filtrar están arriba; los productos que los datos del mercado no conocen solo se cuentan. Primero viene ¿Es el mismo artículo?: el ticket y la lista rara vez escriben un nombre igual, así que Yusri pregunta por los parecidos, tres como mucho por producto, los más comprados primero. Toca Igual o No es el mismo; se indica si el tamaño es otro. Nada cuenta antes de tu respuesta, que vale también para tickets posteriores y listas nuevas, y Deshacer la retira, allí o en la página del producto. Si la página está vacía, dice por qué y qué hacer.',
+                    'Comparación de precios es la pestaña Precios de Compras, para administradores: en Más, Compras, luego Precios, o en la barra de menú si la pusiste allí en Barra de menú (en un ordenador está en el menú lateral), y en Importar datos del mercado, Datos almacenados. Pregunta también a Yusri dónde podrías comprar más barato. Lista cada producto que compraste y que conocen los datos del mercado, en tres grupos: Más barato en otro lugar, Ya compras barato y Aún no comparable (el tamaño del envase es desconocido o distinto); una fila nombra la tienda donde lo compraste y su precio. Cuando se desconoce el tamaño del envase, abre el producto y toca Añadir tamaño del envase, o el lápiz junto a tu precio: escribe lo que contiene un envase y elige ml, l, g, kg o unidad. Se guarda en el producto, tus tickets se quedan como están, y el producto se compara a partir de entonces. Más barato nombra la tienda más barata, la tuya cuando ya pagas lo menos. El tamaño del envase de una entrada del mercado se corrige igual: un número y una unidad. Una tarjeta arriba indica cuánto podrías ahorrar al año, más o menos, si los precios se mantienen. Búsqueda y Filtrar están arriba; los productos que los datos del mercado no conocen solo se cuentan. Primero viene ¿Es el mismo artículo?: el ticket y la lista rara vez escriben un nombre igual, así que Yusri pregunta por los parecidos, tres como mucho por producto, los más comprados primero. Toca Igual o No es el mismo; se indica si el tamaño es otro. Nada cuenta antes de tu respuesta, que vale también para tickets posteriores y listas nuevas, y Deshacer la retira, allí o en la página del producto. Si la página está vacía, dice por qué y qué hacer. Escanear para confirmar lee el código de barras del envase: el mismo que en la lista significa idéntico. Cuando hay una marca de tienda en un lado, el botón dice Parecido en vez de Igual: otra tienda vende algo comparable, comparado solo por kg, litro o pieza. Después de Igual, un toque toma el tamaño del envase de la lista si el tuyo no se conoce.',
                     'Toca un producto para ver Tú pagas y Más barato, y luego hasta tres frases: dónde es más barato '
                     '(una oferta con su último día), cómo cambió tu precio y tu tienda más barata. Debajo hay un '
                     'gráfico de 12 meses de tus precios, con puntos coloreados por tienda, con el precio de cada '
@@ -2231,7 +2244,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'cambia, y Deshacer o Eliminar no lo tocan. Dejar que los archivos la cambien quita la marca. El '
                     'lápiz junto a una entrada conocida en Comparar una compra abre el mismo formulario.']),
         'ask': ('Respondo a preguntas sobre tu hogar y más.',
-                ['Respuestas exactas: existencias, caducidad, compra, gastos, tareas, rutinas, recogida de basura y '
+                ['Respuestas exactas: existencias, caducidad, compra, gastos, tareas, rutinas, recogida de los contenedores y '
                  'revisiones de los niños. ¿Qué tengo hoy? muestra juntas las tareas, citas, rutinas y recogidas. '
                  'También digo qué tareas se te pasaron, dónde compras más, cuándo compraste por última vez, qué '
                  'tienen los niños esta semana y qué es lo más importante ahora.',
@@ -2263,7 +2276,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'Pregunta ¿qué puedes hacer? o por una lista de funciones, y listo todas las funciones.',
                  'Las preguntas de seguimiento cortas funcionan: tras ¿Qué hay hoy?, pregunta ¿y mañana?; tras '
                  '¿Cuándo se recoge el contenedor orgánico?, pregunta ¿y el de papel?; tras ¿Tenemos leche?, '
-                 'pregunta ¿y mantequilla? Guardo tu última pregunta 10 minutos, solo para ti en este teléfono. La '
+                 'pregunta ¿y mantequilla? Guardo tu última pregunta 10 minutos, solo para ti en este dispositivo. La '
                  'respuesta dice a qué pregunta sigue; la x la olvida. Una pregunta que nombra todo se sostiene '
                  'sola, como antes. Tras una respuesta de la IA, una respuesta corta como sí, por favor o no, '
                  'gracias continúa a partir de esa respuesta. Lo mismo pasa con los mensajes cortos que se apoyan en '
@@ -2324,17 +2337,17 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'texto en pasos del 5 % de 90 % a 125 %, mientras que las tarjetas, los bordes y los iconos '
                       'mantienen su tamaño; Restablecer texto solo devuelve el texto al 100 %. Restablecer todo '
                       'vuelve a elegir Familia/dispositivo/Burdeos/Botánico. Tema: siete estilos, un toque cada uno: '
-                      'Nieve (un día claro de nieve, con copos que caen detrás de las tarjetas) y Faroles (tablero verde '
-                      'azulado oscuro, faroles, bordes dorados brillantes), y cinco claros: Exploradores, Parque de '
+                      'Nieve (un día claro de nieve, oscuro de noche, con copos que caen detrás de las tarjetas) y Faroles (tablero verde '
+                      'azulado oscuro, faroles, bordes dorados brillantes), y cinco más: Exploradores, Parque de '
                       'juegos, Jardín de primavera, Club de pegatinas y Bosque invernal. Nieve tiene sus propias '
                       'imágenes de rutina de punto y es el único tema con una para despertarse. Sus copos caen '
                       'solos; si tu teléfono o tu Mac están ajustados para menos movimiento, se quedan quietos. Cada '
                       'uno trae sus colores, imágenes e imágenes de rutina; cuando un tema no tiene imagen para una '
                       'rutina, se muestra la de siempre, y las imágenes que subiste nunca cambian. La página de '
                       'inicio de sesión muestra el tema de la última persona que inició sesión en ese dispositivo, '
-                      'sin imágenes. Mientras un tema está activo, sus colores, su aspecto claro, su fondo y su '
-                      'decoración son fijos: la paleta, claro u oscuro, el fondo y la decoración aparecen en gris; '
-                      'la fuente, el tamaño del texto y el movimiento siguen funcionando. Estándar devuelve '
+                      'sin imágenes. '
+                      "Cada tema tiene una versión clara y otra oscura y sigue Claro, Oscuro o el dispositivo, según lo que elegiste. Mientras un tema está activo, sus colores, su fondo y su decoración son fijos: la paleta, el fondo y la decoración aparecen en gris; claro u oscuro, la fuente,"
+                      ' el tamaño del texto y el movimiento siguen funcionando. Estándar devuelve '
                       'exactamente lo que tenías antes. El tema solo cambia el aspecto, nunca lo que hace un botón. '
                       'El botón de perfil de la cabecera cambia de usuario.',
                       'La búsqueda en la parte de arriba de Ajustes también encuentra un ajuste dentro de una página y dice cuál es.'
@@ -2365,7 +2378,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'para la app de calendario del propio teléfono, con alertas, en un solo sentido. iPhone: '
                       'Ajustes, Calendario, Cuentas, Añadir calendario suscrito. Android: la app ICSx⁵. No el Desde '
                       'URL de Google Calendar, que no puede llegar a una casa.',
-                      'Elegir tu nombre inicia sesión en este teléfono como tú. Mi perfil tiene Tu PIN: cualquier '
+                      'Elegir tu nombre inicia sesión en este dispositivo como tú. Mi perfil tiene Tu PIN: cualquier '
                       'adulto puede añadir de 4 a 8 dígitos, escritos dos veces, con un ojo para verlos; elegirte '
                       'pide entonces el PIN una vez en cada teléfono o navegador, que sigue con la sesión iniciada '
                       '30 días. En cuanto alguien tiene un PIN, un teléfono sin sesión no ve nada, solo los '
@@ -2384,7 +2397,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'administrador no tiene lista, y al principio un adulto tiene a los niños iluminados y un niño '
                       'solo a sí mismo. Lo que toda la familia comparte, sin nombrar a nadie, siempre llega a todos. '
                       'Un niño, o cualquiera sin PIN, solo se puede elegir en un dispositivo que un administrador '
-                      'haya marcado como de confianza en Personas, Este dispositivo. Cerrar sesión en este teléfono '
+                      'haya marcado como de confianza en Personas, Este dispositivo. Cerrar sesión en este dispositivo '
                       'está al final de Mi perfil, en Tus dispositivos, y en la página a la que llegas al tocar tu '
                       'nombre arriba. Tus dispositivos también dice en cuántos otros dispositivos tienes la sesión '
                       'iniciada, y Cerrar sesión en otros dispositivos las cierra, por ejemplo en un teléfono que '
@@ -2425,8 +2438,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'carpeta que sincronice otro ordenador. Cada copia de seguridad también se copia allí, y la '
                     'página muestra la última copia o por qué falló, por ejemplo cuando la unidad está desconectada.',
                     'Tus rutinas también se pueden descargar por separado allí, y restaurar sin borrar nada.',
-                    'La copia de seguridad contiene todo: existencias, tickets, calendario, rutinas, niños, recogida '
-                    'de basura, personas y ajustes. No hace falta guardar nada página por página. También lleva la apariencia, el idioma y la barra de menú de cada persona. Solo el inicio de sesión y el salvapantallas de fotos se vuelven a ajustar en cada dispositivo.',
+                    'La copia de seguridad contiene todo: existencias, tickets, calendario, rutinas, niños, los '
+                    'contenedores, personas y ajustes. No hace falta guardar nada página por página. También lleva la apariencia, el idioma y la barra de menú de cada persona. Solo el inicio de sesión y el salvapantallas de fotos se vuelven a ajustar en cada dispositivo.',
                     'Ordenador nuevo: en el antiguo, un administrador toca Crear la copia para la mudanza en Datos y copias de seguridad, Llevar tu hogar a otro sitio. A los iPhone de la familia se va igual: el archivo se pasa a un iPhone y la primera página de la app Yusri lo restaura. Instala Yusri en el nuevo, arráncalo y, en su primera página, toca Empezar desde una copia y elige ese archivo. También sirve una copia hecha en los iPhone de la familia; si allí se bloqueó con una contraseña, Yusri la pide, y sin ella nadie puede abrir el archivo. El ordenador antiguo dirá entonces cada vez que se abra que la familia se mudó, para que nunca uses dos copias por error: ya solo se puede leer, y solo un administrador puede seguir usándolo, tras un aviso de que las dos copias se separan desde entonces. A mano también sirve: pon la copia en la carpeta de datos del ordenador nuevo, con el nombre household.db, antes de su primer arranque.',
                     'Luego abre la dirección del ordenador nuevo en los teléfonos. El modelo de IA se descarga de '
                     'nuevo con el script de inicio.',
@@ -2450,12 +2463,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Notificaciones push: recordatorios en el teléfono aunque Yusri esté cerrado. Pasan por el '
                     'servicio push de Apple o de Google. Elige mensajes sin contenido, o el texto del recordatorio '
                     'cifrado para que el servicio push no pueda leerlo. Cada teléfono las activa después por sí '
-                    'mismo con Notificarme en este teléfono, elige qué las envía (Lista de hoy, Alertas de tareas, '
-                    'Citas, Contenedores) y las detiene con Detener en este teléfono; los demás teléfonos conservan '
+                    'mismo con Notificarme en este dispositivo, elige qué las envía (Lista de hoy, Alertas de tareas, '
+                    'Citas, Contenedores) y las detiene con Detener en este dispositivo; los demás teléfonos conservan '
                     'las suyas. También llegan fuera de casa. Si las notificaciones de Yusri están desactivadas en '
                     'los ajustes del teléfono, la página lo dice.'
                     " En un dispositivo compartido solo recibe recordatorios quien ha iniciado sesión. Los tuyos "
-                    "vuelven cuando inicias sesión aquí de nuevo.",
+                    "vuelven cuando inicias sesión aquí de nuevo. Cuando tu sesión en este dispositivo ha caducado, un aviso solo dice que hay un recordatorio y que inicies sesión. A los 30 días ya no llega nada.",
                     'Comprobar internet solo prueba si este ordenador puede llegar a internet: una conexión al '
                     'servidor push de Google (o de Apple), sin datos, solo cuando la tocas. Una conexión no '
                     'significa que Yusri la use: Yusri nunca busca el tiempo, las noticias ni los precios. Sin ella, '
@@ -2611,7 +2624,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       '--modelfile, apunta su línea FROM a tu archivo y ejecuta ollama create yusri-family:4b. Un '
                       'modelo que lee fotos también necesita convertir su parte de imagen, el paso más difícil.',
                       'Mide antes de cambiar: ejecuta proof/typed.py y proof/bench_receipts.py con el modelo nuevo y '
-                      'compara con the proof test. Cambia solo si es mejor en aquello para lo que lo entrenaste y no peor '
+                      'compara con los resultados de tu modelo actual. Cambia solo si es mejor en aquello para lo que lo entrenaste y no peor '
                       'en el resto. Tu modelo antiguo sigue instalado, así que puedes volver atrás en Más, Ajustes, Modelo de '
                       'IA.',
                       'Ten en cuenta: un adaptador encaja con un modelo base exacto, así que un modelo base nuevo '
@@ -2674,7 +2687,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'unknown_host hasta que se añada a HOUSEHOLD_HOSTS.',
                    'La primera página pregunta quién eres: toca tu nombre. Quien tenga un PIN personal lo introduce '
                    'una vez en cada teléfono. El teléfono te recuerda. Para cambiar, toca tu nombre arriba. Para '
-                   'cerrar sesión, Más, Ajustes, Mi perfil, Cerrar sesión en este teléfono. Si la página dice que no puede '
+                   'cerrar sesión, Más, Ajustes, Mi perfil, Cerrar sesión en este dispositivo. Si la página dice que no puede '
                    'llegar a Yusri, comprueba que el ordenador está encendido y que el teléfono está en el Wi-Fi de '
                    'casa, y luego toca Intentar de nuevo.',
                    'Más, Ajustes, Dónde viven tus datos lista todas las direcciones que funcionan, la mejor primero, con Usa '
@@ -2699,7 +2712,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'Preguntar a Yusri abre el cuadro de texto abajo a la derecha.',
                      'En las listas de Más, cada página tiene un icono redondo de su propio color. La página y sus tarjetas se ven tranquilas, y los botones y lo resaltado llevan el color de tu paleta, elegida en Ajustes, Apariencia e idioma.',
                      'Existencias: lo que tienes. Compra: tu lista de la compra. Calendario: eventos y tareas.',
-                     'Más: rutinas, niños, recogida de basura, estadísticas, compras, productos y ajustes. Barra de '
+                     'Más: rutinas, niños, recogida de los contenedores, estadísticas, compras, productos y ajustes. Barra de '
                      'menú, allí, fija tus pestañas.',
                      'Cada cuadro de texto tiene una x gris que lo vacía. Cada cuadro del nombre de un producto '
                      'ofrece los productos guardados mientras escribes: toca uno para usarlo.',
@@ -2766,8 +2779,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'الاصطناعي: راجع كل تاريخ مقابل الورقة.',
                      'لا يُجلب شيء: أنت تحضر الملف، ولا يُحفظ أبداً.']),
         'names': ('«المنتجات» ضمن المزيد فيها تبويبان: المنتجات، أي كل منتج حُفظ يوماً، و«الأسماء» (كانت تسمى ترجمة '
-                  'المخزون)، وتحتفظ بكل منتج وكل فئة بالإنجليزية والألمانية، ليقرأ كل شخص بلغته.',
-                  ['افتح المزيد ← المنتجات ← تبويب «الأسماء». اكتب في أي خانة لتصحيح اسم؛ ويحتفظ يُسري بصيغتك.',
+                  'المخزون)، وتحتفظ بكل منتج وكل فئة بلغتي بيتك، ليقرأ كل شخص بلغته.',
+                  ['افتح المزيد ← المنتجات ← تبويب «الأسماء». على الشاشة الضيقة اضغط على اسم لفتحه. ثم اكتب في أي خانة لتصحيحه؛ ويحتفظ يُسري بصيغتك.',
                    'فئاتك الخاصة في القائمة نفسها، معلَّمة «فئتك الخاصة»، وتعمل بالطريقة نفسها. وهي الكلمات التي '
                    'جاءت بها إيصالاتك، مثل Blumen أو School، والتي كانت تُقرأ بالشكل نفسه في اللغتين. وتحتفظ الفئة '
                    'بالكلمة التي حُفظت بها، لأن كل منتج وكل سطر إيصال يشير إليها، فلا يتغير إلا ما تقرؤه، ولا توجد '
@@ -2778,7 +2791,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'تحت «تصفية»، تصفّي القائمةَ الخيارات: الكل، المنتجات، الفئات، المتطابق، غير المستخدم. ويعرض '
                    '«المتطابق» الأسماء المكتوبة بالشكل نفسه في اللغتين، مثل Fool | Fool؛ وتأتي أولاً. ويعرض «غير '
                    'المستخدم» الأسماء التي لم يعد يستخدمها أي منتج أو سطر إيصال أو عنصر قائمة مفتوحة، فيمكن حذفها.',
-                   'العمود الثالث «الإيصال» يعرض كل طريقة طُبع بها كل منتج على إيصالاتك، بكلمات الإيصال نفسها، دون '
+                   'تحت «الإيصال» ترى كل طريقة طُبع بها كل منتج على إيصالاتك، بكلمات الإيصال نفسها، دون '
                    'ترجمة. اضغط على نص لتصحيح قراءة خاطئة ثم اضغط Enter: يحتفظ الإيصال بما قُرئ، وتعرض الصفحة '
                    'تصحيحك، ويجد الإيصال التالي المنتج بأي من الكتابتين. والاسم الذي ليس إلا نص إيصال، مثل '
                    'SULANINEN، يُعدّ مستخدماً.',
@@ -2789,12 +2802,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'يُخزَّن شيء، فكل ضغطة تترجم من جديد، والضغطة الثانية تطلب صياغة أخرى. وحفظ اسم يُبقي بحثك '
                    'ومكانك.',
                    'سلة المهملات تحذف الترجمة فقط، والاسم الذي ما زال مستخدماً يُترجم من جديد.']),
-        'waste': ('يقرأ «جمع النفايات» تقويم شركة النفايات لديك ويذكّرك مساء اليوم السابق.',
-                  ['افتح المزيد ← حاوية النفايات. اضغط أولاً «الحاويات والتذكيرات»: اختر شركتك، وحدّد الحاويات التي '
+        'waste': ('يقرأ «الحاويات» تقويم شركة النفايات لديك ويذكّرك مساء اليوم السابق.',
+                  ['افتح المزيد ← الحاويات. اضغط أولاً «الحاويات والتذكيرات»، زر الإعدادات بجانب +: اختر شركتك، وحدّد الحاويات التي '
                    'تريد تذكيراً بها، ومن يُخرجها: شخصاً أو أكثر، أو الجميع. «تنبيه الهاتف» هناك يحدد متى ترنّ '
                    'الهواتف لكل أيام الحاويات دفعة واحدة، ولا تحصل على أيام الحاويات إلا روابط تقويم الأشخاص '
                    'المختارين.',
-                   'اضغط «قراءة تقويم» واختر ملف PDF الخاص بالشركة، مثل Entsorgungskalender الخاص بـ ALBA. يقرأ '
+                   'اضغط + ثم «قراءة تقويم» (وما دامت لا توجد مواعيد فالزر في الصفحة نفسها) واختر ملف PDF الخاص بالشركة، مثل Entsorgungskalender الخاص بـ ALBA. يقرأ '
                    'الكود كل صورة حاوية بدقة تامة. أما الصورة فيقرؤها الذكاء الاصطناعي وتعمل بأفضل شكل مع شهر واحد '
                    'في كل صورة.',
                    'تراجع كل صف قبل الحفظ: ألغِ تحديده، أو غيّر التاريخ أو الحاوية. و«تحقق مزدوج بالذكاء الاصطناعي» '
@@ -2803,14 +2816,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'والحاوية الصفراء». وتظهر في الرئيسية وفي التقويم.',
                    'يجب أن يطابق كل لون صورة الحاوية في تقويم شركتك. غيّر الألوان والأسماء، أو أضف حاوية، من '
                    '«الحاويات والتذكيرات».',
-                   'غيّر أي موعد جمع أو احذفه بالقلم أو بعلامة ×. وقراءة تقويم السنة القادمة مع تحديد «استبدال» تحل '
+                   'اضغط على موعد جمع لتغييره؛ والحذف خلف نقاطه الثلاث. وقراءة تقويم السنة القادمة مع تحديد «استبدال» تحل '
                    'محل الأيام القادمة.']),
         'kids': ('تعرض صفحة «الأطفال» لكل طفل فحوصاته وفحوص الأسنان وتطعيماته وأنشطته الخاصة، مع تذكير بحجز كل واحد '
                  'منها.',
                  ['افتح المزيد ← الأطفال، واضغط «إضافة طفل». اكتب اسم الطفل وتاريخ ميلاده. وحدّد «سأراجع كل التواريخ '
                   'بنفسي»: فالتواريخ محسوبة أو مقروءة وقد تكون خاطئة أو ناقصة، فتقارنها أنتما الوالدان بدفتر الطفل '
                   '(Kinderheft) وجواز أسنانه (Kinderpass) وبطاقة التطعيم (Impfpass)، وتصححانها.',
-                  'يستطيع المشرف حذف طفل نهائياً بزر «حذف الطفل نهائياً» في صفحته: يعرض ما سيزول نهائياً وما سيبقى، '
+                  'يستطيع المشرف حذف طفل نهائياً بزر «حذف الطفل نهائياً» خلف النقاط الثلاث في أعلى صفحته: يعرض ما سيزول نهائياً وما سيبقى، '
                   'ويطلب اسم الطفل. أما «إزالة قائمة هذا الطفل فقط» فيزيل القوائم وحدها.',
                   'حيث يملك يُسري جدولاً لدولة البيت، يملؤه من تاريخ الميلاد. وفي ألمانيا هو من U1 إلى J2، وفحوص '
                   'الأسنان FU ثم كل 6 أشهر، وسطر لكل جرعة تطعيم؛ والجرعات التي تكون في الزيارة نفسها تشترك في تذكير '
@@ -2820,11 +2833,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                   'يحصل كل سطر على مهمة لحجزه، قبل بدء وقته بعدة أيام: 90 يوماً ما لم تغيّرها في صفحة الأطفال. ويمكن '
                   'أن يكون لكل سطر رقمه الخاص. وتظهر في رئيسية الجميع، لا طفلها فقط.',
                   'اضغط علامة الصح عند الإنجاز واختر التاريخ. والسطر المتكرر، مثل طبيب الأسنان كل 6 أشهر، يبدأ من '
-                  'جديد من ذلك التاريخ. ولتصحيح تاريخ محفوظ اضغط القلم وغيّر «أُنجز في» أو أفرغه. وعلامة × تزيل '
-                  'سطراً. وتُطوى الأسطر المزالة تحت «الأسطر المزالة» في أسفل صفحة الطفل: «استرجاع» يعيد سطراً مع '
+                  'جديد من ذلك التاريخ. '
+                  "ولتصحيح تاريخ محفوظ اضغط على السطر وغيّر «أُنجز في» أو أفرغه. والحذف خلف نقاطه الثلاث."
+                  ' وتُطوى الأسطر المزالة تحت «الأسطر المزالة» في أسفل صفحة الطفل: «استرجاع» يعيد سطراً مع '
                   'تاريخ إنجازه، وسلة المهملات تحذف سطراً نهائياً مع تواريخ إنجازه. والتاريخ الممسوح لسطر مزال يعرض '
                   '«استرجاع» أيضاً، فيستقر في قائمته. والسطر الذي لن تفعله، مثل تطعيم نصح الطبيب بعدم إعطائه أو '
-                  'أُعطي في الخارج، يمكن أن يبقى في القائمة كـ«غير مخطط»: افتحه بالقلم واضغط «غير مخطط»، مع سبب إن '
+                  'أُعطي في الخارج، يمكن أن يبقى في القائمة كـ«غير مخطط»: اختر «غير مخطط» خلف نقاطه الثلاث، مع سبب إن '
                   'أردت. يظهر بلون رمادي، وليس له تذكير ولا يُحسب فائتاً. و«التخطيط من جديد» يلغي ذلك، وتاريخ إنجاز '
                   'يُحفظ له لاحقاً يُحسب منجزاً.',
                   'مسح الدفتر اختياري: فيُسري يسرد بالفعل الفحوص المعتادة وفحوص الأسنان والتطعيمات من تاريخ الميلاد، '
@@ -2845,10 +2859,10 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
         'contracts': ('تحتفظ صفحة «العقود» بما تدفعه بانتظام، وحتى متى، وهل ألغيته، إضافة إلى الأوراق التي تنتهي '
                       'صلاحيتها والضمانات.',
                       ['افتح المزيد ← العقود. في الأعلى ترى كم تكلّفك عقودك السارية في الشهر وفي السنة.',
-                       'اضغط «كتابة» لإضافة عقد نادٍ رياضي أو إنترنت أو جوال أو بث أو طاقة أو تأمين أو صندوق صحي: '
+                       'اضغط + ثم «إدخال يدوي» لإضافة عقد نادٍ رياضي أو إنترنت أو جوال أو بث أو طاقة أو تأمين أو صندوق صحي: '
                        'السعر وكم مرة تدفع، والبداية، ومتى تنتهي المدة الحالية، وبكم شهراً تتجدد، ومدة الإشعار، كلها '
                        'كما هي مكتوبة في عقدك.',
-                       'أو اضغط «مسح» واختر صورة أو ملف PDF للعقد. يملأ الذكاء الاصطناعي ما يجده في الصفحة فقط؛ راجع '
+                       'أو اضغط + ثم «مسح» واختر صورة أو ملف PDF للعقد. يملأ الذكاء الاصطناعي ما يجده في الصفحة فقط؛ راجع '
                        'كل حقل قبل الحفظ. ولا يُحفظ الملف.',
                        'يحسب يُسري آخر يوم للإلغاء من تواريخك أنت: نهاية المدة ناقص مدة الإشعار. وإذا كان شيء ناقصاً '
                        'فيطلب منك إضافته بدلاً من التخمين. ويمكنك كتابة آخر يوم بنفسك أيضاً.',
@@ -2859,16 +2873,16 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                        'على العقد، «السعر» يحفظ سعراً جديداً من تاريخ معيّن؛ وتبقى القديمة في سجله. و«ملغى» يسجّل '
                        'اليوم والطريقة وتاريخ الانتهاء وهل أكّد المزوّد ذلك. و«تعديل» يغيّر ما حفظته، في العقود والأوراق والضمانات على السواء. و«المزيد» ينهيه أو يحذفه.',
                        'تُضاف الأوراق (بطاقة الهوية، جواز السفر، رخصة القيادة، تصريح الإقامة، فحص السيارة) '
-                       'بـ«كتابة»، مع تاريخ انتهائها وقبل كم شهراً تريد تذكيراً.',
+                       'بـ«إدخال يدوي»، مع تاريخ انتهائها وقبل كم شهراً تريد تذكيراً.',
                        'يبدأ الضمان من إيصال: افتح «المشتريات»، ثم افتح الإيصال، واضغط «الاحتفاظ للضمان» واختر '
                        'السطر. يُملأ تاريخ انتهائه بعد سنتين من تاريخ الإيصال، ويمكن تغييره.',
-                       '«السنة» تعرض كم كلّف كل عقد في سنة، مع ملف CSV لأوراقك الخاصة. وتعرض «الإحصائيات» تكاليف '
+                       '«التكاليف السنوية» في الأعلى تعرض كم كلّف كل عقد في سنة، مع ملف CSV لأوراقك الخاصة. وتعرض «الإحصائيات» تكاليف '
                        'العقود بمعزل عن التسوق، فلا يُحسب شيء مرتين.',
                        'اسألني، مثلاً: ما العقود التي لدينا؟ أو: متى أستطيع إلغاء النادي؟ أجيب مما حفظته، ولا أقدّم '
                        'أبداً نصيحة قانونية.',
                        'لا يرى الأطفال العقود ولا الأوراق ولا الأسعار أبداً.']),
         'routines': ('تتابع «الروتينات» ما تفعله بانتظام، مثل الرياضة أو القراءة.',
-                     ['افتح المزيد ← الروتينات، واضغط «إضافة روتين». «كل الأيام» يختار الأسبوع كله دفعة واحدة. وفي '
+                     ['افتح المزيد ← الروتينات، واضغط + واختر «روتين خاص بك». «كل الأيام» يختار الأسبوع كله دفعة واحدة. وفي '
                       'الرئيسية، «إنجازات صغيرة» تعرض نجوم كل طفل ومدى قربه من المكافأة التالية، فقط للأطفال الذين '
                       'لهم روتين يكسب نجوماً.',
                       'أعطه اسماً واختر الأيام. الأسابيع والوقت والمدة اختيارية.',
@@ -2889,28 +2903,29 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'في الرئيسية اختر أيقونة شخص أو أكثر. وتظهر الروتينات الأخرى افتراضياً؛ اضغط أيقونة الشمس '
                       'لإضافة روتينات يُسري، واضغطها مرة أخرى لإخفائها. وفي صفحة «الروتينات» ابحث على اليسار واختر '
                       'شخصاً بالأيقونات على اليمين؛ وأيقونة الشمس تضيف روتينات يُسري إلى الروتينات المخصصة والأخرى '
-                      'الظاهرة دائماً. وأزرار صغيرة بأيقونات فقط للأعلى والأعلى خطوة والأسفل خطوة والأسفل تماماً '
-                      'ترتّب العناصر ليوم معين؛ وهذا الترتيب نفسه على كل جهاز. وفي تفاصيل الشخص مفتاح واحد «روتينات '
+                      'الظاهرة دائماً. '
+                      "ويأتي اليوم الحالي أولاً في تلك الصفحة. اسحب عنصراً من نقاطه الست لترتيب اليوم، أو انقله من نقاطه الثلاث؛ وهذا الترتيب"
+                      ' نفسه على كل جهاز. وفي تفاصيل الشخص مفتاح واحد «روتينات '
                       'يُسري»، لا زر «أخرى» منفصل. والترتيب الذي تضعه هناك يُحفظ للعائلة كلها: نفسه على كل جهاز وفي '
-                      'بطاقة الروتينات في الرئيسية. اضغط بطاقة روتين لتعديله؛ و«إضافة روتين» يفتح نموذجه. وفي بطاقة '
+                      'بطاقة الروتينات في الرئيسية. اضغط بطاقة روتين لتعديله؛ وعلامة + تضيف روتيناً. وفي بطاقة '
                       'الروتينات في الرئيسية تتقاسم الأعمدة عرض البطاقة بالتساوي؛ وإذا لم تتسع تنكمش بالتساوي لكن '
                       'ليس دون أطول كلمة أو صورة فيها، وعندها فقط تتمرر البطاقة جانبياً. و«المتأخرة» في الرئيسية '
                       'فيها أيقونات الأشخاص نفسها، للأشخاص الذين لديهم شيء متأخر فقط. وللروتين الذي تصنعه بنفسك صورة '
                       'خاصة به: ملف PNG حتى 10 ميغابايت، يُختار تحت الاسم؛ والصورة الأكبر تُصغَّر لتناسب 312 × 312 '
                       'بكسل مع الحفاظ على شكلها (وتحتفظ روتينات يُسري بصورها). وتُحفظ مع بيانات العائلة، فتنتقل مع كل '
-                      'نسخة احتياطية. «روتينات العائلة» (الزر بجانب روتينات يُسري) تحتفظ بروتين مرة واحدة باسمه '
+                      'نسخة احتياطية. «روتينات العائلة» (خلف علامة +) تحتفظ بروتين مرة واحدة باسمه '
                       'ونجومه وصورته: اخترْه من القائمة، وفوقها مربع بحث، وأضفه لأي شخص. وتُخزَّن الصورة مرة واحدة، '
                       'لا مرة لكل شخص؛ وعلامة ✕ تزيله من القائمة، ويحتفظ به كل من لديه. والقلم (للبالغين فقط) يغيّر '
                       'اسمه أو نجومه أو صورته لكل من لديه دفعة واحدة: وتبقى أيامهم وأوقاتهم وترتيبهم، ولا يحتاج أحد '
                       'إلى إضافته من جديد. ومن أعاد تسمية نسخته أو أعطاها نجوماً أخرى يحتفظ باختياره. والنجوم '
-                      'المكتسبة تبقى. «إضافة روتين» و«روتينات يُسري» و«روتينات العائلة» في سطر واحد؛ وعلى الهاتف '
-                      'تُقرأ «إضافة» و«يُسري» و«العائلة»، وعلى شاشة صغيرة جداً تصبح «إضافة» مجرد +. وفي صفحة '
-                      'الروتينات يُفتح «إدارة الروتينات بالأشخاص» و«النجوم والمكافآت» بسهمهما ويبقيان كما تركتهما '
+                      'المكتسبة تبقى. '
+                      "روتينك الخاص و«روتينات يُسري» و«روتينات العائلة» كلها خلف علامة +. وفي أسفل صفحة الروتينات يُفتح"
+                      ' «إدارة الروتينات حسب الشخص» و«النجوم والمكافآت» بسهمهما ويبقيان كما تركتهما '
                       'عند تبديل الصفحات. ويبقى البحث فوق «تحديد» و«تعديل» وعناصر تحكم روتينات يُسري. اسأل يُسري: '
                       '«ماذا ضبطت لكل يوم؟» ليسرد كل روتين مضبوط لكل الأيام.',
                       'النجوم: كل علامة على روتين طفل تكسبه نجوماً بحسب «نجوم كل علامة» (روتين يُسري يبدأ بنجمة '
                       'واحدة، والروتين الذي تصنعه بنفسك بلا نجوم)؛ وسحب علامة يسحب نجومها. تُحتسب النجوم من يوم '
-                      'ظهورها، لا للعلامات الأقدم. وبطاقة نجوم كل طفل في أعلى الروتينات وفي الرئيسية. اضغطها لضبط '
+                      'ظهورها، لا للعلامات الأقدم. وبطاقة نجوم كل طفل في أسفل الروتينات تحت «النجوم والمكافآت» وفي الرئيسية. اضغطها لضبط '
                       'المكافآت، مثل السينما = 20 نجمة؛ وتُعرض المكافآت في جدول (المكافأة، النجوم المطلوبة، '
                       'الاحتفال)؛ ويضغط البالغ «تعديل» لتغيير اسم أي منها أو نجومها أو احتفالها، ثم «حفظ» مرة واحدة، '
                       'وتزيل ✕ في الصف تلك المكافأة. والمكافآت التي مُنحت تحتفظ باسمها ونجومها في السجل. اضغط '
@@ -2945,7 +2960,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'بدلاً منه، وببطء أكبر. وإذا فشلت القراءة يبقى السبب على الشاشة مع صورتك: اضغط «حاول مجدداً». '
                       'ويقرأ الذكاء الاصطناعي شيئاً واحداً في كل مرة، فبينما تُقرأ صورة هاتف آخر تقول شاشتك «بانتظار '
                       'مهمة أخرى».',
-                      'قارن الأسطر بالإيصال، وصحّح ما يلزم، واضغط «حفظ».',
+                      'قارن الأسطر بالإيصال. اضغط على سطر لفتحه وتصحيحه. والسطر المعلَّم مشكوك فيه أو ينقصه شيء. ثم اضغط «حفظ».',
                       'لكل سطر خانتا اسم: «المنتج» بلغة الإيصال (الألمانية لبيت في ألمانيا)، أياً كانت اللغة التي '
                       'تستخدم بها يُسري، لتصحح قراءة خاطئة مقابل الورقة، و«المنتج» باللغة الأخرى. غيّر إحداهما '
                       'فتتبعها الأخرى بعد لحظة؛ وبعد أن تكتب أنت في خانة لا تغيّرها الأخرى بعد ذلك. أفرغ خانة فتُملأ '
@@ -2982,8 +2997,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'يعرض كل صنف عدده مع وحدة قصيرة (6 قطع، 1 عبوة، 1.25 كغ)، وتعرض العبوة ما بداخلها. وعند إضافة صنف '
                    'أو تغييره، «يُباع كـ» يبيّن كيف يبيعه المتجر: قطعاً مفردة، أو عبوات (كيس، علبة، قنينة)، أو '
                    'بالوزن أو بالحجم؛ والعبوة تحتاج أيضاً إلى ما في الواحدة، مثل 5 قطع. و«السعر لكل …» و«السعر '
-                   'الإجمالي» يملأ كل منهما الآخر. وسلة المهملات بجانب الصنف لما فسد أو رُمي: تسأل كم، وتحسبه هدراً '
-                   'لا مستهلكاً. والقلم يغيّر الصنف. وتظهر الكميات بمنزلتين عشريتين على الأكثر، وتُختار الوحدات من '
+                   'الإجمالي» يملأ كل منهما الآخر. '
+                   "والضغط على اسم الصنف يغيّره. و«مرمي» خلف نقاطه الثلاث لما فسد: يسأل كم، ويحسبه هدراً لا مستهلكاً."
+                   ' وتظهر الكميات بمنزلتين عشريتين على الأكثر، وتُختار الوحدات من '
                    'قائمة: قطع أو غ أو كغ أو مل أو سل أو ل. وتقبل الأسعار والكميات النقطة علامة عشرية؛ والفاصلة '
                    'المكتوبة تتحول إلى نقطة.',
                    'أضف صنفاً واحداً بـ«مسح» أو «صورة» أو «إضافة». ولتسوق كامل صوّر الإيصال في الرئيسية.',
@@ -3004,15 +3020,15 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      ['اضغط علامة + بجانب مربع البحث لإضافة صنف: وأثناء الكتابة تُعرض منتجات محفوظة. أو اضغط «املأ '
                       'قائمتي». ومربع البحث يجد سطراً في القائمة.',
                       'الأصناف المعلَّمة «احتفظ دائماً» تدخل القائمة عندما توشك على النفاد.',
-                      'اضبط هذا بالقلم على صنف في المخزون، وحدّد أيام تسوقك، يوماً أو أكثر، من المزيد ← الإعدادات ← أيام التسوق'
+                      'افتح صنفاً في المخزون لضبط هذا، وحدّد أيام تسوقك، يوماً أو أكثر، من المزيد ← الإعدادات ← أيام التسوق'
                       '. والاحتياطي هناك يضيف ما يكفي لوقت أطول قليلاً، تحسباً لعدم قدرتك على الذهاب في اليوم. '
                       'أو اختر «مدى الثقة بأنه يكفي»: فيحصل كل منتج على ما يكفي حتى الرحلة التالية 9 مرات من 10، من '
                       'عاداته الخاصة.',
-                      'الناقص والزائد يغيّران العدد. والقلم يفتح المنتج، حيث يمكنك تغيير متى يدخل القائمة.',
-                      '«نسخ قائمتي» ينسخ القائمة لتلصقها في ملاحظاتك للمتجر.',
+                      'الناقص والزائد يغيّران العدد. والدائرة تضع العلامة. والضغط على الاسم يفتح المنتج، حيث يمكنك تغيير متى يدخل القائمة.',
+                      '«نسخ القائمة» يأخذ القائمة معك إلى المتجر: يفتح نافذة المشاركة في الهاتف إن كانت متوفرة، وإلا ينسخها لملاحظاتك. والسطر المحذوف بالخطأ يعود بـ«تراجع» في الرسالة أسفل الشاشة.',
                       'مع HTTPS (المزيد ← الإعدادات ← أين تعيش بياناتك) يفتح يُسري بسرعة: يحتفظ الهاتف بملفات يُسري نفسها، وتُجلب '
                       'النسخة الجديدة في الخلفية وتُستخدم في المرة التالية. وتعرض «المزيد ← الإعدادات ← حول يُسري» النسخة التي يشغّلها '
-                      'هذا الهاتف، و«التحديث الآن» عندما يكون لدى الحاسوب نسخة أحدث. ويحتفظ الهاتف أيضاً بآخر قائمة '
+                      'هذا الجهاز، و«التحديث الآن» عندما يكون لدى الحاسوب نسخة أحدث. ويحتفظ الهاتف أيضاً بآخر قائمة '
                       'للمتجر دون اتصال. وتنتظر العلامات على الهاتف وتُرسل عندما يصل إلى يُسري من جديد، كل واحدة مرة '
                       'واحدة.',
                       'خارج البيت لا تعمل إلا قائمة التسوق، وتكون التبويبات الأخرى رمادية حتى يصل الهاتف إلى يُسري من '
@@ -3030,13 +3046,15 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'المحدد على هذا الجهاز. ويتحدّث كل دقيقة ما دامت الرئيسية مفتوحة. ولا تُعطى أحداث اليوم كله '
                       'وقتاً مختلقاً. وإذا كان التقويم غير متاح فتقول الرئيسية ذلك؛ وإذا لم يكن هناك موعد محدد الوقت '
                       'فتقول ذلك بوضوح.',
-                      'في الرئيسية والتقويم، اضغط «إضافة» لاختيار موعد أو مهمة للتاريخ المحدد. واضغط موعداً لقراءة '
-                      'تفاصيله؛ وعدّله أو احذفه من «المزيد»، بعد تأكيد. و«حفظ» يبيّن أنه يعمل، ويمنع إرسالاً ثانياً، '
+                      'في الرئيسية والتقويم، '
+                      "اضغط + لتضيف شيئاً في التاريخ المحدد، ثم اختر «موعد» أو «مهمة» في أعلى النموذج؛ ويبقى ما كتبته عند التبديل. وتأتي النهاية بعد البداية بساعة إلى أن تحددها بنفسك. واضغط موعداً لقراءة تفاصيله أو لتعديله أو حذفه، بعد تأكيد."
+                      ' و«حفظ» يبيّن أنه يعمل، ويمنع إرسالاً ثانياً، '
                       'ويُبقي النموذج إذا فشل الحفظ.',
                       '«اليوم» يعرض عموداً لكل حساب في العائلة. و«الأسبوع» يعرض سبعة أعمدة أيام بدلاً من جدول '
                       'بالساعات، ووقت كل عنصر تحت عنوانه؛ و«الشهر» يعرض شبكة التقويم. وأزرار «الجميع»/الشخص '
-                      'المتساوية الحجم تتسع في سطر واحد وتحدد المدخلات المعروضة. و«اليوم» و«السابق» و«التالي» تنتقل '
-                      'خلال الفترة المحددة. وفي «الأسبوع» أو «الشهر» اختر «تقويم بملء الشاشة» لتوسيع الشبكة، أو اضغط '
+                      'المتساوية الحجم تتسع في سطر واحد وتحدد المدخلات المعروضة. '
+                      "و«السابق» و«التالي» تنتقلان خلال الفترة المحددة، والضغط على التاريخ يأخذك مباشرة إلى أي يوم، ويظهر «اليوم» عندما لا يكون اليوم الحالي ظاهراً."
+                      ' وفي «الأسبوع» أو «الشهر» اختر «تقويم بملء الشاشة» لتوسيع الشبكة، أو اضغط '
                       'مدخلاً لفتحه. و«إنجازات صغيرة» تعرض تقدم مكافآت الأطفال المؤهلين، وعنوانها يفتح «الروتينات».',
                       'اختر في النموذج لمن هو والأولوية: للجميع، أو لشخص أو أكثر، مثل الوالدين معاً لموعد طفل، فلا '
                       'يراه الطفل.',
@@ -3046,9 +3064,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'تحتاج المهمة المتكررة إلى تاريخ استحقاق. وعند إنجازها تنتقل إلى تاريخها التالي؛ وتظهر '
                       'تواريخها اللاحقة بعلامة تكرار متقطعة ويمكن وضع علامة عليها عند حلول موعدها.',
                       'اضغط علامة الصح الدائرية على مهمة عند انتهائها. وتبقى المهام المتأخرة في الرئيسية حتى ذلك '
-                      'الحين. وتبقى المهمة المنجزة في يومها باهتة، مع من وضع العلامة ومتى. وضعت العلامة بالخطأ؟ اضغط '
-                      '«تراجع» في الملاحظة التي تظهر في الأسفل، أو لاحقاً على المهمة الباهتة، فتعود مفتوحة. وسلة '
-                      'المهملات بجانبها تزيل المهمة نهائياً.',
+                      'الحين. وتبقى المهمة المنجزة في يومها باهتة، مع من وضع العلامة ومتى. وضعت العلامة بالخطأ؟ '
+                      "اضغط علامتها مرة أخرى، أو «تراجع» في الملاحظة التي تظهر في الأسفل، فتعود مفتوحة. و«حذف» خلف النقاط الثلاث بجانبها يحذف المهمة نهائياً.",
                       '«تنبيه الهاتف» في النموذج يختار متى يرنّ الهاتف لتلك المدخلة: لموعد له وقت، عند بدايته أو '
                       'قبله بـ 15 دقيقة أو ساعة أو يوم؛ ولليوم كله أو لمهمة، في صباح ذلك اليوم أو مساء اليوم السابق '
                       'أو قبل يومين؛ و«وقت خاص» يختار اليوم (حتى 7 أيام قبله) وساعة الوقت، مثل قبل يومين في الساعة '
@@ -3067,8 +3084,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       ['المنتجات التي لها تاريخ انتهاء يُذكَّر بها ما دام منها شيء متبقٍّ.',
                        '«المزيد ← المنتجات» يسرد كل منتج حُفظ يوماً؛ وتعرض «تصفيته» «في المخزون» أو «انتهى» أو «بدون '
                        'باركود»، وفئة.',
-                       'على تذكير اختر «مستهلك» أو «مرمي» أو «لاحقاً» أو «تجاهل».',
-                       'غيّر مدى التحذير المبكر من المزيد ← الإعدادات ← الإشعارات.',
+                       'للتذكير زر واحد: «مستهلك»، أو «مرمي» إذا انتهت الصلاحية. والنقاط الثلاث بجانبه فيها الباقي، ومنه «لاحقاً» و«إلغاء».',
+                       'يغيّر المشرف مدى التحذير المبكر من المزيد ← الإعدادات ← الإشعارات.',
                        'عندما يكون يُسري مغلقاً، يذكّرك تقويم الهاتف نفسه عبر رابط تقويمه (التقويم ← تقويم يُسري على '
                        'هاتفي). وفي كل مدخلة هناك رابط «افتح في يُسري» لوضع العلامة بضغطة واحدة. ومع HTTPS يستطيع '
                        'المشرف أيضاً تفعيل الإشعارات الفورية من المزيد ← الإعدادات ← الميزات المتصلة. ثم يختار كل هاتف من المزيد ← الإعدادات ← الإشعارات تحت «ما يرسل إشعاراً»'
@@ -3117,7 +3134,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'اسأل: ماذا تستطيع أن تفعل؟ أو اطلب قائمة بالميزات، فأسرد كل ميزة.',
                  'المتابعات القصيرة تعمل: بعد «ماذا عندنا اليوم؟» اسأل «وغداً؟»، وبعد «متى تُجمع حاوية العضوي؟» اسأل '
                  '«وحاوية الورق؟»، وبعد «هل عندنا حليب؟» اسأل «وزبدة؟». أحتفظ بآخر سؤال لك 10 دقائق، لك أنت فقط على '
-                 'هذا الهاتف. وتذكر الإجابة أي سؤال تتابعه؛ و× تنسى. والسؤال الذي يسمّي كل شيء يقف بنفسه كما كان. '
+                 'هذا الجهاز. وتذكر الإجابة أي سؤال تتابعه؛ و× تنسى. والسؤال الذي يسمّي كل شيء يقف بنفسه كما كان. '
                  'وبعد إجابة من الذكاء الاصطناعي يكمل رد قصير مثل «نعم من فضلك» أو «لا شكراً» من تلك الإجابة. وكذلك '
                  'الرسائل القصيرة المعتمدة على الإجابة السابقة، مثل «لماذا؟» أو «أخبرني أكثر» أو «رتّبها حسب الوقت» '
                  'أو «المتأخرة فقط».',
@@ -3168,13 +3185,14 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'اللوحة وباقي خيارات المظهر. حجم النص: − و+ يغيّران النص بخطوات 5٪ من 90٪ إلى 125٪ بينما تبقى '
                       'البطاقات والحدود والأيقونات بحجمها؛ و«إعادة ضبط النص» تعيد النص وحده إلى 100٪. و«إعادة ضبط '
                       'الكل» يختار العائلة/الجهاز/العنابي/النباتي من جديد. السمة: سبعة مظاهر، كل واحد بضغطة: «الثلج» '
-                      '(يوم ثلجي مشرق، تتساقط رقائقه خلف البطاقات) و«الفوانيس» (لوحة داكنة فيروزية، وفوانيس، وحواف '
-                      'ذهبية لامعة)، وخمسة فاتحة: المستكشفون، والملعب، وحديقة الربيع، ونادي الملصقات، وغابة الشتاء. '
+                      '(يوم ثلجي مشرق، وداكن ليلاً، تتساقط رقائقه خلف البطاقات) و«الفوانيس» (لوحة داكنة فيروزية، وفوانيس، وحواف '
+                      'ذهبية لامعة)، وخمسة أخرى: المستكشفون، والملعب، وحديقة الربيع، ونادي الملصقات، وغابة الشتاء. '
                       'وللثلج صور روتين منسوجة خاصة به وهو السمة الوحيدة التي لها صورة للاستيقاظ. وتتساقط رقائقه من '
                       'تلقاء نفسها؛ وإذا كان هاتفك أو ماكك مضبوطاً على حركة أقل فإنها تقف ساكنة. وتأتي كل سمة '
                       'بألوانها وصورها وصور روتينها؛ وحيث لا تملك سمة صورة لروتين تظهر الصورة المعتادة، والصور التي '
-                      'رفعتها لا تتغير أبداً. وعندما تكون سمة مفعّلة تكون ألوانها ومظهرها الفاتح وخلفيتها وزخرفتها '
-                      'ثابتة، فتكون اللوحة والفاتح أو الداكن والخلفية والزخرفة رمادية؛ ويعمل الخط وحجم النص والحركة. '
+                      'رفعتها لا تتغير أبداً. '
+                      "ولكل سمة نسخة فاتحة وأخرى داكنة، وتتبع الفاتح أو الداكن أو الجهاز كما اخترت. وعندما تكون سمة مفعّلة تكون ألوانها وخلفيتها وزخرفتها ثابتة، فتكون اللوحة والخلفية والزخرفة رمادية؛ ويعمل الفاتح أو الداكن والخط"
+                      ' وحجم النص والحركة. '
                       'و«معتاد» يعيد بالضبط ما كان لديك قبل ذلك. وتغيّر السمة المظهر فقط، لا ما يفعله زر. وزر الملف '
                       'الشخصي في الرأس يبدّل المستخدمين.',
                       'ويجد البحث في أعلى الإعدادات أيضاً الإعداد الموجود داخل صفحة ويذكر اسمه. وقبل كم يوماً من '
@@ -3199,7 +3217,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'في تبويب التقويم «تقويم يُسري على هاتفي»: رابط خاص لكل شخص لتطبيق التقويم في الهاتف نفسه، مع '
                       'تنبيهات، في اتجاه واحد. آيفون: الإعدادات ← التقويم ← الحسابات ← إضافة تقويم مشترَك به. '
                       'أندرويد: تطبيق ICSx⁵. وليس خيار «من عنوان URL» في Google Calendar، فلا يصل إلى بيت.',
-                      'اختيار اسمك يسجّل هذا الهاتف باسمك. وفي «ملفي الشخصي» «رمز PIN الخاص بك»: يستطيع أي بالغ '
+                      'اختيار اسمك يسجّل هذا الجهاز باسمك. وفي «ملفي الشخصي» «رمز PIN الخاص بك»: يستطيع أي بالغ '
                       'إضافة 4 إلى 8 أرقام، تُكتب مرتين، مع عين لرؤيتها؛ ثم اختيارك يطلبه مرة على كل هاتف أو متصفح، '
                       'ويبقى مسجّل الدخول 30 يوماً. وبعد أن يكون لأي شخص PIN، لا يرى الهاتف غير المسجّل الدخول '
                       'شيئاً، ولا يفتح إعدادات الأشخاص والبيانات والنسخ الاحتياطي ونموذج الذكاء الاصطناعي والميزات '
@@ -3259,7 +3277,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'خانات السعر سعر كل سوق للعبوة الواحدة، مع تاريخه؛ اضغط واحدة لاستخدامها. وإذا كان المباع قطعاً '
                     'أو عبوات تذهب إلى «السعر لكل»؛ وبالوزن أو الحجم تصبح سعر الكيلوغرام أو اللتر عندما تعرف القائمة '
                     'حجم العبوة، وإلا «السعر الإجمالي» للعبوة الواحدة. ولا يُملأ شيء من تلقاء نفسه.',
-                    '«مقارنة الأسعار» هو تبويب «الأسعار» في «المشتريات»، للمشرفين: تحت المزيد ← المشتريات ← الأسعار، أو في شريط القائمة إن وضعته هناك من «شريط القائمة» (وعلى الحاسوب يكون في القائمة الجانبية)، وتحت «استيراد بيانات السوق» ← «البيانات المخزّنة». واسأل «اسأل يُسري» أين تستطيع الشراء بأرخص أيضاً. يسرد كل منتج اشتريته وتعرفه بيانات السوق، في ثلاث مجموعات: «أرخص في مكان آخر» و«تشتريه بسعر جيد بالفعل» و«غير قابل للمقارنة بعد» (حجم العبوة مجهول أو مختلف)؛ ويذكر الصف المتجر الذي اشتريت منه وسعره. وعندما يكون حجم العبوة مجهولاً افتح المنتج واضغط «إضافة حجم العبوة»، أو القلم بجانب سعرك: اكتب ما تحتويه العبوة الواحدة واختر مل أو ل أو غ أو كغ أو قطعة. يُحفظ على المنتج، وتبقى إيصالاتك كما هي، ويُقارن المنتج منذ ذلك الحين. و«الأرخص» يسمّي أرخص متجر، وهو متجرك أنت عندما تدفع أقل بالفعل. ويُصحَّح حجم عبوة مدخلة في السوق بالطريقة نفسها: رقم ووحدة. وتقول بطاقة في الأعلى كم يمكنك أن توفر تقريباً في السنة، إذا بقيت الأسعار. والبحث والتصفية في الأعلى؛ والمنتجات التي لا تعرفها بيانات السوق تُحصى فقط. ويأتي أولاً «هل هذا هو الصنف نفسه؟»: نادراً ما يُكتب الاسم في الإيصال وفي القائمة بالشكل نفسه، لذلك يسأل يُسري عن الأسماء القريبة، ثلاثة على الأكثر لكل منتج، والأكثر شراءً أولاً. اضغط «نفسه» أو «ليس نفسه»؛ ويُذكر إذا كان الحجم مختلفاً. ولا يُحسب شيء قبل جوابك، ويبقى جوابك للإيصالات اللاحقة والقوائم الجديدة، و«تراجع» يلغيه، هناك أو في صفحة المنتج. وإذا كانت الصفحة فارغة تقول السبب وما العمل.',
+                    '«مقارنة الأسعار» هو تبويب «الأسعار» في «المشتريات»، للمشرفين: تحت المزيد ← المشتريات ← الأسعار، أو في شريط القائمة إن وضعته هناك من «شريط القائمة» (وعلى الحاسوب يكون في القائمة الجانبية)، وتحت «استيراد بيانات السوق» ← «البيانات المخزّنة». واسأل «اسأل يُسري» أين تستطيع الشراء بأرخص أيضاً. يسرد كل منتج اشتريته وتعرفه بيانات السوق، في ثلاث مجموعات: «أرخص في مكان آخر» و«تشتريه بسعر جيد بالفعل» و«غير قابل للمقارنة بعد» (حجم العبوة مجهول أو مختلف)؛ ويذكر الصف المتجر الذي اشتريت منه وسعره. وعندما يكون حجم العبوة مجهولاً افتح المنتج واضغط «إضافة حجم العبوة»، أو القلم بجانب سعرك: اكتب ما تحتويه العبوة الواحدة واختر مل أو ل أو غ أو كغ أو قطعة. يُحفظ على المنتج، وتبقى إيصالاتك كما هي، ويُقارن المنتج منذ ذلك الحين. و«الأرخص» يسمّي أرخص متجر، وهو متجرك أنت عندما تدفع أقل بالفعل. ويُصحَّح حجم عبوة مدخلة في السوق بالطريقة نفسها: رقم ووحدة. وتقول بطاقة في الأعلى كم يمكنك أن توفر تقريباً في السنة، إذا بقيت الأسعار. والبحث والتصفية في الأعلى؛ والمنتجات التي لا تعرفها بيانات السوق تُحصى فقط. ويأتي أولاً «هل هذا هو الصنف نفسه؟»: نادراً ما يُكتب الاسم في الإيصال وفي القائمة بالشكل نفسه، لذلك يسأل يُسري عن الأسماء القريبة، ثلاثة على الأكثر لكل منتج، والأكثر شراءً أولاً. اضغط «نفسه» أو «ليس نفسه»؛ ويُذكر إذا كان الحجم مختلفاً. ولا يُحسب شيء قبل جوابك، ويبقى جوابك للإيصالات اللاحقة والقوائم الجديدة، و«تراجع» يلغيه، هناك أو في صفحة المنتج. وإذا كانت الصفحة فارغة تقول السبب وما العمل. و«امسح للتأكيد» يقرأ باركود العبوة: إن كان هو نفسه في القائمة فالمنتج مطابق. وإذا كانت علامة خاصة بمتجر في أحد الطرفين يقول الزر «مشابه» بدل «نفسه»: متجر آخر يبيع شيئاً مقارباً، ويُقارن بالكيلوغرام أو اللتر أو القطعة فقط. وبعد «نفسه» تأخذ ضغطة واحدة حجم العبوة من القائمة إذا كان حجم عبوتك غير معروف.',
                     'اضغط منتجاً لترى «تدفع» و«الأرخص»، ثم حتى ثلاث جمل: أين هو أرخص (عرض مع آخر يوم له)، وكيف تغيّر '
                     'سعرك، وأرخص متجر لك. وتحت ذلك مخطط لـ 12 شهراً من أسعارك، نقاط ملونة بحسب المتجر، وسعر كل سوق '
                     'كخط متقطع (والعرض منقط حتى آخر يوم له)، وكل سعر مع تاريخه. وفحص المنتج نفسه مطوي تحت «المنتج '
@@ -3335,12 +3353,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'Tailscale؛ وعند التفعيل يجيب، دون إعادة تشغيل.',
                     'الإشعارات الفورية: تذكيرات على الهاتف حتى والتطبيق مغلق. تمرّ عبر خدمة الإشعارات لدى Apple أو '
                     'Google. اختر رسائل بلا محتوى، أو نص التذكير مشفّراً بحيث لا تستطيع خدمة الإشعارات قراءته. ثم '
-                    'يفعّلها كل هاتف لنفسه بـ«أشعرني على هذا الهاتف»، ويختار ما يرسل إشعاراً (قائمة اليوم، تنبيهات '
-                    'المهام، المواعيد، الحاويات)، ويوقفها بـ«الإيقاف على هذا الهاتف»؛ وتحتفظ الهواتف الأخرى '
+                    'يفعّلها كل هاتف لنفسه بـ«أشعرني على هذا الجهاز»، ويختار ما يرسل إشعاراً (قائمة اليوم، تنبيهات '
+                    'المهام، المواعيد، الحاويات)، ويوقفها بـ«الإيقاف على هذا الجهاز»؛ وتحتفظ الهواتف الأخرى '
                     'بإشعاراتها. وتصل أيضاً خارج البيت. وإذا كانت إشعارات يُسري متوقفة في إعدادات الهاتف فتقول الصفحة '
                     'ذلك.'
                     " على جهاز مشترك لا يتلقى التذكيرات إلا من سجّل الدخول. وتعود تذكيراتك عندما تسجّل الدخول هنا"
-                    " من جديد.",
+                    " من جديد. وإذا انتهى تسجيل دخولك على هذا الجهاز، تقول الرسالة فقط إن هناك تذكيراً وإن عليك تسجيل الدخول. وبعد 30 يوماً لا يصل شيء.",
                     '«فحص الإنترنت» يختبر فقط هل يستطيع هذا الحاسوب الوصول إلى الإنترنت: اتصال واحد بخادم الإشعارات '
                     'لدى Google (أو Apple)، دون بيانات، ولا يعمل إلا عندما تضغطه. ووجود اتصال لا يعني أن يُسري '
                     'يستخدمه: فلا يبحث يُسري أبداً عن الطقس أو الأخبار أو الأسعار. وبدونه تنتظر هذه الميزات ويستمر كل '
@@ -3450,8 +3468,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'فعل ذلك. انسخ قالب المحادثة بـ ollama show qwen3.5:4b --modelfile، ووجّه سطر FROM فيه إلى '
                       'ملفك، وشغّل ollama create yusri-family:4b. والنموذج الذي يقرأ الصور يحتاج أيضاً إلى تحويل جزء '
                       'الصور فيه، وهي أصعب خطوة.',
-                      'قِس قبل أن تبدّل: شغّل proof/typed.py وproof/bench_receipts.py بالنموذج الجديد وقارن بـ '
-                      'the proof test. بدّل فقط إذا كان أفضل فيما دربته عليه وليس أسوأ في الباقي. ويبقى نموذجك القديم '
+                      'قِس قبل أن تبدّل: شغّل proof/typed.py وproof/bench_receipts.py بالنموذج الجديد وقارن '
+                      'بنتائج نموذجك الحالي. بدّل فقط إذا كان أفضل فيما دربته عليه وليس أسوأ في الباقي. ويبقى نموذجك القديم '
                       'مثبّتاً، فتستطيع العودة من المزيد ← الإعدادات ← نموذج الذكاء الاصطناعي.',
                       'تذكّر: المهايئ يناسب نموذجاً أساسياً واحداً بعينه، فنموذج أساسي جديد يعني تدريباً من جديد. '
                       'ولا يعلّم جيداً إلا ما راجعه شخص. واحذف النسخة وdata/training عندما تنتهي.',
@@ -3504,7 +3522,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    '\u200e.local. واسم آخر يعرض unknown_host حتى يُضاف إلى HOUSEHOLD_HOSTS.',
                    'تسألك الصفحة الأولى من أنت: اضغط اسمك. ومن لديه PIN شخصي يكتبه مرة واحدة على كل هاتف. ويتذكرك '
                    'الهاتف. وللتبديل اضغط اسمك في الأعلى. ولتسجيل الخروج: المزيد ← الإعدادات ← ملفي الشخصي ← تسجيل الخروج على '
-                   'هذا الهاتف. وإذا قالت الصفحة إنها لا تصل إلى يُسري، فتأكد أن الحاسوب يعمل وأن الهاتف على واي فاي '
+                   'هذا الجهاز. وإذا قالت الصفحة إنها لا تصل إلى يُسري، فتأكد أن الحاسوب يعمل وأن الهاتف على واي فاي '
                    'البيت، ثم اضغط «حاول مجدداً».',
                    '«المزيد ← الإعدادات ← أين تعيش بياناتك» يسرد كل عنوان يعمل، الأفضل أولاً، مع «استخدم هذا على هواتفك» على '
                    'الأفضل: في أي مكان (Tailscale، ما دام «الوصول عن بُعد» مفعّلاً)، وفي البيت · آمن (Caddy، شهادة '

@@ -70,7 +70,7 @@ test("a reload after an ended session never signs the last person in by itself",
 test("a waiting tick is neither shown to nor sent as somebody else, and still waits for its own person", async () => {
   const queue = core.slice(core.indexOf("let offlineSince = null;"), core.indexOf("const problem = (e) ="));
   const kept = {}, sent = [];
-  const ctx = vm.createContext({ person: { id: 1 }, crypto: { randomUUID: () => "op-" + Math.random() }, store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } }, toast() {}, t: (k) => k, setTimeout, clearTimeout, AbortController,
+  const ctx = vm.createContext({ person: { id: 1 }, crypto: { randomUUID: () => "op-" + Math.random() }, store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } }, toast() {}, t: (k) => k, counted: (k) => k, setTimeout, clearTimeout, AbortController,
     api: async (p) => { if (ctx.away) throw new Error("network"); sent.push([ctx.person.id, p]); return {}; } });
   vm.runInContext(queue + ";Object.assign(globalThis, { sendWaiting, waitingTicks, sendTick });", ctx);
   ctx.away = true; await ctx.sendTick(7, true, "Milk"); ctx.away = false;
@@ -99,7 +99,7 @@ test("coming back to the page asks once and quietly: ended goes, no connection s
 function asking({ person, now, stored = {}, late = 1 }) {
   const d = device({ stored: { person: String(person?.id ?? ""), ...stored }, person });
   let left = late; const urls = [];
-  Object.assign(d.ctx, { navSeq: 0, setTimeout: () => 0, setOwnChange() {}, choosePerson: () => { d.seen.names = (d.seen.names || 0) + 1; }, drawChrome() {}, toast() {}, t: (k) => k,
+  Object.assign(d.ctx, { navSeq: 0, setTimeout: () => 0, setOwnChange() {}, choosePerson: () => { d.seen.names = (d.seen.names || 0) + 1; }, drawChrome() {}, toast() {}, t: (k) => k, counted: (k) => k,
     fetch: async (u) => { urls.push(u); if (u === "/api/session") return { ok: true, json: async () => ({ person: now && { id: now } }) }; const ok = left-- <= 0; return { ok, status: ok ? 200 : 401, headers: { get: () => null }, text: async () => (ok ? '{"fine":1}' : '{"detail":"who_needed"}') }; } });
   d.ctx.document.body = { classList: { toggle() {} } }; delete d.ctx.api;
   vm.runInContext(cut(core, "const readsInFlight", "// This device is no longer") + cut(core, "async function api(", "const post = async") .replace(/export\s*$/, "") + ";globalThis.api = api;", d.ctx);

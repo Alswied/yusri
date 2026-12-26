@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { backToMore, lives, page, loadFailed } from "../chrome.js";
-import { $, api, el, euros, filterBar, icon, modal, money, niceDate, oneSeparator, person, pinLink, post, problem, putJson, show, soon, sure, t, toCents, toast, emptyState } from "../core.js";
+import { $, counted, api, el, euros, filterBar, icon, modal, money, niceDate, oneSeparator, person, pinLink, post, problem, putJson, show, soon, sure, t, toCents, toast, emptyState, plusMenu } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { dayName, fromIso, isoDay, locale, nameOf, people, personSelectOne, plusDays, setPeople } from "./calendar.js";
 import { backLink, backTo, isAdmin, childMay } from "./models.js";
@@ -15,6 +15,7 @@ import { markChanged } from "../unsaved.js";
 // What the family pays regularly, until when, and whether it was cancelled. Yusri keeps only what the family typed or
 // confirmed; the server works out the last day to cancel from it. No legal rules, no advice, no letters (the house rules).
 // A child never sees this page (pin.CHILD_NEVER, pageAllowed).
+const SCAN_FILES = "image/*,application/pdf";
 const conFilter = { kind: "", person: "", status: "current", soon: "" };
 let conSearch = "";
 const CON_CATEGORIES = { contract: ["subscription", "phone", "energy", "insurance", "health", "other"], paper: ["id_card", "passport", "licence", "residence", "car_check", "other"], warranty: ["other"] };
@@ -22,8 +23,8 @@ const conCat = (i) => t(`con_cat_${i.kind}_${i.category}`);
 const conSoon = (iso) => iso && iso <= plusDays(isoDay(new Date()), 30);
 const conRhythm = (n) => t({ 1: "con_every_1", 3: "con_every_3", 6: "con_every_6", 12: "con_every_12" }[n]);
 const conPrice = (i) => (i.price_cents == null ? null : `${money(i.price_cents)} ${conRhythm(i.every_months)}`);
-const conNotice = (i) => (i.notice_unit ? t("con_notice_" + i.notice_unit + (i.notice_count === 1 ? "_one" : ""), { n: i.notice_count }) : null);
-const conMonths = (n) => t(n === 1 ? "con_months_one" : "con_months", { n });
+const conNotice = (i) => (i.notice_unit ? counted("con_notice_" + i.notice_unit, i.notice_count) : null);
+const conMonths = (n) => counted("con_months", n);
 function conRight(i) {
   const today = isoDay(new Date());
   if (i.status === "ended") return el("span", { class: "small" }, t("con_ended"));
@@ -50,26 +51,28 @@ export async function viewContracts() {
       && (conFilter.status === "all" || (conFilter.status === "current" ? i.status !== "ended" : i.status === conFilter.status))
       && (!conFilter.soon || (i.kind === "contract" ? conSoon(i.cancel_by) : i.remind_on && i.remind_on <= today))
       && (!q || [i.name, i.provider, i.number, i.note].some((x) => (x || "").toLowerCase().includes(q))));
-    const search = el("span", { class: "clearable", style: "margin:0;flex:1" }, el("input", { type: "search", value: conSearch, placeholder: t("con_search"), "aria-label": t("con_search"), "data-clear": "1", style: "margin:0",
+    const search = el("span", { class: "clearable", style: "margin:0;flex:1" }, el("input", { type: "search", value: conSearch, placeholder: t("search_short"), "aria-label": t("con_search"), "data-clear": "1", style: "margin:0",
       oninput: (e) => { conSearch = e.target.value; clearTimeout(viewContracts.typing); viewContracts.typing = setTimeout(viewContracts, 250); } }));
     // The filters live in the Filter button only (the house rules).
-    const bar = filterBar({ search, apply: (picks) => { Object.assign(conFilter, picks); viewContracts(); }, groups: [
+    const may = childMay("contracts", "all");  // someone who may only look sees no button that would be refused
+    const add = may && data.items.length > 0 && plusMenu("add", [["camera", t("con_scan"), conScan, false, SCAN_FILES], ["edit", t("con_type"), () => contractForm({ kind: "contract" })]]);
+    const bar = filterBar({ search, after: add, apply: (picks) => { Object.assign(conFilter, picks); viewContracts(); }, groups: [
       { key: "kind", title: t("con_what"), options: [["", t("filter_all")], ["contract", t("con_kind_contract")], ["paper", t("con_kind_paper")], ["warranty", t("con_kind_warranty")]], value: conFilter.kind, start: "" },
       { key: "status", title: t("con_status"), options: [["current", t("con_s_current")], ["cancelled", t("con_cancelled")], ["ended", t("con_ended")], ["all", t("filter_all")]], value: conFilter.status, start: "current" },
       { key: "soon", title: t("con_soon_title"), options: [["", t("filter_all")], ["soon", t("con_soon")]], value: conFilter.soon, start: "" },
       ...(people.length > 1 ? [{ key: "person", title: t("for_whom"), options: [["", t("filter_all")], ["family", t("everyone")], ...people.map((p) => [String(p.id), p.name])], value: conFilter.person, start: "" }] : [])] });
-    const may = childMay("contracts", "all");  // someone who may only look sees no button that would be refused
-    const scan = fileButton("secondary", t("con_scan"), { look: "camera", accept: "image/*,application/pdf", onfile: conScan, needsAi: true });
     show(backTo ? backLink() : backToMore("contracts"), el("h2", {}, t("contracts")),  // from a Statistics figure: back to Statistics
       el("div", { class: "card" }, el("div", { class: "row between" },
         el("div", {}, el("div", { class: "small" }, t("con_per_month")), el("div", { class: "bold con-total" }, money(data.per_month_cents))),
-        el("div", { class: "right" }, el("div", { class: "small" }, t("con_per_year")), el("div", { class: "bold con-total" }, money(data.per_year_cents))))),
+        el("div", { class: "right" }, el("div", { class: "small" }, t("con_per_year")), el("div", { class: "bold con-total" }, money(data.per_year_cents)))),
+        data.items.some((i) => i.kind === "contract") && el("button", { class: "secondary wide con-year", onclick: () => contractYear(new Date().getFullYear()) }, icon("chart"), t("con_year"))),
       bar,
       shownItems.length ? el("div", { class: "card tight" }, ...shownItems.map((i) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => contractPage(i.id) },
         el("div", { class: "grow" }, el("div", { class: "bold" }, i.name), el("div", { class: "tag" }, conMeta(i))), conRight(i))))
         : data.items.length ? emptyState("search", t("con_none_match")) : emptyState("file", t("con_none")),
-      may && el("div", { class: "quick two" }, scan, el("button", { class: "primary", onclick: () => contractForm({ kind: "contract" }) }, icon("edit"), t("con_type"))),
-      data.items.some((i) => i.kind === "contract") && el("button", { class: "secondary wide", onclick: () => contractYear(new Date().getFullYear()) }, icon("chart"), t("con_year")));
+      // Nothing saved yet: the two ways to begin stand open on the page (UX-44); later they are behind the +.
+      may && !data.items.length && el("div", { class: "quick two" }, fileButton("secondary", t("con_scan"), { look: "camera", accept: SCAN_FILES, onfile: conScan, needsAi: true }),
+        el("button", { class: "primary", onclick: () => contractForm({ kind: "contract" }) }, icon("edit"), t("con_type"))));
   } catch (e) { loadFailed(e, { title: t("contracts"), again: viewContracts, back: backTo ? backLink() : backToMore("contracts") }); }
 }
 // One contract, paper or warranty: the date that matters on top, its details, then Price, Cancelled and More.
@@ -149,7 +152,7 @@ export async function contractForm(start, scanned = false) {
         el("p", { class: "small" }, t("con_last_day_hint")),
         field(t("con_number"), { value: r.number || "", maxlength: 80 }, (v) => { r.number = v; })]
         : [el("div", { class: "grid2" }, field(t("con_expires"), { type: "date", value: r.expires_on || "", required: true }, (v) => { r.expires_on = v; }),
-          select("con_remind", r.remind_months ?? (r.kind === "paper" ? 3 : 0), [[0, t("con_remind_none")], 1, 2, 3, 6].map((n) => (Array.isArray(n) ? n : [n, t(n === 1 ? "con_months_before_one" : "con_months_before", { n })])), (v) => { r.remind_months = +v; }))]),
+          select("con_remind", r.remind_months ?? (r.kind === "paper" ? 3 : 0), [[0, t("con_remind_none")], 1, 2, 3, 6].map((n) => (Array.isArray(n) ? n : [n, counted("con_months_before", n)])), (v) => { r.remind_months = +v; }))]),
       el("label", {}, t("note"), el("textarea", { maxlength: 500, rows: 3, "aria-label": t("note"), oninput: (e) => { r.note = e.target.value; } }, r.note || ""))].filter(Boolean));
   };
   draw();

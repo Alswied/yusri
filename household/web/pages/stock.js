@@ -4,9 +4,9 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go, page, loadFailed } from "../chrome.js";
-import { $, CATEGORIES, amount, api, askAmount, catName, categoryPicker, countText, el, fillNames, filterBar, home, icon, lang, oneLanguage, loadCategories, loadNames, money, niceDate, ownCategories, packMissing, packText, person, post, pricePair, problem, quietShow, setQuietShow, show, shown, soldAs, soldMode, soon, store, sure, t, toast, writtenOther, decimalMark, otherLang, emptyState } from "../core.js";
+import { $, counted, CATEGORIES, amount, api, askAmount, catName, categoryPicker, countText, el, fillNames, filterBar, home, icon, lang, oneLanguage, loadCategories, loadNames, money, niceDate, ownCategories, packMissing, person, post, pricePair, problem, quietShow, setQuietShow, show, shown, soldAs, soldMode, soon, store, sure, t, toast, writtenOther, decimalMark, otherLang, emptyState, dotted, packSize, rowMenu, rowOpen } from "../core.js";
 import { childMay, isChild, placeBack, placeTabs, placeTitle } from "./models.js";
-import { allFilled, barcodeButton, barcodeField, expiryRule, field, firstReceipt, nameField, save } from "./scan.js";
+import { allFilled, barcodeButton, barcodeField, expiryRule, field, firstReceipt, followName, nameField, save, translateState } from "./scan.js";
 import { markChanged } from "../unsaved.js";
 
 export let productsShow = "all", productsCat = "", productsSearch = "";
@@ -15,7 +15,8 @@ export async function viewProducts() {
   try {
     const rows = (await api("/api/products")).sort((a, b) => shown(a.name).localeCompare(shown(b.name), lang));
     const list = el("div");
-    const line = (i) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => editStock(i, viewProducts) },
+    const mayEdit = childMay("stock", "change");  // the edit form saves to the stock: whoever may only look gets no form that would be refused
+    const line = (i) => el("div", { class: "item", ...(mayEdit && { role: "button", tabindex: 0, onclick: () => editStock(i, viewProducts) }) },
       el("div", { class: "grow" }, el("div", { class: "bold" }, shown(i.name)),
         el("div", { class: "tag" }, [catName(i.category), i.brand, i.barcode, i.pack_amount && `${i.pack_amount} ${i.pack_unit === "piece" ? t("unit_piece") : i.pack_unit || ""}`.trim()].filter(Boolean).join(" · "))),
       el("div", { class: "right tag" }, i.quantity > 0 ? t("in_stock_n", { n: amount(i.quantity) }) : t("none_left")));
@@ -27,7 +28,7 @@ export async function viewProducts() {
       const q = productsSearch.trim().toLowerCase();
       const found = rows.filter((i) => (shows[productsShow] || shows.all)(i) && (!productsCat || i.category === productsCat)
         && (!q || [i.name, shown(i.name), writtenOther(i.name), i.brand, i.barcode].some((x) => x?.toLowerCase().includes(q))));
-      list.replaceChildren(found.length ? el("div", { class: "card" }, found.map(line)) : rows.length ? emptyState("search", t("filter_none")) : emptyState("tag", t("products_none")));
+      list.replaceChildren(found.length ? el("div", { class: "card" }, found.map(line)) : rows.length ? emptyState("search", t("filter_none"), [t("filter_clear"), () => { productsShow = "all"; productsCat = productsSearch = ""; viewProducts(); }]) : emptyState("tag", t("products_none")));
     };
     // The same filter bar as every list (#1): search, and what to show and the category in the Filter sheet.
     // Names is the other tab of Products (Hadi, 11 Dec 2026), no longer a row on this page.
@@ -140,7 +141,12 @@ export async function viewStock() {
     const run = async (action, wanted = () => true) => {
       const chosen = items.filter((i) => stockPicked.has(i.id) && wanted(i));
       let failed = 0;
-      for (const i of chosen) { try { await action(i); } catch { failed += 1; } }
+      for (const [at, i] of chosen.entries()) {
+        try { await action(i); } catch (e) {
+          failed += 1;
+          if (e.message === "disk_full") { problem(e); stockPicked = new Set(chosen.slice(at).map((x) => x.id)); return stay(viewStock); }  // the rest stays chosen
+        }
+      }
       toast(failed ? t("bulk_some_failed", { n: failed }) : t("bulk_done", { n: chosen.length }));
       stockPicked = null;
       await stay(viewStock);
@@ -158,18 +164,17 @@ export async function viewStock() {
           el("button", { class: "secondary", onclick: async () => { if (await sure(t("bulk_thrown_q", { n }), { yes: t("thrown"), danger: true })) run((i) => api(`/api/stock/${i.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person_id: person?.id, change: -i.quantity, reason: "thrown" }) })); } }, icon("trash"), t("thrown")),
           el("label", { class: "bulk-cat" }, t("category"), el("select", { onchange: (e) => { if (e.target.value) run((i) => patch(i, { category: e.target.value })); } }, el("option", { value: "" }, "…"), [...CATEGORIES.slice(0, -1), ...ownCategories, "other"].map((c) => el("option", { value: c }, catName(c)))))));
     };
-    const list = el("div");
-    const drawList = () => list.replaceChildren(!items.length ? (everything.length ? emptyState("search", t("filter_none")) : emptyState("stock", t("no_stock"), firstReceipt())) : el("div", { class: "card tight" }, items.map((i) => {
+    const list = el("div"), may = childMay("stock", "change");
+    const drawList = () => list.replaceChildren(!items.length ? (everything.length ? emptyState("search", t("filter_none"), [t("filter_clear"), () => { stockFilter = "all"; stockCat = stockSearch = ""; viewStock(); }]) : emptyState("stock", t("no_stock"), firstReceipt())) : el("div", { class: "card tight" }, items.map((i) => {
         const late = i.expires_on && i.expires_on < today, close = i.expires_on && i.expires_on <= soon;
         if (stockPicked) return el("label", { class: "stock-row pick" }, el("input", { type: "checkbox", checked: stockPicked.has(i.id), "aria-label": shown(i.name), onchange: (e) => { if (e.target.checked) stockPicked.add(i.id); else stockPicked.delete(i.id); drawBulk(); } }),
           el("span", { class: "stock-text" }, el("span", { class: "bold stock-name" }, shown(i.name)), el("span", { class: "tag stock-kind block" }, catName(i.category))), el("span", { class: "qty" }, countText(i)));
         return el("div", { class: "stock-row" },
-          el("div", { class: "stock-text" }, el("div", { class: "bold stock-name" }, shown(i.name)),
-            el("div", { class: "stock-meta" }, el("span", { class: "tag stock-kind" }, catName(i.category)), packText(i) && el("span", { class: "tag" }, packText(i)),
-              close && el("span", { class: "tag " + (late ? "expired" : "soon") }, t(late ? "expired" : "expires_on", { d: niceDate(i.expires_on) })))),
-          childMay("stock", "change") && i.quantity > 0 && el("button", { class: "mini row-bin", "aria-label": t("thrown"), title: t("thrown"), onclick: () => throwAway(i, () => stay(viewStock)) }, icon("trash")),
-          el("button", { class: "mini row-edit", "aria-label": t("edit_item"), title: t("edit_item"), onclick: () => editStock(i) }, icon("edit")),
-          stepper(i));
+          rowOpen("stock-text", may && (() => editStock(i)), el("span", { class: "bold stock-name" }, shown(i.name)),
+            el("span", { class: "stock-meta" }, el("span", { class: "tag stock-kind" }, dotted([catName(i.category), packSize(i)])),
+              close && el("span", { class: "tag nowrap " + (late ? "expired" : "soon") }, t(late ? "expired" : "expires_on", { d: niceDate(i.expires_on) })))),
+          stepper(i),
+          may && rowMenu(shown(i.name), [["edit", t("edit"), () => editStock(i)], i.quantity > 0 && ["trash", t("thrown"), () => throwAway(i, () => stay(viewStock)), true]]));
       })));
     await loadCategories();
     show(el("h2", {}, t("stock")),
@@ -224,7 +229,7 @@ function priceHints(item, hints, prices) {
 }
 function estimateText(e) {
   if (!e?.cents) return t("est_none");
-  return t(e.basis === "same_product" ? "est_same" : "est_similar", { p: money(e.cents), n: e.count });
+  return e.basis === "same_product" ? t("est_same", { p: money(e.cents) }) : counted("est_similar", e.count, { p: money(e.cents), n: e.count });
 }
 function drawAdd(item, code, known, estimate, listed = null, hints = []) {
   const note = el("div", { class: "notice" }, estimateText(estimate));
@@ -237,6 +242,11 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
     if (item.pack_amount && item.pack_unit) { q.set("pack_amount", item.pack_amount); q.set("pack_unit", item.pack_unit); }
     try { note.textContent = estimateText((await api(`/api/lookup?${q}`)).estimate); } catch { /* the estimate is only a help */ }
   };
+  const otherField = !oneLanguage() && field(t("name_in_opt", { l: t("receipt_lang_" + otherLang()) }), { value: item.other_name || writtenOther(item.name) || "", maxlength: 200 }, (v) => { item.other_name = v; typedOther = !!v.trim(); otherOnly(); });
+  let typedOther = !!(item.other_name || writtenOther(item.name));
+  const fillOther = (text) => { if (typedOther) return; item.other_name = text; otherField.querySelector("input").value = text; };
+  const turn = {};  // whose translation is on its way: never part of what is saved
+  const otherState = otherField && translateState(turn, otherLang(), () => followName(turn, item.name || "", otherLang(), () => typedOther, fillOther, 0));
   const form = el("form", { class: "card", "data-keep": "", novalidate: true, onchange: check, onsubmit: async (e) => {
     e.preventDefault();
     if (!allFilled()) return;
@@ -251,7 +261,7 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
       drawAdd(item, code, p, estimate, null, hints);
       markChanged();  // drawn again with what was chosen: still unsaved
     }),
-    !oneLanguage() && field(t("name_in_opt", { l: t("receipt_lang_" + otherLang()) }), { value: item.other_name || writtenOther(item.name) || "", maxlength: 200 }, (v) => { item.other_name = v; otherOnly(); }),
+    otherField, otherState,
     categoryPicker(item, () => { const f = $("view").querySelector("form"); if (f) { expiryRule(f, item); f.dispatchEvent(new Event("change")); } }),
     soldAs(item, () => prices.sync()), el("p", { class: "small" }, t("sold_hint")),
     !isChild() && prices.box, !isChild() && priceHints(item, hints, prices),
@@ -272,7 +282,10 @@ function drawAdd(item, code, known, estimate, listed = null, hints = []) {
     mainName.previousElementSibling?.classList.toggle("required", !optional);
     if (optional) mainName.classList.remove("missing");
   };
-  mainName.addEventListener("input", otherOnly);
+  mainName.addEventListener("input", () => {
+    otherOnly();
+    if (otherField && childMay("scan", "on")) { if (!typedOther) fillOther(""); followName(turn, mainName.value, otherLang(), () => typedOther, fillOther); }
+  });
   otherOnly();
   show(el("button", { class: "link", onclick: () => go("stock") }, icon("back"), t("stock")), el("h2", {}, t("add_item")),
     code && el("p", { class: "small" }, t("barcode_found", { b: code })),

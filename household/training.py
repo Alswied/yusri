@@ -15,6 +15,7 @@ and a family that never does sees no change at all. Yusri itself never trains a 
 """
 
 import json
+import logging
 import pathlib
 import re
 import threading
@@ -119,12 +120,17 @@ def answer(body, exponent: int = 2) -> dict:
 
 
 def keep(data_dir: pathlib.Path, receipt_id: int, photo: tuple[bytes, str], body, exponent: int = 2) -> None:
-    """Writes the photo and its answer file. Only ever called on confirm."""
+    """Writes the photo and its answer file. Only ever called on confirm. The receipt is saved by then, so a photo that finds no
+    room is left out, both files of it, and never makes the page say that nothing was saved."""
     where = folder(data_dir)
-    where.mkdir(parents=True, exist_ok=True)
     data, suffix = photo
-    (where / f"{int(receipt_id)}{suffix}").write_bytes(data)
-    (where / f"{int(receipt_id)}.json").write_text(json.dumps(answer(body, exponent), ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        where.mkdir(parents=True, exist_ok=True)
+        (where / f"{int(receipt_id)}{suffix}").write_bytes(data)
+        (where / f"{int(receipt_id)}.json").write_text(json.dumps(answer(body, exponent), ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError as exc:
+        logging.getLogger("yusri").error("the photo of receipt %s was not kept for training: %s", int(receipt_id), exc)
+        forget(data_dir, receipt_id)
 
 
 def _files(data_dir: pathlib.Path, receipt_id: int) -> list[pathlib.Path]:

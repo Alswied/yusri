@@ -5,19 +5,20 @@
 // from it is marked export. See docs/dev/README.md.
 import { activateUserAppearance } from "../appearance.js";
 import { areaChip, barTabs, cardTitle, choosePerson, drawChrome, go, lives, nextPage, page, setNextPage, loadFailed } from "../chrome.js";
-import { $, aiOff, amount, api, applyLook, askPersonPin, categoryPicker, checkAi, dragHandle, el, forgetKeptData, home, icon, lang, loadCategories, loadPersonPrefs, localeTag, modal, nameKey, navSeq, niceDate, openAfresh, person, personGone, post, prefsTimer, prefsWaiting, problem, pushBack, pushHere, sendPersonPrefs, sendWaiting, setAiOff, setLang, setPerson, setPrefsWaiting, shown, shownKey, soon, store, t, unreachable, waitingTicks } from "../core.js";
+import { $, aiOff, amount, api, applyLook, askPersonPin, categoryPicker, checkAi, counted, dragHandle, el, forgetKeptData, home, icon, lang, loadCategories, loadPersonPrefs, localeTag, modal, nameKey, navSeq, niceDate, openAfresh, person, personGone, post, prefsTimer, prefsWaiting, problem, pushBack, pushHere, rowMenu, sendPersonPrefs, sendWaiting, setAiOff, setLang, setPerson, setPrefsWaiting, shown, shownKey, soon, store, t, titleRow, unreachable, waitingTicks } from "../core.js";
 import { dateLocale } from "../date-picker.js";
-import { fromIso, locale, people, personSelectOne, setPeople } from "./calendar.js";
+import { eventForm, fromIso, locale, people, personSelectOne, setPeople } from "./calendar.js";
 import { contractPage, viewContracts } from "./contracts.js";
 import { viewData, viewPhone } from "./data.js";
 import { digestCard, stickersCard, useFirstCard } from "./extras.js";
 import { viewKids } from "./kids.js";
 import { pcFromMore, setPcFromMore, viewMarketPick } from "./market.js";
-import { childMay, isChild, pageAllowed, viewModels } from "./models.js";
+import { childMay, isAdmin, isChild, pageAllowed, viewModels } from "./models.js";
 import { viewPhotos } from "./photos.js";
 import { viewPurchases } from "./purchases.js";
 import { routineColumnsCard, routineDay, routineMonth, setRoutineDay, setRoutineMonth, viewRoutines } from "./routines.js";
 import { field, fileButton, openReview, pendingScan, productField, save, scan, scanWait } from "./scan.js";
+import { viewPeople } from "./settings.js";
 import { buys, viewStats } from "./stats.js";
 import { checkRow } from "./training.js";
 import { viewWaste } from "./waste.js";
@@ -60,24 +61,26 @@ export async function signOut() {
 }
 
 export function reminderText(r) {
-  if (r.days_left < -1) return t("rem_expired", { n: -r.days_left });
+  if (r.days_left < -1) return counted("rem_expired", -r.days_left);
   if (r.days_left === -1) return t("rem_expired_one");
   if (r.days_left === 0) return t("rem_today");
   if (r.days_left === 1) return t("rem_tomorrow");
-  return t("rem_soon", { n: r.days_left });
+  return counted("rem_soon", r.days_left);
 }
+// What has run out is thrown away, what has not is used: that is the button. The other three stand behind ⋯ (UX-16).
 function reminderCard(r) {
   const act = async (fn) => { try { await fn(); viewScan(); } catch (e) { problem(e); } };
   const consume = (reason) => act(() => post(`/api/stock/${r.product_id}`, { person_id: person?.id, change: -r.quantity, reason }));
   const respond = (action) => act(() => post("/api/reminders", { person_id: person?.id, product_id: r.product_id, expires_on: r.expires_on, action, days: 3 }));
-  return el("div", { class: "item stock" },
-    el("div", { class: "whole" }, el("div", { class: "bold" }, shown(r.name)),
-      el("div", { class: "tag " + (r.days_left < 0 ? "expired" : "soon") }, `${reminderText(r)} · ${t("rem_left", { q: `${amount(r.quantity)}${r.unit ? " " + r.unit : ""}` })}`),
-      r.category === "medicine" && r.days_left < 0 && el("div", { class: "tag" }, t("rem_medicine"))),
-    el("button", { class: "secondary grow", onclick: () => consume("used") }, t("used")),
-    el("button", { class: "secondary grow", onclick: () => consume("thrown") }, t("thrown")),
-    el("button", { class: "secondary grow", onclick: () => respond("snooze") }, t("later")),
-    el("button", { class: "secondary grow", onclick: () => respond("dismiss") }, t("dismiss")));
+  const late = r.days_left < 0, name = shown(r.name);
+  const [first, second] = late ? ["thrown", "used"] : ["used", "thrown"];
+  return el("div", { class: "item" },
+    el("div", { class: "grow" }, el("div", { class: "bold" }, name),
+      el("div", { class: "tag " + (late ? "expired" : "soon") }, `${reminderText(r)} · ${t("rem_left", { q: `${amount(r.quantity)}${r.unit ? " " + r.unit : ""}` })}`),
+      r.category === "medicine" && late && el("div", { class: "tag" }, t("rem_medicine"))),
+    el("button", { class: "secondary", type: "button", "aria-label": `${t(first)}: ${name}`, onclick: () => consume(first) }, t(first)),
+    rowMenu(name, [[second === "thrown" ? "trash" : "check", t(second), () => consume(second)], ["clock", t("later"), () => respond("snooze")],
+      ["bellOff", t("dismiss"), () => respond("dismiss")]]));
 }
 // Each request stands alone, except a short follow-up that leans on the one before (Q4); nothing changes until someone confirms.
 // iOS pauses Yusri the moment you switch apps and drops a question still waiting for the AI. The question has an id:
@@ -145,12 +148,26 @@ export function askBox(floating = false) {
     if (event.key === "Escape" && askDockOpen) { event.preventDefault(); toggle(false); }
   }}, launcher, card);
 }
+// Somebody may be in danger while the AI still thinks, and on a small computer that takes long. So the server says at once, without the AI,
+// whether the line to call the emergency number belongs to the sentence, and it shows if no answer has come after 5 seconds. It goes with
+// the answer, which says it itself where it is needed. No connection or a refusal: nothing here, the question itself tells the person.
+const LINE_AFTER = 5000;
+async function lineMeanwhile(mine, follows) {
+  const since = Date.now();
+  let line = null;
+  try {
+    const r = await fetch("/api/ask/line", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: mine.text, language: lang, person_id: person?.id, ...(follows ? { follows } : {}) }) });
+    if (r.ok) ({ line } = await r.json());
+  } catch { /* the question itself says what is wrong */ }
+  if (line) setTimeout(() => { if (asked === mine && mine.waiting) { mine.line = line; paintAsk(); } }, Math.max(0, LINE_AFTER - (Date.now() - since)));
+}
 // Asks and keeps the question with its answer. A newer question replaces it; an answer for an older one is dropped.
 export async function askAndShow(text, topic = null) {
   const follows = !topic && asked && !asked.waiting && asked.r ? asked.id : null;
   const mine = { text, waiting: true, open: true, id: newAskId() };
   asked = mine;
   paintAsk();
+  if (!topic) lineMeanwhile(mine, follows);
   try {
     const r = await askOnce({ text, language: lang, person_id: person?.id, ...(topic ? { topic } : {}), ...(follows ? { follows } : {}) }, mine.id);
     const offers = (r.parts || [r]).flatMap((part) => part.proposals);
@@ -171,9 +188,10 @@ export function paintAsk(answer = document.querySelector(".ask-card .ask-answer"
   if (!answer) return;
   if (button) button.disabled = !!asked?.waiting;
   if (!asked) return answer.replaceChildren();
-  if (asked.waiting) return answer.replaceChildren(el("div", { class: "ask-head row", role: "status" }, el("span", { class: "spin small-spin" }), el("span", { class: "grow small" }, t("ask_wait"))));
+  if (asked.waiting) return answer.replaceChildren(el("div", { class: "ask-head row", role: "status" }, el("span", { class: "spin small-spin" }), el("span", { class: "grow small" }, t("ask_wait"))),
+    asked.line ? el("p", { class: "notice bad ask-line", role: "alert" }, asked.line) : "");
   const fold = el("button", { class: "mini", type: "button", "aria-expanded": String(asked.open), "aria-label": t(asked.open ? "ask_fold" : "ask_unfold"), title: t(asked.open ? "ask_fold" : "ask_unfold"),
-    onclick: () => { asked.open = !asked.open; paintAsk(); } }, icon(asked.open ? "up" : "down"));
+    onclick: () => { asked.open = !asked.open; paintAsk(); } }, icon(asked.open ? "fold" : "unfold"));
   const clear = el("button", { class: "mini", type: "button", "aria-label": t("ask_clear"), title: t("ask_clear"), onclick: () => {
     asked = null; askDraft.text = ""; const box = document.querySelector(".ask-form textarea"); if (box) { box.value = ""; box.dispatchEvent(new Event("input", { bubbles: true })); } paintAsk(); } }, icon("x"));
   const head = el("div", { class: "ask-head row" }, el("span", { class: "grow small ask-q" }, asked.open ? t("ask_answer") : asked.r.text || t("ask_answer")), fold, clear);
@@ -185,14 +203,14 @@ function drawAnswer(answer, r) {
   answer.replaceChildren(...(r.parts ? [el("p", { class: "gap" }, r.text), ...r.parts.map((part) => { const box = el("div"); box.append(...askReply(part, box)); return box; })] : askReply(r, answer)));
 }
 function askReply(r, answer) {
-  const follows = r.follows && el("p", { class: "small ask-follows" }, "↪ " + t("ask_follows", { q: r.follows }));
+  const follows = r.follows && el("p", { class: "small ask-follows" }, icon("follow"), " ", t("ask_follows", { q: r.follows }));
   const openIt = r.open && el("button", { class: "link", type: "button", onclick: () => { if (r.open === "stats") { go("more"); viewStats(); } else if (r.open === "routines") { go("more"); setRoutineMonth(null); setRoutineDay(null); viewRoutines(); } else if (r.open === "kids") { go("more"); viewKids(); } else if (r.open === "waste") { go("more"); viewWaste(); } else if (r.open === "contracts") openPage("contracts", viewContracts); else if (r.open === "pricecheck") openPage("pricecheck", () => { setPcFromMore(true); viewMarketPick(); }); else if (r.open === "photos") { go("more"); viewPhotos(); } else if (r.open === "data") { go("more"); viewData(); } else if (r.open === "models") { go("more"); viewModels(); } else if (r.open === "phone") { go("more"); viewPhone(); } else go(r.open); } }, icon("forward"), t(r.open === "shop" ? "shop" : r.open === "calendar" ? "calendar" : r.open === "routines" ? "routines" : r.open === "kids" ? "kids" : r.open === "waste" ? "waste" : r.open === "contracts" ? "contracts" : r.open === "pricecheck" ? "pricecheck" : r.open === "photos" ? "photo_title" : r.open === "data" ? "set_data" : r.open === "models" ? "ai_model" : r.open === "phone" ? "open_on" : "statistics"));
-  return [follows, r.text && el("p", { class: "gap" }, r.text),
+  return [follows, ...(r.text || "").split("\n\n").map((part) => part && el("p", { class: "gap" }, part)),
     // An answer worded from the guide: the guide's own paragraphs fold away under it, to check it on a phone too
     ...(r.sources ? [el("details", { class: "ask-sources" }, el("summary", {}, r.rows[0].text), ...r.rows.slice(1).map((row) => el("p", { class: "small" }, row.text)))]
       : r.rows.map((row) => el("div", { class: "item" }, el("div", { class: "grow" }, row.text, row.sub && el("div", { class: "tag" }, row.sub))))),
     // A form saved or cancelled stays that way when Home is drawn again, so nothing is saved twice.
-    ...r.proposals.map((p) => (p.saved ? el("p", { class: "gap" }, "✓ " + t("ask_saved")) : p.cancelled ? null : proposalCard(p, r, answer))), openIt,
+    ...r.proposals.map((p) => (p.saved ? el("p", { class: "gap" }, icon("check"), " ", t("ask_saved")) : p.cancelled ? null : proposalCard(p, r, answer))), openIt,
     checkRow(r)].filter(Boolean);  // ✓ / ✗ for training data, only when an admin switched it on (ML8)
 }
 function proposalCard(p, r, answer) {
@@ -319,31 +337,54 @@ function chooseHomeCards(available) {
   ], "home-card-settings-title").then(() => viewScan());
 }
 export const openPage = (name, view) => (barTabs().includes(name) ? go(name) : (go("more"), view()));
+// "Bins · Tonight" is what a card is and what it says. On the card stands the second half: the picture says the first (UX-17), and a
+// screen reader hears both.
+function summaryCard(name, area, what, value, sub, open) {
+  const card = todayCard(name, area, value, sub, open);
+  card.setAttribute("aria-label", `${what}: ${[value, sub].filter(Boolean).join(", ")}`);
+  return card;
+}
+const halves = (said) => said.split(" · ");
 function todayCard(name, area, big, sub, open) {
   return el("button", { class: "today-card", "data-area": area, onclick: open }, areaChip(name, area), el("span", { class: "grow" }, el("span", { class: "today-big block" }, big), sub && el("span", { class: "today-sub block" }, sub)), icon("forward"));
+}
+// The number and its word stay on one line (Hadi, 25 Dec 2026): where the full word has no room, a language with a short form shows that ("8 Aufg."). A
+// language without one says "{full}" in its table and keeps its own wrapping. Looked at anew when the card gets another width.
+export function shortWhereTight(card, full, short) {
+  const words = card.querySelector(".today-big");
+  if (short === full || typeof ResizeObserver === "undefined") return;
+  const fit = () => {
+    const range = document.createRange();
+    words.style.whiteSpace = "nowrap"; words.textContent = full; range.selectNodeContents(words);
+    if (range.getBoundingClientRect().width > words.clientWidth + .5) words.textContent = short;
+  };
+  new ResizeObserver(fit).observe(card);
 }
 function todayCards(day, summary, deals) {
   const tasks = day.overdue.length + day.today.tasks.length, late = day.overdue.length, hide = new Set(homeHidden());
   const list = [];
   const add = (key, card) => list.push(homeItem(key, card));
-  if (childMay("calendar", "see")) add("tasks", todayCard("check", "calendar", t("ui_home_summary_tasks", {n:tasks}),
-    late ? t("card_late", { n: late }) : "", () => go("tasks")));
+  if (childMay("calendar", "see")) {
+    const full = counted("tasks", tasks), sub = late ? t("card_late", { n: late }) : "", card = todayCard("checkbox", "calendar", full, sub, () => go("tasks"));
+    card.setAttribute("aria-label", [full, sub].filter(Boolean).join(", "));  // heard in full, whatever stands on the card
+    shortWhereTight(card, full, t("tasks_short", { n: tasks, full }));
+    add("tasks", card);
+  }
   const b = summary?.bins;
   if (b && pageAllowed("waste")) {
     const when = new Date(b.day + "T12:00:00"), soon = (when - new Date()) / 864e5 < 6;
     const named = b.bins.map((x) => (x[nameKey()])).join(", ");
-    const dayLabel = soon ? when.toLocaleDateString(localeTag(), { weekday: "short" }) : niceDate(b.day);
-    add("bins", todayCard("bin", "bins",
-      b.tonight ? t("ui_home_summary_bins_tonight") : t("ui_home_summary_bins_on", {d:dayLabel}), named, () => openPage("waste", viewWaste)));
+    const dayLabel = when.toLocaleDateString(localeTag(), soon ? { weekday: "short" } : { day: "numeric", month: "short" });  // "29 Dec": the whole date broke in the middle
+    add("bins", summaryCard("bin", "bins",
+      ...halves(b.tonight ? t("ui_home_summary_bins_tonight") : t("ui_home_summary_bins_on", {d:dayLabel})), named, () => openPage("waste", viewWaste)));
   }
-  if (!b && pageAllowed("waste")) add("bins", todayCard("bin", "bins",
-    summary ? t("ui_home_summary_bins_none") : t("ui_home_summary_bins_unavailable"), "", () => openPage("waste", viewWaste)));
-  if (pageAllowed("shop")) add("running", todayCard("shop", "shop",
-    Number.isInteger(summary?.on_list) ? t("ui_home_summary_list", {n:summary.on_list}) : t("ui_home_summary_list_unavailable"),
-    "", () => go("shop")));
+  if (!b && pageAllowed("waste")) add("bins", summaryCard("bin", "bins",
+    ...halves(t(summary ? "ui_home_summary_bins_none" : "ui_home_summary_bins_unavailable")), "", () => openPage("waste", viewWaste)));
+  if (pageAllowed("shop")) add("running", summaryCard("shop", "shop", t("ui_home_summary_shopping"),
+    Number.isInteger(summary?.on_list) ? counted("items", summary.on_list) : "—", "", () => go("shop")));
   if (summary) {
     const out = summary.standing_out;  // What stands out (ML7): only when something is new
-    if (out && !hide.has("standing_out")) add("standing_out", todayCard("chart", "stats", t(out === 1 ? "card_out_one" : "card_out", { n: out }), t("card_out_sub"), () => openPage("statistics", viewStats)));
+    if (out && !hide.has("standing_out")) add("standing_out", todayCard("chart", "stats", counted("card_out", out), t("card_out_sub"), () => openPage("statistics", viewStats)));
   }
   // Contracts (C1, C6, C7): only while a last day to cancel or an expiry is coming up. Never for a child (the route refuses).
   const first = deals?.[0];
@@ -354,6 +395,24 @@ function todayCards(day, summary, deals) {
       () => (deals.length > 1 ? openPage("contracts", viewContracts) : (openPage("contracts", viewContracts), contractPage(first.id)))));
   }
   return list;
+}
+// What a new home can do first, on a Home that has nothing to show yet (FN-18, as on the iPhone). It leaves by itself once there is
+// something, or when it is closed. For an admin: the first person of a home is one.
+export function isNewHome({ family, day, due, deals, drafts, upcoming }) {
+  return family.length === 1 && !day.today.events.length && !day.today.tasks.length && !(day.today.done || []).length && !day.overdue.length
+    && !due.length && !deals?.length && !drafts?.length && !upcoming?.event;
+}
+const firstStepsKey = () => `firstStepsClosed:${person.id}`;
+function firstStepsCard(today) {
+  if (!person || !isAdmin() || store.get(firstStepsKey())) return null;
+  const step = (picture, words, open) => el("button", { type: "button", class: "menu-row", onclick: open }, icon(picture), el("span", { class: "grow" }, words), icon("forward"));
+  const card = el("section", { class: "card first-steps", "aria-label": t("first_steps") },
+    titleRow("h3", t("first_steps"), el("button", { class: "mini", type: "button", "aria-label": `${t("close")}: ${t("first_steps")}`, title: t("close"),
+      onclick: () => { store.set(firstStepsKey(), "1"); card.remove(); } }, icon("x"))),
+    step("people", t("first_people"), () => { go("more"); viewPeople(); }),
+    childMay("calendar", "add") && step("calendar", t("first_calendar"), () => eventForm({ starts_on: today, repeat: "none", person_id: null })),
+    pageAllowed("waste") && step("bin", t("first_waste"), () => openPage("waste", viewWaste)));
+  return card;
 }
 export const WIDE = matchMedia("(min-width: 1000px)");  // the family board moves its controls into the top bar on a computer
 export async function viewScan() {
@@ -398,7 +457,7 @@ export async function viewScan() {
       pending && el("div", {class:"ui-receipt-status"},
         el("span", {role:"status"}, t(drafts.length === 1 ? "ui_receipt_ready_one" : "ui_receipt_ready_many", {n:drafts.length})),
         el("button", {type:"button",class:"link",onclick:() => openReview(drafts[0])}, t("check"))));
-    scheduleHome(cards, start, rest.flat().filter(Boolean), upcoming, kid, familyItems, choose);
+    scheduleHome(cards, start, rest.flat().filter(Boolean), upcoming, kid, familyItems, choose, isNewHome({family, day, due, deals, drafts, upcoming}) && firstStepsCard(day.today.date));
     if (reading) scanWait(reading);
   };
   let status, drafts, due, day, family, doing, allDoing, summary, useFirst, week, kid, deals, starred, upcoming, awardRoutines;
@@ -445,7 +504,7 @@ export async function viewScan() {
       el("div", {class:"card"}, cardTitle("bell", "stock", t("needs_attention")), due.map(reminderCard))),
     homeItem("pending_receipts", homeCardOn("pending_receipts") && drafts.length > 0 &&
       el("div", {class:"card"}, cardTitle("receipt", "receipts", t("waiting")), drafts.map((d) =>
-        el("div", {class:"item"}, el("div", {class:"grow"}, d.store || "?", el("div", {class:"tag"}, niceDate(d.date) + " · " + t("lines", {n:d.lines.length}))),
+        el("div", {class:"item"}, el("div", {class:"grow"}, d.store || "?", el("div", {class:"tag"}, niceDate(d.date) + " · " + counted("lines", d.lines.length))),
           el("button", {class:"secondary", onclick:() => openReview(d)}, t("check"))))))
   ];
   draw(todayCards(day, summary, deals), rest, familyToday(day.today, day.overdue, accounts), accounts.length > 0);

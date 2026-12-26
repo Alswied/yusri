@@ -10,19 +10,24 @@ import threading
 import time
 from datetime import date, datetime, time as clock, timedelta
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from .. import db, feeds, online, pin, push, waste
+from .. import db, feeds, online, pin, push, push_devices, waste
 from ..details import slot
 from ..server import agenda
 
 WORDS = {
-    "en": {"today": "Today: {l}", "more": "and {n} more", "at": "{h} {t}", "test": "Notifications from Yusri work on this phone."},
-    "de": {"today": "Heute: {l}", "more": "und {n} weitere", "at": "{h} {t}", "test": "Mitteilungen von Yusri funktionieren auf diesem Handy."},
-    "fr": {"today": "Aujourd'hui : {l}", "more": "et {n} de plus", "at": "{h} {t}", "test": "Les notifications de Yusri fonctionnent sur ce téléphone."},
-    "es": {"today": "Hoy: {l}", "more": "y {n} más", "at": "{h} {t}", "test": "Las notificaciones de Yusri funcionan en este teléfono."},
-    "ar": {"today": "اليوم: {l}", "more": "و{n} غيرها", "at": "{h} {t}", "test": "إشعارات يُسري تعمل على هذا الهاتف."},
+    "en": {"today": "Today: {l}", "more": "and {n} more", "at": "{h} {t}", "test": "Notifications from Yusri work on this device.",
+           "out": "Yusri has a reminder. Sign in on this device to see it."},
+    "de": {"today": "Heute: {l}", "more": "und {n} weitere", "at": "{h} {t}", "test": "Mitteilungen von Yusri funktionieren auf diesem Gerät.",
+           "out": "Yusri hat eine Erinnerung. Melde dich auf diesem Gerät an, um sie zu sehen."},
+    "fr": {"today": "Aujourd'hui : {l}", "more": "et {n} de plus", "at": "{h} {t}", "test": "Les notifications de Yusri fonctionnent sur cet appareil.",
+           "out": "Yusri a un rappel. Connectez-vous sur cet appareil pour le voir."},
+    "es": {"today": "Hoy: {l}", "more": "y {n} más", "at": "{h} {t}", "test": "Las notificaciones de Yusri funcionan en este dispositivo.",
+           "out": "Yusri tiene un recordatorio. Inicia sesión en este dispositivo para verlo."},
+    "ar": {"today": "اليوم: {l}", "more": "و{n} غيرها", "at": "{h} {t}", "test": "إشعارات يُسري تعمل على هذا الجهاز.",
+           "out": "لدى يُسري تذكير. سجّل الدخول على هذا الجهاز لتراه."},
 }
 MORNING, EVENING = 7, 21  # the day's summary goes out between 7:00 and 21:00, once
 KINDS = ("day", "tasks", "events", "bins")  # what may send a push; each phone keeps at least one
@@ -91,7 +96,7 @@ def register(app, ctx):
             raise HTTPException(409, "online_extra_off")
 
     @router.get("/api/push")
-    def push_state(c: Db, person_id: int | None = None, endpoint: str | None = None):
+    def push_state(c: Db, person_id: int | None = None, endpoint: str | None = None, request: Request = None):
         """`this_phone`: whether Yusri still knows the phone asking. A phone keeps its own subscription after the extra
         was switched off (which forgets every phone), so the page must not trust the phone's word alone."""
         on = online.is_on(c, "webpush")
@@ -100,13 +105,16 @@ def register(app, ctx):
         phones = c.execute("SELECT COUNT(*) FROM push_subscriptions WHERE person_id = ?", (person_id,)).fetchone()[0] if person_id else 0
         row = c.execute("SELECT kinds FROM push_subscriptions WHERE endpoint = ? AND person_id = ?",
                         (endpoint, person_id)).fetchone() if endpoint and person_id else None
+        if row and request and (pin.signed_in.get() or {}).get("id") == person_id:  # asked each time Yusri opens here: this device is in
+            with db.tx(c):
+                push_devices.tie(c, endpoint, request.cookies.get(pin.COOKIE))
         # `since`: when an admin switched the feature on. A phone brings its reminders back by itself only within the same spell.
         return {"on": on, "since": online.state(c)["webpush"]["at"] if on else None, "mode": settings(c)["mode"], "key": key, "phones": phones, "this_phone": bool(row),
                 "kinds": row["kinds"].split(",") if row else []}
 
     @router.put("/api/push/kinds")
     def set_kinds(body: Kinds, c: Db):
-        """What sends this phone a push. At least one: to stop them all, the phone uses Stop on this phone."""
+        """What sends this device a push. At least one: to stop them all, the phone uses Stop on this device."""
         if not set(body.kinds) <= set(KINDS):
             raise HTTPException(422, "bad_kind")
         with db.tx(c):
@@ -127,7 +135,7 @@ def register(app, ctx):
         return push_state(c)
 
     @router.post("/api/push/subscribe", status_code=201)
-    def subscribe(body: Subscribe, c: Db):
+    def subscribe(body: Subscribe, c: Db, request: Request):
         """This phone, for this person. Only a push service's address is taken."""
         with db.tx(c):
             must_be_on(c)
@@ -145,17 +153,19 @@ def register(app, ctx):
                       (body.person_id, body.endpoint, body.p256dh, body.auth, db.now()))
             if body.kinds:
                 c.execute("UPDATE push_subscriptions SET kinds = ? WHERE endpoint = ?", (",".join(k for k in KINDS if k in body.kinds), body.endpoint))
+            if me:
+                push_devices.tie(c, body.endpoint, request.cookies.get(pin.COOKIE))
         return {"ok": True}
 
     @router.post("/api/push/unsubscribe")
     def unsubscribe(body: Phone, c: Db):
-        """Stops push notifications on this phone."""
+        """Stops push notifications on this device."""
         c.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (body.endpoint,))
         return {"ok": True}
 
     @router.post("/api/push/test")
     def test_message(body: Phone, c: Db):
-        """One message to this phone now, so the family sees it works (and what it looks like)."""
+        """One message to this device now, so the family sees it works (and what it looks like)."""
         must_be_on(c)
         row = c.execute("SELECT s.*, p.language FROM push_subscriptions s JOIN people p ON p.id = s.person_id WHERE endpoint = ?",
                         (body.endpoint,)).fetchone()
@@ -229,7 +239,8 @@ def register(app, ctx):
         return out
 
     def tick(now: datetime | None = None) -> int:
-        """The minute's check: sends what's due to every subscribed phone. Off, or nobody subscribed: nothing at all."""
+        """The minute's check: sends what's due to every subscribed phone. Off, or nobody subscribed: nothing at all. A device whose
+        sign-in ran out only hears that there is something, and after 30 days nothing (push_devices)."""
         c = db.connect(ctx.path)
         sent = 0
         try:
@@ -240,13 +251,19 @@ def register(app, ctx):
                 key, mode = keys(c), settings(c)["mode"]
             phones = c.execute("SELECT s.*, p.language FROM push_subscriptions s JOIN people p ON p.id = s.person_id "
                                "WHERE p.removed_at IS NULL ORDER BY s.id").fetchall()
+            with db.tx(c):
+                signed = push_devices.states(c, phones)
+                c.executemany("DELETE FROM push_subscriptions WHERE id = ?", [(i,) for i, how in signed.items() if how == "silent"])
             for sub in phones:
+                if signed[sub["id"]] == "silent":
+                    continue
                 person = {"id": sub["person_id"], "language": sub["language"]}
+                only = WORDS.get(person["language"], WORDS["en"])["out"] if signed[sub["id"]] == "out" else None
                 for mark, text in due(c, person, now, set(sub["kinds"].split(","))):
                     mark = f"{mark}-{sub['id']}"  # each phone hears each reminder once
                     if c.execute("SELECT 1 FROM push_sent WHERE key = ?", (mark,)).fetchone():
                         continue
-                    result = deliver(c, sub, key, text if mode == "text" else None)
+                    result = deliver(c, sub, key, only or (text if mode == "text" else None))
                     if result == "no_internet":
                         return sent  # no internet: try again next minute; everything else in Yusri carries on
                     c.execute("INSERT OR IGNORE INTO push_sent (key, at) VALUES (?, ?)", (mark, db.now()))

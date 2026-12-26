@@ -228,7 +228,7 @@ def test_help_comes_from_written_text_in_both_languages(asked):
     reader.wrote = "NOT_IN_GUIDE"  # the guide's paragraphs don't answer it: the topic and its nearest step, the rest folded
     r = asks(c, reader, "wie kann ich der app nutzen um mich routine zu entwickeln", "de", action="app_help", topic="routines")
     assert r["kind"] == "answer" and r["open"] == "routines"
-    assert r["text"].startswith(app_help.HELP["de"]["routines"][0]) and "Routine hinzufügen" in r["text"] + r["rows"][1]["text"]
+    assert r["text"].startswith(app_help.HELP["de"]["routines"][0]) and "Eigene Routine" in r["text"] + r["rows"][1]["text"]
     assert asks(c, reader, "how does this app work?", action="app_help", topic="nonsense")["text"].startswith(app_help.HELP["en"]["general"][0])
     # The bin calendar is found by its words, even when the model picks the calendar.
     r = asks(c, reader, "Wie lese ich den Entsorgungskalender von ALBA ein?", "de", action="app_help", topic="calendar")

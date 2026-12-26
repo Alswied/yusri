@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { areaChip, backToMore, go, page, loadFailed } from "../chrome.js";
-import { $, api, catName, dec, el, otherOf, filterBar, icon, inLanguage, lang, loadCategories, money, niceDate, person, photoUrl, pinLink, post, problem, review, setPhotoUrl, setReview, show, shown, store, t, writtenIn } from "../core.js";
+import { $, counted, api, catName, dec, el, otherOf, filterBar, icon, inLanguage, lang, loadCategories, money, niceDate, person, photoUrl, pinLink, post, problem, review, setPhotoUrl, setReview, show, shown, store, t, writtenIn } from "../core.js";
 import { fromIso, isoDay, locale, plusDays } from "./calendar.js";
 import { barRows, chartTable, drawPrice, monthName, setStatProduct, statProduct } from "./charts.js";
 import { viewContracts } from "./contracts.js";
@@ -13,7 +13,7 @@ import { pick } from "./home.js";
 import { backTo, setBackTo } from "./models.js";
 import { viewPurchases } from "./purchases.js";
 import { progressBar, progressText, routineKind, stats } from "./routines.js";
-import { drawReview, field, fillOtherNames, receiptLanguage } from "./scan.js";
+import { drawReview, openReviewLine, field, fillOtherNames, receiptLanguage } from "./scan.js";
 
 const STAT_SECTIONS = ["overview", "explore", "prices", "use", "people_tasks"];
 // What the Filter offers on each section, so every choice in it changes what you see.
@@ -50,7 +50,7 @@ function changeNote(now, before, smallerIsGood) {
   if (now == null || !before) return null;
   const change = Math.round((now - before) / before * 100);
   const good = change === 0 ? "" : (change < 0) === Boolean(smallerIsGood) ? " good-change" : " bad-change";
-  return el("span", { class: "delta" + good }, `${change > 0 ? "↑" : change < 0 ? "↓" : "="} ${Math.abs(change)} %`);
+  return el("span", { class: "delta" + good }, change === 0 ? "=" : icon(change > 0 ? "up" : "down"), ` ${Math.abs(change)} %`);
 }
 function statTile(label, value, now, before, smallerIsGood, open = null) {
   const parts = [el("div", { class: "small" }, label), el("div", { class: "hero" }, value), changeNote(now, before, smallerIsGood)];
@@ -124,7 +124,7 @@ function exploreCard(r) {
       el("div", { class: "row between" }, el("span", { class: "clip-line" }, groupLabel(stats.by, x.key)), el("span", { class: "bold nowrap" }, measureText(stats.measure, x.value)),),
       el("div", { class: "row between tag" }, el("span", {}, `${x.share} %`), x.before != null ? changeNote(x.value, x.before, stats.measure === "spent") : null),
       el("div", { class: "bar-track" }, el("div", { class: "bar-fill", style: `width:${Math.max(Math.abs(x.value) / top * 100, 1)}%` })))) : el("p", { class: "small" }, t("no_period_data")),
-    can && shownRows.length > 0 && el("p", { class: "small" }, t("drill_hint")), v.hidden > 0 && el("p", { class: "small" }, t("more_lines", { n: v.hidden })),
+    can && shownRows.length > 0 && el("p", { class: "small" }, t("drill_hint")), v.hidden > 0 && el("p", { class: "small" }, counted("more_lines", v.hidden)),
     chartTable([t("stat_by"), t("m_" + stats.measure), "%"], v.rows.map((x) => [groupLabel(stats.by, x.key), measureText(stats.measure, x.value), x.share])),
     pinLink(`/api/analytics.csv?${statQuery()}`, "secondary wide", t("download_view")))];
 }
@@ -154,10 +154,18 @@ export async function viewStats() {
     // One row (#3b): the section menu and Filter, then a line that says which period is shown and what it's compared with.
     const section = el("select", { class: "stat-section", "aria-label": t("stat_section"), onchange: (e) => change("section", e.target.value) },
       STAT_SECTIONS.map((k) => el("option", { value: k, selected: k === stats.section }, t("s_" + k))));
+    // Own dates count as soon as both are there and in order, with no button to tap (UX-46).
+    const dates = { first, last }, wrong = el("p", { class: "small problem", role: "alert", hidden: true }, t("dates_order"));
+    const setDate = (key, v) => {
+      dates[key] = v;
+      wrong.hidden = !dates.first || !dates.last || dates.first <= dates.last;
+      if (!wrong.hidden || !dates.first || !dates.last) return;  // what is shown stays until the dates are right
+      Object.assign(stats, dates); viewStats();
+    };
     const bar = el("div", { class: "stat-bar" },
       filterBar({ search: section, groups: narrows.map((k) => all[k]).filter(Boolean), apply: (picks) => { Object.assign(stats, picks); viewStats(); } }),
-      narrows.includes("period") && stats.period === "custom" && el("div", { class: "grid2" }, field(t("stat_from"), { type: "date", value: first }, (v) => { stats.first = v; }), field(t("stat_to"), { type: "date", value: last }, (v) => { stats.last = v; })),
-      narrows.includes("period") && stats.period === "custom" && el("button", { class: "secondary wide", onclick: viewStats }, t("stat_apply")),
+      narrows.includes("period") && stats.period === "custom" && el("div", { class: "grid2" }, field(t("stat_from"), { type: "date", value: first }, (v) => setDate("first", v)), field(t("stat_to"), { type: "date", value: last }, (v) => setDate("last", v))),
+      narrows.includes("period") && stats.period === "custom" && wrong,
       narrows.includes("period") && el("p", { class: "small" }, [t("p_" + stats.period), stats.period === "all" || stats.section !== "overview" ? "" : t("stat_compare", { a: niceDate(r.before_first), b: niceDate(r.before_last) })].filter(Boolean).join(" · ")));
     const compare = stats.period !== "all";
     const none = !r.now.receipts && !s.consumption.length && !s.tasks.length;
@@ -214,11 +222,12 @@ export async function correctReceipt(r, lineId = null) {
   const printed = receiptLanguage();  // a saved receipt is corrected in its own language too
   if (printed) correcting.lines.forEach((l) => { l.name = inLanguage(l.name, printed); l.other_name = writtenIn(l.name, otherOf(printed)); });
   setReview(correcting);
+  // Opened from one line of the receipt (Hadi, 10 Dec 2026): that line is open, and its name has the caret.
+  const at = lineId == null ? -1 : correcting.lines.findIndex((l) => l.purchase_id === lineId);
+  openReviewLine(correcting.lines[at] || null);
   drawReview();
   fillOtherNames();
-  // Opened from one line of the receipt (Hadi, 10 Dec 2026): go straight to that line's name.
-  const at = lineId == null ? -1 : correcting.lines.findIndex((l) => l.purchase_id === lineId);
-  const line = at < 0 ? null : document.querySelectorAll("main .line")[at];
+  const line = at < 0 ? null : document.querySelectorAll("main .receipt-line")[at];
   if (line) { line.scrollIntoView({ block: "center" }); line.querySelector("input")?.focus({ preventScroll: true }); }
 }
 // Purchases' filter, kept while the app is open. range: { from, to } when Statistics opened it for a period (#6).

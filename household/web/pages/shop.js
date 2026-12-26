@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go, page, loadFailed } from "../chrome.js";
-import { $, amount, api, el, fillNames, filterBar, icon, lang, modal, money, niceDate, niceWhen, offlineSince, onAndroid, oneSeparator, onIphone, person, post, problem, sendTick, sendWaiting, setShopEditing, setShopTimer, shopEditing, shopTimer, show, shown, store, t, tab, toast, unitPicker, waitingTicks, writtenOther, decimalMark, LANG_NAMES, otherLang, emptyState, dotted, leftToRight } from "../core.js";
+import { $, counted, amount, api, el, fillNames, filterBar, icon, lang, modal, money, niceDate, niceWhen, offlineSince, onAndroid, oneSeparator, onIphone, person, post, problem, sendTick, sendWaiting, setShopEditing, setShopTimer, shopEditing, shopTimer, show, shown, store, t, tab, toast, unitPicker, waitingTicks, writtenOther, decimalMark, LANG_NAMES, otherLang, emptyState, dotted, leftToRight, rowMenu, rowOpen } from "../core.js";
 import { pick } from "./home.js";
 import { childMay, isChild } from "./models.js";
 import { field, productField, save, suggestions } from "./scan.js";
@@ -21,37 +21,40 @@ export function copyText(box) {  // the clipboard API needs HTTPS, and this olde
   box.focus(); box.setSelectionRange(0, box.value.length);
   try { return document.execCommand("copy"); } catch { return false; }
 }
-async function copyList(items, panel) {
-  const { title, lines } = listText(items);
-  if (!lines.length) { toast(t("list_empty")); return; }
-  const whole = `${title}\n${lines.join("\n")}`;
-  const box = el("textarea", { readonly: true, rows: Math.min(lines.length + 1, 8), "aria-label": t("note_text"), class: "wide" });
-  box.value = whole;
-  panel.replaceChildren(el("div", { class: "card" }, box));
+// One tap, one result (UX-32): the phone's own share window where the browser has one, else the text is copied and a short message
+// says what to do with it. Only a browser that refuses to copy gets the text itself, to copy by hand.
+async function copyList(items) {
+  const { title, lines } = listText(items), text = lines.join("\n");
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e.name === "AbortError") return; /* closed again */ } }
+  if (onAndroid()) { location.href = androidSend(title, text); return; }
+  const box = el("textarea", { readonly: true, rows: Math.min(lines.length + 1, 8), "aria-label": t("note_text"), class: "wide copy-box" });
+  box.value = `${title}\n${text}`;
+  document.body.append(box);
   const copied = copyText(box);
-  box.blur();
-  panel.firstChild.append(...[el("p", { class: "small" }, t(copied ? (onIphone() ? "note_paste_ios" : "note_paste") : "note_copy_by_hand")),
-    onIphone() && el("a", { href: "mobilenotes://" }, el("button", { class: "secondary wide", type: "button" }, t("open_notes"))),
-    el("button", { class: "link", type: "button", onclick: () => panel.replaceChildren() }, t("close"))].filter(Boolean));
-  if (navigator.share) { try { await navigator.share({ title, text: lines.join("\n") }); } catch { /* cancelled: the text is still copied */ } }
-  else if (onAndroid()) location.href = androidSend(title, lines.join("\n"));
+  box.remove();
+  if (copied) return toast(t(onIphone() ? "note_paste_ios" : "note_paste"));
+  modal((finish) => [el("h3", {}, t("copy_list")), el("p", { class: "small" }, t("note_copy_by_hand")), box, el("button", { class: "secondary wide", type: "button", onclick: () => finish(null) }, t("close"))]);
 }
 // Adding to the shopping list: a small window where typing offers saved products, so the same product isn't written twice.
-async function addPopup() {
+// `save` runs while the window is still open: when it fails, what was typed stays there (a full disk, no connection).
+async function addPopup(save) {
   return modal((finish) => {
     const name = el("input", { placeholder: t("item_placeholder"), maxlength: 200, "aria-label": t("item_placeholder"), autocomplete: "off" });
     const amount = el("input", { value: "1", inputmode: "decimal", "aria-label": t("quantity"), oninput: (e) => oneSeparator(e.target) });
     const chips = suggestions(name, (p) => { name.value = shown(p.name); name.dispatchEvent(new Event("input")); amount.focus(); amount.select(); });
-    const add = (e) => {
+    const add = async (e) => {
       e?.preventDefault();
       const n = parseFloat(amount.value.replace(",", "."));
       if (!name.value.trim()) { name.classList.add("missing"); name.focus(); return; }
-      finish({ name: name.value.trim(), quantity: n > 0 ? n : 1 });
+      if (adding.disabled) return;
+      adding.disabled = true;
+      try { await save({ name: name.value.trim(), quantity: n > 0 ? n : 1 }); finish(true); } catch (err) { adding.disabled = false; problem(err); }
     };
+    const adding = el("button", { class: "primary grow" }, t("add_to_list"));
     setTimeout(() => name.focus(), 50);
     return [el("h3", {}, t("add_to_list")),
       el("form", { onsubmit: add }, el("label", {}, t("name"), name), chips, el("label", {}, t("quantity"), amount),
-        el("div", { class: "row gap" }, el("button", { type: "button", class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow" }, t("add_to_list"))))];
+        el("div", { class: "row gap" }, el("button", { type: "button", class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), adding))];
   });
 }
 // Shopping by market: each line has a market (chosen, or where the family buys it most), the list is grouped by it,
@@ -97,55 +100,69 @@ async function pickMarket(i, markets, done) {
     el("option", { value: NO_MARKET }, t("market_other")));
   if (i.market && !markets.some((m) => m.toLowerCase() === i.market.toLowerCase())) sel.prepend(el("option", { value: i.market, selected: true }, i.market));
   sel.onchange = async () => {
-    let m = sel.value;
+    const m = sel.value, save = (market) => api(`/api/shopping/${i.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ market }) });
     if (m === NO_MARKET) {
       // The app's own box, not the browser's built-in one: that one wears the address in its title and offers to stop all boxes.
-      m = await modal((finish) => {
+      await modal((finish) => {
         const input = el("input", { maxlength: 60, "aria-label": t("market_name_q") });
-        const ok = () => finish(input.value.trim().slice(0, 60));
+        const ok = async () => {
+          const name = input.value.trim().slice(0, 60);
+          if (!name) return finish(null);
+          try { await save(name); finish(true); } catch (e) { problem(e); }  // the window stays, with the name in it
+        };
         input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
         return [el("label", {}, t("market_name_q"), input), el("div", { class: "row gap" },
           el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")),
           el("button", { class: "primary grow", onclick: ok }, t("save")))];
       });
-      m = (m || "").trim().slice(0, 60);
-      if (!m) { done(); return; }
-    }
-    try { await api(`/api/shopping/${i.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ market: m }) }); } catch (e) { problem(e); }
+    } else { try { await save(m); } catch (e) { problem(e); } }
     done();
   };
   return sel;
 }
 export async function viewShop() {
   page("shop");
-  const list = el("div"), header = el("div"), panel = el("div"), offline = el("div"), findRow = el("div");
-  let current = [], markets = [], drawn = "", editing = null, opening = true;
+  const list = el("div", { class: "shop-list" }), header = el("div"), offline = el("div"), findRow = el("div");
+  let current = [], markets = [], drawn = "", opening = true;
   let shopSearch = "";
   const matches = (i) => { const q = shopSearch.trim().toLowerCase(); return !q || [shown(i.name), i.name, i.note].some((v) => v && v.toLowerCase().includes(q)); };
   const change = async (fn) => { try { await fn(); refresh(); } catch (e) { problem(e); } };
   const patchItem = (id, body) => api(`/api/shopping/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const addOne = async () => {
-    const got = await addPopup();
-    if (got) await change(() => post("/api/shopping", { person_id: person?.id, ...got }));
+    if (await addPopup((item) => post("/api/shopping", { person_id: person?.id, ...item }))) refresh();
   };
-  function editRow(i) {
+  // A line that is no known product is changed in a window over the list, which stays where it is (UX-34).
+  async function editLine(i) {
     const was = shown(i.name), other = writtenOther(i.name), d = { name: was, quantity: String(i.quantity).replace(".", decimalMark()), unit: i.unit || "", note: i.note || "" };
     const input = (label, key, attrs = {}) => field(label, { value: d[key], ...attrs }, (v) => { d[key] = v; });
-    const close = () => { setShopEditing(null); editing = null; refresh(); };
-    const save = async (e) => {
+    setShopEditing(i.id);
+    let body = null, saving = false;
+    const saved = await modal((finish) => [el("h3", {}, t("edit_item")), el("form", { onsubmit: async (e) => {
       e.preventDefault();
       const quantity = parseFloat(d.quantity.replace(",", "."));
       if (!d.name.trim() || !(quantity > 0)) { toast(t("fill_required")); return; }
-      const body = { quantity, unit: d.unit.trim(), note: d.note.trim() };
-      if (d.name.trim() !== was) body.name = d.name.trim();  // the stored name stays unless someone changed it
-      try { await patchItem(i.id, body); setShopEditing(null); editing = null; refresh(); if (body.name) fillNames(); } catch (err) { problem(err); }
-    };
-    return el("form", { class: "line", "data-keep": "", onsubmit: save }, productField(t("name"), { value: d.name, maxlength: 200, required: true }, (v) => { d.name = v; }),
+      if (saving) return;
+      saving = true;
+      body = { quantity, unit: d.unit.trim(), note: d.note.trim(), ...(d.name.trim() !== was && { name: d.name.trim() }) };  // the stored name stays unless someone changed it
+      try { await patchItem(i.id, body); finish(true); } catch (err) { saving = false; problem(err); }  // not saved: the window stays, with what was typed
+    } }, productField(t("name"), { value: d.name, maxlength: 200, required: true }, (v) => { d.name = v; }),
       other && other.toLowerCase() !== was.toLowerCase() && el("div", { class: "tag" }, `${LANG_NAMES[otherLang()]}: ${other}`),
       el("div", { class: "grid2" }, input(t("quantity"), "quantity", { inputmode: "decimal", required: true }), unitPicker(t("unit"), d.unit, (v) => { d.unit = v; })),
       input(t("note"), "note", { maxlength: 500 }),
-      el("div", { class: "row gap" }, el("button", { class: "secondary", type: "button", "data-leaves": "", onclick: close }, t("cancel")), el("button", { class: "primary grow" }, t("save_item"))));
+      el("div", { class: "row gap" }, el("button", { class: "secondary grow", type: "button", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow" }, t("save_item"))))]);
+    setShopEditing(null);
+    if (!saved) return;
+    refresh();
+    if (body.name) fillNames();
   }
+  // Off the list, with Undo in the short message: one wrong tap loses nothing (UX-33).
+  const removeItem = (i) => change(async () => {
+    await api(`/api/shopping/${i.id}`, { method: "DELETE" });
+    toast(t("line_removed", { x: shown(i.name) }), { label: t("task_undo"), run: () => change(async () => {
+      const back = await post(`/api/shopping/${i.id}/restore`, {});
+      if (i.status === "ticked" && back.id === i.id) await sendTick(i.id, true, i.name);
+    }) });
+  });
   // Taps on - and + save in order. The count shows at once, and the list is read again after each save.
   let steps = Promise.resolve();
   function amountStepper(i) {
@@ -167,7 +184,7 @@ export async function viewShop() {
   async function openProduct(i) {  // the product's own page, where its level, name and details are changed
     try {
       const p = (await api("/api/products")).find((x) => x.id === i.product_id);
-      if (!p) { setShopEditing(i.id); refresh(); return; }
+      if (!p) return editLine(i);
       clearInterval(shopTimer);
       editStock(p, () => go("shop"));
     } catch (e) { problem(e); }
@@ -178,19 +195,21 @@ export async function viewShop() {
     return box;
   }
   function row(i) {
-    // The list is drawn again after every tick: the form being filled in stays the same one, with what was typed.
-    if (shopEditing === i.id) { if (editing?.id !== i.id) editing = { id: i.id, node: editRow(i) }; return editing.node; }
     const done = i.status === "ticked";
     const why = i.reason === "sure" ? t("why_sure", { n: String(i.pace_per_week ?? "?").replace(".", decimalMark()), d: niceDate(i.runs_out) }) : i.reason === "runs_out" ? t("why_runs_out", { d: niceDate(i.runs_out) }) : i.reason === "ran_out" ? t("why_ran_out") : i.reason === "low" ? t("why_low") : null;
     const where = childMay("shopping", "all") && !offlineSince ? marketPicker(i) : null;
+    // The circle ticks and the name opens the line, as on the iPhone (UX-06). Who may not change it, and everybody in the shop with no
+    // connection, where nothing can be changed, ticks on the name as well.
+    // A product's own form needs the right to see products and to change stock; without both it would only end in a refusal.
+    const may = childMay("shopping", "all"), form = !i.product_id || (childMay("products", "see") && childMay("stock", "change"));
+    const open = may && form && !offlineSince && (() => (i.product_id ? openProduct(i) : editLine(i)));
+    const box = el("input", { type: "checkbox", checked: done, "aria-label": shown(i.name), disabled: !childMay("shopping", "tick"), onchange: (e) => change(() => sendTick(i.id, e.target.checked, i.name)) });
+    const words = [el("span", { class: "bold name" }, shown(i.name)),
+      (why || (!isChild() && i.estimate_cents) || i.note) && el("span", { class: "tag block" }, dotted([i.note, why, !isChild() && i.estimate_cents && t("about_each", { p: money(i.estimate_cents) })]))];
     return el("div", { class: "item shop" + (done ? " done" : "") },
-      el("label", { class: "grow tick" }, el("input", { type: "checkbox", checked: done, disabled: !childMay("shopping", "tick"), onchange: (e) => change(() => sendTick(i.id, e.target.checked, i.name)) }),
-        el("span", { class: "grow" }, el("span", { class: "bold name" }, shown(i.name)),
-          (why || (!isChild() && i.estimate_cents) || i.note) && el("span", { class: "tag block" }, dotted([i.note, why, !isChild() && i.estimate_cents && t("about_each", { p: money(i.estimate_cents) })])))),
-      childMay("shopping", "all") && el("button", { class: "mini", "aria-label": t("remove"), title: t("remove"), onclick: () => change(() => api(`/api/shopping/${i.id}`, { method: "DELETE" })) }, icon("x")),
-      el("div", { class: "shop-controls" }, where,
-        childMay("shopping", "all") && el("button", { class: "mini", "data-leaves": "page", "aria-label": t("edit_item"), title: t("edit_item"), onclick: () => (i.product_id ? openProduct(i) : (setShopEditing(i.id, refresh()))) }, icon("edit")),
-        amountStepper(i)));
+      ...(open ? [el("label", { class: "tick only" }, box), rowOpen("grow", open, ...words)] : [el("label", { class: "grow tick" }, box, el("span", { class: "grow" }, ...words))]),
+      may && rowMenu(shown(i.name), [open && ["edit", t("edit"), open], ["trash", t("remove"), () => removeItem(i), true]]),
+      el("div", { class: "shop-controls" }, where, amountStepper(i)));
   }
   async function refresh(fromTimer) {
     if (tab !== "shop" || (fromTimer === true && shopEditing !== null)) return;  // don't wipe a form someone is filling in
@@ -207,6 +226,7 @@ export async function viewShop() {
       if (waiting.length && !offlineSince) sendWaiting();  // home again: send what waited
       const ticked = v.items.filter((i) => i.status === "ticked");
       current = v.items;
+      shopCopy.hidden = !current.some((i) => i.status === "open");
       markets = v.markets || [];
       const hasMarkets = v.items.some((i) => i.market);
       if (marketNow() && !v.items.some((i) => i.market && i.market.toLowerCase() === marketNow().toLowerCase())) shopMarket = "";  // that shop is done
@@ -222,14 +242,17 @@ export async function viewShop() {
           apply: (p) => pick(p.market) }));
       }
       const total = isChild() ? 0 : v.items.reduce((a, i) => a + (i.estimate_cents || 0), 0);
-      offline.replaceChildren(...(offlineSince ? [el("p", { class: "notice" }, t("shop_offline", { d: offlineSince === "1" ? "" : niceWhen(offlineSince) }), " ", t("away_only_shop"), waiting.length ? " " + t("ticks_waiting", { n: waiting.length }) : "")] : []));
-      header.replaceChildren(el("p", { class: "small" }, v.days_to_trip === 1 ? t("next_trip_one") : t("next_trip", { d: t("day_" + (new Date(v.next_trip + "T12:00:00").getDay() + 6) % 7), n: v.days_to_trip }),
+      offline.replaceChildren(...(offlineSince ? [el("p", { class: "notice" }, t("shop_offline", { d: offlineSince === "1" ? "" : niceWhen(offlineSince) }), " ", t("away_only_shop"), waiting.length ? " " + counted("ticks_waiting", waiting.length) : "")] : []));
+      header.replaceChildren(el("p", { class: "small" }, counted("next_trip", v.days_to_trip, { d: t("day_" + (new Date(v.next_trip + "T12:00:00").getDay() + 6) % 7), n: v.days_to_trip }),
         v.runs_out_before_trip > 0 ? " · " : "", v.runs_out_before_trip > 0 ? el("span", { class: "soon" }, t("runs_out_warning", { n: v.runs_out_before_trip })) : ""));
       const decide = (r, buying) => change(() => post(`/api/products/${r.product_id}/buying`, { person_id: person?.id, buying }));
+      // The market boxes come a moment after their rows. Until then the list keeps its height, or the page would move under the finger near its end.
+      list.style.minHeight = `${list.offsetHeight}px`;
+      setTimeout(() => { list.style.minHeight = ""; });
       list.replaceChildren(...[childMay("products", "change") && v.to_decide.length > 0 && el("div", { class: "card" }, el("h3", {}, t("decide_title")), el("p", { class: "small" }, t("decide_hint")),
         v.to_decide.map((r) => el("div", { class: "line" }, el("div", { class: "bold" }, shown(r.name)), el("div", { class: "row gap" },
           el("button", { class: "secondary grow", onclick: () => decide(r, "one_off") }, t("buying_once")), el("button", { class: "primary grow", onclick: () => decide(r, "regular") }, t("buying_always")))))),
-        !v.items.length ? emptyState("cart", t("list_empty"), childMay("shopping", "add") && [t("add_to_list"), addOne]) : !v.items.some(matches) ? emptyState("search", t("no_purchases"))
+        !v.items.length ? emptyState("cart", t("list_empty"), childMay("shopping", "add") && [t("add_to_list"), addOne]) : !v.items.some(matches) ? emptyState("search", t("filter_none"), [t("filter_clear"), () => { shopFind.value = shopSearch = ""; refresh(); }])
           : !hasMarkets ? el("div", { class: "card" }, v.items.filter(matches).map(row))
           : el("div", {}, marketGroups(v.items.filter(matches), marketNow()).map((g) => el("div", { class: "card" },
             el("p", { class: "market-head" }, g.name || t("market_none"), " ", el("span", { class: "tag" }, String(g.items.filter((i) => i.status === "open").length))),
@@ -244,13 +267,14 @@ export async function viewShop() {
   // Like every other page: the list is read first and the page drawn once, so it doesn't open empty and then jump.
   setShopEditing(null);
   const shopFind = el("input", { type: "search", placeholder: t("search_list"), "aria-label": t("search_list"), oninput: (e) => { shopSearch = e.target.value; refresh(); } });
+  const shopCopy = el("button", { class: "secondary", hidden: true, onclick: () => copyList(current) }, icon("copy"), t("copy_list"));  // only with something to take along
   const shopAdd = childMay("shopping", "add") && el("button", { class: "primary add-btn", "aria-label": t("add_to_list"), title: t("add_to_list"), onclick: addOne }, icon("plus"));
   try { await refresh(); opening = false; } catch (e) { return loadFailed(e, { title: t("shop"), again: viewShop }); }
   show(el("h2", {}, t("shop")),
     childMay("shopping", "all") && el("div", { class: "quick two" }, el("button", { class: "primary", onclick: async () => {
       try { const r = await post("/api/shopping/generate", { person_id: person?.id }); toast(r.added ? t("list_made", { n: r.added }) : t("list_nothing")); refresh(); } catch (e) { problem(e); }
     } }, icon("cart"), t("make_list")),
-      el("button", { class: "secondary", onclick: () => copyList(current, panel) }, icon("copy"), t("copy_list"))), offline, panel, header,
+      shopCopy), offline, header,
     findRow, list);
   setShopTimer(setInterval(() => refresh(true), 8000));
 }

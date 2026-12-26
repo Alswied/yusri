@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { drawChrome, lives, page, loadFailed } from "../chrome.js";
-import { $, aiJob, api, el, icon, infoTip, lang, modal, niceDate, person, post, problem, putJson, setTab, show, store, sure, t, tab, toast, localeTag, nameKey, slotOf, emptyState } from "../core.js";
+import { $, counted, aiJob, api, el, icon, infoTip, lang, modal, niceDate, person, post, problem, putJson, rowMenu, setTab, show, store, sure, t, tab, toast, localeTag, nameKey, slotOf, emptyState, rowOpen } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { people } from "./calendar.js";
@@ -43,7 +43,7 @@ export async function viewKids() {
           k.missed > 0 && el("span", { class: "tag block expired" }, t("kid_missed", { n: k.missed })), bookletTag(k.id)),
         icon("forward")))) : emptyState("child", t("kids_none"), [t("kid_add"), () => kidForm()]),
       list.length > 0 && el("button", { class: "primary wide", onclick: () => kidForm() }, icon("plus"), t("kid_add")),
-      el("div", { class: "card" }, el("label", {}, t("kid_lead"), lead), el("p", { class: "small" }, t("kid_lead_hint"))));
+      list.length > 0 && el("div", { class: "card" }, el("label", {}, t("kid_lead"), lead), el("p", { class: "small" }, t("kid_lead_hint"))));
   } catch (e) { loadFailed(e, { title: t("kids"), again: viewKids }); }
 }
 // The lists are filled in from the home country's schedule. Yusri has one only for the countries in
@@ -103,18 +103,21 @@ async function viewKid(id) {
       const rows = k.items.filter((i) => i.kind === kind);
       return rows.length > 0 && [el("h3", { class: "group" }, t("kind_" + kind)), el("div", { class: "card tight" }, rows.map((i) => kidLine(k, i)))];
     };
+    const removeList = async () => {
+      if (!(await sure(t("kid_remove_q", { n: k.name }), { yes: t("remove"), danger: true }))) return;
+      try { await api(`/api/kids/${k.id}`, { method: "DELETE" }); viewKids(); } catch (e) { problem(e); }
+    };
     show(el("button", { class: "link", onclick: viewKids }, icon("back"), t("kids")), el("h2", {}, k.name),
-      el("p", { class: "small" }, t("kid_age", { d: niceDate(k.born_on) })),
+      // What is rarely done with the whole child stands behind ⋯, so no red button is on the page all the time (UX-42).
+      el("div", { class: "row between" }, el("p", { class: "small" }, t("kid_age", { d: niceDate(k.born_on) })), rowMenu(k.name, [["edit", t("kid_edit"), () => kidEdit(k)], ["x", t("kid_remove"), removeList, true],
+        isAdmin() && ["trash", t("kid_erase"), () => kidErase(k.id), true]])),
       el("div", { class: "quick two" }, el("label", { class: "secondary filebtn-wrap" }, icon("camera"), t("kid_photo_btn"), photo),
         el("button", { class: "secondary", onclick: () => kidLineForm(k, null) }, icon("plus"), t("kid_own_btn")),
         el("button", { class: "secondary", onclick: () => viewImports({ person_id: k.id, back: () => viewKid(k.id) }) }, icon("file"), t("imp_kid_btn"))),
       el("div", { class: "row gap" }, el("p", { class: "small grow" }, t("kid_scan_short")), bookletInfo()),
       k.schedule === false && k.items.length === 0 && el("p", { class: "small" }, t("kid_no_schedule")),
       KID_KINDS.flatMap((x) => section(x) || []),
-      kidRemoved(k),
-      el("div", { class: "row gap", style: "margin-top:16px" }, el("button", { class: "link", onclick: () => kidEdit(k) }, t("kid_edit")),
-        el("button", { class: "link", onclick: async () => { if (await sure(t("kid_remove_q", { n: k.name }), { yes: t("remove"), danger: true })) { try { await api(`/api/kids/${k.id}`, { method: "DELETE" }); viewKids(); } catch (e) { problem(e); } } } }, t("kid_remove"))),
-      isAdmin() && el("button", { class: "danger wide", style: "margin-top:16px", onclick: () => kidErase(k.id) }, icon("trash"), t("kid_erase")));
+      kidRemoved(k));
   } catch (e) { loadFailed(e, { title: t("kids"), again: () => viewKid(id), back: kidsBack() }); }
 }
 // Delete a child completely (household/erase.py): what goes is counted first, and the admin types the child's name.
@@ -133,7 +136,7 @@ async function kidErase(id) {
         el("ul", { class: "small" }, el("li", {}, t("kid_erase_profile")), row(p.checks, "kid_erase_checks"), row(p.done, "kid_erase_done_dates"),
           row(p.tasks + p.events, "kid_erase_entries"), row(p.routines, "kid_erase_routines"), row(p.rewards, "kid_erase_rewards"), row(p.redemptions, "kid_erase_redemptions"), row(p.asked, "kid_erase_asked"), row(p.papers, "kid_erase_papers"), el("li", {}, t("kid_erase_links"))),
         el("p", { class: "bold" }, t("kid_erase_kept")),
-        el("ul", { class: "small" }, p.shared > 0 && el("li", {}, t("kid_erase_shared", { x: p.shared, n: p.name })), el("li", {}, t("kid_erase_household"))),
+        el("ul", { class: "small" }, p.shared > 0 && el("li", {}, counted("kid_erase_shared", p.shared, { x: p.shared, n: p.name })), el("li", {}, t("kid_erase_household"))),
         el("p", { class: "small" }, t("kid_erase_backup")),
         el("label", {}, t("kid_erase_type", { n: p.name }), el("input", { autocomplete: "off", oninput: (e) => {
           typed = e.target.value; btn.disabled = typed.trim().toLowerCase() !== p.name.toLowerCase();
@@ -171,30 +174,30 @@ function kidLine(k, i) {
   };
   const skipped = i.status === "skipped";
   return el("div", { class: "kid-row" + (skipped ? " skipped" : "") },
-    el("div", { class: "grow" }, el("div", { class: "bold" }, kidName(i)),
-      el("div", {}, kidStatus(i)),
-      el("div", { class: "tag" }, when + age),
-      i.remind_on && !["done", "missed", "skipped"].includes(i.status) && el("div", { class: "tag" }, t("kid_remind", { d: niceDate(i.remind_on), n: i.lead_days })),
-      i.note && el("div", { class: "tag" }, i.note),
-      skipped && el("button", { class: "link", onclick: () => kidPlan(k, i, false, () => stay(() => viewKid(k.id))) }, t("kid_plan_again"))),
+    rowOpen("grow", () => kidLineForm(k, i), el("span", { class: "bold" }, kidName(i)),
+      el("span", {}, kidStatus(i)),
+      el("span", { class: "tag" }, when + age),
+      i.remind_on && !["done", "missed", "skipped"].includes(i.status) && el("span", { class: "tag" }, counted("kid_remind", i.lead_days, { d: niceDate(i.remind_on), n: i.lead_days })),
+      i.note && el("span", { class: "tag" }, i.note)),
     el("button", { class: "mini", "aria-label": t("kid_mark_done"), title: t("kid_mark_done"), onclick: done }, icon("check")),
-    el("button", { class: "mini", "aria-label": t("kid_line_edit"), title: t("kid_line_edit"), onclick: () => kidLineForm(k, i) }, icon("edit")),
-    el("button", { class: "mini", "aria-label": t("kid_line_remove"), title: t("kid_line_remove"), onclick: () => kidLineRemove(k, i, () => stay(() => viewKid(k.id))) }, icon("x")));
+    rowMenu(kidName(i), [["edit", t("edit"), () => kidLineForm(k, i)],
+      i.status !== "done" && [skipped ? "calendar" : "bellOff", t(skipped ? "kid_plan_again" : "kid_not_planned"), () => kidPlan(k, i, !skipped, () => stay(() => viewKid(k.id)))],
+      ["trash", t("remove"), () => kidLineRemove(k, i, () => stay(() => viewKid(k.id))), true]]));
 }
 // Not planned: the line stays, greyed, with an optional reason, and has no reminder. Plan again undoes it.
 async function kidPlan(k, i, skip, after) {
-  let note = null;
+  const save = (note) => post(`/api/kids/items/${i.id}/skip?language=${lang}`, { skip, note: note || null });
   if (skip) {
-    note = await modal((finish) => {
+    const saved = await modal((finish) => {
       const input = el("input", { maxlength: 200, placeholder: t("kid_skip_note_eg"), "aria-label": t("kid_skip_note") });
       return [el("p", {}, t("kid_skip_q")), el("label", {}, t("kid_skip_note"), input), el("div", { class: "row gap" },
         el("button", { class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")),
-        el("button", { class: "primary grow", onclick: () => finish(input.value.trim()) }, t("kid_not_planned")))];
+        el("button", { class: "primary grow", onclick: async () => { try { await save(input.value.trim()); finish(true); } catch (e) { problem(e); } } }, t("kid_not_planned")))];
     });
-    if (note === null) return;
+    if (!saved) return;
   }
   try {
-    await post(`/api/kids/items/${i.id}/skip?language=${lang}`, { skip, note: note || null });
+    if (!skip) await save(null);
     toast(t(skip ? "kid_skipped" : "kid_planned", { x: kidName(i) }));
     await after();
   } catch (e) { problem(e); }
@@ -337,7 +340,7 @@ async function reviewPage(k, page) {
           el("option", { value: "", selected: !r.item_id }, t("kid_skip")),
           r.restore && el("option", { value: "restore", selected: r.item_id === "restore" }, t("kid_bring_back", { x: r["restore_" + slotOf(lang)] })),
           el("option", { value: "new" }, t("kid_new_line")),
-          items.map((i) => el("option", { value: i.id, selected: i.id === r.item_id }, kidName(i) + (i.done_on ? " ✓" : ""))))),
+          items.map((i) => el("option", { value: i.id, selected: i.id === r.item_id }, kidName(i) + (i.done_on ? ` · ${t("done")}` : ""))))),
         field(t("kid_done_on"), { type: "date", value: r.done_on || "" }, (v) => { r.done_on = v || null; })));
   const apply = async () => {
     let n = 0;

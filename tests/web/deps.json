@@ -181,6 +181,7 @@
    "core.js": [
     "$",
     "el",
+    "glide",
     "icon",
     "lang",
     "localeTag",
@@ -230,6 +231,7 @@
     "api",
     "backSpot",
     "el",
+    "glide",
     "home",
     "homeLanguages",
     "icon",
@@ -381,16 +383,24 @@
     "CATEGORIES",
     "api",
     "catWords",
+    "dotted",
     "el",
     "emptyState",
     "filterBar",
+    "holdPlace",
+    "home",
+    "homeLanguages",
     "icon",
     "infoTip",
+    "lang",
     "loadCategories",
     "loadNames",
+    "nameSlot",
+    "oneLanguage",
     "post",
     "problem",
     "putJson",
+    "rowOpen",
     "show",
     "sure",
     "t",
@@ -434,6 +444,7 @@
     "askPersonPin",
     "categoryPicker",
     "checkAi",
+    "counted",
     "dragHandle",
     "el",
     "forgetKeptData",
@@ -456,6 +467,7 @@
     "problem",
     "pushBack",
     "pushHere",
+    "rowMenu",
     "sendPersonPrefs",
     "sendWaiting",
     "setAiOff",
@@ -467,10 +479,12 @@
     "soon",
     "store",
     "t",
+    "titleRow",
     "unreachable",
     "waitingTicks"
    ],
    "pages/calendar.js": [
+    "eventForm",
     "fromIso",
     "locale",
     "people",
@@ -500,6 +514,7 @@
    ],
    "pages/models.js": [
     "childMay",
+    "isAdmin",
     "isChild",
     "pageAllowed",
     "viewModels"
@@ -527,6 +542,9 @@
     "scan",
     "scanWait"
    ],
+   "pages/settings.js": [
+    "viewPeople"
+   ],
    "pages/stats.js": [
     "buys",
     "viewStats"
@@ -552,9 +570,14 @@
     "$",
     "aiJob",
     "api",
+    "catName",
     "categoryPicker",
+    "countText",
+    "counted",
+    "dotted",
     "el",
     "euros",
+    "holdPlace",
     "home",
     "icon",
     "inLanguage",
@@ -567,8 +590,11 @@
     "oneLanguage",
     "oneSeparator",
     "otherOf",
+    "packMissing",
+    "packSize",
     "person",
     "photoUrl",
+    "plainUnit",
     "post",
     "pricePair",
     "problem",
@@ -578,6 +604,7 @@
     "show",
     "shown",
     "soldAs",
+    "soldMode",
     "sure",
     "t",
     "toCents",
@@ -602,7 +629,9 @@
     "timeField"
    ],
    "unsaved.js": [
-    "markChanged"
+    "markChanged",
+    "pageChanged",
+    "startsHere"
    ]
   },
   "pages/stock.js": {
@@ -620,7 +649,9 @@
     "catName",
     "categoryPicker",
     "countText",
+    "counted",
     "decimalMark",
+    "dotted",
     "el",
     "emptyState",
     "fillNames",
@@ -636,12 +667,14 @@
     "otherLang",
     "ownCategories",
     "packMissing",
-    "packText",
+    "packSize",
     "person",
     "post",
     "pricePair",
     "problem",
     "quietShow",
+    "rowMenu",
+    "rowOpen",
     "setQuietShow",
     "show",
     "shown",
@@ -667,7 +700,9 @@
     "expiryRule",
     "field",
     "firstReceipt",
-    "nameField"
+    "followName",
+    "nameField",
+    "translateState"
    ],
    "unsaved.js": [
     "markChanged"
@@ -683,6 +718,7 @@
     "$",
     "LANG_NAMES",
     "api",
+    "counted",
     "decimalMark",
     "dotted",
     "el",
@@ -704,6 +740,8 @@
     "person",
     "post",
     "problem",
+    "rowMenu",
+    "rowOpen",
     "sendTick",
     "sendWaiting",
     "setShopEditing",
@@ -743,6 +781,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "emptyState",
     "filterBar",
@@ -758,6 +797,7 @@
     "post",
     "problem",
     "rememberSpot",
+    "rowMenu",
     "show",
     "store",
     "sure",
@@ -765,6 +805,9 @@
     "tab",
     "titleRow",
     "toast"
+   ],
+   "date-picker.js": [
+    "dateSheet"
    ],
    "pages/home.js": [
     "WIDE"
@@ -791,8 +834,8 @@
    "schedule-ui.js": [
     "calendarAccountFilters",
     "calendarOverview",
+    "entryDetails",
     "eventDetails",
-    "eventMore",
     "familyAvatar",
     "familyAvatars",
     "familyEntryTone",
@@ -802,11 +845,16 @@
     "familyTone",
     "fitBoardLayout",
     "nextUpCard",
+    "removeEvent",
     "scheduleAdd",
     "weekOwnerIcons"
    ],
    "time-picker.js": [
     "timeField"
+   ],
+   "unsaved.js": [
+    "markChanged",
+    "pageChanged"
    ]
   },
   "schedule-ui.js": {
@@ -821,6 +869,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "icon",
     "modal",
@@ -921,17 +970,22 @@
    "core.js": [
     "$",
     "api",
+    "counted",
+    "dragHandle",
     "el",
     "emptyState",
     "icon",
     "infoTip",
     "modal",
     "niceDate",
+    "orderMoves",
     "person",
     "personMark",
+    "plusMenu",
     "post",
     "putJson",
-    "show",
+    "rowMenu",
+    "starMark",
     "store",
     "sure",
     "t",
@@ -964,6 +1018,9 @@
     "allFilled",
     "field"
    ],
+   "pages/stock.js": [
+    "stay"
+   ],
    "schedule-ui.js": [
     "familyAvatar",
     "familyTone"
@@ -987,6 +1044,7 @@
     "$",
     "api",
     "catName",
+    "counted",
     "dec",
     "el",
     "filterBar",
@@ -1048,6 +1106,7 @@
     "drawReview",
     "field",
     "fillOtherNames",
+    "openReviewLine",
     "receiptLanguage"
    ]
   },
@@ -1064,6 +1123,7 @@
     "api",
     "catName",
     "categoryPicker",
+    "counted",
     "decimalMark",
     "el",
     "emptyState",
@@ -1143,6 +1203,7 @@
     "$",
     "LANG_NAMES",
     "api",
+    "counted",
     "dec",
     "dragHandle",
     "el",
@@ -1254,6 +1315,7 @@
     "LANG_NAMES",
     "api",
     "catName",
+    "counted",
     "decimalMark",
     "el",
     "homeLanguages",
@@ -1322,6 +1384,7 @@
     "$",
     "amount",
     "api",
+    "counted",
     "decimalMark",
     "dotted",
     "el",
@@ -1368,6 +1431,7 @@
     "placeTitle"
    ],
    "pages/scan.js": [
+    "barcodeButton",
     "field",
     "fileButton"
    ]
@@ -1380,6 +1444,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "icon",
     "infoTip",
@@ -1463,6 +1528,7 @@
     "$",
     "aiJob",
     "api",
+    "counted",
     "el",
     "emptyState",
     "icon",
@@ -1476,6 +1542,8 @@
     "post",
     "problem",
     "putJson",
+    "rowMenu",
+    "rowOpen",
     "setTab",
     "show",
     "slotOf",
@@ -1524,14 +1592,18 @@
     "$",
     "aiJob",
     "api",
+    "counted",
     "el",
     "emptyState",
     "icon",
     "keepPlace",
     "lang",
+    "plusMenu",
     "post",
     "problem",
     "putJson",
+    "rowMenu",
+    "rowOpen",
     "setTab",
     "show",
     "slotOf",
@@ -1583,6 +1655,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "emptyState",
     "euros",
@@ -1594,6 +1667,7 @@
     "oneSeparator",
     "person",
     "pinLink",
+    "plusMenu",
     "post",
     "problem",
     "putJson",
@@ -1631,6 +1705,7 @@
     "allFilled",
     "field",
     "fileButton",
+    "scan",
     "shrink"
    ],
    "unsaved.js": [
@@ -1726,6 +1801,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "icon",
     "infoTip",
@@ -1774,6 +1850,7 @@
    "core.js": [
     "$",
     "api",
+    "counted",
     "el",
     "emptyState",
     "filterBar",
@@ -1839,6 +1916,7 @@
     "api",
     "applyLook",
     "checkAi",
+    "counted",
     "el",
     "fillNames",
     "forgetKeptData",
@@ -1963,6 +2041,7 @@
    "pages/purchases.js",
    "pages/routines.js",
    "pages/scan.js",
+   "pages/settings.js",
    "pages/stats.js",
    "pages/training.js",
    "pages/waste.js",

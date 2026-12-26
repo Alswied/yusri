@@ -118,3 +118,20 @@ test("what Hadi saw in 1.3.0 (24 Dec 2026): the knob, the sign-in page, the circ
   // map() hands over the place in the list as well, and the second person's circle said "1".
   assert.doesNotMatch(read("schedule-ui.js"), /\.map\(familyAvatar\)/);
 });
+
+test("the first look is gone from the style sheet: its colour sets and the shine nobody saw any more (VD-37)", () => {
+  const css = read("style.css");
+  assert.doesNotMatch(css, /\[data-theme=/, "the colours come from appearance.js");
+  assert.doesNotMatch(css, /@keyframes (shine|pop|grow)\b|--wash-a:color-mix/);
+});
+
+test("buttons are round and the name in every list row has one size; the Calendar's narrow columns keep theirs (VD-36, VD-19)", () => {
+  assert.match(look, /--pill:28px; --row-text:17px;/); assert.match(look, /@media \(min-width:1000px\) \{ html\[data-ui-style\] \{ --row-text:16px; \} \}/);
+  const button = look.match(/html\[data-ui-style\] :is\(\.primary,\.secondary,\.danger,label\.primary,label\.secondary\) \{[^}]*\}/)[0]; assert.match(button, /border-radius:var\(--pill\)/);
+  assert.match(look, /button:is\(\.date-open,\.time-control-open\) \{ border-radius:12px; \}/, "a date or time box looks like the boxes beside it");
+  const receipts = look.match(/\.ui-receipt-action-group > \.filebtn-wrap \{[^}]*\}/)[0]; assert.match(receipts, /border-radius:var\(--pill\)/);
+  const row = look.match(/[^\n]*font-size:calc\(var\(--row-text\)[^\n]*/)[0];
+  for (const list of [".item", ".line", ".kid-row", ".stock-row", ".receipt-line", ".name-item", ".ui-family-event-copy", ".ui-task-details"]) assert.ok(row.includes(list), list);
+  assert.match(row, /:not\([^)]*\.ui-calendar-columns \*\)/);
+  assert.match(look, /:is\(h1,h2,h3,h4,\.day-heading\) \{ font-family:var\(--ui-heading-font\); font-weight:500; \}/, "titles stay thin");
+});

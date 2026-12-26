@@ -1,7 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Specification 1.0 foundations; legacy devices keep style.css until explicitly switching. */
-html[data-ui-style] { color-scheme:light; }
+html[data-ui-style] { color-scheme:light; --pill:28px; --row-text:17px; }  /* round buttons, and the name in a row, as on the iPhone (VD-36, VD-19) */
+@media (min-width:1000px) { html[data-ui-style] { --row-text:16px; } }
 html[data-ui-style][data-mode=dark] { color-scheme:dark; }
 html[data-ui-style] body { background:var(--bg); font-size:calc((16px) * var(--ui-text-scale, 1)); isolation:isolate; }
 html[data-ui-style] body { font-family:var(--ui-body-font,system-ui,sans-serif); font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.45; color:var(--ink); }
@@ -13,14 +14,15 @@ html[data-ui-style] :is(header,nav) { background:var(--card); border-color:var(-
 html[data-ui-style] :is(.card,.legend-box,.today-card) { border:1px solid var(--card-edge); border-radius:var(--ui-radius); background:var(--card); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 html[data-ui-style] a { color:var(--brand); }
 html[data-ui-style] a:hover { text-decoration:underline; }
-html[data-ui-style] :is(.primary,.secondary,.danger,label.primary,label.secondary) { min-height:48px; border-radius:12px; font-size:calc((16px) * var(--ui-text-scale, 1)); box-shadow:none; }
+html[data-ui-style] :is(.primary,.secondary,.danger,label.primary,label.secondary) { min-height:48px; border-radius:var(--pill); font-size:calc((16px) * var(--ui-text-scale, 1)); box-shadow:none; }
 /* A finished task's Undo and bin sit inside a row, not on a page of their own. At the full 48px they filled the row
    edge to edge and all but touched the lines above and below it. Hadi asked for room on 9 December 2026 and chose
    36px, which a finger still finds easily. The bin also had to be named here: .danger's min-height was beating
    .mini's own height, so a mini bin was never mini. */
-html[data-ui-style] .plan :is(.secondary, .danger) { min-height:36px; padding:6px 12px; font-size:calc((14px) * var(--ui-text-scale, 1)); border-radius:9px; }
+html[data-ui-style] .plan :is(.secondary, .danger) { min-height:36px; padding:6px 12px; font-size:calc((14px) * var(--ui-text-scale, 1)); border-radius:var(--pill); }
 html[data-ui-style] .plan .mini.danger { width:34px; height:36px; padding:0; }
 html[data-ui-style] .plan .mini.danger .ico { width:19px; height:19px; }
+html[data-ui-style] button:is(.date-open,.time-control-open) { border-radius:12px; }  /* a box to fill in like the ones beside it, not a button to press */
 html[data-ui-style] .primary { background:var(--brand); color:var(--brand-ink); }
 html[data-ui-style] .secondary { background:var(--card); border:1px solid var(--line); color:var(--ink); backdrop-filter:none; -webkit-backdrop-filter:none; }
 html[data-ui-style] .danger { border:1px solid var(--bad); color:var(--bad); }
@@ -33,15 +35,20 @@ html[data-ui-style] :is(button,summary,input,select,textarea,a,.ui-calendar-colu
 html[data-ui-style] :is(button,label.primary,label.secondary) { transition:background-color 150ms,border-color 150ms,filter 150ms,scale 150ms; }
 html[data-ui-style] button:disabled, html[data-ui-style] select:disabled { opacity:.55; cursor:not-allowed; }
 html[data-ui-style] button:not(:disabled):hover { filter:brightness(.96); }
+/* A button with a border gets a tint and no filter: a filter is drawn on a layer of whole pixels, and on a button between two pixels it cut
+   the lower edge off (Hadi, 25 Dec 2026: Close in a dark pop-up). */
+html[data-ui-style] button:is(.secondary,.danger,.chip):not(:disabled):hover { filter:none; box-shadow:inset 0 0 0 99px color-mix(in srgb,currentColor 7%,transparent); }
 html[data-ui-style] :is(.small,.tag) { font-size:calc((14px) * var(--ui-text-scale, 1)); }
 html[data-ui-style] :is(h1,h2,h3,.day-heading) { font-family:var(--ui-heading-font); }
 html[data-ui-style] body,html[data-ui-style] :is(button,input,textarea,select) { font-family:var(--ui-body-font,system-ui,sans-serif); }
 html[data-ui-style] :is(#view,dialog,[role=dialog],.popover,.menu,.card,.item,.line,.row,.tag,.small,.hint,.field-label,label,summary,table,th,td,output) { font-family:var(--ui-body-font,system-ui,sans-serif); }
 html[data-ui-style] :is(#view p,#view li,#view .item,#view .line,#view .small,dialog p,dialog li,dialog label,[role=dialog] p,[role=dialog] label) { font-size:calc((15px) * var(--ui-text-scale, 1)); line-height:1.45; font-weight:400; }
 html[data-ui-style] :is(#view .bold,#view strong,dialog .bold,dialog strong,[role=dialog] .bold) { font-weight:550; }
+/* The name in a list row reads first (VD-19, Hadi, 25 Dec 2026): a little larger and bolder, the same in every list. Titles stay thin.
+   The Calendar's narrow day columns keep their size, or long words break there. */
+html[data-ui-style] :is(#view,dialog) :is(.item,.line,.kid-row,.stock-row,.receipt-line,.name-item,.ui-routine-day-order-row,.ui-routine-person-item,.ui-family-event-copy,.ui-task-details) :is(.bold,strong,.stock-name):not(.expired,.soon,.nowrap,.qty,.tag *,.ui-calendar-columns *) { font-size:calc(var(--row-text) * var(--ui-text-scale, 1)); font-weight:600; line-height:1.25; }
 html[data-ui-style] :is(h1,h2,h3,h4,.day-heading) { font-family:var(--ui-heading-font); font-weight:500; }
 html[data-ui-style] :is(pre,code,kbd,samp,.imp-source,.mono,.place-path) { font-family:var(--ui-body-font,system-ui,sans-serif); }
-html[data-ui-style] :is(#view.enter > *,#view.enter .today-card,#view.enter .bar-fill,.legend-box[open],.toast,nav button.on .tab-icon,.primary.wide::after) { animation:none; }
 html[data-ui-style] .primary.wide::after { display:none; }
 @supports (backdrop-filter:blur(12px)) {
   html[data-ui-style] :is(header,nav) { background:color-mix(in srgb,var(--family-panel,var(--card)) 94%,transparent); backdrop-filter:blur(12px); }
@@ -146,7 +153,13 @@ html[data-ui-style] .ui-month-entry { font-size:calc((14px) * var(--ui-text-scal
 html[data-ui-style] .ui-month-more { font-size:calc((14px) * var(--ui-text-scale, 1)); font-weight:700; color:var(--brand); }
 html[data-ui-style] dialog:has(.ui-event-details) { position:fixed; inset-block:0; inset-inline:auto 0; width:min(480px,100vw); max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; padding:28px; overflow:auto; }
 html[data-ui-style] .ui-event-details { overflow-wrap:anywhere; }
-html[data-ui-style] .ui-detail-time { font-size:calc((28px) * var(--ui-text-scale, 1)); font-weight:700; }
+/* What and when together, then named rows (UX-27). */
+.ui-event-details > h3 { margin:0; }
+.ui-detail-when { margin:4px 0 14px; color:var(--soft); }
+.ui-detail-rows { margin:0; }
+.ui-detail-row { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-top:1px solid var(--hairline,var(--line)); }
+.ui-detail-row dt { flex:none; max-width:45%; color:var(--soft); } .ui-detail-row dd { min-width:0; margin:0; text-align:end; overflow-wrap:anywhere; }
+.first-steps .title-row { margin-bottom:2px; } .first-steps .menu-row { min-height:48px; padding-inline:0; } .first-steps .menu-row > .ico:first-child { width:20px; height:20px; color:var(--brand); opacity:1; }
 html[data-ui-style] .ui-event-details .photo-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
 @media (max-width:767px) {
   html[data-ui-style] .ui-home-grid { grid-template-columns:minmax(0,1fr); gap:0; }
@@ -321,7 +334,7 @@ html[data-ui-style] .ui-receipt-card {
 .ui-receipt-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; margin:8px 0 0; color:var(--soft); font-size:calc((14px) * var(--ui-text-scale, 1)); }
 html[data-ui-style] .ui-receipt-action-group > .filebtn-wrap {
   display:flex; flex:1 1 0; width:auto; min-width:0; min-inline-size:0; max-width:none; min-height:44px; margin:0; padding:0 12px; gap:8px;
-  justify-content:center; border:1px solid var(--family-edge); border-radius:12px; background:var(--family-panel); color:var(--family-label);
+  justify-content:center; border:1px solid var(--family-edge); border-radius:var(--pill); background:var(--family-panel); color:var(--family-label);
   box-shadow:none; font:550 clamp(calc(14px * var(--ui-text-scale, 1)),calc(calc(1vw * var(--ui-text-scale, 1)) + calc(3px * var(--ui-text-scale, 1))),calc(16px * var(--ui-text-scale, 1)))/1.15 var(--ui-body-font,system-ui,sans-serif);
   white-space:nowrap;
 }
@@ -400,22 +413,18 @@ html[data-ui-style] .ui-routine-person-toolbar-row .ui-routine-bulk-edit:disable
 .ui-routine-person-routines { position:relative; display:grid; gap:8px; margin-block-start:8px; }
 .ui-routine-kind-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; min-width:0; }
 .ui-routine-person-actions { flex:1 1 auto; justify-content:flex-end; width:auto; margin-inline-start:auto; }
-.ui-routine-person-order { display:flex; align-items:center; gap:6px; flex:none; }
 html[data-ui-style] .ui-routine-person-item .mini { display:grid; box-sizing:border-box; place-items:center; flex:0 0 36px; width:36px; min-width:36px; height:36px; min-height:36px; padding:7px; border-radius:50%; }
 html[data-ui-style] .ui-routine-person-item .mini .ico { width:18px; height:18px; }
-html[data-ui-style] .ui-routine-person-order .mini { border-color:var(--family-edge); background:color-mix(in srgb,var(--family-edge) 8%,var(--family-panel)); color:var(--ink); }
-html[data-ui-style] .ui-routine-person-order .mini:disabled { opacity:.42; }
-html[data-ui-style] .ui-routine-person-order .mini:not(:disabled):hover { border-color:var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--family-panel)); }
-.ui-routine-person-item .ui-routine-item-actions .danger { color:var(--danger,var(--brand)); }
 .ui-routine-people-details { margin-block:8px 12px; }
 .ui-routine-people-details > summary { cursor:pointer; padding:10px 12px; border-radius:12px; background:var(--card); color:var(--ink); font-weight:600; }
 /* Opened, the people cards and the reward boxes keep clear of the bar above them: their rounded corners sat on its
    edge and looked as if they lay over it (Hadi, 4 Dec 2026). */
 .ui-routine-people-details[open] > summary { margin-block-end:10px; }
 @media (max-width:600px) {
-  .ui-routine-filter-bar { display:grid; height:auto; min-height:0; grid-template-columns:minmax(0,1fr); }
+  .ui-routine-filter-bar { display:grid; height:auto; min-height:0; grid-template-columns:minmax(0,1fr) auto; }
+  .ui-routine-filter-bar > .add-btn { grid-area:1 / 2; }
   .ui-routine-search { transform:none; }
-  .ui-routine-filter-tools { justify-self:end; max-width:100%; }
+  .ui-routine-filter-tools { grid-column:1 / -1; justify-self:end; max-width:100%; }
   .ui-routine-person-filters { grid-template-columns:minmax(0,1fr); }
   .ui-routine-kind-buttons { justify-content:flex-end; }
   .ui-routine-kind-long { display:none; }
@@ -431,8 +440,7 @@ html[data-ui-style] .ui-routine-person-order .mini:not(:disabled):hover { border
 .ui-routine-person-item.is-selecting:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
 .ui-routine-person-item > .ui-routine-art { grid-area:art; width:48px; height:48px; }
 .ui-routine-person-item > .grow { grid-area:info; min-width:0; overflow-wrap:anywhere; }
-.ui-routine-item-controls { grid-area:controls; display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
-.ui-routine-item-actions { display:flex; align-items:center; gap:5px; }
+.ui-routine-item-controls { grid-area:controls; display:flex; align-items:center; justify-content:flex-end; gap:2px; min-width:0; }
 .ui-routine-select { display:grid; place-items:center; flex:none; margin:0; }
 .ui-routine-art,.ui-home-routine-icon,.ui-routine-preset-art,.ui-routine-style-art { display:block; flex:none; object-fit:contain; }
 .ui-routine-art { width:38px; height:45px; }
@@ -450,10 +458,7 @@ html[data-ui-style] .ui-routine-person-order .mini:not(:disabled):hover { border
 .ui-routine-preset-art { width:48px; height:50px; }
 .ui-routine-style-art { width:30px; height:34px; }
 @media (max-width:600px) {
-  .ui-routine-person-item { grid-template-columns:52px minmax(0,1fr); grid-template-areas:"art info" "controls controls"; gap:8px 10px; padding:10px; }
-  .ui-routine-person-item.is-selecting { grid-template-columns:28px 48px minmax(0,1fr); grid-template-areas:"select art info" "controls controls controls"; }
-  .ui-routine-item-controls { justify-content:space-between; flex-wrap:wrap; }
-  .ui-routine-person-order { gap:3px; }
+  .ui-routine-person-item { padding:10px; }
 }
 .ui-routine-art.is-empty,.ui-home-routine-icon.is-empty,.ui-routine-preset-art.is-empty,.ui-routine-style-art.is-empty { display:none; }
 .ui-routine-person-settings .star-cards { margin:0; }
@@ -934,11 +939,15 @@ html[data-ui-style] .ui-day-person-column :is(.ui-family-event,.ui-calendar-task
 .ui-calendar-task .ui-task-details .tag { color:inherit; }
 .ui-day-person-column > h3 { display:flex; align-items:center; gap:8px; }
 .ui-day-done { grid-column:1/-1; }
+/* The columns scroll sideways on a narrow screen; what is done stays as wide as the screen. */
+@media (max-width:999px) { .ui-day-done { position:sticky; inset-inline-start:0; max-width:calc(100vw - 2 * var(--content-gutter,12px)); box-sizing:border-box; } }
 
 .ui-calendar-nav { display:flex; align-items:center; gap:8px; }
 html[data-ui-style] .ui-calendar-nav > button.secondary { min-width:clamp(44px,6vw,62px); }
 html[data-ui-style] .ui-calendar-nav > button.ui-calendar-today { min-width:clamp(70px,9vw,100px); }
 .ui-calendar-nav > strong { min-width:0; flex:1; text-align:center; }
+.ui-calendar-jump { width:100%; min-height:44px; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; overflow:hidden; text-overflow:ellipsis; }
+.ui-calendar-today:disabled { opacity:.45; cursor:default; }
 .ui-family-roster .ui-everyone-color { display:flex; align-items:center; gap:4px; }
 .ui-everyone-avatar { display:grid; place-items:center; width:var(--avatar,28px); height:var(--avatar,28px); border:0; border-radius:50%; color:#301d23; background:var(--who); }
 .ui-everyone-avatar .ico { width:16px; height:16px; }
@@ -1123,7 +1132,7 @@ html[data-ui-style] .ui-family-home .today-big { font-size:calc((14px) * var(--u
 }
 
 html[data-ui-style] .ui-calendar-mode-select,
-.ui-calendar-date-short,.ui-calendar-today-icon { display:none; }
+.ui-calendar-date-short { display:none; }
 html[data-ui-style] :is(.ui-calendar-profiles-row,header) .ui-calendar-add {
   display:inline-grid; place-items:center; width:44px; height:44px; padding:0;
 }
@@ -1139,10 +1148,10 @@ html[data-ui-style] :is(.ui-calendar-profiles-row,header) .ui-calendar-add {
   html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav strong {
     flex:1 1 auto; font-size:calc((clamp(11px,3.55vw,14px)) * var(--ui-text-scale, 1)); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  .ui-calendar-date-wide,.ui-calendar-today-label { display:none; }
-  .ui-calendar-date-short,.ui-calendar-today-icon { display:inline; }
+  .ui-calendar-date-wide,html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav > button.ui-calendar-today:disabled { display:none; }
+  .ui-calendar-date-short { display:inline; }
+  html[data-ui-style] .ui-calendar-toolbar .ui-calendar-nav > button.ui-calendar-today { padding:0 6px; color:var(--brand); font-size:calc((13px) * var(--ui-text-scale, 1)); font-weight:600; }
   .ui-calendar-nav > button .ico { width:18px; height:18px; }
-  .ui-calendar-nav .ui-calendar-today-icon .ico { width:16px; height:16px; vertical-align:middle; }
   .ui-calendar-view-controls { gap:4px; flex:none; }
   html[data-ui-style] .ui-calendar-toolbar .cal-modes { display:none; }
   html[data-ui-style] .ui-calendar-toolbar .ui-calendar-full-button { min-inline-size:34px; padding:0 6px; border-radius:12px; }
@@ -1296,9 +1305,8 @@ html[data-ui-style] .ui-home-routines-today .routine-name { font-size:calc((14px
 .ui-routine-preset .small { display:block; font-size:calc((12px) * var(--ui-text-scale, 1)); font-weight:400; }
 .ui-routine-day-order-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px; }
 .ui-routine-day-order-row > .routine-tick,.ui-routine-day-order-row > .line { min-width:0; }
-.ui-routine-order-controls { display:flex; align-items:center; gap:4px; }
-html[data-ui-style] .ui-routine-order-controls .mini { box-sizing:border-box; width:28px; min-width:28px; height:28px; min-height:28px; padding:3px; border-radius:8px; }
-.ui-routine-order-hint { margin:2px 0 8px; }
+.ui-routine-order-controls { display:flex; align-items:center; gap:0; margin-inline-end:-6px; }
+html[data-ui-style] .ui-routine-order-controls .mini { width:34px; min-width:34px; height:44px; padding:0; }
 html[data-ui-style] .ui-family-home .ui-routine-preset-list ~ .row { margin-top:10px; }
 @media (max-width:520px) {
   .ui-home-routine-head { gap:5px; }
@@ -1388,13 +1396,6 @@ html[data-ui-style] .ui-calendar-account-filters > button[aria-pressed=true] { b
 .ui-family-routine-new input[type=text] { flex:1; min-width:0; }
 .ui-family-routine-new .star-n { width:4.5em; }
 .ui-family-routine-stars { align-items:center; gap:4px; margin:0; }
-/* Add a routine, Yusri's routines and Family routines always share one line (HH-ROU-22): short labels when it gets
-   narrow, and only + for Add when it is very narrow. */
-.ui-routine-add-row { container-type:inline-size; display:flex; flex-wrap:nowrap; gap:8px; width:100%; margin-block:8px; }
-.ui-routine-add-row > button { display:inline-flex; flex:1 1 0; align-items:center; justify-content:center; gap:6px; min-width:0; margin:0; padding-inline:10px; white-space:nowrap; }
-.ui-routine-add-row .ui-add-short { display:none; }
-@container (max-width:540px) { .ui-routine-add-row .ui-add-long { display:none; } .ui-routine-add-row .ui-add-short { display:inline; } }
-@container (max-width:330px) { .ui-routine-add-row .ui-routine-add-main { flex:0 0 auto; } .ui-routine-add-row .ui-add-text { display:none; } }
 .ui-family-routine-new-btn { position:relative; z-index:1; display:inline-flex; align-self:flex-start; margin:12px 0 4px; }
 .ui-family-routine-new { position:relative; z-index:1; margin-block:12px 8px; }
 
@@ -1668,7 +1669,7 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(.ui-home-actio
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main .link, main p, main .bold, main .small, main h2, main h3, main h4, .ui-calendar-date-wide):not(:is(.card, section, details, dialog, .login-band, .modal, [role=dialog], .ui-family-hero, button:not(.link), label, li, table, .chip) *) {
   color:var(--ui-on-board);
 }
-html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong * { color:var(--ui-on-board); }
+@media (min-width:1000px) { html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong, html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] .ui-calendar-toolbar .ui-calendar-nav > strong * { color:var(--ui-on-board); } }  /* on a phone the date stands in its own light bar */
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details.photo-playback > summary, .profile-section-heading h2, .pc-grouph h3, .pc-grouph .tag) { color:var(--ui-on-board); }
 /* From 1000 px the top bar has no background, so its title sits on the board too (not on sign-in, which keeps its bar). */
 @media (min-width:1000px) {
@@ -1677,6 +1678,35 @@ html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode] :is(main > details
 html[data-ui-style][data-ui-theme][data-ui-scheme][data-mode][data-ui-theme=snow] main .place-tabs .chip:not(.on) { background:var(--family-panel); }
 /* The ⓘ and the name at the top right are solid in every look, never half see-through over a picture. */
 @media (min-width:778px) { html[data-ui-style] header :is(#help,#who,#back) { background:var(--family-panel); } }
+/* The themes by night (VD-04, Hadi, 25 Dec 2026): the theme's own dark page and card from appearance.js, with the iPhone's colours, and its pictures under a
+   veil of the page's colour (--th-veil), so no bright edge shows and every word keeps 4.5 to 1. The light looks above stay exactly as they are. */
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] {
+  --th-board:var(--bg); --th-tile:none;
+  --family-edge:var(--line); --family-panel:var(--card); --family-rail:var(--card); --family-surface:var(--card); --family-hero:var(--card);
+  --family-nav-active:var(--brand-deep); --family-nav-active-ink:var(--ink); --family-label:var(--ink); --family-action:var(--brand); --family-contrast:var(--brand-ink);
+}
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] body::before {
+  background:linear-gradient(color-mix(in srgb,var(--bg) var(--th-veil,42%),transparent) 0 0), var(--th-top) var(--th-top-pos,calc(var(--content-side-offset,0px) + (100vw - var(--content-side-offset,0px)) * var(--th-top-x,.5) - var(--th-top-w,min(230px,17vw)) * var(--th-top-f,0))) var(--th-top-y,0) / var(--th-top-size,var(--th-top-w,min(230px,17vw))) auto no-repeat, var(--th-tile) var(--th-tile-at,left top) / var(--th-tile-size) var(--th-tile-repeat,repeat), var(--th-board);
+}
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] body::after, html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] .ui-family-hero::before, html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] nav::after { filter:brightness(.66) saturate(.88); }
+@media (max-width:767px) {
+  html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] body::before { background:linear-gradient(color-mix(in srgb,var(--bg) var(--th-veil,42%),transparent) 0 0), var(--th-top) var(--th-top-phone,50% 0 / 0 auto) no-repeat, var(--th-tile) var(--th-tile-at,left top) / var(--th-tile-phone) var(--th-tile-repeat,repeat), var(--th-board); }
+}
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode] body:has(header.ui-login-header)::before { background:var(--th-board); }
+/* Snow by night: its winter page deep under the dark sky, the flakes behind the words faint. */
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=snow] { --th-tile:url("themes/snow/board.webp"); --th-veil:86%; }
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=snow] .snowfall:not(.snowfront) { background:none; }
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=snow] .snowfall:not(.snowfront) i { opacity:.18; }
+/* Lanterns by night: the page was dark already; now its cards are too, with the gold edges kept. */
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=lanterns] {
+  --th-tile:url("themes/lanterns/board.webp"); --th-veil:45%;
+  --gd-ink:var(--ink); --gd-text:var(--ink); --gd-copper:var(--brand); --gd-rail:var(--card); --gd-top:var(--card); --gd-next:var(--card); --gd-receipts:var(--card); --gd-upload:var(--card); --gd-list:var(--card); --gd-chip:var(--card);
+  --gd-capture:var(--brand); --gd-cream:var(--brand-ink); --gd-divider:var(--line); --gd-track:var(--line); --gd-alert:var(--bad); --gd-gold-light:#8A6B34; --gd-gold-glow:#0006; --ui-on-board:var(--ink);
+}
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=lanterns] :is(#view,dialog) { --bg:#081315; }
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=lanterns] nav button.on { color:var(--ink); }
+html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode][data-ui-theme=lanterns] nav button:not(.on):hover { background:color-mix(in srgb,var(--ink) 8%,var(--card)); }
+
 /* Theme choice tiles in Appearance. */
 /* Tiles as on the iPhone (Hadi, 24 Dec 2026): the picture is the tile, all of one width, the name under it, and the chosen one has a ring and a check mark. */
 .appearance-theme-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(140px,46%),1fr)); gap:14px 12px; }

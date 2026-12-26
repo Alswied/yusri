@@ -88,9 +88,10 @@ def test_a_restore_into_a_home_with_data_is_refused_before_the_file_arrives(home
 
 def test_the_page_says_a_long_pin_wait_in_minutes():
     core = (WEB / "core.js").read_text()
-    assert 't("pin_wait_min"' in core
-    for lang in ("en", "de"):
-        assert "pin_wait_min:" in (WEB / "i18n" / f"{lang}.js").read_text()
+    assert '+wait[1] >= 120 ? counted("pin_wait_min", Math.ceil(wait[1] / 60)) : counted("pin_wait", +wait[1])' in core
+    for lang in ("en", "de", "fr", "es", "ar"):
+        words = (WEB / "i18n" / f"{lang}.js").read_text()
+        assert 'pin_wait_min:"' in words and 'pin_wait:"' in words, lang
 
 
 def test_birth_dates_reach_only_an_admin(home):

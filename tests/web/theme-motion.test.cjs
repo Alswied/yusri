@@ -91,3 +91,22 @@ test("snow in front: a strip over the top bar and Home's Next card that ends at 
   assert.match(css, /\[data-ui-theme=snow\] \.ui-family-hero \{ isolation:auto; \}/, "the card must not hold its words under the snow (seen in Chrome)");
   assert.match(css, /html\[data-ui-motion=reduced\] \.snowfront i \{ translate:0 calc/); assert.match(css, /prefers-reduced-motion:reduce\) \{ \.snowfront i \{ translate:0 calc/);
 });
+
+test("in dark Snow the flakes behind are at 18 %, and the ones in front fade to that where a word stands (VD-04)", () => {
+  assert.match(css, /\[data-mode=dark\][^{]*\[data-ui-theme=snow\] \.snowfall:not\(\.snowfront\) i \{ opacity:\.18; \}/);
+  const p = page(), set = {}, word = (left, top, width, height) => ({ offsetParent: {}, textContent: "Mia", box: { left, top, width, height } });
+  vm.runInContext("globalThis.cut = (dark, strip) => { night = dark; front = strip; cutWords(); }; globalThis.WORDS_ = WORDS;", p.ctx);
+  Object.assign(p.ctx.document, { querySelectorAll: () => [word(20, 40, 100, 30), { offsetParent: null, textContent: "away" }, word(0, 0, 0, 0)], createRange: () => { let at; return { selectNodeContents: (n) => { at = n; }, getBoundingClientRect: () => at.box }; } });
+  const strip = { getBoundingClientRect: () => ({ left: 10, top: 0 }), style: { setProperty: (k, v) => { set[k] = v; }, removeProperty: (k) => { delete set[k]; } } };
+  p.ctx.cut(true, strip);
+  assert.equal(set.mask, "linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat,linear-gradient(rgb(0 0 0 / 0.82) 0 0) 2.00px 35.00px / 116.00px 40.00px no-repeat"); assert.equal(set["mask-composite"], "subtract,add");
+  p.ctx.cut(false, strip); assert.deepEqual(set, {}, "by day nothing is cut: the light snow stays as it is");
+  for (const s of [".greet-hi", ".greet-date", "#title", ".ui-family-hero-title", ".ui-family-roster-label"]) assert.ok(p.ctx.WORDS_.includes(s), s);
+});
+
+test("a dark theme changes nothing by day, and dims every picture it shows by night", () => {
+  const dark = css.match(/html\[data-ui-style\]\[data-ui-theme\]\[data-ui-theme\][^{]*\{/g); assert.ok(dark.length > 10);
+  for (const rule of dark) for (const one of rule.split(/,(?=\s*html)/)) assert.match(one, /\[data-mode=dark\]/, one);
+  assert.doesNotMatch(css, /:is\([^)]*::(before|after)/, "a browser drops the whole rule: no ::before or ::after inside :is()");
+  assert.match(css, /body::after, [^{]*\.ui-family-hero::before, [^{]*nav::after \{ filter:brightness/);
+});

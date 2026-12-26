@@ -36,7 +36,7 @@ function harness() {
     }
   }
   const ctx = vm.createContext({ document: { body: { append: (box) => dialogs.push(box) }, querySelectorAll: () => dialogs.filter((d) => d.open) }, el: () => new Dialog(),
-    changedIn: () => typed.changed, leaveSure: () => typed.answer });
+    changedIn: () => typed.changed, leaveSure: () => typed.answer, letBack: () => {} });
   vm.runInContext(modalSource, ctx);
   let finish;
   const open = () => ctx.modal((done) => { finish = done; return [{ tag: 'input' }]; });

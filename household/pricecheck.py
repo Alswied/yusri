@@ -18,6 +18,8 @@ The rules (the data scientist's spec, Market data → Price check):
   never count in a saving; under 2 € a year none is shown.
 - A bought product no list entry is known for may still have a near name there (household/same_name.py). It is asked about
   under `maybe`, most bought first, and counts in no price, group or saving until a person says it is the same.
+- How sure a match is, is said with it (household/price_levels.py): identical, confirmed by a person, or only similar, when a shop's
+  own brand is on one side. A similar one is compared per kg, litre or piece, never per pack and never without its own size.
 - A market price older than 26 weeks is old: shown greyed, never the best. One older than 8 weeks may be out of date.
   An offer that ended is never shown; one with no end date counts for 14 days from its date.
 - Receipts, spending and stock are only read, never changed.
@@ -26,8 +28,9 @@ The rules (the data scientist's spec, Market data → Price check):
 from datetime import date, timedelta
 from statistics import median
 
-from . import market
+from . import market, packs
 from .details import home_currency, minor
+from .price_levels import Levels, own_number, same_shop
 
 TYPICAL_LAST = 3
 OLD_DAYS, OFFER_OPEN_DAYS = market.OLD_DAYS, market.OFFER_OPEN_DAYS  # half a year; two weeks
@@ -77,27 +80,29 @@ def purchases(conn, product_id: int, euro_home: bool) -> list[dict]:
     return out
 
 
-def _market(conn, product_id: int, barcode, own_size, today: date) -> list[dict]:
-    """Every market price for this product, with whether it can be used and its price per kg, litre or piece."""
+def _market(conn, product_id: int, barcode, own_size, today: date, levels: Levels | None = None) -> list[dict]:
+    """Every market price for this product, with whether it can be used and its price per kg, litre or piece. With `levels`
+    also how sure it is that this is the product."""
     keys, _ = market.matched_keys(conn, product_id, barcode)
     if not keys:
         return []
     marks = ", ".join("?" * len(keys))
     rows = conn.execute(
-        f"SELECT r.key, r.market, r.kind, r.price_cents, r.valid_from, r.valid_to, r.data_date, p.pack_amount, p.pack_unit, i.filename "
+        f"SELECT r.key, r.market, r.kind, r.price_cents, r.valid_from, r.valid_to, r.data_date, p.pack_amount, p.pack_unit, p.brand, i.filename "
         f"FROM market_prices r JOIN market_products p ON p.key = r.key LEFT JOIN market_imports i ON i.id = r.import_id WHERE r.key IN ({marks})", keys).fetchall()
     old, stale, open_end = ((today - timedelta(days=d)).isoformat() for d in (OLD_DAYS, STALE_DAYS, OFFER_OPEN_DAYS))
+    level = {(k, b): levels.of(product_id, k, b, True) for k, b in {(r["key"], r["brand"]) for r in rows}} if levels else {}
     out = []
     for r in rows:
-        offer = r["kind"] == "offer"
+        offer, sure = r["kind"] == "offer", level.get((r["key"], r["brand"]))
         if offer and ((r["valid_to"] and r["valid_to"] < today.isoformat()) or (r["valid_from"] and r["valid_from"] > today.isoformat())):
             continue  # an offer that ended, or hasn't started: never shown
-        size = (r["pack_amount"], r["pack_unit"]) if r["pack_amount"] and r["pack_unit"] in FACTOR else own_size if r["key"][0] == "b" else None
+        size = (r["pack_amount"], r["pack_unit"]) if r["pack_amount"] and r["pack_unit"] in FACTOR else own_size if r["key"][0] == "b" and sure != "similar" else None
         amount, unit, _ = _base(1, None, *size) if size else (1, None, None)
         too_old = r["data_date"] < old or (offer and not r["valid_to"] and r["data_date"] < open_end)
         out.append({"market": r["market"], "kind": r["kind"], "price_cents": r["price_cents"], "valid_to": r["valid_to"], "data_date": r["data_date"],
                     "weeks": (today - date.fromisoformat(r["data_date"])).days // 7, "old": too_old, "stale": r["data_date"] < stale,
-                    "size": list(size) if size else None, "unit": unit, "per": r["price_cents"] / amount if unit else None, "source": r["filename"]})
+                    "size": list(size) if size else None, "unit": unit, "per": r["price_cents"] / amount if unit else None, "source": r["filename"], "level": sure})
     return out
 
 
@@ -113,7 +118,7 @@ def _years_amount(own: list[dict], today: date) -> float | None:
     return amount * YEAR / days if 0 < days < YEAR else amount
 
 
-def assess(conn, product_id: int, today: date, euro_home: bool = True) -> dict | None:
+def assess(conn, product_id: int, today: date, euro_home: bool = True, levels: Levels | None = None) -> dict | None:
     """One product's price check, or None when the family never paid a price for it or no market price can be used."""
     product = conn.execute("SELECT id, name, barcode FROM products WHERE id = ?", (product_id,)).fetchone()
     if product is None:
@@ -131,7 +136,7 @@ def assess(conn, product_id: int, today: date, euro_home: bool = True) -> dict |
     # Shown per pack when every purchase had the same size (a 250 g butter is 1,79 €, not 7,16 €/kg), else per kg, litre or piece.
     scale = _base(1, None, *one_size)[0] if one_size else 1
     show = lambda per: round(per * scale) if per is not None else None  # noqa: E731
-    prices = _market(conn, product_id, product["barcode"], one_size or own[-1]["size"], today)
+    prices = _market(conn, product_id, product["barcode"], one_size or own[-1]["size"], today, levels or Levels(conn, [product_id]))
     usable = [p for p in prices if not p["old"]]
     if not usable:
         return None  # no market data to compare with: only counted
@@ -141,6 +146,8 @@ def assess(conn, product_id: int, today: date, euro_home: bool = True) -> dict |
     best = min(comparable, key=lambda p: (p["per"], p["kind"] == "offer")) if comparable else None
     best_normal = min((p for p in comparable if p["kind"] == "normal"), key=lambda p: p["per"], default=None)
     best_offer = min((p for p in comparable if p["kind"] == "offer"), key=lambda p: p["per"], default=None)
+    if any(p and p["level"] == "similar" for p in (best, best_normal)):
+        one_size, scale = None, 1  # another shop's own brand: packs differ, so the figures are per kg, litre or piece
     # Give the list a clear source date and evidence basis. This is deliberately not a confidence score:
     # the number of comparable purchases and age of the imported data are the facts a family can judge.
     market_reference = best_normal or best or max(usable, key=lambda p: (p["data_date"], p["market"].casefold()))
@@ -184,9 +191,9 @@ def assess(conn, product_id: int, today: date, euro_home: bool = True) -> dict |
         "per": ({"pack": True, "size": list(one_size)} if one_size else {"pack": True, "size": None} if not unit else {"pack": False, "unit": unit}),
         "typical": show(typical), "paid": {"value": show(latest["per"]), "store": latest["store"], "on": latest["day"], "item": round(latest["item"])},
         "best": best and {"market": best["market"], "value": show(best["per"]), "offer": best["kind"] == "offer", "valid_to": best["valid_to"],
-                          "data_date": best["data_date"], "stale": best["stale"]},
+                          "data_date": best["data_date"], "stale": best["stale"], "similar": best["level"] == "similar"},
         "cheapest": cheapest,
-        "best_normal": best_normal and {"market": best_normal["market"], "value": show(best_normal["per"]), "data_date": best_normal["data_date"]},
+        "best_normal": best_normal and {"market": best_normal["market"], "value": show(best_normal["per"]), "data_date": best_normal["data_date"], "similar": best_normal["level"] == "similar"},
         "evidence": {"typical_purchases": min(len(own), TYPICAL_LAST), "market": market_reference["market"],
                      "data_date": market_reference["data_date"], "weeks": market_reference["weeks"], "stale": market_reference["stale"]},
         "gap": show(gap) if gap is not None else None, "per_year": round(per_year, 3) if per_year is not None else None,
@@ -235,12 +242,13 @@ def overview(conn, today: date, euro_home: bool = True) -> dict:
         + ("UNION SELECT product_id FROM v_additions WHERE price_source = 'entered' AND price_cents > 0 AND COALESCE(category, '') <> 'deposit'" if euro_home else ""))]
     rows, without = [], []
     barcodes = {r["id"]: r["barcode"] for r in conn.execute("SELECT id, barcode FROM products")}
+    levels = Levels(conn, bought)
     for pid in bought:
         # The market side first: a product with no usable market price is only counted, without reading its purchases.
         if not any(not p["old"] for p in _market(conn, pid, barcodes.get(pid), None, today)):
             without.append(pid)
             continue
-        found = assess(conn, pid, today, euro_home)
+        found = assess(conn, pid, today, euro_home, levels)
         if found is None:
             without.append(pid)
             continue
@@ -256,12 +264,12 @@ def overview(conn, today: date, euro_home: bool = True) -> dict:
         groups[g].sort(key=lambda r: r["name"].casefold())
     savings = [r["saving_year"] for r in groups["cheaper"] if r["saving_year"]]
     sources = [dict(r) for r in conn.execute("SELECT filename, data_date FROM market_imports WHERE undone_at IS NULL AND kind = 'prices' ORDER BY id DESC LIMIT 3")]
-    maybe = _maybe(conn, without, today, euro_home)
+    maybe = _maybe(conn, without, today, euro_home, levels)
     return {"groups": groups, "possible_year": sum(savings), "possible_count": len(savings), "without": len(without), "sources": sources,
             "maybe": maybe, "why_empty": None if rows or maybe else _why_empty(conn, bool(bought), today, euro_home)}
 
 
-def _maybe(conn, products: list[int], today: date, euro_home: bool) -> list[dict]:
+def _maybe(conn, products: list[int], today: date, euro_home: bool, levels: Levels) -> list[dict]:
     """The bought products with an entry that may be the same thing, most bought first, each with what was paid last and what
     the entry costs, so a person can tell. Nothing of this is in a group or a saving."""
     marks = ", ".join("?" * len(products))
@@ -272,6 +280,7 @@ def _maybe(conn, products: list[int], today: date, euro_home: bool) -> list[dict
         if p["id"] not in questions:
             continue
         own = purchases(conn, p["id"], euro_home)
+        _mark(conn, p["id"], questions[p["id"]], own, levels)
         for entry in questions[p["id"]]:
             entry["prices"] = [{"market": r["market"], "price_cents": r["price_cents"], "kind": r["kind"]} for r in _priced_at(conn, entry["key"], today)[:2]]
         out.append({"product_id": p["id"], "name": p["name"], "times": len(own), "size": [p["pack_amount"], p["pack_unit"]] if p["pack_amount"] else own[-1]["size"],
@@ -279,6 +288,47 @@ def _maybe(conn, products: list[int], today: date, euro_home: bool) -> list[dict
     out.sort(key=lambda r: r["name"].casefold())
     out.sort(key=lambda r: (r["times"], r["paid"]["on"]), reverse=True)
     return out
+
+
+def _mark(conn, product_id: int, entries: list[dict], own: list[dict], levels: Levels) -> None:
+    """What a question says besides the name: `similar`, when yes can only mean alike (a shop's own brand), and `takes_pack`, when
+    the entry's pack size may be taken over after "same", because nothing says what one pack of ours holds."""
+    known = any(r["unit"] for r in own) or product_id in packs.singles(conn) or conn.execute("SELECT pack_amount FROM products WHERE id = ?", (product_id,)).fetchone()[0]
+    for e in entries:
+        e["level"], e["similar"] = "probable", levels.similar(product_id, e["key"], e["brand"])
+        e["takes_pack"] = bool(not known and not e["similar"] and e["pack_amount"] and e["pack_unit"] in FACTOR)
+
+
+def compared(conn, product_id: int, today: date, euro_home: bool) -> dict | None:
+    """One product against the market data (market.compare), with the price check and how sure each match is."""
+    found = market.compare(conn, product_id, today)
+    if found is None:
+        return None
+    levels = Levels(conn, [product_id])
+    for m in found["matched"]:
+        m["level"] = levels.of(product_id, m["key"], m["brand"], True)
+    _mark(conn, product_id, found["suggestions"], purchases(conn, product_id, euro_home), levels)
+    return found | {"check": assess(conn, product_id, today, euro_home, levels)}
+
+
+def scan(conn, product_id: int, barcode: str, today: date) -> dict | None:
+    """What a barcode scanned to confirm a question leads to. Only an answer: a person's tap saves it. `asked`: it is one of the entries
+    asked about, so identical. `other`: the list knows it as another entry, so the person is asked. `not_in_list`, `weighed` (a code
+    from a shop's scale) and `unreadable` (a wrong check digit) confirm nothing."""
+    product = conn.execute("SELECT id, name, brand, pack_amount, pack_unit FROM products WHERE id = ?", (product_id,)).fetchone()
+    if product is None:
+        return None
+    code = market.canonical(barcode)
+    if not code or market.in_store(code):
+        return {"result": "weighed" if code else "unreadable", "entry": None}
+    row = conn.execute("SELECT key, barcode, name, brand, pack_amount, pack_unit, pack_text FROM market_products WHERE key = ?", ("b" + code,)).fetchone()
+    if row is None:
+        return {"result": "not_in_list", "entry": None}
+    asked = {e["key"] for e in market.ask_about(conn, [product], today).get(product_id, [])}
+    levels = Levels(conn, [product_id])
+    shops = {r["market"] for r in conn.execute("SELECT DISTINCT market FROM market_prices WHERE key = ?", (row["key"],))}
+    foreign = own_number(code) and not same_shop(levels.ours(product_id)["shops"], shops)  # another shop's own number may be anything
+    return {"result": "asked" if row["key"] in asked and not foreign else "other", "entry": dict(row)}
 
 
 def _priced_at(conn, key: str, today: date) -> list:

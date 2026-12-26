@@ -143,6 +143,26 @@ def register(app, ctx):
             raise HTTPException(404, "not_found")
         return {"ok": True}
 
+    @router.post("/api/shopping/{sid}/restore")
+    def back_on_list(sid: int, c: Db):
+        """A line taken off by mistake comes back as it was. If the same thing was added again meanwhile, the two become one."""
+        with db.tx(c):
+            row = c.execute("SELECT * FROM shopping_items WHERE id = ? AND status IN ('removed', 'open', 'ticked')", (sid,)).fetchone()
+            if not row:
+                raise HTTPException(404, "not_found")
+            if row["status"] != "removed":  # sent twice: it is back already
+                return {"id": sid}
+            same = c.execute("SELECT id FROM shopping_items WHERE status = 'open' AND (product_id = ? OR name = ? COLLATE NOCASE)",
+                             (row["product_id"], row["name"])).fetchone()
+            if same:
+                once = f"restore:{sid}:{row['closed_at']}"  # a double tap or a retry on bad Wi-Fi adds the amount once
+                if not c.execute("INSERT INTO done_ops (op, at) VALUES (?, ?) ON CONFLICT (op) DO NOTHING", (once, db.now())).rowcount:
+                    return {"id": same["id"]}
+                c.execute("UPDATE shopping_items SET quantity = quantity + ? WHERE id = ?", (row["quantity"], same["id"]))
+                return {"id": same["id"]}
+            c.execute("UPDATE shopping_items SET status = 'open', closed_at = NULL WHERE id = ?", (sid,))
+            return {"id": sid}
+
     @router.post("/api/shopping/{sid}/never")
     def never_suggest(sid: int, c: Db):
         """"I won't need this again": it leaves the list and isn't suggested any more, until someone says otherwise."""

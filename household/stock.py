@@ -16,17 +16,8 @@ compared against another language's version of itself call for call.
 from datetime import date
 
 from . import db, market, similar  # noqa: F401  similar is re-exported for the router
+from .packs import last_pack, singles
 from .server import estimate_price, find_product, lots_left
-
-
-def last_pack(c, product) -> dict:
-    """What's in one pack: what a person set on the product comes first, then the newest receipt line or addition."""
-    if product["pack_amount"]:
-        return {}
-    pack = c.execute("SELECT pack_amount, pack_unit FROM (SELECT id, product_id, pack_amount, pack_unit, 0 AS o FROM "
-                     "purchases UNION ALL SELECT id, product_id, pack_amount, pack_unit, 1 FROM additions) "
-                     "WHERE product_id = ? AND pack_amount IS NOT NULL ORDER BY o DESC, id DESC LIMIT 1", (product["id"],)).fetchone()
-    return dict(pack) if pack else {}
 
 
 def listed(c, only_in_stock: bool, sees_money: bool) -> list[dict]:
@@ -44,12 +35,12 @@ def listed(c, only_in_stock: bool, sees_money: bool) -> list[dict]:
         "(SELECT COALESCE(a.price_cents, a.estimated_cents) FROM additions a WHERE a.product_id = d.id AND a.id NOT IN (SELECT addition_id FROM additions_voided) ORDER BY a.id DESC LIMIT 1) AS added_price_cents, "
         "(SELECT a.price_cents IS NULL FROM additions a WHERE a.product_id = d.id AND a.id NOT IN (SELECT addition_id FROM additions_voided) ORDER BY a.id DESC LIMIT 1) AS added_is_estimate "
         f"FROM products d LEFT JOIN stock_events e ON e.product_id = d.id GROUP BY d.id {keep} ORDER BY d.name COLLATE NOCASE").fetchall()
-    out = []
+    out, chosen = [], singles(c)
     for row in rows:
         lots = lots_left(c, row["id"])
         dates = [lot["expires_on"] for lot in lots if lot["expires_on"]]
         item = {**dict(row), "lots": lots, "expires_on": min(dates) if dates else None, "price_is_estimate": False}
-        item |= last_pack(c, item)  # a pack size from the receipt or the Add form shows on Stock, as Sold as
+        item |= last_pack(c, item, chosen)  # a pack size from the receipt or the Add form shows on Stock, as Sold as
         if item["last_price_cents"] is None and item["added_price_cents"] is not None:
             item |= {"last_price_cents": item["added_price_cents"], "price_is_estimate": bool(item["added_is_estimate"])}
         if not sees_money:
