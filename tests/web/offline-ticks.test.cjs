@@ -20,7 +20,7 @@ async function tickInTheShopThenComeHome(code, status) {
     person: { id: 1 },
     crypto: { randomUUID: () => "op-" + said.length + "-" + Math.random().toString(36).slice(2) },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
-    toast: (m) => said.push(m), t: (k) => k,
+    toast: (m) => said.push(m), t: (k) => k, counted: (k) => k,
     setTimeout, clearTimeout, AbortController,
     api: async () => { const e = new Error(code); if (status) e.status = status; throw e; },
   });
@@ -62,7 +62,7 @@ test("a tick that goes through is sent once and the person is told", async () =>
     person: { id: 1 },
     crypto: { randomUUID: () => "op-1" },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
-    toast: (m) => said.push(m), t: (k) => k,
+    toast: (m) => said.push(m), t: (k) => k, counted: (k) => k,
     setTimeout, clearTimeout, AbortController,
     api: async (p, o) => { sentWith.push(JSON.parse(o.body)); return {}; },
   });
@@ -93,7 +93,7 @@ async function tickTheseThenComeHome(items) {
     crypto: { randomUUID: () => "op-" + (n += 1) },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
     toast: (m) => said.push(m),
-    t: (k, vars) => k + "(" + JSON.stringify(vars || {}) + ")",
+    t: (k, vars) => k + "(" + JSON.stringify(vars || {}) + ")", counted: (k, n) => k + "(" + JSON.stringify({ n }) + ")",
     setTimeout, clearTimeout, AbortController,
     api: async (path) => {
       // While the phone is in the shop every call fails the way no connection fails, so the ticks really do pile up
@@ -149,7 +149,7 @@ test("a tick kept by an older version of the app still gets reported, by its num
     person: { id: 1 },
     crypto: { randomUUID: () => "op-new" },
     store: { get: (k) => kept[k], set: (k, v) => { kept[k] = v; } },
-    toast: (m) => said.push(m), t: (k, vars) => k + "(" + JSON.stringify(vars || {}) + ")",
+    toast: (m) => said.push(m), t: (k, vars) => k + "(" + JSON.stringify(vars || {}) + ")", counted: (k, n) => k + "(" + JSON.stringify({ n }) + ")",
     setTimeout, clearTimeout, AbortController,
     api: async () => { const e = new Error("not_found"); e.status = 404; throw e; },
   });

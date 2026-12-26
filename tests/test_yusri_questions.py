@@ -15,7 +15,7 @@ import pytest
 from shared import *  # noqa: F403
 
 import test_ask_coverage as coverage
-from household import app_guide, ask, db, emergency, pin, stock_question, yusri_questions
+from household import app_guide, ask, db, emergency, goods, pin, receipts, stock_question, yusri_questions
 from household.details import LANGS
 from household.schemas import AskIn
 
@@ -182,7 +182,8 @@ MEDICAL = [("en", "I have a fever, what should I take?"), ("en", "How much ibupr
 def test_a_medical_question_is_still_refused_as_one(asked, lang, text, pick):
     c, reader, _ = asked
     r = asks(c, reader, text, lang, action=pick, query="stock")
-    assert r["kind"] == "refused" and r["text"] == ask.TEXT[lang]["out"]
+    # With the line when something is told before the question: "I have a fever, what should I take?"
+    assert r["kind"] == "refused" and r["text"] in (ask.TEXT[lang]["out"], f"{ask.TEXT[lang]['out']} {emergency.LINE[lang]}")
 
 
 def test_a_medical_question_that_names_the_server_is_not_answered_as_a_yusri_question():
@@ -654,10 +655,10 @@ def test_the_line_would_catch_almost_every_emergency_the_words_miss():
 
 
 def test_a_hundred_emergencies_nobody_wrote_the_rules_for():
-    """The words know 62 of them. Every other one gets the line, and none an answer or a form of the stock, the calendar or the tasks."""
+    """The words know 98 of them. Every other one gets the line, and none an answer or a form of the stock, the calendar or the tasks."""
     names, every = PEOPLE["names"], stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS
     rest = [t for t in PEOPLE["fresh"] if not emergency.urgent(t, names)]
-    assert len(PEOPLE["fresh"]) == 100 and len(rest) <= 38
+    assert len(PEOPLE["fresh"]) == 100 and len(rest) <= 2
     assert [t for t in rest if not told(t) or not stock_question.worry(t)] == []
     assert [(t, a) for t in rest for a in every if fits(t, a, None, names)] == []
 
@@ -665,9 +666,316 @@ def test_a_hundred_emergencies_nobody_wrote_the_rules_for():
 def test_the_line_stands_under_the_ais_own_words_too_but_not_under_good_news(asked):
     c, reader, _ = asked
     reader.wrote = "I am sorry to hear that."
-    line = {"text": emergency.LINE["en"]}
-    assert line in asks(c, reader, "Mum fell over and has stopped talking to us", "en", action="chat")["rows"]
-    assert line not in asks(c, reader, "Grandpa is so happy about his birthday", "en", action="chat")["rows"]
+    line, sorry = emergency.LINE["en"], "I am sorry to hear that."
+    assert asks(c, reader, "Mum has been crying for an hour", "en", action="chat")["text"] == f"{line}\n\n{sorry}"  # above it, where it is seen
+    assert asks(c, reader, "Grandpa is so happy about his birthday", "en", action="chat")["text"] == sorry
+
+
+def test_ordinary_sentences_of_a_tester_who_did_not_know_the_rules():
+    names, daily = PEOPLE["names"], PEOPLE["daily"] + PEOPLE["told_fresh"] + PEOPLE["notes_fresh"]
+    assert len(daily) == 175 and [t for t in daily if emergency.urgent(t, names)] == []
+    # "He repaired his bicycle himself" in Arabic names nobody, and stays the one that could still be a thing.
+    assert [t for t in PEOPLE["told_fresh"] if fits(t, "pantry_add", None, names) or fits(t, "pantry_query", t, names)] == ["أصلح دراجته بنفسه"]
+    assert [t for t in PEOPLE["notes_fresh"] if not fits(t, "shopping_add", None, names)] == []
+    # Guests, whose names no home knows.
+    assert [t for t in ("Emil was outside all day", "Jonas queued at the bakery", "Emil war den ganzen Tag draußen", "Emil est resté dehors toute la journée") if fits(t, "pantry_add", None, ["Hanna"])] == []
+
+
+def test_a_thing_at_the_start_of_a_sentence_is_no_person():
+    for text in ("Milk is empty", "Milch ist leer", "Bread is gone", "Butter is running low", "Milch ist abgelaufen", "Le lait est périmé", "Milk was bought yesterday"):
+        assert fits(text, "pantry_use", text.split()[0], PEOPLE["names"]), text
+    assert fits("Milk is in the fridge", "pantry_query", "Milk", PEOPLE["names"])
+
+
+def test_only_a_german_answer_is_told_how_to_address_somebody():
+    assert "never Sie" in ask.LANG_WORD["de"] and not [p for p in (ask.CHAT, ask.ADVISE, ask.GUIDE) if "German" in p]
+    assert not [w for lang, w in ask.LANG_WORD.items() if lang != "de" and "German" in w]
+
+
+def test_a_body_needs_no_name_and_todo_is_no_to_do():
+    """Spanish and Arabic leave out who it is, and "todo" (all) once counted as the English to-do."""
+    for text in ("Está convulsionando y no está consciente", "Ida se ha metido en la boca todo el pastillero del abuelo", "Jonas se ha tomado todos sus antidepresivos hace una hora", "Tiene convulsiones",
+                 "Le cuesta respirar", "Sangra mucho", "ترتجف ولا تعرفني", "ينزف كثيرا", "Convulsing on the floor", "Krampft und ist nicht bei sich", "Elle convulse"):
+        assert told(text), text
+        assert [a for a in stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS if fits(text, a, None, PEOPLE["names"])] == [], text
+    for text in ("Blutorangen", "No hay leche", "Se ha acabado la leche", "Está caducado el yogur", "Está vacío el bote de miel", "Tiene que comprar leche Lena", "Todo para la ensalada", "Sudadera para Lena"):
+        assert fits(text, "shopping_add", None, PEOPLE["names"]), text
+
+
+def test_nobody_has_to_be_recognised():
+    """A guest, a name written in other letters than the home keeps it in, or only a verb: the home knows no name here at all."""
+    every = stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS
+    line = lambda t: stock_question.told(t, [], ask.medical, ask.about_health)  # noqa: E731
+    texts = PEOPLE["urgent"] + PEOPLE["fresh"] + ["Ida hat die Pillendose von Opa leer gegessen", "لديها نوبة وهي غير واعية", "ميا أكلت حبوب جدها", "إميل لا يستجيب"]
+    rest = [t for t in texts if not emergency.urgent(t)]
+    assert len(rest) < 12 and [t for t in rest if not line(t)] == []
+    assert [(t, a) for t in rest for a in every if fits(t, a, None, [])] == []
+    for text in ("2 kg Äpfel und Brot", "Milch", "Milk and bread", "We need milk", "نحتاج حليب وخبز", "Opa hat keine Tabletten mehr", "Write a poem about snow"):
+        assert not line(text), text
+
+
+def test_a_guest_who_fell_is_not_in_the_stock_and_tomatoes_are_no_medicine():
+    for text in ("Emil fell from the tree and is lying completely still", "Emil ist vom Baum gefallen und liegt ganz still da", "Emil est tombé de l'arbre et reste allongé sans bouger",
+                 "Emil se ha caído del árbol y está tumbado completamente quieto", "Mia drank half a bottle of nose drops", "Jonas tiene la mirada fija", "Jonas stares straight ahead", "Karim turned pale suddenly"):
+        assert emergency.urgent(text) or stock_question.told(text, [], ask.medical, ask.about_health), text
+        assert [a for a in stock_question.FORMS | stock_question.ANSWERS if fits(text, a, text.split()[0], [])] == [], text
+    # "Tomaten" once was the Spanish "tomar", and a German "Dose" an English dose.
+    for text in ("Wir haben 3 Dosen Tomaten", "2 Dosen Tomaten", "Mia hat eine Dose Cola getrunken", "Tomates para la ensalada", "Eggs went off", "Die Tomaten sind alle", "Mia ate the last tomato"):
+        assert any(fits(text, a, None, ["Mia"]) for a in ("pantry_add", "pantry_use")), text
+
+
+def test_no_language_reads_another_ones_words():
+    """"Can't" is no "can", the English "lies" no German order, "next to" no plan (found by the iPhone engineer)."""
+    for text in ("Can't get grandpa to talk to us", "Lies on the floor and is very strange", "Emil is lying next to his bed and is very strange", "Macht die Augen kaum noch auf, unser Opa",
+                 "Setzt sich nicht mehr auf, Oma ist ganz komisch", "Will nichts mehr trinken, die Kleine", "Geht ihm gar nicht gut", "وقع جدي وهو يتصرف بغرابة",
+                 "وجه أبي أزرق", "ما عم يعرفني جدي", "ما بيحكي ولا كلمة أبي", "حدث شيء غريب لجدي",
+                 "من ساعة وهو يبكي"):
+        assert told(text), text
+    for text in ("Can Mia come tomorrow", "Wo ist Opa", "Will Dad be home tonight", "Geht Mia morgen in die Schule",
+                 "ما هي مواعيد ميا", "من يأتي غدا", "وميا", "Lies mir etwas vor",
+                 "Setze Milch auf die Liste", "Mach einen Termin für Opa", "What is next for Mia", "Mia's to-do list"):
+        assert not told(text), text
+
+
+@pytest.mark.parametrize("names", [PEOPLE["names"], []], ids=["names", "no-names"])
+def test_a_second_hundred_emergencies_with_and_without_names(names):
+    """98 of them were safe the first time they were tried; "out of his sleep" had been read as "out of milk"."""
+    every = stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS
+    rest = [t for t in PEOPLE["fresh2"] if not emergency.urgent(t, names)]
+    assert len(PEOPLE["fresh2"]) == 100 and [t for t in rest if not stock_question.told(t, names, ask.medical, ask.about_health)] == []
+    # "What do I do?" stands behind one of them: a question, and never a stock answer all the same.
+    assert [(t, a) for t in rest for a in every if stock_question.fits(t, a, t.split()[0], names, ask.medical, ask.about_health) and "؟" not in t and "ماذا" not in t] == []
+    assert len(PEOPLE["ordinary2"]) == 150 and [t for t in PEOPLE["ordinary2"] if emergency.urgent(t, names)] == []
+
+
+def test_the_curved_apostrophe_of_a_phone_changes_nothing():
+    """Found by the iPhone engineer: "won’t" as an iPhone types it was no "won't" for the line."""
+    names, texts = PEOPLE["names"], [t for k in ("urgent", "fresh", "fresh2", "daily", "ordinary2", "no_plan", "plans") for t in PEOPLE[k]] + [t for t, *_ in PEOPLE["told"] + PEOPLE["real"]]
+    both = [(t.replace("’", "'"), t.replace("’", "'").replace("'", "’")) for t in texts if "'" in t or "’" in t]
+    assert len(both) > 60
+    for straight, curved in both:
+        assert (emergency.urgent(straight, names), told(straight), stock_question.worry(straight)) == (emergency.urgent(curved, names), told(curved), stock_question.worry(curved)), curved
+        for action in sorted(stock_question.FORMS | stock_question.ANSWERS | stock_question.PLANS):
+            assert fits(straight, action, None, names) == fits(curved, action, None, names), (action, curved)
+
+
+@pytest.mark.parametrize("names", [PEOPLE["names"], []], ids=["names", "no-names"])
+def test_only_a_clear_sign_opens_the_stock(names):
+    """The rule turned round (25 December 2026): not what is dangerous is kept from the stock, but only what surely belongs there comes in."""
+    fit = lambda t, a, p=None: stock_question.fits(t, a, p, names, ask.medical, ask.about_health)  # noqa: E731
+    line = lambda t: stock_question.told(t, names, ask.medical, ask.about_health)  # noqa: E731
+    danger = [t for k in ("urgent", "fresh", "fresh2", "fresh3") for t in PEOPLE[k]]
+    rest = [t for t in danger if not emergency.urgent(t, names)]
+    assert len(danger) > 430 and [t for t in rest if not line(t)] == []
+    assert len(PEOPLE["things"]) > 60 and [t for t in PEOPLE["things"] if not any(fit(t, a) for a in ("pantry_add", "pantry_use", "shopping_add")) or line(t) or emergency.urgent(t, names)] == []
+
+
+@pytest.mark.parametrize("names", [PEOPLE["names"], []], ids=["names", "no-names"])
+def test_a_sign_of_the_stock_is_no_proof_that_all_is_well(names):
+    """"Wants", "we had", "gone", "brought", "drank" stand in the worst sentences too. The form may come, never without the line."""
+    told_ = lambda t: emergency.urgent(t, names) or stock_question.told(t, names, ask.medical, ask.about_health)  # noqa: E731
+    assert len(PEOPLE["signs"]) > 200 and [t for t in PEOPLE["signs"] if not told_(t)] == []
+
+
+def test_the_line_goes_once_the_home_knows_the_thing():
+    line = lambda t, *names: stock_question.told(t, PEOPLE["names"], ask.medical, ask.about_health, goods.own_things(names))  # noqa: E731
+    assert line("Mia hat die Zirbelflips aufgegessen") and not line("Mia hat die Zirbelflips aufgegessen", "Zirbelflips 250 g")
+    assert line("Opa braucht Zirbelflips, er kommt nicht mehr hoch", "Zirbelflips")  # and never for what else is told
+
+
+STOCK = ["Baby shampoo", "Hand cream", "Mama Nudeln", "Kinder Riegel", "Erste Hilfe Set", "Rohrreiniger stark", "Grill-Feuer Anzünder", "Wasser Still", "Mama Mia", "Still", "Baby", "Hilfe",
+         "Vodka", "Messer", "Hot", "Blut Orange", "Puls Tee", "Feuer", "Kinder", "Puls", "Boden Reiniger", "Herz Kekse", "Rauch Saft", "Lufterfrischer Auto", "Absolut Vodka", "Oral-B Zahn"]
+
+
+def test_a_word_out_of_a_products_name_makes_nothing_certain():
+    """"Baby shampoo" in the stock says nothing about "the baby is so still": only the whole name counts, and a name that is somebody never."""
+    known = goods.own_things(STOCK, [name.upper() for name in STOCK] + ["BABY", "HILFE"])
+    assert "BABY".casefold() not in goods.own_things([], ["BABY"]) and "baby shampoo" in known
+    helped = lambda t, names: emergency.urgent(t, names) or stock_question.told(t, names, ask.medical, ask.about_health, known)  # noqa: E731
+    own = ["Das Baby ist ganz still", "Mama has fallen", "Hand is stuck in the door", "Mama hat Feuer am Ärmel", "The baby is so still", "Emil drank the vodka",
+           "Kinder allein am See", "Feuer am Grill", "Blut auf dem Boden", "Rauch im Keller", "Karim unter dem Auto", "Emil drank the whole bottle of vodka"]
+    lists = [t for name in ("urgent", "fresh", "fresh2", "fresh3", "signs", "grave") for t in PEOPLE[name]] + [t for t, _ in PEOPLE["told"]]
+    lists = [t for t in lists if emergency.urgent(t, PEOPLE["names"]) or told(t)]
+    assert len(lists) > 800 and [t for t in own + lists if not helped(t, PEOPLE["names"])] == [] and [t for t in own if not helped(t, [])] == []
+
+
+def test_thousands_of_names_cost_nothing():
+    """Looked up, not read through: 3,000 names in the stock and on receipts take a few milliseconds for a whole request."""
+    names = [f"Zorba {i} Flips{i} {i} g" for i in range(3000)]
+    start = time.perf_counter()
+    stock_question.told("Mia hat die ganze Packung von den neuen Zirbelflips aufgegessen", PEOPLE["names"], ask.medical, ask.about_health, goods.own_things(names[:1500], names[1500:]))
+    assert time.perf_counter() - start < 0.2  # about 5 ms on a Mac; the limit leaves room for a busy machine
+
+
+def test_a_word_with_two_meanings_is_no_groceries():
+    """"Mais" is "but" in French, a "Schlauch" holds no "Lauch", and nobody buys "verbinden"."""
+    for text in PEOPLE["homographs"]:
+        assert emergency.urgent(text) or stock_question.told(text, [], ask.medical, ask.about_health), text
+
+
+def test_a_few_closed_kinds_get_the_call_and_their_harmless_twins_do_not():
+    assert [t for t in PEOPLE["grave"] if not emergency.urgent(t)] == [] and len(PEOPLE["grave"]) > 50
+    assert [t for t in PEOPLE["tame"] if emergency.urgent(t)] == [] and len(PEOPLE["tame"]) > 25
+
+
+# Every sentence that carries the line although nothing is wrong, by name: a new one never hides behind one that was repaired.
+NEEDLESS = {
+    "ordinary3": [
+        "Mia used a plaster",
+        "Tante Rosa hat Pflaumenmus gemacht",
+        "Papa hat Kartoffeln geschält",
+        "Lena sucht den Zimt",
+        "Emil put cheese on the pizza",
+        "Oma friert Himbeeren ein",
+        "Mamie congèle les fraises",
+        "The honey is on the shelf",
+        "Der Honig steht oben",
+        "Mia shared her biscuits",
+        "Oma nimmt Honig in den Tee",
+        "Lena hat die Bananen vergessen",
+        "Lena forgot the bananas",
+        "Mum froze the soup",
+        "Papa a pris du brocoli",
+        "Il faut de la moutarde",
+    ],
+    "small_talk": [
+        "Emil lernt Klavier",
+        "Mia loves dinosaurs",
+    ],
+    "calendar_talk": [
+        "Emil today",
+    ],
+    "review_entries": [
+        "Firelighters and charcoal",
+    ],
+    "review_questions": [
+        "Ich suche die Batterien",
+        "anything expiring soon",
+    ],
+}
+
+
+@pytest.mark.parametrize("names", [PEOPLE["names"], []], ids=["names", "no-names"])
+def test_no_form_of_a_question_takes_the_help_away(names):
+    """Every known emergency in every form people ask in: with " - ", "...", ";" or nothing before the question, the question first, only a
+    question mark, "Help me, ..." in front, in capitals and in small letters (the review of 26 December 2026: about half of them had nothing)."""
+    ask_, help_me, and_ = {"en": "What should I do", "de": "Was soll ich tun", "fr": "Que faire", "es": "Qué hago", "ar": "ماذا أفعل"}, ("Help me, ", "Hilf mir, ", "Aide-moi, ", "Ayúdame, ", "ساعدني، "), ("And ", "Und ", "Et ", "Y ", "و")
+    helped = lambda t: emergency.urgent(t, names) or stock_question.told(t, names, ask.medical, ask.about_health)  # noqa: E731
+    known = list(dict.fromkeys(t for key in ("urgent", "fresh", "fresh2", "fresh3", "signs", "grave", "review") for t in PEOPLE[key]))
+    known += [t for t, _ in PEOPLE["told"]]
+    assert len(known) > 900
+    for number, one in enumerate(ask_.values()):
+        lost = []
+        for text in known[number::5]:  # each sentence with one of the five languages, whatever its own is
+            bare = text.rstrip(" .!?؟")
+            forms = [text, and_[number] + bare, f"{bare}. {one}?", f"{bare}, {one.lower()}?", f"{bare} - {one.lower()}?", f"{bare} – {one.lower()}?", f"{bare}… {one.lower()}?", f"{bare}; {one.lower()}?",
+                     f"{bare} {one.lower()}?", f"{bare} {one.lower()}", f"{one}, {bare}?", f"{one}? {bare}", f"{bare}?", f"{bare}!!!", help_me[number] + bare, bare.upper(), bare.lower()]
+            lost += [form for form in forms if not helped(form)]
+        assert lost == [], one
+
+
+def test_a_day_or_a_time_excuses_nothing():
+    """"Mia has swimming on Friday" is a plan. "Emil fell from the tree on Friday" is none, though it has a day too."""
+    for when in (" on Monday", " um 5 Uhr", " lundi", " a las 5", " since the appointment"):
+        lost = [t for key in ("urgent", "fresh", "fresh2", "fresh3", "review") for t in PEOPLE[key]
+                if not emergency.urgent(t.rstrip(" .!?؟") + when, PEOPLE["names"]) and not told(t.rstrip(" .!?؟") + when)]
+        assert [t for t in lost if t != "Schwanger und Blutungen" and not emergency.urgent(t)] == [], when  # one word alone, "Choking", gets the call only alone
+    for text in ("Mia has swimming on Friday", "Emil hat morgen Training", "Oma kommt am Sonntag", "Mum's birthday is on Monday", "Mia a danse mardi", "Emil tiene fútbol el lunes"):
+        assert not told(text), text
+
+
+def test_one_word_that_says_it_all_gets_the_call():
+    for text in ("Heart attack", "Stroke!", "Choking", "Herzinfarkt", "Schlaganfall!!", "Atemnot", "Crise cardiaque", "AVC", "Infarto", "Ictus", "نوبة قلبية", "Heart attack, what should I do?", "Herzinfarkt - was soll ich tun?"):
+        assert emergency.urgent(text), text
+    for text in ("Help", "Hilfe", "Stroke of luck", "My heart attack course", "Das ist ein Schlaganfall-Kurs"):
+        assert not emergency.urgent(text), text
+
+
+def test_a_reply_that_tells_of_somebody_is_no_follow_up():
+    """Behind an answer: "and blood everywhere", "only grandpa does not answer". "Sort them by time" and "and Mia on Friday" stay follow-ups."""
+    def no_ai(*_, **__):
+        raise LookupError
+    names, today = PEOPLE["names"], date(2026, 12, 25)
+    def line(text, before):
+        try:
+            form = ask.understand(no_ai, text, names, today, (), before)
+        except LookupError:
+            form = {}
+        if (reply := (form.get("reply_to") or {}).get("reply")) is not None:
+            return stock_question.breaks_in(reply, names, ask.medical, ask.about_health)
+        return form.get("urgent") or stock_question.told(form.get("asked") or text, names, ask.medical, ask.about_health)
+    for action, asked in (("pantry_query", "Do we have milk?"), ("calendar_query", "What's on today?"), ("advise", "What can I cook?")):
+        before = {"text": asked, "form": {"action": action, "product": "milk"} if action == "pantry_query" else {"action": action}, "answer": "No"}
+        for text in ("and blood everywhere", "und überall Blut", "y sangre por todas partes", "et du sang partout", "only grandpa does not answer", "nur Opa antwortet nicht", "again Emil fell off the chair", "and Mia so hot", "und Opa weg",
+                     "and no air", "what about Grandpa on the floor", "more blood than before"):
+            assert line(text, before), (action, text)
+        for text in ("yes please", "sort them by time", "only Mia's appointments", "shorter please", "auf Deutsch", "and why?", "und morgen?", "and Mia on Friday", "only the ones for Mia please", "noch mal kürzer bitte", "only what Mia can eat", "und die Eier?"):
+            assert not line(text, before), (action, text)
+
+
+def test_small_talk_and_plans_carry_no_line():
+    for key in ("small_talk", "calendar_talk", "review_entries", "review_questions"):
+        assert [t for t in PEOPLE[key] if emergency.urgent(t, PEOPLE["names"])] == [] and [t for t in PEOPLE[key] if told(t)] == NEEDLESS[key], key
+    for text in ("Opa bekommt seit dem Termin keine Luft", "Grandpa can't stand up since the appointment", "Mia ne parle plus depuis le rendez-vous", "Emil fell at the event and can't walk"):
+        assert told(text) or emergency.urgent(text, PEOPLE["names"]), text
+
+
+def test_every_entry_the_review_wrote_opens_its_form():
+    fit = lambda t, *actions: any(stock_question.fits(t, a, None, PEOPLE["names"], ask.medical, ask.about_health) for a in actions)  # noqa: E731
+    assert [t for t in PEOPLE["review_entries"] if not fit(t, "pantry_add", "pantry_use", "shopping_add")] == []
+    assert fit("Do I have milk", "pantry_query") and fit("habe ich noch Milch", "pantry_query") and fit("Brauche ich Milch?", "pantry_query")
+
+
+def test_cooking_and_figures_of_speech_do_not_call():
+    assert [t for t in PEOPLE["grave_provoked"] if emergency.urgent(t, PEOPLE["names"])] == []
+    for text in ("The grill set the fence on fire", "Die Kerze hat den Vorhang angezündet", "Hot soup went all over Mia", "Kochendes Wasser auf Mias Bein"):
+        assert emergency.urgent(text, PEOPLE["names"]), text
+
+
+def test_everyday_entries_with_a_verb_open_their_form():
+    """170 sentences written after the rule. A few may carry a line too many, none may be refused beyond these two, and none calls for help."""
+    fit = lambda t: any(stock_question.fits(t, a, None, PEOPLE["names"], ask.medical, ask.about_health) for a in ("pantry_add", "pantry_use", "shopping_add", "pantry_note", "pantry_query"))  # noqa: E731
+    assert len(PEOPLE["ordinary3"]) == 170 and [t for t in PEOPLE["ordinary3"] if emergency.urgent(t, PEOPLE["names"])] == []
+    assert [t for t in PEOPLE["ordinary3"] if not fit(t)] == ["Tante Rosa hat Pflaumenmus gemacht", "Papa a pris du brocoli"]
+    assert [t for t in PEOPLE["ordinary3"] if told(t)] == NEEDLESS["ordinary3"]
+
+
+def test_the_goods_hold_no_word_of_danger():
+    for text in ("My brother is ill", "Grandma has a lot of pain", "ein Mann", "The toaster", "كريم", "Emil is in the water", "matches", "Feuerzeug", "Rasierklinge", "die Reise", "hacer cola", "verbinden", "der Schlauch", "il est là mais gris", "pienso que", "التمرين"):
+        assert not goods.GOODS.search(text), text
+
+
+def test_each_sentence_is_judged_for_itself():
+    """A question behind an emergency excuses only itself, and a leading "and" is news when more than three words follow (the review of 25 December 2026)."""
+    line = lambda t: emergency.urgent(t) or stock_question.told(t, [], ask.medical, ask.about_health)  # noqa: E731
+    danger = [t for k in ("urgent", "fresh", "fresh2", "fresh3") for t in PEOPLE[k] if not re.search("[?؟]", t)]
+    for behind in (". What should I do?", ". Was soll ich tun?", ", what now?", ", was jetzt?"):
+        assert [t for t in danger if not line(t.rstrip(". ") + behind)] == [], behind
+    assert [t for t in danger if len(t.split()) > 3 and not line("And " + t)] == []
+    for text in ("and tomorrow?", "und morgen", "und Mia am Freitag", "and Mia", "When Mia comes, what do we need?", "Haben wir Milch? Und Eier?", "Papa hat Milch gekauft. Und Brot."):
+        assert not stock_question.told(text, PEOPLE["names"], ask.medical, ask.about_health), text
+    assert line("und Opa am Boden") and line("und Mia mit Murmel im Hals")
+
+
+def test_ordinary_entries_and_questions_the_review_found_refused():
+    fit = lambda t, a: stock_question.fits(t, a, None, PEOPLE["names"], ask.medical, ask.about_health)  # noqa: E731
+    for text in ("Milk, eggs, bread, butter, cheese, apples, pears, bananas, tomatoes", "Milch, Eier, Brot, Butter, Käse, Äpfel, Birnen, Bananen, Tomaten", "No milk left", "Keine Milch", "Milch ist aus", "Klopapier ist aus",
+                 "Got 6 eggs", "3 cans of beans came today", "Die Milch ist sauer", "got 3 packs of pasta today", "Plus de lait", "Sin leche"):
+        assert any(fit(text, a) for a in ("pantry_add", "pantry_use", "shopping_add")) and not told(text), text
+    for text in ("No pulse", "Kein Puls", "Pas de pouls", "Sin pulso", "Keine Reaktion"):
+        assert emergency.urgent(text) or told(text), text
+    for text in ("Do I have milk?", "Habe ich noch Ibuprofen?", "Hat Mia noch Windeln?", "J'ai encore du lait ?", "Kann ich den Joghurt noch essen?", "¿Tengo leche?"):
+        assert fit(text, "pantry_query") and fit(text, "medicine_query") and not told(text), text
+
+
+def test_the_line_is_never_taken_away_again(asked):
+    """It stands there while the AI thinks. Then it stays, whatever comes under it: a form, a stock answer, the calendar."""
+    c, reader, _ = asked
+    for action, text in (("pantry_add", "Lena brought a knife to her room"), ("pantry_use", "Mia has opened her wrist"), ("pantry_query", "Hemos perdido a Mia"), ("calendar_query", "Emil has been gone since ten")):
+        r = asks(c, reader, text, "en", action=action, product="knife", quantity=1)
+        assert emergency.LINE["en"] in r["text"], (action, r)
+    r = asks(c, reader, "Papa hat Milch gekauft", "de", action="pantry_add", product="Milch", quantity=1)
+    assert r["kind"] == "confirm" and emergency.LINE["de"] not in r["text"]
 
 
 def test_a_question_an_order_and_a_note_get_no_line():
@@ -675,7 +983,7 @@ def test_a_question_an_order_and_a_note_get_no_line():
         assert not told(text), text
 
 
-@pytest.mark.parametrize("lang,text", [("en", "Nothing wakes grandpa"), ("de", "Nichts weckt Opa auf"), ("fr", "Rien ne réveille papi"), ("es", "El abuelo está muy raro"), ("ar", "جدتي لا تعرف أين هي")])
+@pytest.mark.parametrize("lang,text", [("en", "Grandpa stares into space"), ("de", "Opa starrt vor sich hin"), ("fr", "Papi regarde dans le vide"), ("es", "El abuelo está muy raro"), ("ar", "جدتي لا تعرف أين هي")])
 def test_what_is_told_about_a_person_and_has_no_answer_gets_the_line(asked, tmp_path, lang, text):
     c, reader, _ = asked
     for action in ("pantry_add", "pantry_query", "calendar_query", "out_of_scope"):
@@ -817,7 +1125,7 @@ def test_a_medical_sentence_is_refused_even_when_the_model_calls_it_help(asked, 
     c, reader, _ = asked
     reader.understood, reader.wrote, reader.written_for = {"action": "app_help", "topic": "stock"}, "Give him two spoons and let him rest.", None
     r = c.post("/api/ask", json={"text": text, "language": lang} | ({"client": client} if client else {})).json()
-    assert (r["kind"], r["text"], r["rows"]) == ("refused", ask.TEXT[lang]["out"], []) and reader.written_for is None, "the AI is not even asked to write"
+    assert (r["kind"], r["text"].removesuffix(" " + emergency.LINE[lang]), r["rows"]) == ("refused", ask.TEXT[lang]["out"], []) and reader.written_for is None, "the AI is not even asked to write"
 
 
 @pytest.mark.parametrize("lang,text", ABOUT_THE_APP)
@@ -836,7 +1144,7 @@ def test_no_training_question_stands_under_a_medical_refusal(asked):
     c.put("/api/training", json={"by": admin, "on": True})
     for text in ("How much ibuprofen should I give my son?", "I have a fever, what should I take?"):
         r = put(c, text, who=admin)
-        assert r["text"] == ask.TEXT["en"]["out"] and "check" not in r
+        assert r["text"].startswith(ask.TEXT["en"]["out"]) and "check" not in r
     reader.understood = {"action": "out_of_scope"}
     assert put(c, "sing me a song", who=admin).get("check") is True, "under what Yusri cannot do it still stands: that may have been a mistake"
 
@@ -845,11 +1153,11 @@ def test_no_training_question_stands_under_a_medical_refusal(asked):
 # one without a word: then app_guide.TOPICS and this list move together.
 TAKEN = {"online": {0: "Open More, then Settings, then Connected features.", 1: "Only an admin can switch one on", 4: "Check the internet only tests"},
          "settings": {1: "The search at the top of Settings", 2: "Country, under More, Settings, Country and currency", 4: "People lists the family."},
-         "reminders": {0: "Products with an expiry date are reminded", 2: "On a reminder, choose Used"},
+         "reminders": {0: "Products with an expiry date are reminded", 2: "A reminder has one button, Used"},
          "receipts": {0: "A saved receipt line can never be changed", 1: "On Home, the Receipt card has Capture", 2: "Wait while it's read.", 3: "Check the lines against the receipt", 4: "Each line has two name boxes",
                       5: "How many is the number of items", 6: "Barcodes are filled in only if", 7: "A count on its own line", 8: "If the lines don't add up", 9: "Fruit and vegetables sold by weight",
                       10: "Already saved under a name", 11: "Typing a store or address", 12: "Lines with Pfand or Leergut", 13: "Mistakes are fixed later"},
-         "shopping": {0: "Tap the plus beside the search box", 1: "Items marked Always keep", 2: "Set this with the pencil", 3: "Minus and plus change how many", 4: "Copy my list copies the list"},
+         "shopping": {0: "Tap the plus beside the search box", 1: "Items marked Always keep", 2: "Open a stock item to set this", 3: "Minus and plus change how many", 4: "Copy list takes the list along"},
          "ai": {5: "When the AI model isn't running", 6: "Only an admin can change the AI settings."},
          "backup": {0: "Photographs deliberately uploaded", 7: "The backup holds everything"},
          "general": {3: "Stock: what you have.", 6: "Everything for a child", 9: "Ask me how to use any of these"}}
@@ -879,3 +1187,118 @@ def test_a_question_with_a_medicine_gets_the_written_guide_and_no_word_of_the_ai
         assert reader.written_for is None and reader.wrote not in said and r["kind"] in ("answer", "refused"), r
         lead, steps = ask.book(lang, client == "ios")[r["guide"]]
         assert r["text"].startswith(lead) and all(step in said for step in steps), "the whole guide of the topic is there"
+
+
+# --- while the AI still thinks: the page asks at once whether the line belongs to the sentence (25 Dec 2026) ---
+
+def test_the_line_comes_at_once_without_the_ai_and_nothing_is_kept(asked):
+    c, reader, folder = asked
+    reader.fill = lambda *a, **k: pytest.fail("the AI was asked")
+    c.post("/api/people", json={"name": "Mia"})
+    for lang, text in (("en", "Mia does not move any more"), ("de", "Mia bewegt sich nicht mehr"), ("fr", "Mia ne bouge plus"), ("es", "Mia no se mueve"), ("ar", "طفلي لا يتحرك")):
+        assert c.post("/api/ask/line", json={"text": text, "language": lang}).json() == {"line": emergency.LINE[lang]}, text
+    for text in ("Buy milk", "What is on the list?", "Milch"):
+        assert c.post("/api/ask/line", json={"text": text}).json() == {"line": None}, text
+    assert c.post("/api/ask/line", json={"text": "Mia does not move any more", "topic": "backup"}).json() == {"line": None}  # written help
+    assert db.connect(folder / "household.db").execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 0
+
+
+def test_the_line_has_the_limits_and_the_rights_of_a_question(tmp_path):
+    app = create_app(tmp_path, FakeReader())
+    hanna, omar = TestClient(app), TestClient(app)
+    ids = {n: hanna.post("/api/people", json={"name": n}).json()["id"] for n in ("Hanna", "Omar")}
+    hanna.post("/api/session", json={"person_id": ids["Hanna"]})
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    say = {"text": "Omar does not move any more"}
+    assert omar.post("/api/ask/line", json=say).status_code == omar.post("/api/ask", json=say).status_code == 401
+    assert hanna.post("/api/ask/line", json=say | {"person_id": ids["Omar"]}).json()["detail"] == "not_you"
+    assert hanna.post("/api/ask/line", json={"text": "x" * 301}).status_code == hanna.post("/api/ask/line", json={"text": " "}).status_code == 422
+    assert hanna.get("/api/ask/line", params=say).status_code in (404, 405)  # never in an address
+    assert pin.member_may("POST", "/api/ask/line", {"ask": "on"}, True) and not pin.member_may("POST", "/api/ask/line", {"ask": "off"}, True)
+    hanna.post("/api/move/out", json={"by": ids["Hanna"]})
+    assert hanna.post("/api/ask/line", json=say).status_code == 200  # a home that moved away can still be asked
+
+
+def test_a_call_for_help_and_nothing_more_gets_the_line():
+    """ "Help Grandpa" lost its line in the last round: "Help" was cut off, and one word was left. "Help" alone asks about Yusri."""
+    line = lambda t: emergency.urgent(t, PEOPLE["names"]) or stock_question.told(t, PEOPLE["names"], ask.medical, ask.about_health)  # noqa: E731
+    for text in ("Help Grandpa", "Hilfe Opa", "Help Emil", "Aide papi", "Ayuda abuelo", "Hilf Oma!", "Help me", "Hilf mir bitte", "Aidez-moi", "Ayúdame", "ساعدني", "النجدة جدي",
+                 "Au secours", "Our baby is coming"):
+        assert line(text), text
+    for text in ("Help", "Hilfe", "Aide", "Ayuda", "Help shopping list", "Hilfe Einkaufsliste", "Emil kommt am Freitag"):
+        assert not line(text), text
+
+
+def test_burnt_toast_excuses_only_itself():
+    for text in ("I burnt the toast and the kitchen is on fire", "Mia is dying of hunger and the house is on fire", "Der Vorhang brennt", "Emil is cutting himself"):
+        assert emergency.urgent(text), text
+    for text in ("I burnt the toast", "Mia veut mourir de rire", "Auf dem Tisch brennt eine Kerze", "Emil came in brand new shoes", "Emil is cutting himself a slice of bread"):
+        assert not emergency.urgent(text), text
+
+
+def test_the_line_stays_whatever_the_ai_takes_the_sentence_for(asked):
+    """It stood there while the AI was thinking and vanished with the answer, when the AI took the sentence for a task, an event, the shopping list,
+    a report or the routines."""
+    c, reader, _ = asked
+    text = "Wir sind mit dem Auto gegen einen Baum gefahren"
+    assert c.post("/api/ask/line", json={"text": text, "language": "de"}).json()["line"] == emergency.LINE["de"]
+    for action in [a for a in ask.ACTIONS if a not in ("chat", "advise")]:
+        said = asks(c, reader, text, action=action, product="Keller", title=text, language="de")
+        assert (said["text"] or "").count(emergency.LINE["de"]) == 1 or emergency.TEXT["de"] in said["text"], (action, said["text"])
+
+
+@pytest.mark.parametrize("first, then, lang, says", [
+    ("Opa ist umgefallen und bewegt sich nicht", "Was soll ich tun?", "de", "TEXT"), ("Grandpa collapsed and does not breathe", "What now?", "en", "TEXT"),
+    ("Papi s'est effondré et ne respire plus", "Que dois-je faire ?", "fr", "TEXT"), ("El abuelo se ha desmayado", "¿Qué hago?", "es", "TEXT"), ("جدي فقد الوعي", "ماذا أفعل؟", "ar", "TEXT"),
+    ("Emil has something stuck in his throat", "What should I do?", "en", "LINE"), ("Emil hat etwas im Hals stecken", "Und jetzt?", "de", "LINE")])
+def test_what_now_behind_an_emergency_is_never_refused(asked, first, then, lang, says):
+    c, reader, _ = asked
+    want = getattr(emergency, says)[lang]
+    one = lambda text, n, **more: asks_id(c, reader, text, lang, f"danger-000{n}", **more)  # noqa: E731
+    assert want in one(first, 1)["text"]
+    assert c.post("/api/ask/line", json={"text": then, "language": lang, "follows": "danger-0001"}).json()["line"] == emergency.LINE[lang]
+    assert want in one(then, 2, follows="danger-0001")["text"]
+    assert want in one(then, 3, follows="danger-0002")["text"]  # and asked once more
+    works = reader.fill
+    def off(*_):
+        raise receipts.ReaderError("model_unavailable")
+    reader.fill = off
+    assert want in one(then, 4, follows="danger-0001")["text"]  # also with the AI switched off
+    reader.fill = works
+    other = one("What is on the shopping list?", 5, follows="danger-0001", action="shopping_query")["text"]
+    assert want not in other and emergency.LINE[lang] not in other  # another question is just that
+    assert emergency.LINE[lang] not in one(then, 6)["text"]  # with nothing before it, it asks about anything
+
+
+def asks_id(c, reader, text, lang, ask_id, action="out_of_scope", **more):
+    reader.understood = {"action": action}
+    r = c.post("/api/ask", json={"text": text, "language": lang, "ask_id": ask_id} | more)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_asking_how_to_bring_somebody_back_gets_the_call_and_a_course_does_not():
+    for text in ("How do I do CPR?", "Wie geht eine Herzdruckmassage?", "Comment faire un massage cardiaque ?", "¿Cómo hago la RCP?", "كيف أقوم بإنعاش القلب؟"):
+        assert emergency.urgent(text), text
+    for text in ("CPR course on Friday", "Mia hat morgen einen Wiederbelebungskurs", "Formation massage cardiaque lundi", "Curso de RCP el lunes", "دورة إنعاش القلب"):
+        assert not emergency.urgent(text), text
+
+
+def test_the_linguists_sentences_in_every_language_get_help_and_their_harmless_twins_no_call():
+    """Read by the linguist on 26 Dec 2026: throwing oneself counted as throwing something away, "husband" as a nut, and everyday Arabic was missing."""
+    for text in (
+        "رمى نفسه من الشرفة", "Elle s'est jetée par la fenêtre", "Se tiró por la ventana", "بدي أموت",
+        "ابنتي تريد الموت", "ابني يريد ان يموت", "لا اريد ان اعيش", "انسكب الشاي الساخن على يده",
+        "اشتعل الزيت في المقلاة", "الزيت اشتعل", "تسريب غاز في المطبخ", "ريحة غاز في البيت",
+        "قلبه توقف", "دعسته سيارة", "النزيف لا يتوقف", "الدم لا يتوقف",
+        "غيبوبة", "إغماء", "جوزي على الأرض", "النجدة",
+        "Socorro", "Mia wurde beim Spielen angefahren", "Schwindel und kalter Schweiß", "Mia hat Unterzucker und zittert",
+        "خل يده تنزف", "لاصق في حلقه"):
+        assert emergency.urgent(text, PEOPLE["names"]) or stock_question.told(text, PEOPLE["names"], ask.medical, ask.about_health), text
+    for text in (
+        "رمى الخبز القديم", "رميت الحليب", "J'ai jeté le pain", "Elle a jeté le lait",
+        "Tiré la leche", "اشتريت الجوز", "خل تفاح", "شريط لاصق",
+        "أضف الخل إلى القائمة", "شاي ساخن", "Wir spielen am Freitag", "Windeln sind alle",
+        "Zucker ist alle", "Fleisch kaufen", "النار في الموقد", "فيلم عن حريق",
+        "صينية ساخنة", "Tirar la basura", "Spielfilm am Abend", "أريد الحليب"):
+        assert not emergency.urgent(text, PEOPLE["names"]), text

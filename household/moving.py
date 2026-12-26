@@ -27,7 +27,7 @@ WHILE_MOVED = [(methods, re.compile(path)) for methods, path in (
     ({"PUT"}, r"/api/people/\d+/pin"),
     ({"DELETE"}, r"/api/device/trust"),
     ({"PUT"}, r"/api/people/\d+/(look|prefs)"),
-    ({"POST"}, r"/api/ask"),
+    ({"POST"}, r"/api/ask(/line)?"),
     ({"POST"}, r"/api/backup"),
     ({"POST"}, r"/api/move/(out|stay)"),
     ({"POST"}, r"/api/sync"),

@@ -44,10 +44,10 @@ test("no setting was lost on the way: every card and page the old More led to is
   assert.doesNotMatch(all, /viewAddons|viewReminderSettings/);
 });
 
-test("a grown-up who is no admin, and a child, see what they saw before and nothing of the household's", () => {
+test("a grown-up who is no admin gets Notifications for their own device; a child does not, and nobody but an admin the household's", () => {
   for (const who of [{ role: "member" }, { role: "member", child: true }]) {
-    const s = settings(who); assert.deepEqual(s.keys(), ["profile", "look", "tabs", "about"]);
-    for (const word of ["people", "backup", "server", "currency", "deposit", "push", "model"]) assert.deepEqual(s.find(word), [], `${word} is not even found`);
+    const s = settings(who); assert.deepEqual(s.keys(), ["profile", "look", "tabs", ...(who.child ? [] : ["reminders"]), "about"]);
+    for (const word of ["people", "backup", "server", "currency", "deposit", "expiry", "early", "model"]) assert.deepEqual(s.find(word), [], `${word} is not even found`);
   }
   assert.ok(settings({ role: "member" }).find("PIN").length === 1); assert.deepEqual(settings({ role: "member", child: true }).find("PIN"), [], "a child has no PIN of its own");
   assert.match(models, /!isAdmin\(\)&&countryLine\(\)/, "they still see the home's country");

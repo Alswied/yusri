@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { go, page, loadFailed } from "../chrome.js";
-import { $, api, el, filterBar, icon, lang, modal, person, problem, store, sure, t, toast, emptyState } from "../core.js";
+import { $, counted, api, el, filterBar, icon, lang, modal, person, problem, store, sure, t, toast, emptyState } from "../core.js";
 import { sizeText } from "./data.js";
 import { backTo, isAdmin, isChild, setBackTo, subPage, backLink } from "./models.js";
 import { save } from "./scan.js";
@@ -45,15 +45,15 @@ export async function viewPhotos(state = {}) {
       if (sort === "newest") rows.sort((a, b) => b.id - a.id);
       return rows;
     };
-    const inputName = (initial = "") => modal((finish) => {
+    const inputName = (save, initial = "") => modal((finish) => {  // it saves while it is open: a name that could not be saved stays in the box
       const input = el("input", { value: initial, maxlength: 80, required: true, autofocus: true, "aria-label": t("photo_album_name") });
       const error = el("p", { class: "form-error", role: "alert", hidden: true }, t("err_photo_album_name"));
       input.addEventListener("input", () => { error.hidden = true; });
-      return [el("h3", {}, t("photo_album_name")), el("form", { class: "photo-album-dialog", onsubmit: (e) => {
+      return [el("h3", {}, t("photo_album_name")), el("form", { class: "photo-album-dialog", onsubmit: async (e) => {
         e.preventDefault();
         const name = input.value.trim();
         if (!name) { error.hidden = false; input.focus(); return; }
-        finish(name);
+        try { await save(name); finish(name); } catch (err) { problem(err); }
       } }, input, error, el("div", { class: "photo-actions" },
         el("button", { type: "submit", class: "primary" }, t("save")),
         el("button", { type: "button", class: "secondary", "data-leaves": "", onclick: () => finish(null) }, t("cancel"))))];
@@ -66,7 +66,7 @@ export async function viewPhotos(state = {}) {
       if (aid) await selection({ album_id: aid });
     };
     const updateSelection = () => {
-      status.textContent = t("photo_count", { n: data.photos.length, s: selected.size, b: sizeText(data.bytes) });
+      status.textContent = counted("photo_count", data.photos.length, { n: data.photos.length, s: selected.size, b: sizeText(data.bytes) });
       selectionBar.hidden = !selected.size;
       if (!selected.size) { selectionBar.replaceChildren(); return; }
       const actions = [["photo_feature", () => selection({ featured: true })], ["photo_unfeature", () => selection({ featured: false })]];
@@ -116,13 +116,13 @@ export async function viewPhotos(state = {}) {
           try { const form = new FormData(); form.append("file", f); await api("/api/photos", { method: "POST", body: form }); kept++; } catch (err) { failed++; problem(err); if (err.message === "stale") break; }
         }
       } finally { busy = false; e.target.disabled = false; e.target.value = ""; }
-      toast(t("photo_uploaded", { n: kept, f: failed }));
+      toast(counted("photo_uploaded", kept, { n: kept, f: failed }));
       if (person && isAdmin() && document.contains(grid)) viewPhotos({ album, sort, reordering });
     } });
     const albumPicker = el("select", { "aria-label": t("photo_album"), onchange: (e) => { album = e.target.value; selected.clear(); paint(); } },
       el("option", { value: "" }, t("photo_all_albums")), ...data.albums.map((a) => el("option", { value: a.id, selected: album === String(a.id) }, a.name)));
     const albumMenu = photoActionMenu(t("photo_album_actions"), [
-      ["photo_rename_album", async () => { if (!album) return toast(t("photo_pick_album")); const name = await inputName(data.albums.find((a) => a.id === +album).name); if (name) await mutate("PUT", `/api/photo-albums/${album}`, { name }); }],
+      ["photo_rename_album", async () => { if (!album) return toast(t("photo_pick_album")); await inputName((name) => mutate("PUT", `/api/photo-albums/${album}`, { name }), data.albums.find((a) => a.id === +album).name); }],
       ["photo_delete_album", async () => { if (!album) return toast(t("photo_pick_album")); if (await sure(t("photo_delete_album_q"), { yes: t("delete_word"), danger: true })) { const aid = album; album = ""; await mutate("DELETE", `/api/photo-albums/${aid}`, {}); } }, true]
     ]);
     const orderButton = button("photo_reorder", () => { reordering = !reordering; sort = "manual"; paint(); });
@@ -132,7 +132,7 @@ export async function viewPhotos(state = {}) {
     subPage("photo_title",
       el("section", { class: "card photo-panel photo-library" },
         el("div", { class: "photo-toolbar" }, el("label", { class: "primary filebtn-wrap photo-upload" }, icon("plus"), t("photo_upload"), upload),
-          button("photo_new_album", async () => { const name = await inputName(); if (name) await mutate("POST", "/api/photo-albums", { name }); }), deleteAll),
+          button("photo_new_album", () => inputName((name) => mutate("POST", "/api/photo-albums", { name }))), deleteAll),
         el("div", { class: "photo-browser-bar" }, albumPicker, filters, albumMenu),
         el("div", { class: "photo-library-meta" }, status, button("photo_select_all", () => { visible().forEach((p) => selected.add(p.id)); paint(); }, "link"), orderButton),
         selectionBar, grid,

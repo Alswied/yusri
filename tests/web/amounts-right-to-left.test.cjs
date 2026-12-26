@@ -32,11 +32,11 @@ test("in Arabic an amount, a size and a price per kilo keep their order", () => 
 });
 
 test("a count and what a pack holds keep their order too", () => {
-  for (const [lang, count, inside] of [["ar", `${L}1.5 kg${P}`, `${L}500 g${P} لكل واحدة`], ["de", "1.5 kg", "500 g je Packung"]]) {
-    const ctx = vm.createContext({ lang, RTL_LANGS: ["ar"], amount: (n) => String(n), t: (k, v) => (k === "pack_inside" ? (lang === "ar" ? `${v.n} ${v.u} لكل واحدة` : `${v.n} ${v.u} je Packung`) : k) });
+  for (const [lang, count, inside] of [["ar", `${L}1.5 kg${P}`, `${L}500 g${P}`], ["de", "1.5 kg", "500 g"]]) {
+    const ctx = vm.createContext({ lang, RTL_LANGS: ["ar"], amount: (n) => String(n), t: (k) => k });
     vm.runInContext((cut(core, "const PIECE_WORDS", "const typedNumber") + cut(core, "const rightToLeft", "const money")).replace(/^const /gm, "var "), ctx);
     assert.equal(ctx.countText({ quantity: 1.5, unit: "kg" }), count);
-    assert.equal(ctx.packText({ quantity: 2, unit: "", pack_amount: 500, pack_unit: "g" }), inside);
+    assert.equal(ctx.packSize({ quantity: 2, unit: "", pack_amount: 500, pack_unit: "g" }), inside);
     assert.equal(ctx.countText({ quantity: 3, unit: "" }), "3 unit_piece");
   }
 });

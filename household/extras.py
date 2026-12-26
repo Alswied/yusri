@@ -166,7 +166,7 @@ def summary(conn, today: date, reminders: list[dict], on_list: int) -> dict:
 # --- H2: "Use first" ideas. Code picks the items; the AI writes two dishes; a number not in the data stops it.
 
 USE_FIRST_PROMPT = """You are Yusri, a helper for one family's kitchen. In {language}, suggest exactly two simple dishes that use up the items below,
-which expire soon. One short line per dish: its name, then which of the items it uses. In German say du.
+which expire soon. One short line per dish: its name, then which of the items it uses.
 Use only these items and everyday basics (salt, oil, water). No amounts, no numbers, no prices. Never give medical or diet advice. Plain text only.
 
 Items to use first:
@@ -186,7 +186,7 @@ def use_first_ideas(write, items: list[dict], language: str) -> str | None:
     if not items:
         return None
     listed = "\n".join(f"- {i['name']}" for i in items[:8])
-    text = (write(USE_FIRST_PROMPT.format(language={"de": "German", "fr": "French", "es": "Spanish", "ar": "Arabic"}.get(language, "English"), items=listed), listed) or "").strip()
+    text = (write(USE_FIRST_PROMPT.format(language={"de": "German (say du, never Sie)", "fr": "French", "es": "Spanish", "ar": "Arabic"}.get(language, "English"), items=listed), listed) or "").strip()
     allowed = set(NUMBER.findall(listed))
     if not text or any(n not in allowed for n in NUMBER.findall(text)):
         return None

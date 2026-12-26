@@ -69,6 +69,22 @@ test("a search box and a PIN never count, a tick and a day button do", () => {
   assert.equal(vm.runInContext("pageChanged()", h.ctx), true);
 });
 
+test("the added step never moves the page: the browser does not restore a place of its own", () => {
+  const h = harness(); assert.equal(h.ctx.history.scrollRestoration, "manual");
+});
+
+test("back with something typed in a pop-up asks there, and the added step goes when the pop-up closes", async () => {
+  const h = harness(), note = h.field(""); h.box.fields = [note];
+  let open = [h.box], asked = 0; h.ctx.Event = class { constructor(type) { this.type = type; } };
+  h.ctx.document.querySelectorAll = () => open; h.ctx.$ = () => null;  // the page itself holds no form
+  h.box.dispatchEvent = (e) => { assert.equal(e.type, "cancel"); asked += 1; };
+  h.type(note, "red"); assert.deepEqual(h.moves, ["push"]);
+  await h.pop(); assert.equal(asked, 1); assert.deepEqual(h.moves, ["push", "push"], "the next back is held as well");
+  const question = { closest: () => null }; open = [h.box, question];
+  await h.pop(); assert.equal(asked, 1, "the question itself is open: nothing more is asked"); assert.equal(h.moves.length, 3);
+  open = []; vm.runInContext("letBack()", h.ctx); await h.settle(); assert.equal(h.moves.at(-1), "back");
+});
+
 test("the browser's back asks too, and closing the tab warns only while something is unsaved", async () => {
   const h = harness(), name = h.field("Milk"); h.box.fields = [name];
   assert.equal(h.unload(), false);
@@ -77,13 +93,20 @@ test("the browser's back asks too, and closing the tab warns only while somethin
   assert.equal(h.unload(), true);
   h.ctx.answer = false; await h.pop(); assert.equal(h.back.tapped, 0); assert.equal(h.ctx.questions.length, 1);
   h.ctx.answer = true; await h.pop(); assert.equal(h.back.tapped, 1);
-  vm.runInContext("letBack()", h.ctx); assert.equal(h.moves.at(-1), "back", "the added step goes away with the form");
+  vm.runInContext("letBack()", h.ctx); await h.settle(); assert.equal(h.moves.at(-1), "back", "the added step goes away with the form");
+});
+
+test("a form drawn again with what was typed (Event to Task, a line added to a receipt) asks nothing by itself", async () => {
+  const h = harness(); h.box.fields = [h.field("")];
+  h.type(h.box.fields[0], "Swimming");
+  h.box.fields = [h.field("Swimming")]; vm.runInContext("seen.delete($('view').querySelectorAll()[0]); letBack(); markChanged()", h.ctx); await h.settle();
+  assert.deepEqual(h.moves, ["push"], "the step stays, so nothing comes back as the browser's own back");
 });
 
 test("every form on a page is watched, or is named here with the reason", () => {
   const free = { "pages/home.js": 1,      // Ask Yusri: its words stay in askDraft
     "chrome.js": 1,                       // the first sign-in page: its words stay in loginDraft
-    "pages/photos.js": 1, "pages/shop.js": 1, "start.js": 1 };  // inside a pop-up, which modal() watches
+    "pages/photos.js": 1, "pages/shop.js": 2, "start.js": 1 };  // inside a pop-up, which modal() watches
   for (const f of FILES) {
     const all = [...read(f).matchAll(/el\("form", \{([^}]*)/g)].map((m) => m[1]);
     const open = all.filter((attrs) => !attrs.includes('"data-keep": ""'));
@@ -162,7 +185,7 @@ test("each list has its empty state, and someone who may only look gets no butto
     assert.match(read(`pages/${f}.js`), new RegExp(`emptyState\\("\\w+", t\\("${key}"\\)`), `${f}: ${key}`);
   assert.match(read("pages/shop.js"), /list_empty"\), childMay\("shopping", "add"\) &&/);
   assert.match(read("pages/scan.js"), /firstReceipt = \(\) => childMay\("scan", "on"\) &&/);
-  assert.match(read("pages/waste.js"), /may && fileButton/); assert.match(read("pages/contracts.js"), /may && el\("div", \{ class: "quick two" \}/);
+  assert.match(read("pages/waste.js"), /may && fileButton/); assert.match(read("pages/contracts.js"), /may && !data\.items\.length && el\("div", \{ class: "quick two" \}/);
 });
 
 test("an empty list says its words, never the name of its text", () => {
@@ -171,4 +194,26 @@ test("an empty list says its words, never the name of its text", () => {
   const calls = files.flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/(?<!function )emptyState\(\s*("[^"]*"|[^,]+),\s*([^\s)]+)/g)].map((m) => [path.basename(f), m[2]]));
   assert.ok(calls.length > 12, `${calls.length} found`);
   assert.deepEqual(calls.filter(([, second]) => !/^t\(/.test(second)), []);
+});
+
+test("whatever opens and closes has the chevron; the arrow with a shaft means a direction", () => {
+  const web = path.join(__dirname, "../../household/web"), files = [web, path.join(web, "pages")].flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)));
+  const wrong = [], used = [];
+  for (const f of files) {
+    const js = fs.readFileSync(f, "utf8");
+    // a button that says it is open or closed, or the summary of a fold: from there to its picture
+    for (const m of js.matchAll(/(?:"aria-expanded"|el\("summary")[\s\S]{0,420}?icon\(([^;()]*)\)/g)) { if (/"(up|down)"/.test(m[1])) wrong.push(`${path.basename(f)}: ${m[1]}`); if (/unfold/.test(m[1])) used.push(path.basename(f)); }
+  }
+  assert.deepEqual(wrong, []); for (const f of ["core.js", "home.js", "data.js"]) assert.ok(used.includes(f), f);
+});
+
+test("a box that gets its ✕ while somebody is in it keeps the caret: a browser drops the focus of a box that is moved", () => {
+  const js = fs.readFileSync(path.join(__dirname, "../../household/web/start.js"), "utf8"), piece = js.slice(js.indexOf("const CLEARABLE"), js.indexOf("new MutationObserver"));
+  const doc = { activeElement: null }, el = (tag, attrs = {}, ...kids) => ({ tag, style: {}, kids, append(...k) { for (const x of k) { if (doc.activeElement === x) doc.activeElement = null; this.kids.push(x); } } });
+  const box = (more = {}) => ({ tagName: "INPUT", dataset: {}, style: {}, isConnected: true, value: "12", selectionStart: 1, selectionEnd: 2, getAttribute: () => "text", addEventListener() {}, replaceWith() { if (doc.activeElement === this) doc.activeElement = null; },
+    focus(how) { doc.activeElement = this; this.how = how; }, setSelectionRange(a, b) { this.caret = [a, b]; }, ...more });
+  const ctx = require("node:vm").createContext({ document: doc, el, icon: () => ({}), t: (k) => k, getComputedStyle: () => ({ margin: "0", flex: "none" }), Event: class {} }); require("node:vm").runInContext(piece + ";globalThis.clearable = clearable;", ctx);
+  const here = box(), other = box(); doc.activeElement = here; ctx.clearable(here); assert.equal(doc.activeElement, here); assert.deepEqual(here.caret, [1, 2]); assert.equal(here.how.preventScroll, true, "and the page stays where it is");
+  ctx.clearable(other); assert.equal(doc.activeElement, here, "a box nobody is in takes nothing over");
+  const mail = box({ get selectionStart() { return null; }, setSelectionRange() { throw new Error("no caret in this kind of box"); } }); doc.activeElement = mail; ctx.clearable(mail); assert.equal(doc.activeElement, mail);
 });

@@ -6,7 +6,7 @@ import json
 import pathlib
 
 from shared import *  # noqa: F403
-from household import ask, db, pin, pricecheck, same_name
+from household import ask, db, pin, price_levels, pricecheck, same_name
 
 TODAY = date.today()
 BREAD = "4000000000037"
@@ -567,6 +567,85 @@ def test_who_may_answer_and_see_the_questions_is_as_before(tmp_path, ollama):
         assert who.post("/api/market/matches", json=answer).status_code == who.delete("/api/market/matches", params={"product_id": 1, "key": "n:x||"}).status_code
     assert selim.get("/api/market/check").status_code == omar.get("/api/market/check").status_code == 403
     assert selim.delete("/api/market/matches", params={"product_id": 1, "key": "n:x||"}).status_code == 403
+
+
+# P4 and P5: how sure a match is. The cases are in tests/pricecheck_levels.json, which the iPhone app copies.
+LEVELS = json.loads((pathlib.Path(__file__).parent / "pricecheck_levels.json").read_text(encoding="utf-8"))["cases"]
+
+
+def sized(text):
+    amount, unit = market.pack(text or "")
+    return {"pack_amount": amount, "pack_unit": unit} if amount else {}
+
+
+@pytest.mark.parametrize("case", LEVELS, ids=[x["name"] for x in LEVELS])
+def test_how_sure_a_match_is(client, case):
+    c, _ = client
+    ours, entry, want = case["ours"], case["entry"], case["want"]
+    market_in(c, f"ean;name;marke;inhalt;markt;preis;datum\n{entry['barcode']};{entry['name']};{entry['brand']};{entry['pack']};{entry['market']};{entry['price'].replace('.', ',')};{ago(1)}\n",
+              "levels.csv", include_unusual=True)
+    line = {"raw_name": ours["printed"], "name": ours["name"], "quantity": 1, "price_cents": round(float(ours["price"]) * 100), "category": "food",
+            "brand": ours.get("brand"), "barcode": ours.get("barcode")} | sized(ours.get("pack"))
+    assert confirm(c, scan(c), store=ours["store"], date=ago(5), total_cents=line["price_cents"], lines=[line]).status_code == 201
+    product, key = pid(c, ours["name"]), "b" + entry["barcode"]
+    before = {e["key"]: e for m in check(c)["maybe"] for e in m["entries"]}.get(key, {})
+    for word in ("similar", "takes_pack"):
+        if word + "_before" in want:
+            assert before[word] is want[word + "_before"], word
+    say = {"product_id": product, "key": key, "same": True}
+    if isinstance(case["do"], dict):
+        found = c.get("/api/market/scan", params={"product_id": product, "barcode": case["do"]["scan"]}).json()
+        assert found["result"] == want["scan"] and bool(found["entry"]) == (want["scan"] in ("asked", "other"))
+        if found["result"] == "asked":
+            assert c.post("/api/market/matches", json=say | {"barcode": case["do"]["scan"]}).status_code == 201
+    elif case["do"] != "nothing":
+        assert c.post("/api/market/matches", json=say).status_code == 201
+        if case["do"] == "same_and_pack":
+            c.put(f"/api/market/pack/{product}", json={"pack_amount": before["pack_amount"], "pack_unit": before["pack_unit"]})
+    seen = c.get(f"/api/market/compare?product_id={product}").json()
+    now = next(e for e in seen["matched"] + seen["suggestions"] if e["key"] == key)
+    assert now["level"] == want["level"]
+    for word in ("similar", "takes_pack"):
+        if word in want:
+            assert now[word] is before[word] is want[word], word
+    listed = row(c, ours["name"])
+    if "group" in want:
+        assert (listed and listed["group"]) == want["group"]
+    if "per" in want:
+        assert listed["per"] == want["per"]
+    if "best" in want:
+        assert (listed["best"]["value"], listed["best"]["similar"]) == (want["best"], want["best_similar"])
+
+
+def test_a_scanned_answer_is_taken_back_whole_and_goes_along_with_a_correction(client):
+    c, folder = client
+    case = LEVELS[3]
+    test_how_sure_a_match_is.__wrapped__(client, case) if hasattr(test_how_sure_a_match_is, "__wrapped__") else test_how_sure_a_match_is(client, case)
+    product, key, conn = pid(c, "Clarkys"), "b" + case["entry"]["barcode"], db.connect(folder / "household.db")
+    say = {"product_id": product, "key": key, "same": True}
+    level = lambda: c.get(f"/api/market/compare?product_id={product}").json()["matched"][0]["level"]  # noqa: E731
+    for wrong in ({"barcode": "4001234000021"}, {"barcode": case["entry"]["barcode"], "same": False}):
+        assert c.post("/api/market/matches", json=say | wrong).json()["detail"] == "barcode_differs"
+    assert level() == "identical"
+    c.put(f"/api/market/pack/{product}", json={"pack_amount": 175, "pack_unit": "g"})
+    assert c.delete("/api/market/matches", params={"product_id": product, "key": key, "pack": True}).status_code == 200
+    assert price_levels.scanned(conn) == set() and conn.execute("SELECT pack_amount FROM products WHERE id = ?", (product,)).fetchone()[0] is None
+    c.post("/api/market/matches", json=say)
+    assert level() == "confirmed"  # said by hand now, no longer scanned
+    c.put(f"/api/market/pack/{product}", json={"pack_amount": 150, "pack_unit": "g"})
+    c.delete("/api/market/matches", params={"product_id": product, "key": key, "pack": True})
+    assert conn.execute("SELECT pack_amount FROM products WHERE id = ?", (product,)).fetchone()[0] == 150  # changed by a person since: it stays
+
+
+def test_single_pieces_are_never_offered_a_pack_size(client):
+    c, folder = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys")
+    offered = lambda: check(c)["maybe"][0]["entries"][0]["takes_pack"]  # noqa: E731
+    assert offered() is True
+    for size in ({"pack_amount": 6, "pack_unit": "piece"}, {"pack_amount": None, "pack_unit": ""}):  # a size taken away: sold as single pieces
+        c.patch(f"/api/stock/{pid(c, 'Clarkys')}", json=size)
+    assert offered() is False
 
 
 @pytest.mark.parametrize("ours, longer", [("Milch.", "Milchreis"), ("Bio Milch.", "Bio Milchreis"), ("Reis.", "Reisnudeln"), ("Bio Reis.", "Bio Reiswaffeln"), ("Bio Butter.", "Bio Buttermilch"),

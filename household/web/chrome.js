@@ -3,7 +3,7 @@
 // The frame around every page: titles, the top bar, the ⓘ, the menu bar, go(), live updates and choosing who you are.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { $, api, backSpot, el, home, homeLanguages, icon, infoTip, lang, LANG_NAMES, LEGENDS, loadCurrency, modal, navSeq, offlineSince, openAfresh, person, personColour, personMark, post, problem, putJson, review, RTL_LANGS, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, stillHere, stillMe, store, t, tab, titleRow, toast } from "./core.js";
+import { $, api, backSpot, el, glide, home, homeLanguages, icon, infoTip, lang, LANG_NAMES, LEGENDS, loadCurrency, modal, navSeq, offlineSince, openAfresh, person, personColour, personMark, post, problem, putJson, review, RTL_LANGS, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, stillHere, stillMe, store, t, tab, titleRow, toast } from "./core.js";
 import { calFindOpen, calMode, calSearch, calendarFullView, people, setCalFindOpen, setCalMode, setCalSearch, setCalendarFullView, viewCalendar } from "./pages/calendar.js";
 import { viewContracts } from "./pages/contracts.js";
 import { storagePlaces } from "./pages/data.js";
@@ -131,7 +131,7 @@ export async function askHelp(topic, question) {
   const box = document.querySelector(".ask-form textarea");
   if (!box) return;
   box.value = question; box.dispatchEvent(new Event("input", { bubbles: true }));
-  box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });  // Reduce Motion: jump, don't glide
+  box.scrollIntoView({ block: "start", behavior: glide() });
   await askAndShow(question, topic);
 }
 // A screen that only shows things redraws when another phone saves a change, so both parents see the same.
@@ -408,8 +408,7 @@ export function drawChrome() {
 function tapTab(name) {
   if (offlineSince && name !== "shop") { toast(t("away_only_shop")); return; }  // away from home only the kept list works (P3)
   if (name !== tab || !$("back").hidden || review) return go(name);
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  window.scrollTo({ top: 0, behavior: glide() });
 }
 export function go(name) {
   if (name === "tasks") name = "calendar";  // old menu links now open the one task destination
@@ -502,7 +501,7 @@ export function brandLogo() {
   return mark;
 }
 // What the sign-in page can say when adding a person fails. Anything else is "Something went wrong".
-const LOGIN_ERRORS = ["empty_name", "person_taken", "nickname_taken", "nickname_length", "network"];
+const LOGIN_ERRORS = ["disk_full", "empty_name", "person_taken", "nickname_taken", "nickname_length", "network"];
 // Yusri's computer can't be reached: say so plainly, with one button to try again.
 export function cantReach(e, again) {
   if (e.message !== "network") return problem(e);

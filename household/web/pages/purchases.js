@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { cardTitle, go, page, loadFailed } from "../chrome.js";
-import { $, amount, api, catName, categoryPicker, el, fillNames, filterBar, icon, lang, loadCategories, modal, money, niceDate, niceWhen, person, post, pricePair, problem, putJson, show, shown, soldMode, soon, store, sure, t, toast, typedNumber, decimalMark, localeTag, emptyState } from "../core.js";
+import { $, amount, api, catName, categoryPicker, counted, el, fillNames, filterBar, icon, lang, loadCategories, modal, money, niceDate, niceWhen, person, post, pricePair, problem, putJson, show, shown, soldMode, soon, store, sure, t, toast, typedNumber, decimalMark, localeTag, emptyState } from "../core.js";
 import { people } from "./calendar.js";
 import { monthName } from "./charts.js";
 import { contractForm } from "./contracts.js";
@@ -21,7 +21,7 @@ export async function viewPurchases() {
     const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))], stores = [...new Set(rows.map((r) => r.store).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.category))].sort();
     months.sort().reverse();  // newest first, so the chips are the latest months
     if (buys.month && !months.includes(buys.month)) buys.month = "";
-    const none = () => (rows.length ? emptyState("search", t("no_purchases")) : emptyState("receipt", t("purchases_none"), firstReceipt()));
+    const none = () => (rows.length ? emptyState("search", t("filter_none"), [t("filter_clear"), () => { Object.assign(buys, { search: "", month: "", range: null, store: "", category: "", person: "", source: "" }); viewPurchases(); }]) : emptyState("receipt", t("purchases_none"), firstReceipt()));
     const list = el("div");
     const row = (r) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => (r.kind === "receipt" ? openReceipt(r.receipt_id) : editAddition(r)) },
       el("div", { class: "grow" }, el("div", { class: "bold" }, shown(r.name)),
@@ -31,8 +31,20 @@ export async function viewPurchases() {
     const inRange = (d) => (!buys.range?.from || d >= buys.range.from) && (!buys.range?.to || d <= buys.range.to);
     // Per receipt (#6): the lines that match, gathered under their receipt, with what they add up to. A tap opens it.
     const receiptRow = (g) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => openReceipt(g.id) },
-      el("div", { class: "grow" }, el("div", { class: "bold" }, g.store || "?"), el("div", { class: "tag" }, [niceDate(g.date), t("lines", { n: g.lines }), g.person].filter(Boolean).join(" · "))),
+      el("div", { class: "grow" }, el("div", { class: "bold" }, g.store || "?"), el("div", { class: "tag" }, [niceDate(g.date), counted("lines", g.lines), g.person].filter(Boolean).join(" · "))),
       el("div", { class: "right bold" }, money(g.cents)));
+    // A long list comes in parts: the total counts everything, and Show more brings the next part (UX-45).
+    const PART = 300;
+    const inParts = (all, one) => {
+      const card = el("div", { class: "card" }), more = el("button", { class: "secondary wide", type: "button", onclick: () => add() });
+      let shownNow = 0;
+      const add = () => {
+        card.append(...all.slice(shownNow, shownNow + PART).map(one)); shownNow = Math.min(all.length, shownNow + PART);
+        more.hidden = shownNow >= all.length; more.textContent = t("show_more_n", { n: Math.min(PART, all.length - shownNow) });
+      };
+      add();
+      return [card, more];
+    };
     const draw = () => {
       const q = buys.search.trim().toLowerCase();
       const receipts = buys.view === "receipts";
@@ -46,12 +58,12 @@ export async function viewPurchases() {
           const g = groups.get(r.receipt_id) || { id: r.receipt_id, store: r.store, date: r.date, person: r.person, lines: 0, cents: 0 };
           g.lines += 1; g.cents += r.price_cents || 0; groups.set(r.receipt_id, g);
         }
-        list.replaceChildren(el("p", { class: "small" }, t("receipts_total", { n: groups.size, p: money(total) })),
-          groups.size ? el("div", { class: "card" }, [...groups.values()].slice(0, 300).map(receiptRow)) : none());
+        list.replaceChildren(el("p", { class: "small" }, `${counted("receipts", groups.size)} · ${money(total)}`),
+          ...(groups.size ? inParts([...groups.values()], receiptRow) : [none()]));
         return;
       }
-      list.replaceChildren(el("p", { class: "small" }, t("purchases_total", { n: found.length, p: money(total) })),
-        found.length ? el("div", { class: "card" }, found.slice(0, 300).map(row)) : none());
+      list.replaceChildren(el("p", { class: "small" }, `${counted("lines", found.length)} · ${money(total)}`),
+        ...(found.length ? inParts(found, row) : [none()]));
     };
     const monthName = (m) => new Date(m + "-15T12:00:00").toLocaleDateString(localeTag(), { month: "long", year: "numeric" });
     // The same filter bar as every list (#1): search, and in the sheet items or receipts, the month (or the period
@@ -133,7 +145,7 @@ function checkStatus(ck) {  // what the last check of the AI server found, in on
   if (!ck) return null;
   if (ck.error === "not_home") return el("div", { class: "notice bad" }, t("ai_outside"));
   if (!ck.ok) return el("div", { class: "notice bad" }, t("ai_no_answer", { t: clock(ck.at) }));
-  return el("div", { class: "notice " + (ck.installed && ck.vision ? "good" : "bad") }, [t("ai_ok", { v: ck.version || "?", n: ck.models.length }),
+  return el("div", { class: "notice " + (ck.installed && ck.vision ? "good" : "bad") }, [counted("ai_ok", ck.models.length, { v: ck.version || "?", n: ck.models.length }),
     !ck.model ? t("ai_no_model_there") : ck.installed === false ? t("ai_not_there", { m: ck.model }) : ck.vision === false ? t("ai_no_images", { m: ck.model }) : ck.vision ? t("ai_reads_images", { m: ck.model }) : null,
     ck.speed ? (ck.speed.tokens_per_s ? t("ai_speed", { n: Math.round(ck.speed.tokens_per_s * 0.75) }) : t("ai_speed_slow")) : null].filter(Boolean).join(" · "));
 }

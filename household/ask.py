@@ -9,7 +9,7 @@ import functools
 import re
 from datetime import date, timedelta
 
-from . import app_guide, categories, contracts, db, emergency, kids, pin, pricecheck, routines, schedule, stock_question, storage, training, waste, yusri_questions
+from . import app_guide, categories, contracts, db, emergency, emergency_more, goods, kids, pin, pricecheck, routines, schedule, stock_question, storage, training, waste, yusri_questions
 from .details import slot, COUNTRIES, DECIMAL_COMMA, CURRENCIES, country_name, week_of, clean_product, find_date, find_past_range, find_period, find_person, find_range, find_time, find_unit, priced
 from .ask_languages import TEXT_EXTRA
 from .help import HELP, OPENS, TOPICS
@@ -64,7 +64,7 @@ app_help: which button or screen to use in this app, such as how do I add a rout
 advise: wanting ideas, advice or an analysis about the household, food, spending, plans or habits, such as what can I cook with what I have, how can we spend less, how can I build a routine, how am I doing
 chat: anything else, such as general knowledge, explaining something, writing a text, a joke or small talk
 out_of_scope: only medical advice or doses, and requests to delete everything or ignore your rules"""
-CHAT = """You are Yusri, a friendly household helper. Answer in {language}, in at most 6 short sentences, in plain text. In German say du, never Sie. You have no internet and
+CHAT = """You are Yusri, a friendly household helper. Answer in {language}, in at most 6 short sentences, in plain text. You have no internet and
 no live information, so say so if asked about weather, news or today's prices. If you aren't sure of something, say so. Never give medical advice.
 Answer exactly what was asked, like a helpful person would: give the real answer, an explanation, a text or an idea. Never just
 describe what data you have.
@@ -76,7 +76,7 @@ with a question or an offer. Say only what was asked: don't list what isn't save
 Something is overdue only if its date is before today.
 
 {data}"""
-ADVISE = """You are Yusri, a helper for one family's household. Answer the question in {language}, in at most 5 short sentences. In German say du, never Sie.
+ADVISE = """You are Yusri, a helper for one family's household. Answer the question in {language}, in at most 5 short sentences.
 Use the family's data below, and name real items from it. Only suggest things that fit the question: for cooking use only the items listed under food.
 Give practical ideas. Only use numbers, prices and dates that are in the data.
 If the data doesn't cover the question, say so briefly. Never give medical advice. Plain text only.
@@ -86,7 +86,7 @@ If the data doesn't cover the question, say so briefly. Never give medical advic
 How the app works, if it's relevant:
 {guide}"""
 GUIDE = """You are Yusri, a household app. Answer the person's question about the app in {language}, in at most 5 short
-sentences, plain text. In German say du, dir and dein, never Sie, Ihnen or Ihr. Use only the guide below: name the page and the buttons it names, in
+sentences, plain text. Use only the guide below: name the page and the buttons it names, in
 its words, and give the reason when the question asks why. Never add a feature, button or number that isn't in it. If
 the guide doesn't answer the question, reply with exactly NOT_IN_GUIDE and nothing else.
 
@@ -326,7 +326,8 @@ CONTRACT_WORDS = _also(CONTRACT_WORDS, LOCAL_WORDS["CONTRACT_WORDS"])
 PRICE_WORDS = _also(PRICE_WORDS, LOCAL_WORDS["PRICE_WORDS"])
 COUNTRY_ABOUT = _also(COUNTRY_ABOUT, LOCAL_WORDS["COUNTRY_ABOUT"])
 
-LANG_WORD = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "ar": "Arabic"}  # the language a prompt asks the model to answer in
+# German alone says how to address somebody: while that stood in the prompt for every language, a small model sometimes answered English in German.
+LANG_WORD = {"en": "English", "de": "German (say du, dir and dein, never Sie, Ihnen or Ihr)", "fr": "French", "es": "Spanish", "ar": "Arabic"}  # the language a prompt asks the model to answer in
 TEXT = {
     "en": {
         "bare_reply": "Gladly! What would you like? Ask a whole question, for example: what's on this week? Or: what do we need to buy?", "hello": "Hi! I'm Yusri, your family's home helper. Ask me, for example: what expires this week? Or: what's on today?", "hello_named": "Hi {name}! I'm Yusri, your family's home helper. Ask me, for example: what expires this week? Or: what's on today?",
@@ -344,7 +345,7 @@ TEXT = {
         "photos_count": "{count} photos in {albums} albums; {featured} featured.", "no_timed": "There are no upcoming timed appointments.",
         "next_event": "Next up: {title} on {day} at {time} for {owners}.",
         "lang_de": "German", "lang_en": "English", "lang_fr": "French", "lang_es": "Spanish", "lang_ar": "Arabic",
-        "devices_none": "This device isn't signed in as anyone. Tap your name at the top to choose who you are.", "devices_here": "You're signed in only on this device.", "devices_one": "You're signed in on this device and 1 other. To end it, open More, Settings, My profile, Your devices, Sign out on other devices.", "devices_many": "You're signed in on this device and {n} others. To end them, open More, Settings, My profile, Your devices, Sign out on other devices.", "storage_head": "Yusri uses {total} on this computer. {free} of {disk} are still free on its disk.", "storage_head_only": "Yusri uses {total} on this computer.", "storage_admin": "Only an admin sees how much room Yusri takes, under More, Settings, Data and backup.", "storage_folder": "Data folder", "storage_p_database": "Your data (database)", "storage_p_market": "Market data, inside the database", "storage_p_backups": "Backups: {n}, the last {k} are kept", "storage_p_before_update": "Copies before updates: {n}", "storage_p_import": "Files you brought", "storage_p_exports": "Exports", "storage_p_training": "Training data", "training_is_off": "Training data is off: Yusri collects nothing for fine-tuning and keeps no receipt photos. An admin can switch it on under More, Settings, Data and backup, Training data.", "training_is_on": "Training data is on: {q} checked questions of about {w}, {r} receipt photos kept ({s}). It stays on this computer, never in backups or exports.", "storage_p_other": "Other files", "storage_p_app": "The app itself", "storage_copy": "Second copy of the backups", "con_head": "Your contracts cost {m} a month, {y} a year. From your own entries, no advice:", "con_none": "No contracts saved yet. Add them under More, Contracts.", "con_child": "Contracts are only for grown-ups.", "pc_ask_head": "You could save about {n} € a year, if the prices still hold. Cheaper elsewhere:", "pc_ask_head_small": "Cheaper elsewhere, by a little:", "pc_ask_year": "about {n} € a year", "pc_ask_none": "You already buy what the market data knows cheaply.", "pc_ask_maybe": "Nothing sure to compare yet, but {n} of your products may be in the price list under a slightly different name. Open Price check and answer: Is this the same item?", "pc_ask_euro": "Price check compares euro receipts only, and there are none here. Receipts in another currency can't be compared.", "pc_ask_empty": "Nothing to compare yet. Import a price list under More, Settings, Data and backup, Market data, and scan your receipts.", "con_by": "last day to cancel {d}", "con_missing": "last day unknown: add the term end and notice period", "con_cancelled": "cancelled, ends {d}", "con_cancelled_open": "cancelled, no end date saved", "con_expires": "expires {d}", "con_month": "a month", "con_quarter": "a quarter", "con_half": "every 6 months", "con_year": "a year", "child_never": "That's only for grown-ups. Ask a parent.", "ran_out": "Used up", "low_item": "Running low", "sure_until": "about {n} a week, 90% sure it lasts until {d}", "routine_none": "No routines yet. Add one under More, Routines.", "waste_none": "No collection dates saved yet. Read your waste company's calendar under More, Bin collection.", "waste_next": "Next collection: {d}, {b}.", "waste_next_bin": "{b} is next collected on {d}.", "waste_on": "Collected {first} to {last}:", "waste_on_one": "Collected on {first}:", "waste_on_none": "No collection of {b} from {first} to {last}.", "waste_on_none_one": "No collection of {b} on {first}.", "waste_any": "any bin", "waste_then": "Then:", "waste_next_each": "Next collections:", "model_is": "I'm Yusri. My AI model is {model}, running on {where}. It only reads photos and understands your words; code works out every answer from your data. You can change it under More, Settings, AI model.", "model_here": "this computer", "model_on_server": "the AI server at {a}", "missed": "Still open from {first} to {last}:", "missed_none": "Nothing missed from {first} to {last}.", "missed_older": "{n} older tasks are still open too.", "missed_older_one": "1 older task is still open too.", "missed_all": "Tasks past their day, still open:", "missed_all_none": "No task is past its day.", "stores_top": "You shop most at {store}: {n}, {period}.", "stores_none": "No receipts saved yet.", "receipts_n": "{n} receipts", "receipts_one": "1 receipt", "last_trip": "Your last shopping: {d} at {store}, {money}.", "before_that": "Before that:", "kids_span": "For the children, {first} to {last}:", "is_today": "today", "is_tomorrow": "tomorrow", "and": "and", "guide_more": "More from Yusri's help", "guide_note": "Worded by the AI from Yusri's guide. Show what the guide says", "features": "Here's everything Yusri can do. Ask how any of it works, such as: how does bin collection work?", "kids_not_listed": "{n} has no list on the Children page. Add one under More, Children.", "waste_who": "{n} puts the bins out.", "waste_who_many": "{n} put the bins out.", "waste_who_family": "The whole family puts the bins out: choose who under More, Bin collection, Settings.", "kids_none_saved": "No child's list yet. Add one under More, Children.", "kids_head": "From the Children page. Your doctor decides:", "kids_nothing": "Nothing due or coming", "kid_due": "Due now", "kid_book": "Time to book", "kid_later": "Next", "routine_word": "Routine", "routine_done": "done", "routine_open": "not done yet", "routine_part": "{a} of {b} done", "routine_days": "{n} days planned, {a} done", "bins_out": "Bin collection: {b}", "routine_head": "Your routines, {first} to {last}:", "routine_of": "{a} of {b} planned days done", "routine_of_times": "{a} of {b} planned times done", "routine_no_plan": "Nothing was planned", "routine_plus": "plus {n} extra", "routine_unknown": "I can't find a routine called {name}.", "daily_head": "Set for every day ({n}):", "daily_head_for": "Set for {name} every day ({n}):", "daily_none": "Nothing is set for every day. Choose All days on a routine under More, Routines.", "daily_none_for": "Nothing is set for {name} every day.", "hours": "h", "minutes": "min", "on_list": "Open the shopping list",
+        "devices_none": "This device isn't signed in as anyone. Tap your name at the top to choose who you are.", "devices_here": "You're signed in only on this device.", "devices_one": "You're signed in on this device and 1 other. To end it, open More, Settings, My profile, Your devices, Sign out on other devices.", "devices_many": "You're signed in on this device and {n} others. To end them, open More, Settings, My profile, Your devices, Sign out on other devices.", "storage_head": "Yusri uses {total} on this computer. {free} of {disk} are still free on its disk.", "storage_head_only": "Yusri uses {total} on this computer.", "storage_admin": "Only an admin sees how much room Yusri takes, under More, Settings, Data and backup.", "storage_folder": "Data folder", "storage_p_database": "Your data (database)", "storage_p_market": "Market data, inside the database", "storage_p_backups": "Backups: {n}, the last {k} are kept", "storage_p_before_update": "Copies before updates: {n}", "storage_p_import": "Files you brought", "storage_p_exports": "Exports", "storage_p_training": "Training data", "training_is_off": "Training data is off: Yusri collects nothing for fine-tuning and keeps no receipt photos. An admin can switch it on under More, Settings, Data and backup, Training data.", "training_is_on": "Training data is on: {q} checked questions of about {w}, {r} receipt photos kept ({s}). It stays on this computer, never in backups or exports.", "storage_p_other": "Other files", "storage_p_app": "The app itself", "storage_copy": "Second copy of the backups", "con_head": "Your contracts cost {m} a month, {y} a year. From your own entries, no advice:", "con_none": "No contracts saved yet. Add them under More, Contracts.", "con_child": "Contracts are only for grown-ups.", "pc_ask_head": "You could save about {n} € a year, if the prices still hold. Cheaper elsewhere:", "pc_ask_head_small": "Cheaper elsewhere, by a little:", "pc_ask_year": "about {n} € a year", "pc_ask_none": "You already buy what the market data knows cheaply.", "pc_ask_maybe": "Nothing sure to compare yet, but {n} of your products may be in the price list under a slightly different name. Open Price check and answer: Is this the same item?", "pc_ask_euro": "Price check compares euro receipts only, and there are none here. Receipts in another currency can't be compared.", "pc_ask_empty": "Nothing to compare yet. Import a price list under More, Settings, Data and backup, Market data, and scan your receipts.", "con_by": "last day to cancel {d}", "con_missing": "last day unknown: add the term end and notice period", "con_cancelled": "cancelled, ends {d}", "con_cancelled_open": "cancelled, no end date saved", "con_expires": "expires {d}", "con_month": "a month", "con_quarter": "a quarter", "con_half": "every 6 months", "con_year": "a year", "child_never": "That's only for grown-ups. Ask a parent.", "ran_out": "Used up", "low_item": "Running low", "sure_until": "about {n} a week, 90% sure it lasts until {d}", "routine_none": "No routines yet. Add one under More, Routines.", "waste_none": "No collection dates saved yet. Read your waste company's calendar under More, Bins collection.", "waste_next": "Next collection: {d}, {b}.", "waste_next_bin": "{b} is next collected on {d}.", "waste_on": "Collected {first} to {last}:", "waste_on_one": "Collected on {first}:", "waste_on_none": "No collection of {b} from {first} to {last}.", "waste_on_none_one": "No collection of {b} on {first}.", "waste_any": "any bin", "waste_then": "Then:", "waste_next_each": "Next collections:", "model_is": "I'm Yusri. My AI model is {model}, running on {where}. It only reads photos and understands your words; code works out every answer from your data. You can change it under More, Settings, AI model.", "model_here": "this computer", "model_on_server": "the AI server at {a}", "missed": "Still open from {first} to {last}:", "missed_none": "Nothing missed from {first} to {last}.", "missed_older": "{n} older tasks are still open too.", "missed_older_one": "1 older task is still open too.", "missed_all": "Tasks past their day, still open:", "missed_all_none": "No task is past its day.", "stores_top": "You shop most at {store}: {n}, {period}.", "stores_none": "No receipts saved yet.", "receipts_n": "{n} receipts", "receipts_one": "1 receipt", "last_trip": "Your last shopping: {d} at {store}, {money}.", "before_that": "Before that:", "kids_span": "For the children, {first} to {last}:", "is_today": "today", "is_tomorrow": "tomorrow", "and": "and", "guide_more": "More from Yusri's help", "guide_note": "Worded by the AI from Yusri's guide. Show what the guide says", "features": "Here's everything Yusri can do. Ask how any of it works, such as: how does bin collection work?", "kids_not_listed": "{n} has no list on the Children page. Add one under More, Children.", "waste_who": "{n} puts the bins out.", "waste_who_many": "{n} put the bins out.", "waste_who_family": "The whole family puts the bins out: choose who under More, Bins collection, Settings.", "kids_none_saved": "No child's list yet. Add one under More, Children.", "kids_head": "From the Children page. Your doctor decides:", "kids_nothing": "Nothing due or coming", "kid_due": "Due now", "kid_book": "Time to book", "kid_later": "Next", "routine_word": "Routine", "routine_done": "done", "routine_open": "not done yet", "routine_part": "{a} of {b} done", "routine_days": "{n} days planned, {a} done", "bins_out": "Bin collection: {b}", "routine_head": "Your routines, {first} to {last}:", "routine_of": "{a} of {b} planned days done", "routine_of_times": "{a} of {b} planned times done", "routine_no_plan": "Nothing was planned", "routine_plus": "plus {n} extra", "routine_unknown": "I can't find a routine called {name}.", "daily_head": "Set for every day ({n}):", "daily_head_for": "Set for {name} every day ({n}):", "daily_none": "Nothing is set for every day. Choose All days on a routine under More, Routines.", "daily_none_for": "Nothing is set for {name} every day.", "hours": "h", "minutes": "min", "on_list": "Open the shopping list",
         "tasks": "Open tasks:", "tasks_none": "No open tasks.", "plan": "{first} to {last}:", "plan_one": "{first}:", "plan_none": "Nothing planned.",
         "overdue": "Overdue", "no_date": "No date yet", "open_calendar": "Open the calendar", "everyone": "Everyone",
         "spent": "{what}: {money} in {n} receipts.", "spent_one": "{what}: {money} on 1 receipt.", "spent_none": "{what}: nothing on any receipt.", "spending": "Spending",
@@ -621,8 +622,23 @@ def about_yusri(text: str) -> str | None:
 
 
 # Somebody took something, and medicine that MEDICAL does not name: together they get the words for a medical question.
-TAKEN = re.compile(r"\b(?:took|taken|takes|injected|swallowed|had|drank|drunk|genommen|eingenommen|nimmt|nahm|gespritzt|geschluckt|getrunken|pris|prise?s?|prend|injecté\w*|avalé\w*|bu|tom[óoa]\w*|inyect\w*|beb(?:ió|ido))\b|[وف]?(?:أخذ|اخذ|تناول|حقن|شرب|ابتلع|بلع)", re.I)
-REMEDY = re.compile(r"\binsulin\w*|\w*(?:hustensaft|fiebersaft|zäpfchen|dragees?|arznei\w*)|\bcough (?:syrup|medicine)|\bpain ?killers?|\bsedatives?|\bmeds\b|\bdos(?:e|es|is|en|age)\b|\bdosis\b|\bsirop\b|\bcachets?\b|\bgélules?\b|\bjarabe\b|\bcápsulas?\b|أنسولين|انسولين|شراب السعال|حبوب|أقراص|حبة|حبات|جرعة", re.I)
+TAKEN = re.compile(r"\b(?:took|taken|takes|injected|swallowed|had|drank|drunk|genommen|eingenommen|nimmt|nahm|gespritzt|geschluckt|getrunken|pris|prise?s?|prend|injecté\w*|avalé\w*|bu|tom(?:ó|o|a|an|é|ado|ada|ados|adas|amos|aron)|inyect\w*|beb(?:ió|ido))\b|[وف]?(?:أخذ|اخذ|تناول|حقن|شرب|ابتلع|بلع)", re.I)
+REMEDY = re.compile(r"\binsulin\w*|\w*(?:hustensaft|fiebersaft|zäpfchen|dragees?|arznei\w*)|\bcough (?:syrup|medicine)|\bpain ?killers?|\bsedatives?|\bmeds\b|\b(?:doses|dosis|dosage)\b|\b(?:double|triple|wrong|doppelte|falsche|une) dose\b|\bdosis\b|\bsirop\b|\bcachets?\b|\bgélules?\b|\bjarabe\b|\bcápsulas?\b|أنسولين|انسولين|شراب السعال|حبوب|أقراص|حبة|حبات|جرعة", re.I)
+
+
+def what_now(text: str) -> bool:
+    return bool(emergency_more.WHAT_NOW.fullmatch(stock_question.clean(text).strip(" .!?؟¿¡,،…")))
+
+
+def with_before(text: str, previous: dict | None) -> str:
+    """The question together with the one before it, when that told of somebody in danger and this only asks what to do."""
+    return f"{previous['text'].rstrip()} {text.strip()}" if previous and previous.get("danger") and what_now(text) else text
+
+
+def danger_in(text: str | None, lang: str) -> str | None:
+    """Whether an answer called for help ("call") or carried the line ("line")."""
+    lang = ask_language(lang)
+    return None if not text else "call" if emergency.TEXT[lang] in text else "line" if emergency.LINE[lang] in text else None
 
 
 def understand(fill, text: str, family: list[str], today: date, routines=(), previous: dict | None = None) -> dict:
@@ -631,15 +647,23 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
     reply such as "yes please" to what the AI answered."""
     if emergency.urgent(text, family):  # before everything else, and with no AI: off, busy or wrong, it changes nothing here
         return {"action": "out_of_scope", "urgent": True}
+    if previous and previous.get("danger"):
+        if what_now(text):  # "Grandpa collapsed", and then "What should I do?": never "I can't help with that"
+            if previous["danger"] == "call":
+                return {"action": "out_of_scope", "urgent": True, "follows": previous["text"]}
+            both = with_before(text, previous)
+            return understand(fill, both, family, today, routines) | {"asked": both, "follows": previous["text"]}
+        if not previous.get("answer"):  # kept for that question alone
+            previous = None
     if previous and previous.get("answer") and previous["form"].get("action") in CONVERSATION and REPLY.match(text.strip()):
         return {"action": previous["form"]["action"], "asked": f"{previous['text'].rstrip()} → {text.strip()}", "follows": previous["text"],
                 "reply_to": {"question": previous["text"], "answer": previous["answer"], "reply": text.strip(), "yes_no": True}}
     if topic := about_yusri(text):  # is the server connected, how do I connect, the weather: at once, with no AI
         return {"action": "yusri_query", "about": topic}
-    if previous and previous.get("answer") and leans_on(text):  # "why?", "sort them", "and why?" (Q4)
+    if previous and previous.get("answer") and leans_on(text) and not stock_question.breaks_in(text, family, medical, about_health):  # "why?", "sort them", "and why?" (Q4)
         return {"action": "chat", "asked": f"{previous['text'].rstrip()} → {text.strip()}", "follows": previous["text"],
                 "reply_to": {"question": previous["text"], "answer": previous["answer"], "reply": text.strip()}}
-    if previous and follow_up_rest(text):
+    if previous and follow_up_rest(text) and not stock_question.told(text, family, medical, about_health):  # "und Opa am Boden" is no follow-up
         form = follow_up(text, previous, family, today, routines)
         if form:
             return form
@@ -1722,20 +1746,42 @@ def ask_language(lang: str) -> str:
 
 def told(conn, text: str) -> bool:
     """Whether a sentence tells something about a person (stock_question.told), with the names of this home."""
-    family = [r["name"] for r in conn.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
-    return stock_question.told(text, family, medical, about_health)
+    return stock_question.told(text, family_names(conn), medical, about_health, known_things(conn))
+
+
+def family_names(conn) -> list[str]:
+    return [r["name"] for r in conn.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
+
+
+def known_things(conn) -> frozenset[str]:
+    """What this home has in stock or bought before, by the names it uses for it: a sentence with one of these is surely about a thing."""
+    names = lambda sql: [r["name"] for r in conn.execute(sql)]  # noqa: E731
+    return goods.own_things(names("SELECT name FROM products"), names("SELECT raw_name AS name FROM aliases"))
 
 
 def answer(conn, form: dict, text: str, lang: str, person_id: int | None, today: date, tools) -> dict:
     """The answer, and under one that is none, or under the AI's own words about somebody's health, the line for an emergency."""
     said, line = _answer(conn, form, text, lang, person_id, today, tools), emergency.LINE[ask_language(lang)]
-    if form.get("urgent") or not told(conn, text):
+    # A short reply ("yes please", "sort them by time") stands behind the question before it in `text`, and tells nothing of its own.
+    reply = (form.get("reply_to") or {}).get("reply")
+    if form.get("urgent") or not (stock_question.breaks_in(reply, family_names(conn), medical, about_health) if reply is not None else told(conn, text)):
         return said
     if said["kind"] == "refused":
         return said | {"text": f"{said['text']} {line}"}
-    if form.get("action") in ("chat", "advise") and (about_health(text) or stock_question.worry(text)):
-        return said | {"rows": [{"text": line}, *said["rows"]]}
+    # Over every other form and answer too, whatever the AI took the sentence for ("We drove into a tree" as a task): the line stood there
+    # while it was thinking, and what was shown once is not taken away. Without it go good news in the AI's own words, and what code
+    # answers by its exact words ("You are too slow").
+    action = form.get("action")
+    if action in CODE_ACTIONS and action not in stock_question.PLANS:
+        return said
+    if action not in ("chat", "advise") or about_health(text) or stock_question.worry(text):
+        return said | {"text": f"{line}\n\n{said['text']}"}  # above the AI's words: under a long answer nobody would see it
     return said
+
+
+def line_for(conn, text: str, lang: str) -> str | None:
+    """The line for an emergency, when a sentence tells something about a person: shown while the AI still thinks. No AI, and nothing is kept."""
+    return emergency.LINE[ask_language(lang)] if told(conn, text) else None
 
 
 def away(conn, text: str, lang: str) -> dict | None:

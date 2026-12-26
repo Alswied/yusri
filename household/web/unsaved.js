@@ -35,7 +35,7 @@ function noteChange(e) {
   if (!box || (e.type === "click" && !e.target.closest("button"))) return;
   if (!seen.has(box)) seen.set(box, { start: e.type === "click" ? holds(box) : null, touched: true });
   seen.get(box).touched = true;
-  if (!box.closest("dialog")) holdBack(box);
+  holdBack(box);
 }
 for (const kind of ["input", "change", "click"]) document.addEventListener(kind, noteChange, true);
 
@@ -43,6 +43,7 @@ for (const kind of ["input", "change", "click"]) document.addEventListener(kind,
 export const changedIn = (box) => { const s = seen.get(box); return !!s?.touched && s.start !== holds(box); };
 const pageBoxes = () => [...($("view")?.querySelectorAll(MARK) || [])].filter((box) => box.dataset.keep !== "off");
 export const pageChanged = () => pageBoxes().some(changedIn);
+const openBoxes = () => [...document.querySelectorAll("dialog[open]")];
 const forgetPage = () => { for (const box of pageBoxes()) seen.delete(box); };
 // A form inside a pop-up was filled in by Yusri for the person to change (Edit): what it holds now is the start.
 export const startsHere = (node) => { const box = boxOf(node); if (box) seen.set(box, { start: holds(box), touched: false }); };
@@ -84,6 +85,8 @@ document.addEventListener("click", async (e) => {
 // The phone's own back gesture and the browser's back button. Yusri has one address, so back would close it. While
 // something is unsaved, one step is added to the history: back then takes that step and asks.
 let held = false;
+// The browser would put the page back where that step was taken, at the top. Every page here puts itself where it was.
+try { history.scrollRestoration = "manual"; } catch { /* an old browser: as before */ }
 function holdBack(box) {
   if (held || (box ? !boxOf(box) : !pageChanged())) return;
   held = true;
@@ -92,7 +95,13 @@ function holdBack(box) {
 window.addEventListener("popstate", async () => {
   if (!held) return;
   held = false;
-  if (!pageChanged()) return;
+  const over = openBoxes().at(-1);
+  if (over && boxOf(over) && changedIn(over)) {  // a pop-up with something typed: back asks as a tap outside does
+    holdBack(over);
+    over.dispatchEvent(new Event("cancel", { cancelable: true }));
+    return;
+  }
+  if (!pageChanged()) { if (openBoxes().some(changedIn)) holdBack(openBoxes()[0]); return; }  // the question over a pop-up is open
   if (document.querySelector("dialog[open]")) { holdBack(); return; }  // the question, or a pop-up over the form, is open
   holdBack();
   if (!(await leaveSure())) return;
@@ -101,13 +110,16 @@ window.addEventListener("popstate", async () => {
   if (!back.hidden) back.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   else history.go(-2);  // a page without its own way back: do what the person asked the browser for
 });
-// Another page is on the screen and nothing is unsaved: the added step goes away again.
+// Another page is on the screen and nothing is unsaved: the added step goes away again. Looked at a moment later: a form drawn again
+// with what was typed is marked as changed just after it is shown, and taking the step away meanwhile asked to leave at once.
 export function letBack() {
-  if (!held || pageChanged()) return;
-  held = false;
-  history.back();
+  setTimeout(() => {
+    if (!held || pageChanged() || openBoxes().some(changedIn)) return;
+    held = false;
+    history.back();
+  });
 }
 // Closing the tab or reloading: the browser asks in its own words. Safari on the iPhone does not ask.
 window.addEventListener("beforeunload", (e) => {
-  if (pageChanged() || [...document.querySelectorAll("dialog[open]")].some(changedIn)) { e.preventDefault(); e.returnValue = ""; }
+  if (pageChanged() || openBoxes().some(changedIn)) { e.preventDefault(); e.returnValue = ""; }
 });

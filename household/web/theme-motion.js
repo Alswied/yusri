@@ -3,7 +3,7 @@
 // What moves in a seasonal theme: Snow's falling flakes and the first glow of Lanterns. applyAppearance() says which theme is on.
 // The movement itself is CSS (appearance.css, "Falling snow"): transform and opacity only, which the browser slides on its
 // own without drawing the page again. Yusri may stand on a tablet on the wall for days, so this file does next to nothing while it runs.
-let layer = null, front = null, watching = null, wide = 0, glowEnds = null, themeOn = null;
+let layer = null, front = null, watching = null, wide = 0, glowEnds = null, themeOn = null, night = false;
 const anywhere = (low, high) => low + Math.random() * (high - low), asCss = (value, unit) => value.toFixed(2) + unit;
 
 // The shapes (themes/snow/flake-N.svg): the five snowflakes Hadi chose (25 Dec 2026), all white, with a soft shadow, so they show on a white card too.
@@ -38,6 +38,20 @@ export function frontFoot(doc = document) {
   const foot = after?.getBoundingClientRect().top ?? doc.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
   return Math.max(0, Math.round(foot + window.scrollY));
 }
+// By night the flakes are white on dark, and so are the words: where a word stands, the snow in front is as faint as the snow behind (18 %, as on
+// the iPhone). The strip is cut out there for as much, a little beyond each line, so the flakes fade as they pass and shine again beside it.
+export const FAINT = .18, WORDS = "header.ui-family-header :is(#title,.brand-name,#who,.ui-home-page-title), .greet-hi, .greet-date, .ui-family-roster-label, .ui-home-action-label, .ui-family-hero :is(.ui-next-label,.ui-family-hero-title,.ui-family-hero-assignee,.ui-family-hero-meta,.ui-next-quiet-text)";
+export const wordsOut = (boxes) => [["linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat", "subtract"],
+  ...boxes.map((b) => ["linear-gradient(rgb(0 0 0 / " + (1 - FAINT).toFixed(2) + ") 0 0) " + asCss(b.x - 8, "px ") + asCss(b.y - 5, "px") + " / " + asCss(b.w + 16, "px ") + asCss(b.h + 10, "px") + " no-repeat", "add"])];
+function cutWords() {
+  for (const name of ["mask", "mask-composite"]) front.style.removeProperty(name);
+  if (!night) return;
+  const strip = front.getBoundingClientRect(), range = document.createRange();
+  const boxes = [...document.querySelectorAll(WORDS)].filter((n) => n.offsetParent && n.textContent.trim()).map((n) => { range.selectNodeContents(n); const b = range.getBoundingClientRect(); return { x: b.left - strip.left, y: b.top - strip.top, w: b.width, h: b.height }; }).filter((b) => b.w > 0 && b.h > 0);
+  if (!boxes.length) return;
+  const layers = wordsOut(boxes);
+  front.style.setProperty("mask", layers.map(([picture]) => picture).join(",")); front.style.setProperty("mask-composite", layers.map(([, way]) => way).join(","));
+}
 let placing = 0;
 function placeFront() {
   cancelAnimationFrame(placing);
@@ -45,6 +59,7 @@ function placeFront() {
     if (!front) return;
     const deep = frontFoot();
     front.style.setProperty("--deep", String(deep)); front.classList.toggle("is-low", deep < 170);  // only a title: fewer flakes
+    cutWords();
   });
 }
 function snowInFront(on) {
@@ -87,9 +102,10 @@ function lanternGlow(on) {
   document.documentElement.dataset.uiGlow = "on";
   glowEnds = setTimeout(() => { delete document.documentElement.dataset.uiGlow; }, GLOW);
 }
-export function themeMotion(theme) {
+export function themeMotion(theme, dark = false) {
   if (!document.body?.prepend) return;
-  snowfall(theme === "snow");
+  night = dark;
+  snowfall(theme === "snow"); if (front) placeFront();
   if (theme !== themeOn) lanternGlow(theme === "lanterns");
   themeOn = theme;
 }

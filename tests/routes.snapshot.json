@@ -153,6 +153,14 @@
  },
  {
   "methods": [
+   "POST"
+  ],
+  "path": "/api/ask/line",
+  "body": "AskIn",
+  "status": 200
+ },
+ {
+  "methods": [
    "GET"
   ],
   "path": "/api/backup",
@@ -941,6 +949,14 @@
   ],
   "path": "/api/market/preview",
   "body": "file,modified,name,options,source",
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
+  "path": "/api/market/scan",
+  "body": null,
   "status": 200
  },
  {
@@ -1860,6 +1876,14 @@
    "POST"
   ],
   "path": "/api/shopping/{sid}/never",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "POST"
+  ],
+  "path": "/api/shopping/{sid}/restore",
   "body": null,
   "status": 200
  },

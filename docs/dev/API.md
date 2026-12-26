@@ -171,7 +171,7 @@ feed is one-way: changes on the phone don't come back. `household/feeds.py` buil
 
 ## Every route
 
-270 routes, grouped by feature.
+273 routes, grouped by feature.
 
 Routes are listed in the order requests are matched. **Who** and **Child** come from `household/pin.py`; routes that act for an admin also check the `by` they are sent. Answers are JSON unless a file is named.
 
@@ -184,7 +184,7 @@ Routes are listed in the order requests are matched. **Who** and **Child** come 
 | [Sign-in and PINs](#sign-in-and-pins) | 13 |
 | [Receipts and adding products](#receipts-and-adding-products) | 16 |
 | [Stock](#stock) | 9 |
-| [Shopping list and deposit](#shopping-list-and-deposit) | 12 |
+| [Shopping list and deposit](#shopping-list-and-deposit) | 13 |
 | [Stock translation](#stock-translation) | 10 |
 | [Calendar and tasks](#calendar-and-tasks) | 17 |
 | [Calendar links](#calendar-links) | 5 |
@@ -194,8 +194,8 @@ Routes are listed in the order requests are matched. **Who** and **Child** come 
 | [Bins](#bins) | 7 |
 | [Contracts, papers and warranties](#contracts-papers-and-warranties) | 14 |
 | [Statistics](#statistics) | 8 |
-| [Market data](#market-data) | 12 |
-| [Ask Yusri and reminders](#ask-yusri-and-reminders) | 4 |
+| [Market data](#market-data) | 13 |
+| [Ask Yusri and reminders](#ask-yusri-and-reminders) | 5 |
 | [AI model and AI server](#ai-model-and-ai-server) | 19 |
 | [Household settings](#household-settings) | 8 |
 | [Backups and exports](#backups-and-exports) | 12 |
@@ -274,7 +274,7 @@ What they take:
 |---|---|---|---|---|
 | GET | `/api/session` | anyone at home, no sign-in | yes | Who this device is signed in as, if anyone, and whether choosing a person can need a PIN. |
 | POST | `/api/session` | anyone at home, no sign-in | yes | Choosing who you are. A person with a PIN types it once per device; choosing yourself again on a device already signed in as you never asks. After 5 wrong tries everyone waits a minute, and each further 5 doubles the wait, up to an hour. |
-| DELETE | `/api/session` | anyone at home, no sign-in | yes | Sign out on this device: the next person chooses themselves again. |
+| DELETE | `/api/session` | anyone at home, no sign-in | yes | Sign out on this device: the next person chooses themselves again, and nothing more is sent to it. |
 | POST | `/api/session/elsewhere` | anyone at home, no sign-in | yes | Signs you out on every other device; this one stays signed in and keeps its reminders. |
 | POST | `/api/people/{pid}/sign-out` | admin | never | An admin signs a person out on every device (their own sign-in on this device stays). |
 | PUT | `/api/people/{pid}/pin` | signed in | never | A grown-up sets or removes their own PIN; an admin may remove anyone's, for a forgotten one. Other devices signed in as that person sign in again and stop their reminders; this one stays signed in, for as long as it was. |
@@ -366,6 +366,7 @@ What they take:
 | POST | `/api/products/{pid}/buying` | signed in | products ≥ change | The answer to "will you need this again?". Always keep puts it on the list straight away, if it's needed. |
 | PATCH | `/api/shopping/{sid}` | signed in | shopping ≥ tick | Ticks a list line or changes its amount, name or note. |
 | DELETE | `/api/shopping/{sid}` | signed in | shopping ≥ all | Off the list for now. An Always keep product comes back the next time the list is made, if it's still needed. |
+| POST | `/api/shopping/{sid}/restore` | signed in | shopping ≥ all | A line taken off by mistake comes back as it was. If the same thing was added again meanwhile, the two become one. |
 | POST | `/api/shopping/{sid}/never` | signed in | shopping ≥ all | "I won't need this again": it leaves the list and isn't suggested any more, until someone says otherwise. |
 | POST | `/api/shopping/to-stock` | signed in | shopping ≥ all | No receipt: ticked items go into stock, with a labelled estimate where one is possible. A medicine needs its expiry date, so it stays ticked for someone to add properly. |
 | GET | `/api/settings/deposit` | signed in | never | The bottle-deposit words and whether deposit counts as spending. |
@@ -656,10 +657,11 @@ What they take:
 | GET | `/api/market/entry` | signed in | never | One market entry, with its prices. |
 | PUT | `/api/market/entry` | admin | never | An admin corrects a market entry by hand. What they typed stays: no import changes it. |
 | GET | `/api/market/compare` | signed in | never | Compares a product's price with the imported market prices: the price check, with the family's full price history. |
+| GET | `/api/market/scan` | signed in | never | Scan to confirm: which entry of the price list a scanned barcode is. Saves nothing; the answer goes to /api/market/matches. |
 | GET | `/api/market/check` | signed in | never | Price check: every bought product the market data knows, grouped and ranked by what could be saved a year. |
 | PUT | `/api/market/pack/{product_id}` | signed in | never | A grown-up says what one pack of a bought product holds. It's kept on the product, so Price check can compare the purchases that had no size; the receipts themselves stay as they are. |
-| POST | `/api/market/matches` | signed in | never | A person's own answer: this market entry is our product, or it isn't. Kept for good. |
-| DELETE | `/api/market/matches` | signed in | never | Takes such an answer back, so Price check asks again. |
+| POST | `/api/market/matches` | signed in | never | A person's own answer: this market entry is our product, or it isn't. Kept for good. With the `barcode` that was scanned to confirm it, the two are identical; a barcode that isn't the entry's answers 422 `barcode_differs`. |
+| DELETE | `/api/market/matches` | signed in | never | Takes such an answer back, so Price check asks again. `pack`: the entry's pack size was taken over with it and goes too, unless somebody has changed it since. |
 
 What they take:
 
@@ -669,22 +671,25 @@ What they take:
 - `GET /api/market/entry`: query `key` (text); answers 200.
 - `PUT /api/market/entry`: body [MarketEntryEdit](#marketentryedit); answers 200.
 - `GET /api/market/compare`: query `product_id` (number); answers 200.
+- `GET /api/market/scan`: query `product_id` (number), `barcode` (text); answers 200.
 - `PUT /api/market/pack/{product_id}`: body [PackSizeIn](#packsizein); answers 200.
 - `POST /api/market/matches`: body [MarketMatchIn](#marketmatchin); answers 201.
-- `DELETE /api/market/matches`: query `product_id` (number), `key` (text); answers 200.
+- `DELETE /api/market/matches`: query `product_id` (number), `key` (text), `pack` (true/false, default `false`); answers 200.
 
 ### Ask Yusri and reminders
 
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | POST | `/api/ask` | signed in | ask ≥ on | Ask Yusri: a typed request is answered from the family's data, or turned into a form to confirm. The AI only reads and classifies. |
-| POST | `/api/ask/confirm` | signed in | never | Goes through the same checks as the screens, so a request can't do what a screen can't. |
+| POST | `/api/ask/line` | signed in | ask ≥ on | Whether the line to call the emergency number belongs to a question, at once and without the AI: the page shows it when the answer takes long. The sentence comes in the body, never in an address, and is neither kept nor logged. |
+| POST | `/api/ask/confirm` | signed in | ask ≥ on | Goes through the same checks as the screens, so a request can't do what a screen can't. |
 | GET | `/api/reminders` | signed in | yes | The reminders under Needs attention on Home: expiring products and others. |
 | POST | `/api/reminders` | signed in | never | Acts on a reminder: used, thrown away, later or dismissed. |
 
 What they take:
 
 - `POST /api/ask`: body [AskIn](#askin); answers 200.
+- `POST /api/ask/line`: body [AskIn](#askin); answers 200.
 - `POST /api/ask/confirm`: body [AskConfirmIn](#askconfirmin); answers 201.
 - `POST /api/reminders`: body [ReminderIn](#reminderin); answers 201.
 
@@ -809,11 +814,11 @@ What they take:
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | GET | `/api/push` | signed in | never | `this_phone`: whether Yusri still knows the phone asking. A phone keeps its own subscription after the extra was switched off (which forgets every phone), so the page must not trust the phone's word alone. |
-| PUT | `/api/push/kinds` | signed in | never | What sends this phone a push. At least one: to stop them all, the phone uses Stop on this phone. |
+| PUT | `/api/push/kinds` | signed in | never | What sends this device a push. At least one: to stop them all, the phone uses Stop on this device. |
 | PUT | `/api/push/mode` | admin | never | An admin chooses: messages with no content, or the reminder text encrypted for the phone. |
 | POST | `/api/push/subscribe` | signed in | always | This phone, for this person. Only a push service's address is taken. |
-| POST | `/api/push/unsubscribe` | signed in | always | Stops push notifications on this phone. |
-| POST | `/api/push/test` | signed in | never | One message to this phone now, so the family sees it works (and what it looks like). |
+| POST | `/api/push/unsubscribe` | signed in | always | Stops push notifications on this device. |
+| POST | `/api/push/test` | signed in | never | One message to this device now, so the family sees it works (and what it looks like). |
 
 What they take:
 
@@ -1384,6 +1389,7 @@ An admin's own correction of one market entry (#15). Only what was sent changes;
 | `key` | text | yes | at least 2 long, at most 400 long |
 | `same` | true/false | yes |  |
 | `person_id` | number or null | no |  |
+| `barcode` | text or null | no | at most 40 long |
 
 ### MarketOptions
 
@@ -1932,6 +1938,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `bad_theme` | 422 | Please choose one of the looks shown. |
 | `bad_token` | 401 | This link no longer works. Make a new one in Yusri. |
 | `bad_zip` | 422 | That .zip can't be opened. |
+| `barcode_differs` | 422 | That barcode belongs to another entry. |
 | `barcode_taken` | 409 | Another product already has this barcode. |
 | `board_color_taken` | 409 | This color is already assigned. Choose another color. |
 | `category_too_long` | 422 | That category name is too long. Please shorten it. |
@@ -1981,7 +1988,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `no_such_page` | 422 | That page isn't in the file. |
 | `no_vision` | 409 | That model can't read images. |
 | `not_a_backup` | 422 | That file isn't a Yusri backup. |
-| `not_a_push_service` | 422 | That isn't a push service this phone could use. |
+| `not_a_push_service` | 422 | That isn't a push service this device could use. |
 | `not_enough_stars` | 409, 422 | Not enough stars for this reward yet. |
 | `not_found` | 404, 410 | It isn't there any more. Maybe someone changed it on another phone: reload the page. |
 | `not_home` | 422 | Only an address in your home is accepted, such as 192.168.1.20 or a name ending in .local, so nothing can be sent to the internet by mistake. |
@@ -1990,7 +1997,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `not_theirs` | 422 | These routines don't all belong to this person. Reload and try again. |
 | `not_translated` | 503 | The AI copied the name instead of translating it. Type the translation yourself. |
 | `not_understood` | 503 | Sorry, I didn't understand that. Try saying it more simply. |
-| `not_you` | 403 | This phone is signed in as someone else. Sign out first. |
+| `not_you` | 403 | This device is signed in as someone else. Sign out first. |
 | `not_yourself` | 409 | You can't remove your own profile. |
 | `nothing_found` | 422 | No purchases were found. Try a sharper photo. |
 | `nothing_left` | 422 | None of that is left in stock. |
@@ -2012,7 +2019,7 @@ A refused request answers `{"detail": "<code>"}` with an HTTP status. A form who
 | `pin_needed` | 401 | This person has a PIN: type it to sign in. |
 | `pref_too_large` | 413 | Too many settings to save. Reset a few and try again. |
 | `push_failed` | 502 | The push service didn't take the message. Try again later. |
-| `push_gone` | 410 | This phone no longer takes notifications from Yusri. Tap Notify me on this phone again. |
+| `push_gone` | 410 | This device no longer takes notifications from Yusri. Tap Notify me on this device again. |
 | `push_no_internet` | 502 | This computer can't reach the internet, so nothing was sent. Everything else works. |
 | `repeat_needs_date` | 422 | A repeating task needs a due date to count from. |
 | `request_changed` | 409 | This question changed during a retry. Send it again as a new question. |

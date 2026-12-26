@@ -135,7 +135,7 @@ PAGE_ROUTES = {  # page: [(level it needs, routes)]
     "shopping": [("see", _routes([({"GET"}, r"/api/shopping|/api/settings/shopping")])),
                  ("tick", _routes([({"PATCH"}, r"/api/shopping/\d+")])),  # only ticking: the route refuses a new amount below "all"
                  ("add", _routes([({"POST"}, r"/api/shopping")])),
-                 ("all", _routes([({"DELETE"}, r"/api/shopping/\d+"), ({"POST"}, r"/api/shopping/(\d+/never|to-stock|generate)")]))],
+                 ("all", _routes([({"DELETE"}, r"/api/shopping/\d+"), ({"POST"}, r"/api/shopping/(\d+/(never|restore)|to-stock|generate)")]))],
     "stock": [("see", _routes([({"GET"}, r"/api/stock|/api/lookup|/api/use-first")])),
               ("change", _routes([({"POST", "PATCH"}, r"/api/stock/\d+"), ({"POST"}, r"/api/additions|/api/barcode/read"),
                                   ({"PUT", "DELETE"}, r"/api/additions/\d+")]))],
@@ -149,7 +149,8 @@ PAGE_ROUTES = {  # page: [(level it needs, routes)]
               # 2026). Reading /api/categories stays open like /api/names: every list needs it to show its words.
               ("change", _routes([({"PUT", "DELETE"}, r"/api/names/(\d+|printed)"), ({"POST"}, r"/api/names/(fill|\d+/suggest)"),
                                   ({"PUT"}, r"/api/categories"), ({"POST"}, r"/api/categories/(fill|suggest)")]))],
-    "ask": [("on", _routes([({"POST"}, r"/api/ask")]))],
+    # Confirming what Ask filled in belongs to Ask; the route itself asks for the level of the page the entry goes to.
+    "ask": [("on", _routes([({"POST"}, r"/api/ask(/line|/confirm)?")]))],
     "scan": [("on", _routes([({"POST"}, r"/api/scan|/api/drafts/\d+/confirm|/api/receipts"), ({"DELETE"}, r"/api/drafts/\d+"),
                              ({"GET"}, r"/api/scan/(status|result)"), ({"POST"}, r"/api/scan/translate")]))],
     "contracts": [("see", _routes([({"GET"}, r"/api/contracts(/.*)?")])),

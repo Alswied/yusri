@@ -112,13 +112,14 @@ function clockDial(label, value, optional) {
 }
 
 let timeControlId = 0;
-export function timeField(label, {class: layout = "", ...attrs}, showLabel = true) {
+// `first`: the time the clock opens on while the box is empty; without it, now.
+export function timeField(label, {class: layout = "", first = null, ...attrs}, showLabel = true) {
   const id = attrs.id || `time-control-${++timeControlId}`;
   const input = el("input", {...attrs, type:"time", id, "aria-label":label});
   const button = el("button", {type:"button", class:"secondary time-control-open", disabled:attrs.disabled,
     "aria-label":t("ui_clock_open", {label}), "aria-haspopup":"dialog",
     onclick:async () => {
-      const picked = await clockDial(label, input.value, !attrs["data-required"] && !attrs.required);
+      const picked = await clockDial(label, input.value || (first ? first() : ""), !attrs["data-required"] && !attrs.required);
       if (picked === null || picked === input.value || !input.isConnected) return;
       input.value = picked;
       input.dispatchEvent(new Event("input", {bubbles:true}));

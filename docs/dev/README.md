@@ -1,4 +1,4 @@
-# Yusri Household: developer guide
+# Yusri: developer guide
 
 > For people working on the code. [Back to the README](../../README.md) · [Contributing](../../CONTRIBUTING.md) · [Architecture](../ARCHITECTURE.md) · [Data pipeline](../DATA_PIPELINE.md) · [API](API.md)
 
@@ -50,6 +50,7 @@ flowchart LR
 | `household/details.py` | Dates, times, periods, people and units, read from the request by code |
 | `household/pricecheck.py` | Price check: what the family pays against the market data it brought. Every figure is worked out here, no AI; the page only draws it |
 | `household/stars.py` | Stars and rewards for children's routines: the first tick keeps its owner, name and stars, so later edits change nothing earned |
+| `household/packs.py` | What one pack of a product holds, and the choice "single pieces", kept as a setting so an iPhone app still takes this home's backup |
 | `household/stock.py` | Stock and products: what is in the house, what a pack holds, how healthy the data is |
 | `household/schedule.py` | The next timed appointment in the household's time zone, from the calendar the person may see |
 | `household/worded.py` | Yusri's own reminders (bins, check-ups) worded again in the reader's language whenever they are shown |

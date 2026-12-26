@@ -75,6 +75,7 @@ def test_both_languages_have_the_same_words():
     table = code[code.index("const TEXT = {"):code.index("const CATEGORIES")] if "const CATEGORIES" in code else code
     english, german = re.split(r"^(?:\s*de: |TEXT\.de = )\{", table, maxsplit=1, flags=re.M)
     keys = lambda block: set(re.findall(r"(?:^|[\s,{])([a-z_0-9]+):\"", block))
+    german = re.split(r"^TEXT\.(?!de)\w\w = \{", german, maxsplit=1, flags=re.M)[0]  # Arabic has word forms of its own (test_languages.py)
     assert keys(english) == keys(german) and len(keys(english)) > 200
     assert {k for k in ask.TEXT["en"]} == {k for k in ask.TEXT["de"]}
 
@@ -188,7 +189,7 @@ def test_the_last_answer_stays_on_home_until_cleared_or_replaced():
     show = js[js.index("async function askAndShow("):js.index("function paintAsk(")]
     assert "asked = mine;" in show and "if (asked === mine) Object.assign(mine, { waiting: false, r });" in show
     paint = js[js.index("function paintAsk("):js.index("function drawAnswer(")]
-    assert 't("ask_wait")' in paint and 'icon(asked.open ? "up" : "down")' in paint and "asked = null;" in paint and 'icon("x")' in paint
+    assert 't("ask_wait")' in paint and 'icon(asked.open ? "fold" : "unfold")' in paint and "asked = null;" in paint and 'icon("x")' in paint
     assert "p.saved = true; paintAsk();" in js and "p.cancelled = true; paintAsk();" in js
     assert "await askAndShow(question, topic);" in js  # the help sheet's question works the same way
     english, german = text_tables(js)
@@ -433,7 +434,7 @@ def test_statistics_figures_open_what_they_count():
     assert 'openCounted("receipts")' in stats and 'openCounted("items")' in stats and 'setBackTo({ go: viewStats, label: "statistics" })' in stats
     assert 'buys.view === "receipts"' in buys and "receiptRow" in buys and "show(backTo ? backLink() : placeBack(\"purchases\")" in buys
     english, german = text_tables(page_js())
-    for k in ("buy_view", "buy_items", "buy_receipts", "buy_source", "buy_from_receipt", "buy_no_receipt", "receipts_total"):
+    for k in ("buy_view", "buy_items", "buy_receipts", "buy_source", "buy_from_receipt", "buy_no_receipt", "n_receipts_other"):
         assert f" {k}:" in english and f" {k}:" in german, k
 
 
@@ -443,7 +444,7 @@ def test_data_and_backup_shows_storage_and_its_info_shows_where():
     data = _page("data.js")
     chrome = (pathlib.Path(server.__file__).parent / "web" / "chrome.js").read_text()
     assert "storageCard(u)," in data and 'api("/api/storage")' in data and '"/api/settings/backup-keep"' in data
-    assert 'sure(t("keep_q", { n: gone }), { yes: t("delete_word"), danger: true })' in data and "e.target.value = u.keep" in data
+    assert 'sure(counted("keep_q", gone), { yes: t("delete_word"), danger: true })' in data and "e.target.value = u.keep" in data
     assert "const INFO_MORE = { data: () => storagePlaces() };" in chrome and "INFO_MORE[key]().then(" in chrome
     english, german = text_tables(page_js())
     for key in ("storage:", "keep_backups:", "keep_q:", "places_title:", "places_docker_unknown:", "about_p_before_update:", "about_p_other:"):

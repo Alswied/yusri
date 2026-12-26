@@ -202,8 +202,13 @@ test('Snow theme: one choice sets a fixed look; font, text size and motion stay 
   const before = plain(JSON.parse(h.storage.get('appearance.v1')));
   h.ctx.setAppearance({ theme:'snow' });
   assert.equal(h.root.dataset.uiTheme,'snow'); assert.equal(h.root.dataset.uiScheme,'snow');
-  assert.equal(h.root.dataset.mode,'light'); assert.equal(h.root.dataset.uiDecoration,'none');
-  assert.equal(h.tokens.get('--brand'),'#095AA0'); assert.equal(h.tokens.get('--ui-on-board'),'#14334A');
+  assert.equal(h.root.dataset.uiDecoration,'none');
+  // Light or dark stays the person's own choice, over the device's; each theme has both (VD-04).
+  assert.equal(h.root.dataset.mode,'dark'); assert.equal(h.tokens.get('--bg'),'#08131F'); assert.equal(h.tokens.get('--brand'),'#84ACD0'); assert.equal(h.tokens.get('--ui-on-board'),'#F2F0ED');
+  h.ctx.setAppearance({ appearance:'light' });
+  assert.equal(h.root.dataset.mode,'light'); assert.equal(h.tokens.get('--bg'),'#CFE2F5'); assert.equal(h.tokens.get('--brand'),'#095AA0'); assert.equal(h.tokens.get('--ui-on-board'),'#14334A');
+  h.ctx.setAppearance({ appearance:'auto' }); assert.equal(h.root.dataset.mode,'dark','this device is dark');
+  h.ctx.setAppearance({ appearance:'dark' });
   h.ctx.setAppearance({ typography:'classic', textSize:110, motion:'reduced' });
   assert.equal(h.root.dataset.uiTheme,'snow');
   const saved = JSON.parse(h.storage.get('appearance.v1'));

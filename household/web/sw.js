@@ -146,13 +146,14 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(appFile(e.request, url.pathname));
 });
 
+// The device's own language: this file knows nobody's name or settings.
+const REMINDER = { en: "Yusri has a reminder for you.", de: "Yusri hat eine Erinnerung für dich.", fr: "Yusri a un rappel pour vous.", es: "Yusri tiene un recordatorio para ti.", ar: "لدى يُسري تذكير لك." };
 // Web Push: with no content the phone says only that there is a reminder; with the text, it was encrypted for this
 // phone, so the push service on the way couldn't read it.
 self.addEventListener("push", (e) => {
   let data = null;
   try { data = e.data ? e.data.json() : null; } catch { data = null; }
-  const de = (self.navigator.language || "").startsWith("de");
-  const body = data?.body || (de ? "Yusri hat eine Erinnerung für dich." : "Yusri has a reminder for you.");
+  const body = data?.body || REMINDER[(self.navigator.language || "").slice(0, 2)] || REMINDER.en;
   e.waitUntil(self.registration.showNotification(data?.title || "Yusri", { body, icon: "/icons/192.png", badge: "/icons/192.png", tag: "yusri", data: { url: "/?open=today" } }));
 });
 self.addEventListener("notificationclick", (e) => {

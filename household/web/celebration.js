@@ -4,10 +4,28 @@ import { uiMotionQuery } from "./appearance.js";
 import { $, el } from "./core.js";
 
 
-export const REWARD_EFFECTS = {
-  stars:["★","✦"], fireworks:["✦"], balloons:[""], confetti:[""], hearts:["♥","♡"],
-  snow:["❄","❅","❆"], bubbles:[""], petals:["✿","❀","✾"], sparkles:["✧","✦","✶"]
+// Drawn, not typed (VD-26): a typed star or heart looks different on every device. Each is one path on 24 by 24. A blossom has round petals and an open middle.
+const SHAPES = {
+  star:"M12 .8l3.4 7 7.7 1.1-5.6 5.4 1.4 7.7L12 18.3 5.1 22l1.4-7.7L.9 8.9l7.7-1.1z",
+  spark:"M12 .5C12.9 8 16 11.1 23.5 12 16 12.9 12.9 16 12 23.5 11.1 16 8 12.9.5 12 8 11.1 11.1 8 12 .5z",
+  heart:"M12 22C4.7 16.2 1 12.3 1 7.9 1 4.6 3.5 2.2 6.6 2.2c2.2 0 4.2 1.2 5.4 3.2 1.2-2 3.2-3.2 5.4-3.2C20.5 2.2 23 4.6 23 7.9 23 12.3 19.3 16.2 12 22z",
+  flake:"M12 12L12 1.4M9.2 3L12 5.8L14.8 3M12 12L21.2 6.7M18.4 5.1L17.4 8.9L21.2 9.9M12 12L21.2 17.3M21.2 14.1L17.4 15.1L18.4 18.9M12 12L12 22.6M14.8 21L12 18.2L9.2 21M12 12L2.8 17.3M5.6 18.9L6.6 15.1L2.8 14.1M12 12L2.8 6.7M2.8 9.9L6.6 8.9L5.6 5.1",
+  blossom5:"M7.9 6.3A4.3 4.3 0 1 1 16.1 6.3A4.3 4.3 0 1 1 18.7 14.2A4.3 4.3 0 1 1 12 19A4.3 4.3 0 1 1 5.3 14.2A4.3 4.3 0 1 1 7.9 6.3ZM12 9.4A2.6 2.6 0 1 0 12 14.6A2.6 2.6 0 1 0 12 9.4Z",
+  blossom6:"M8.2 5.4A3.9 3.9 0 1 1 15.8 5.4A3.9 3.9 0 1 1 19.6 12A3.9 3.9 0 1 1 15.8 18.6A3.9 3.9 0 1 1 8.2 18.6A3.9 3.9 0 1 1 4.4 12A3.9 3.9 0 1 1 8.2 5.4ZM12 9.2A2.8 2.8 0 1 0 12 14.8A2.8 2.8 0 1 0 12 9.2Z",
+  blossom8:"M8.7 4.1A3.3 3.3 0 1 1 15.3 4.1A3.3 3.3 0 1 1 19.9 8.7A3.3 3.3 0 1 1 19.9 15.3A3.3 3.3 0 1 1 15.3 19.9A3.3 3.3 0 1 1 8.7 19.9A3.3 3.3 0 1 1 4.1 15.3A3.3 3.3 0 1 1 4.1 8.7A3.3 3.3 0 1 1 8.7 4.1ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z",
 };
+// Which shapes an effect throws; none: the style sheet draws the pieces themselves.
+export const REWARD_EFFECTS = {
+  stars:["star","spark"], fireworks:["spark"], balloons:[""], confetti:[""], hearts:["heart"],
+  snow:["flake"], bubbles:[""], petals:["blossom5","blossom6","blossom8"], sparkles:["spark"]
+};
+function drawShape(name) {
+  if (!name) return null;
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); if (name === "flake") svg.setAttribute("class", "is-line");
+  path.setAttribute("d", SHAPES[name]); svg.append(path);
+  return svg;
+}
 const CELEBRATION_COLORS = ["#ffc34f","#fa8299","#76c9dc","#b6a4ed","#97d69f"];
 
 export function stopRoutineCelebration() {
@@ -46,7 +64,7 @@ export function celebrateRoutine(effect) {
       : effect === "stars" ? (index % 3 ? "#ffc34f" : "#fff0a8") : CELEBRATION_COLORS[index % CELEBRATION_COLORS.length];
     return el("span", {class:"routine-celebration-piece",
       style:`--x:${x}%;--y:${y}%;--dx:${dx}vw;--dy:${dy}vh;--size:${size}px;--color:${color};--delay:${fireworks ? group * 120 : Math.random() * 500}ms;--spin:${Math.round(Math.random() * 720 - 360)}deg`},
-      REWARD_EFFECTS[effect][index % REWARD_EFFECTS[effect].length]);
+      drawShape(REWARD_EFFECTS[effect][index % REWARD_EFFECTS[effect].length]));
   });
   const overlay = el("div", {class:"routine-celebration", "data-effect":effect, "aria-hidden":"true"}, particles);
   // A full-screen card is an open modal dialog on the browser's top layer, above the page: celebrate inside it, or it

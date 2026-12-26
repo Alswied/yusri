@@ -137,8 +137,6 @@ test("routine picker offers every activity to every account and keeps icon color
 
 test("person routine cards open editing and custom PNGs stay size-limited and separate from presets", () => {
   const routines=read("pages/routines.js"),css=read("appearance.css"),icons=plain(fs.readFileSync(path.join(__dirname,"../../household/routine_icons.py"), "utf8"));
-  const item=routines.slice(routines.indexOf('const actions=allowed?['),routines.indexOf('const order=el("div",{class:"ui-routine-person-order"'));
-  assert.doesNotMatch(item,/icon\("edit"\)/);
   assert.match(routines,/role:selecting\?"checkbox":allowed\?"button"/);
   assert.match(routines,/else if\(allowed\)routineForm\(routine,\(\)=>viewPersonRoutines\(pid\),\{shortAll:true\}\)/);
   assert.match(routines,/routineForm\(\{name:"",days:"",weeks:"all",person_id:pid,stars:0\},\(\)=>viewPersonRoutines\(pid\),\{shortAll:true\}\)/);
@@ -165,15 +163,9 @@ test("routine page filters select one person, toggle everyday activities, and se
   assert.match(routines,/personShowEveryday\|\|routineKind\(routine\)!=="everyday"/);
   assert.doesNotMatch(routines,/personKinds\.has\(kind\)\?personKinds\.delete\(kind\):personKinds\.add\(kind\)/);
   assert.match(routines,/routine-person-order:\$\{pid\}/);
-  assert.match(routines,/moveOwned\(routine,personOrderIndex-1\)/);
-  assert.match(routines,/moveOwned\(routine,personOrderIndex\+1\)/);
-  assert.match(routines,/routine_move_top/);
-  assert.match(routines,/routine_move_bottom/);
-  assert.match(routines,/saveRoutineDayOrder\(planned,orderedDay,routineDay,index,0\)/);
-  assert.match(routines,/saveRoutineDayOrder\(planned,orderedDay,routineDay,index,orderedDay\.length-1\)/);
   assert.match(core,/top: "M4 5h16/);
   assert.match(core,/bottom: "M4 19h16/);
-  assert.match(routines,/allowed&&routineAddRow\(/);
+  assert.match(routines,/allowed&&routineAdd\(/);
   assert.match(en,/routine_home_show_everyday:"Show Yusri's routines"/);
   assert.match(de,/routine_home_show_everyday:"Yusris Routinen anzeigen"/);
   assert.match(css,/\.ui-routine-filter-bar/);
@@ -189,7 +181,7 @@ test("person routine pages use centered color icons and an equal-width fixed sea
   const personPage=routines.slice(routines.indexOf("async function viewPersonRoutines"),routines.indexOf("async function viewRoutine("));
   assert.match(personPage,/class:"ui-routine-style-choice"/);
   assert.match(personPage,/aria-label":t\("ui_routine_style_"\+set\)/);
-  assert.match(personPage,/ui-routine-style-choices[\s\S]*?routineAddRow/);
+  assert.match(personPage,/ui-routine-style-choices[\s\S]*?routineAdd\(/);
   assert.match(personPage,/const searchBox=el\("input",\{type:"search",class:"ui-routine-search"/);
   assert.doesNotMatch(personPage,/openSearch|routine-search-title/);
   assert.match(personPage,/toolbarRow=el\("div",\{class:"ui-routine-person-toolbar-row"\},selectionActions,kindButtons\)/);
@@ -267,7 +259,6 @@ test("routine artwork uses isolated transparent WebP pictures and readable icon-
 test("routine filters, day ordering, and everyday presets start with one star", () => {
   const routines=read("pages/routines.js"),css=read("appearance.css"),core=read("core.js"),en=read("i18n/en.js"),de=read("i18n/de.js");
   assert.match(routines,/routineDayOrder\(rows, day\)/);
-  assert.match(routines,/saveRoutineDayOrder\(planned,orderedDay,routineDay,index,index\+1\)/);
   assert.match(routines,/routine_filter_people/);
   assert.match(routines,/routineColumnsCard[\s\S]*?ui-routine-expand/);
   assert.match(routines,/ui-home-routine-head[\s\S]*?ui-section-title[\s\S]*?ui-home-routine-controls[\s\S]*?filters, kindToggle, expand/);
@@ -278,8 +269,6 @@ test("routine filters, day ordering, and everyday presets start with one star", 
   assert.match(css,/\.ui-routine-page-kind-toggle \{ flex:0 0 34px; \}/);
   assert.match(css,/\.ui-routine-preset-person \{ position:relative; z-index:1; margin:10px 0 16px/);
   assert.match(css,/\.ui-routine-preset-list \{ position:relative; z-index:0; display:grid; gap:6px; margin-block-start:4px/);
-  assert.match(core,/\["up", "leg_rt_move_up", "routine_move_up"\]/);
-  assert.match(en,/routine_order_hint:/); assert.match(de,/routine_order_hint:/);
   assert.match(routines,/stars:1, created_by:person\?\.id/);
   assert.match(routines,/selected: n === \(r\.stars \?\? 0\)/);
 });
@@ -400,12 +389,10 @@ test("Narrow Family Home keeps its date and compacts summaries while hiding acco
   assert.match(home,/class:"ui-home-action-label"\}, t\("edit"\)/);
   assert.match(schedule,/class:"ui-home-action-label"\}, label\)/);
   assert.match(css,/@media \(max-width:540px\)[\s\S]*?ui-home-summaries \.today-card[\s\S]*?flex-direction:row/);
-  assert.match(home,/ui_home_summary_tasks/);
+  assert.match(home,/counted\("tasks", tasks\)/);  // "9 tasks" since UX-17; home-and-calendar.test.cjs runs the cards
   assert.match(home,/ui_home_summary_bins_none/);
-  assert.match(home,/ui_home_summary_list/);
-  for (const [locale, text] of [[en,"Tasks · {n}"],[de,"Aufgaben · {n}"]]) assert.ok(locale.includes(text));
-  assert.ok(en.includes("Bins · None") && en.includes("List · {n}"));
-  assert.ok(de.includes("Tonnen · Keine") && de.includes("Liste · {n}"));
+  assert.match(home,/counted\("items", summary\.on_list\)/);
+  assert.ok(en.includes("Bins · None") && de.includes("Tonnen · Keine"));
 });
 
 test("Home Receipts and Next leading icons align with the other Home cards", () => {
@@ -416,7 +403,7 @@ test("Home Receipts and Next leading icons align with the other Home cards", () 
 
 test("Home receipt actions use a primary Capture and quiet Upload with a compact mobile row", () => {
   const css=read("appearance.css");
-  assert.match(css,/\.ui-receipt-action-group > \.filebtn-wrap \{[^}]*min-height:44px;[^}]*border-radius:12px/);
+  assert.match(css,/\.ui-receipt-action-group > \.filebtn-wrap \{[^}]*min-height:44px;[^}]*border-radius:var\(--pill\)/);
   assert.match(css,/\.ui-receipt-action-group > \.filebtn-wrap:not\(\.primary\)[\s\S]*?background:color-mix/);
   assert.match(css,/@media \(max-width:600px\)[\s\S]*?\.ui-receipt-heading \{ display:grid; grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css,/\.ui-receipt-action-group \{ grid-row:2; width:100%; gap:8px; \}/);
@@ -530,7 +517,7 @@ async function asking(refusal, { topic = null, typedMeanwhile = "" } = {}) {
   const body = home.slice(home.indexOf("async function askAndShow("), home.indexOf("// Draws the kept question into Home"));
   const state = { problems: [], draft: { text: "" } };
   const make = new Function("askOnce", "problem", "askDraft", "paintAsk", "newAskId", "lang", "person", "loadCategories", "setPeople", "api",
-    `let asked = null; ${body} return { askAndShow, asked: () => asked };`);
+    `let asked = null; const lineMeanwhile = () => {}; ${body} return { askAndShow, asked: () => asked };`);
   const page = make(async () => { state.draft.text = typedMeanwhile; if (refusal) throw new Error(refusal); return { kind: "answer", text: "Yes", rows: [], proposals: [] }; },
     (e) => state.problems.push(e.message), state.draft, () => {}, () => "id-00001", "de", null);
   await page.askAndShow("Was steht heute an?", topic);
@@ -564,10 +551,10 @@ async function restoring(head, typed, answers) {
   const body = start.slice(start.indexOf("const isLockedBackup"), start.indexOf("async function restoreBackup")).replace(/const askBackupPassword[\s\S]*$/, "")
     + start.slice(start.indexOf("async function restoreBackup")).replace(/\n}\n[\s\S]*$/, "\n}\n");
   const log = { asked: [], sent: [], problems: [], toasts: 0, people: 0 };
-  const run = new Function("askBackupPassword", "api", "sure", "t", "show", "el", "toast", "problem", "loadCurrency", "choosePerson", "FormData", `${body} return restoreBackup;`)(
+  const run = new Function("askBackupPassword", "api", "sure", "counted", "t", "show", "el", "toast", "problem", "loadCurrency", "choosePerson", "FormData", `${body} return restoreBackup;`)(
     async (wrong) => { log.asked.push(wrong); return typed.shift() ?? null; },
     async (path, { body: form }) => { log.sent.push(form.get("password")); const why = answers.shift(); if (why) throw new Error(why); return { counts: { people: 2, receipts: 3 } }; },
-    async () => true, (key) => key, () => {}, () => null, () => { log.toasts++; }, (e) => log.problems.push(e.message), async () => {}, () => { log.people++; }, FormData);
+    async () => true, (key) => key, (key) => key, () => {}, () => null, () => { log.toasts++; }, (e) => log.problems.push(e.message), async () => {}, () => { log.people++; }, FormData);
   await run({ target: { files: [new File([head, "rest"], "yusri.yusribox")], value: "x" } });
   return log;
 }
@@ -614,7 +601,7 @@ test("Overdue on Home filters by person like Routines, with an avatar only for p
 
 test("Family routines open beside Everyday activities as a searchable list and share one picture", () => {
   const page = read("pages/routines.js");
-  assert.match(page, /routineAddRow\(\(\) => routineForm\(\{ days: "", weeks: "all" \}\), \(\) => routinePresetPicker\(people, list\), \(\) => familyRoutinePicker\(people, list\)\)/);  // Routines page
+  assert.match(page, /routineAdd\(\(\) => routineForm\(\{ days: "", weeks: "all" \}\), \(\) => routinePresetPicker\(people, list\), \(\) => familyRoutinePicker\(people, list\)\)/);  // Routines page
   assert.match(page, /\(\)=>familyRoutinePicker\(\[member\],list,\(\)=>viewPersonRoutines\(pid\)\)\)\)/);  // a person's page
   assert.match(page, /personSelect, searchBox, list, newButton, form, status, actions/);  // search on top of the list
   assert.match(page, /family_routine_id:item\.id/);  // the routine points at the family picture, no copy
@@ -623,16 +610,12 @@ test("Family routines open beside Everyday activities as a searchable list and s
     assert.match(read(`i18n/${lang}.js`), new RegExp(key + ':"'), key);
 });
 
-test("Add, Yusri's routines and Family routines share one line; folds on Routines stay as left", () => {
+test("folds on Routines stay as left", () => {
   const page = read("pages/routines.js"), css = read("appearance.css");
-  assert.match(css, /\.ui-routine-add-row \{ container-type:inline-size; display:flex; flex-wrap:nowrap;/);
-  assert.match(css, /@container \(max-width:540px\) \{ \.ui-routine-add-row \.ui-add-long \{ display:none; \}/);  // Add, Yusri's, Family
-  assert.match(css, /@container \(max-width:330px\) \{[\s\S]*?\.ui-add-text \{ display:none; \}/);  // only +
-  assert.match(page, /"aria-label":t\("add_routine"\)/);  // + alone still has a name
   assert.match(page, /store\.get\("routinesOpen:" \+ key\) === "1"/);
   assert.match(page, /starred\.length > 0 && routineFold\("stars", t\("routine_stars_progress"\), starCards\(starred\)\)/);
   assert.match(css, /\.ui-family-routine-new-btn \{[^}]*margin:12px 0 4px/);  // New no longer touches the list
-  for (const lang of ["en", "de"]) for (const key of ["add_routine_short", "family_routines_short", "routine_stars_progress"]) assert.match(read(`i18n/${lang}.js`), new RegExp(key + ':"'), key);
+  for (const lang of ["en", "de"]) for (const key of ["routine_stars_progress"]) assert.match(read(`i18n/${lang}.js`), new RegExp(key + ':"'), key);
   assert.match(read("i18n/en.js"), /routine_presets:"Yusri's routines"/);
   assert.match(read("i18n/de.js"), /routine_presets:"Yusris Routinen"/);
 });
@@ -654,7 +637,7 @@ test("the celebration plays inside a full-screen routines card, and on the page 
     const ctx = {
       uiMotionQuery: { matches: false }, setTimeout: () => 0, Math,
       el: (tag, attrs, ...kids) => ({ tag, attrs, kids }),
-      document: { documentElement: { dataset: {} }, body: host("body"),
+      document: { createElementNS: () => ({ setAttribute() {}, append() {} }), documentElement: { dataset: {} }, body: host("body"),
         querySelector: () => null, querySelectorAll: (q) => (q === "dialog[open]" && dialogOpen ? [dialog] : []) },
     };
     vm.createContext(ctx);
@@ -667,7 +650,7 @@ test("the celebration plays inside a full-screen routines card, and on the page 
 
 test("a quick second tick leaves the running celebration alone; leaving the page and less motion end them all", () => {
   const page = [], ctx = { uiMotionQuery: { matches: false }, setTimeout: () => 0, Math, el: () => { const n = { remove: () => page.splice(page.indexOf(n), 1) }; return n; },
-    document: { documentElement: { dataset: {} }, body: { append: (n) => page.push(n) }, querySelectorAll: (q) => (q === ".routine-celebration" ? [...page] : []) } };
+    document: { createElementNS: () => ({ setAttribute() {}, append() {} }), documentElement: { dataset: {} }, body: { append: (n) => page.push(n) }, querySelectorAll: (q) => (q === ".routine-celebration" ? [...page] : []) } };
   vm.createContext(ctx); vm.runInContext(read("celebration.js"), ctx);
   vm.runInContext("celebrateRoutine('stars'); celebrateRoutine('hearts'); celebrateRoutine('snow')", ctx);
   assert.equal(page.length, 3);

@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { drawChrome, lives, page, loadFailed } from "../chrome.js";
-import { $, aiJob, api, el, icon, keepPlace, lang, post, problem, putJson, setTab, show, sure, t, tab, toast, slotOf, emptyState } from "../core.js";
+import { $, counted, aiJob, api, el, icon, keepPlace, lang, post, problem, putJson, setTab, show, sure, t, tab, toast, slotOf, emptyState, plusMenu, rowMenu, rowOpen } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { alertSelect, people, personSelect, setPeople } from "./calendar.js";
 import { binDot, binName, byMonth, setWastePast, wastePast, weekdayDate } from "./kids.js";
@@ -13,6 +13,7 @@ import { field, fileButton, save, shrink } from "./scan.js";
 import { stay } from "./stock.js";
 import { markChanged } from "../unsaved.js";
 
+const CALENDAR_FILES = "application/pdf,image/*";
 export async function viewWaste() {
   page("waste");
   setTab("waste"); drawChrome(); lives(viewWaste);
@@ -26,15 +27,18 @@ export async function viewWaste() {
     };
     const line = (p) => { const b = find(p.bin);
       return el("div", { class: "kid-row" },
-        el("div", { class: "grow" }, el("div", { class: "bold" }, binDot(b?.color), binName(b)),
-          el("div", { class: "tag" }, weekdayDate(p.day), b && !b.on ? " · " + t("waste_no_remind") : "")),
-        may && el("button", { class: "mini", "aria-label": t("waste_edit"), title: t("waste_edit"), onclick: () => pickupForm(w, p) }, icon("edit")),
-        may && el("button", { class: "mini", "aria-label": t("remove"), title: t("remove"), onclick: () => remove(p) }, icon("x"))); };
+        rowOpen("grow", may && (() => pickupForm(w, p)), el("span", { class: "bold" }, binDot(b?.color), binName(b)),
+          el("span", { class: "tag" }, weekdayDate(p.day), b && !b.on ? " · " + t("waste_no_remind") : "")),
+        may && rowMenu(`${binName(b)}, ${weekdayDate(p.day)}`, [["edit", t("edit"), () => pickupForm(w, p)], ["trash", t("remove"), () => remove(p), true]])); };
+    // The dates first (UX-43): once there are any, reading a calendar and adding by hand stand behind the + beside the first month.
+    const [first, ...months] = byMonth(w.pickups, line);
+    const tools = may && el("div", { class: "row list-tools" }, el("button", { class: "secondary add-btn", type: "button", "aria-label": t("waste_settings"), title: t("waste_settings"), onclick: () => wasteSettings(w) }, icon("settings")),
+      plusMenu("add", [["file", t("waste_read"), (f) => readWaste(w, f), false, CALENDAR_FILES], ["plus", t("waste_add"), () => pickupForm(w, null)]]));
     show(el("button", { class: "link", onclick: viewMore }, icon("back"), t("more")), el("h2", {}, t("waste")),
-      may && fileButton("primary wide", t("waste_read"), { look: "file", accept: "application/pdf,image/*", onfile: (f) => readWaste(w, f), needsAi: true }),
-      may && el("div", { class: "quick two" }, el("button", { class: "secondary", onclick: () => pickupForm(w, null) }, icon("plus"), t("waste_add_btn")),
-        el("button", { class: "secondary", onclick: () => wasteSettings(w) }, icon("bin"), t("waste_settings_btn"))),
-      w.pickups.length ? byMonth(w.pickups, line) : emptyState("bin", t("waste_none")),
+      w.pickups.length ? [el("div", { class: "row between list-top" }, first, tools), ...months] : [emptyState("bin", t("waste_none")),
+        may && fileButton("primary wide", t("waste_read"), { look: "file", accept: CALENDAR_FILES, onfile: (f) => readWaste(w, f), needsAi: true }),
+        may && el("div", { class: "quick two" }, el("button", { class: "secondary", onclick: () => pickupForm(w, null) }, icon("plus"), t("waste_add_btn")),
+          el("button", { class: "secondary", onclick: () => wasteSettings(w) }, icon("bin"), t("waste_settings_btn")))],
       el("button", { class: "link", onclick: () => { setWastePast(!wastePast); viewWaste(); } }, t(wastePast ? "waste_coming" : "waste_past")));
   } catch (e) { loadFailed(e, { title: t("waste"), again: viewWaste }); }
 }
@@ -146,7 +150,7 @@ function reviewWaste(w, res, file) {
   };
   const counts = bins.map((b) => [b, rows.filter((r) => r.bin === b.key).length]).filter(([, n]) => n);
   draw();
-  show(el("button", { class: "link", onclick: viewWaste }, icon("back"), t("waste")), el("h2", {}, t("waste_found", { n: rows.length })),
+  show(el("button", { class: "link", onclick: viewWaste }, icon("back"), t("waste")), el("h2", {}, counted("waste_found", rows.length)),
     el("p", { class: "small" }, t(res.method === "pdf" ? "waste_by_code" : "waste_by_ai"), " ", counts.map(([b, n]) => `${binName(b)} ${n}`).join(" · ")),
     el("p", { class: "small" }, t("waste_review_hint", { b: bins.filter((b) => b.on).map(binName).join(", ") || "–" })),
     file && el("button", { class: "secondary wide", onclick: check }, icon("cpu"), t("waste_check")), status,

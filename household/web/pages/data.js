@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { page, loadFailed } from "../chrome.js";
-import { $, api, el, icon, infoTip, modal, niceWhen, person, pinLink, post, problem, putJson, sure, t, titleRow, toast } from "../core.js";
+import { $, counted, api, el, icon, infoTip, modal, niceWhen, person, pinLink, post, problem, putJson, sure, t, titleRow, toast } from "../core.js";
 import { locale } from "./calendar.js";
 import { viewImports } from "./imports.js";
 import { viewMarket } from "./market.js";
@@ -68,7 +68,7 @@ export async function viewData() {
 // Take your home elsewhere (FN-11): a home stays where it was started, so moving is one backup and a new start, on another computer
 // or on the family's iPhones. What a backup can't bring along is said here, before anybody starts.
 function moveCard(u) {
-  const steps = (title, keys) => el("details", { class: "move-way" }, el("summary", {}, el("span", { class: "grow" }, t(title)), icon("down")), el("ol", { class: "small move-steps" }, ...keys.map((k) => el("li", {}, t(k)))));
+  const steps = (title, keys) => el("details", { class: "move-way" }, el("summary", {}, el("span", { class: "grow" }, t(title)), icon("unfold")), el("ol", { class: "small move-steps" }, ...keys.map((k) => el("li", {}, t(k)))));
   return el("div", { class: "card" }, el("h3", {}, t("move_title")), el("p", { class: "small" }, t("move_intro")),
     steps("move_to_computer", ["move_step1", "move_step2", "move_step3", "move_step4"]),
     steps("move_to_iphones", ["move_step1", "move_phone2", "move_phone3", "move_phone4"]),
@@ -91,16 +91,16 @@ function storageCard(u) {
   const row = (label, bytes) => el("div", { class: "item" }, el("span", {}, label), el("span", { class: "bold nowrap" }, sizeText(bytes)));
   const keep = el("select", { "aria-label": t("keep_backups"), disabled: !isAdmin(), onchange: async (e) => {
     const n = +e.target.value, gone = Math.max(0, part.backups.count - n);
-    if (gone && !(await sure(t("keep_q", { n: gone }), { yes: t("delete_word"), danger: true }))) { e.target.value = u.keep; return; }
-    try { const r = await putJson("/api/settings/backup-keep", { by: person.id, keep: n }); toast(r.removed ? t("keep_removed", { n: r.removed }) : t("saved_auto")); viewData(); } catch (err) { problem(err); }
+    if (gone && !(await sure(counted("keep_q", gone), { yes: t("delete_word"), danger: true }))) { e.target.value = u.keep; return; }
+    try { const r = await putJson("/api/settings/backup-keep", { by: person.id, keep: n }); toast(r.removed ? counted("keep_removed", r.removed) : t("saved_auto")); viewData(); } catch (err) { problem(err); }
   } }, u.keep_choices.map((n) => el("option", { value: n, selected: n === u.keep }, String(n))));
   return el("div", { class: "card storage" }, el("h3", {}, t("storage")),
     el("p", { class: "hero storage-total" }, sizeText(u.total)),
     u.disk && el("p", { class: "small" }, t("storage_free", { a: sizeText(u.disk.free), b: sizeText(u.disk.total) })),
     u.parts.filter((p) => p.bytes > 0 || p.key === "backups").map((p) => row(t("about_p_" + p.key) + (p.count != null ? ` (${p.count})` : ""), p.bytes)),
     isAdmin() && u.clean.count > 0 && el("button", { class: "secondary wide storage-clean", onclick: async () => {
-      if (!(await sure(t("clean_q", { n: u.clean.count, s: sizeText(u.clean.bytes) }), { yes: t("delete_word"), danger: true }))) return;
-      try { const r = await post("/api/backup/clean", { by: person.id }); toast(t("clean_done", { n: r.removed, s: sizeText(r.freed) })); viewData(); } catch (err) { problem(err); }
+      if (!(await sure(counted("clean_q", u.clean.count, { n: u.clean.count, s: sizeText(u.clean.bytes) }), { yes: t("delete_word"), danger: true }))) return;
+      try { const r = await post("/api/backup/clean", { by: person.id }); toast(counted("clean_done", r.removed, { n: r.removed, s: sizeText(r.freed) })); viewData(); } catch (err) { problem(err); }
     } }, icon("x"), t("clean_backups", { s: sizeText(u.clean.bytes) })),
     el("label", { class: "storage-keep" }, t("keep_backups"), keep),
     el("p", { class: "small" }, t("keep_hint")),

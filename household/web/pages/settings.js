@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { askHelp, drawChrome, page, loadFailed } from "../chrome.js";
-import { $, api, APP_VERSION, catName, decimalMark, el, homeLanguages, icon, infoTip, lang, LANG_NAMES, modal, niceWhen, person, personColour, personMark, pinBox, post, problem, pushHere, putJson, setLang, setPerson, show, shown, store, sure, t, titleRow, toast, switchRow } from "../core.js";
+import { $, counted, api, APP_VERSION, catName, decimalMark, el, homeLanguages, icon, infoTip, lang, LANG_NAMES, modal, niceWhen, person, personColour, personMark, pinBox, post, problem, pushHere, putJson, setLang, setPerson, show, shown, store, sure, t, titleRow, toast, switchRow } from "../core.js";
 import { dateControl } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { colour, people } from "./calendar.js";
@@ -176,10 +176,10 @@ function editPerson(p, everybody) {
         if (!(await sure(t("pin_admin_remove_sure", { n: p.name }), { yes: t("remove"), danger: true }))) return;
         try { await putJson(`/api/people/${p.id}/pin`, { by: person.id, pin: null }); toast(t("pin_removed")); viewPeople(); } catch (e) { problem(e); }
       } }, t("pin_admin_remove", { n: p.name }))),
-    p.id !== person.id && p.devices > 0 && el("div", { class: "card" }, el("p", { class: "small" }, t(p.devices === 1 ? "person_devices_one" : "person_devices", { n: p.name, d: p.devices })),
+    p.id !== person.id && p.devices > 0 && el("div", { class: "card" }, el("p", { class: "small" }, counted("person_devices", p.devices, { n: p.name, d: p.devices })),
       el("button", { class: "secondary wide", onclick: async () => {  // #12: a child or anyone left signed in on someone else's phone
         if (!(await sure(t("person_sign_out_q", { n: p.name }), { yes: t("sign_out_yes"), danger: true }))) return;
-        try { const r = await post(`/api/people/${p.id}/sign-out`, { by: person.id, endpoint: (await pushHere())?.endpoint }); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewPeople(); } catch (e) { problem(e); }
+        try { const r = await post(`/api/people/${p.id}/sign-out`, { by: person.id, endpoint: (await pushHere())?.endpoint }); toast(r.ended === 1 ? t("signed_out_one") : counted("signed_out_n", r.ended)); viewPeople(); } catch (e) { problem(e); }
       } }, icon("lock"), t("person_sign_out", { n: p.name }))),
     p.id !== person.id && el("div", { class: "card" }, el("p", { class: "small" }, t("person_remove_hint")), el("button", { class: "danger wide", onclick: remove }, icon("trash"), t("person_remove"))));
 }
@@ -324,7 +324,7 @@ export async function viewShoppingSettings() {
     const dayBox = el("div", { class: "row wrap day-chips" }), example = el("p", { class: "small" });
     const methodBox = el("div", {}), reserveCard = el("div", { class: "card" });
     const reserves = [0, 0.5, 1, 1.5, 2, 3, 5, 7].includes(shop.buffer_days) ? [0, 0.5, 1, 1.5, 2, 3, 5, 7] : [0, 0.5, 1, 1.5, 2, 3, 5, 7, shop.buffer_days].sort((x, y) => x - y);
-    const reserveName = (n) => n === 0 ? t("reserve_none") : n === 0.5 ? t("reserve_half") : n === 1 ? t("reserve_one") : t("reserve_n", { n: String(n).replace(".", decimalMark()) });
+    const reserveName = (n) => n === 0 ? t("reserve_none") : n === 0.5 ? t("reserve_half") : n === 1 ? t("reserve_one") : counted("reserve_n", n, { n: String(n).replace(".", decimalMark()) });
     const draw = () => {
       dayBox.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((n) => el("button", { type: "button", class: "chip" + (shop.days.includes(n) ? " on" : ""), "aria-pressed": String(shop.days.includes(n)), "aria-label": t("day_" + n),
         onclick: () => {

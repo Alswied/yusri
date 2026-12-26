@@ -5,7 +5,7 @@
 // from it is marked export. See docs/dev/README.md.
 import { appearanceCard } from "../appearance.js";
 import { barTabs, countryCard, countryName, drawChrome, go, loadFailed, MOST_TABS, nextPage, page, SIDE_MENU, TAB_AREAS, TAB_ICONS, TAB_LABELS, tabPlan } from "../chrome.js";
-import { $, api, dec, dragHandle, el, emptyState, home, homeLanguages, icon, iconCard, infoTip, lang, LANG_NAMES, loadCurrency, lookCard, navSeq, oneLanguage, person, post, problem, pushHere, putJson, setLang, setTab, show, shownKey, store, sure, t, tab, titleRow, toast } from "../core.js";
+import { $, counted, api, dec, dragHandle, el, emptyState, home, homeLanguages, icon, iconCard, infoTip, lang, LANG_NAMES, loadCurrency, lookCard, navSeq, oneLanguage, person, post, problem, pushHere, putJson, setLang, setTab, show, shownKey, store, sure, t, tab, titleRow, toast } from "../core.js";
 import { firstDay, locale } from "./calendar.js";
 import { viewContracts } from "./contracts.js";
 import { viewData, viewPhone } from "./data.js";
@@ -36,8 +36,8 @@ function learnCard() {
     body.replaceChildren(...[
       // Not tested: say which of the two reasons it was, never a score. Three zeros would read as a fair loss.
       !tested ? el("p", { class: "small" }, r.test.reason === "no_shared_products"
-        ? t("learn_no_shared", { n: r.test.tested }) : t("learn_too_few", { n: r.test.lines })) : el("div", {},
-        el("p", { class: "small" }, t("learn_tested", { n: r.test.tested })),
+        ? t("learn_no_shared", { n: r.test.tested }) : counted("learn_too_few", r.test.lines)) : el("div", {},
+        el("p", { class: "small" }, counted("learn_tested", r.test.tested)),
         el("div", { class: "item" }, t("learn_matcher"), el("span", { class: "bold" }, t("learn_score", { a: r.test.matcher.right, b: r.test.matcher.wrong_while_sure }))),
         el("div", { class: "item" }, t("learn_today"), el("span", { class: "bold" }, t("learn_score", { a: r.test.today.right, b: r.test.today.wrong_while_sure }))),
         el("div", { class: "item" }, t("learn_categories"), el("span", { class: "bold" }, t("learn_score", { a: r.test.category.right, b: r.test.category.wrong_while_sure }))),
@@ -145,7 +145,7 @@ export async function viewModels() {
         el("h3", {}, t("ai_room")),
         el("div", { class: "item" }, t("ai_free_now"), el("span", { class: "bold" }, `${dec(hw.free_gb)} GB`)),
         choose(t("ai_reserve"), st.reserve_gb, reserves.map((n) => [n, `${dec(n)} GB`]), "reserve_gb"),
-        choose(t("ai_keep"), st.keep_alive, st.keep_alive_choices.map((n) => [n, t("ai_minutes", { n })]), "keep_alive")),
+        choose(t("ai_keep"), st.keep_alive, st.keep_alive_choices.map((n) => [n, counted("ai_minutes", n)]), "keep_alive")),
       away ? el("div", { class: "card" }, el("div", { class: "notice" }, t("ai_away_models")), v.active && el("p", { class: "small" }, t("ai_chosen_there", { m: v.active })))
         : [suggestCard, typed, ...v.models.map(card)].filter(Boolean));
     // while a model downloads or is tested, look again, unless someone is typing on the page
@@ -233,7 +233,7 @@ export function settingsGroups() {
   const device = { title: "settings_device", rows: [
     settingRow("look", "palette", "look_title", viewLook, ["language", "ui_theme", "ui_appearance", "ui_scheme", "ui_typography", "ui_text_size", "ui_motion", "ui_decoration", "set_words_look"]),
     settingRow("tabs", "more", "set_tabs", viewTabs, ["menu_tabs"]),
-    isAdmin() && settingRow("reminders", "bell", "notify_title", viewNotifications, ["notify_early", "reminders", "push_kinds", "set_words_reminders"])] };
+    !isChild() && settingRow("reminders", "bell", "notify_title", viewNotifications, ["reminders", "push_kinds", ...(isAdmin() ? ["notify_early", "set_words_reminders"] : [])])] };
   const household = isAdmin() && { title: "household_title", rows: [
     settingRow("people", "people", "family_people", viewPeople, ["menu_people", "add_person", "trust_title", "set_words_people"]),
     settingRow("household", "globe", "country_title", viewHousehold, ["currency", "second_language", "week_start", "set_words_household"]),
@@ -318,13 +318,13 @@ function countryLine() {
 // from the server once the card is shown; without it the card still offers signing out here.
 function devicesCard() {
   const note = el("p", { class: "small" }), elsewhere = el("button", { class: "secondary wide", hidden: true, onclick: async () => {
-    if (!(await sure(t(n === 1 ? "sign_out_elsewhere_q_one" : "sign_out_elsewhere_q", { n }), { yes: t("sign_out_yes"), danger: true }))) return;
-    try { const r = await post("/api/session/elsewhere", { endpoint: (await pushHere())?.endpoint }); toast(t(r.ended === 1 ? "signed_out_one" : "signed_out_n", { n: r.ended })); viewProfile(); } catch (e) { problem(e); }
+    if (!(await sure(counted("sign_out_elsewhere_q", n), { yes: t("sign_out_yes"), danger: true }))) return;
+    try { const r = await post("/api/session/elsewhere", { endpoint: (await pushHere())?.endpoint }); toast(r.ended === 1 ? t("signed_out_one") : counted("signed_out_n", r.ended)); viewProfile(); } catch (e) { problem(e); }
   } }, icon("lock"), t("sign_out_elsewhere"));
   let n = 0;
   api("/api/session").then((s) => {
     n = s.elsewhere || 0;
-    note.textContent = t(n === 0 ? "signed_here_only" : n === 1 ? "signed_elsewhere_one" : "signed_elsewhere", { n });
+    note.textContent = n === 0 ? t("signed_here_only") : counted("signed_elsewhere", n);
     elsewhere.hidden = n === 0;
   }).catch(() => {});
   return el("div", { class: "card profile-setting-card" }, titleRow("h3",t("devices_title"),infoTip(t("devices_title"),()=>[el("p",{class:"small"},t("profile_devices_info"))])), note, elsewhere,

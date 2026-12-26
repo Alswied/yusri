@@ -921,6 +921,10 @@ def carry_answers(conn, old_product: int, new_product: int) -> None:
         return
     conn.execute("INSERT OR IGNORE INTO market_matches (product_id, key, same, person_id, at) SELECT ?, key, same, person_id, at FROM market_matches WHERE product_id = ?",
                  (new_product, old_product))
+    from . import price_levels  # it reads this file
+    for product, key in price_levels.scanned(conn):
+        if product == old_product and conn.execute("SELECT same FROM market_matches WHERE product_id = ? AND key = ?", (new_product, key)).fetchone()[0]:
+            price_levels.say_scanned(conn, new_product, key, True)
 
 
 def compare(conn, product_id: int, today: date) -> dict | None:

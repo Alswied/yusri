@@ -4,15 +4,17 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go, lives, page, loadFailed } from "../chrome.js";
-import { $, api, el, filterBar, home, icon, infoTip, lang, modal, navSeq, niceDate, person, post, problem, rememberSpot, show, store, sure, t, tab, titleRow, toast, localeTag, emptyState } from "../core.js";
+import { $, counted, api, el, filterBar, home, icon, infoTip, lang, modal, navSeq, niceDate, person, post, problem, rememberSpot, rowMenu, show, store, sure, t, tab, titleRow, toast, localeTag, emptyState } from "../core.js";
+import { dateSheet } from "../date-picker.js";
 import { WIDE, asked } from "./home.js";
 import { viewImports } from "./imports.js";
 import { backTo, childMay, isChild, setBackTo } from "./models.js";
 import { clock } from "./purchases.js";
 import { allFilled, field, save } from "./scan.js";
 import { viewFeeds } from "./settings.js";
-import { calendarAccountFilters, calendarOverview, eventDetails, eventMore, familyAvatar, familyAvatars, familyEntryTone, familyOverdue, familyOwners, familySelectedDay, familyTone, fitBoardLayout, nextUpCard, scheduleAdd, weekOwnerIcons } from "../schedule-ui.js";
+import { calendarAccountFilters, calendarOverview, entryDetails, eventDetails, familyAvatar, familyAvatars, familyEntryTone, familyOverdue, familyOwners, familySelectedDay, familyTone, fitBoardLayout, nextUpCard, removeEvent, scheduleAdd, weekOwnerIcons } from "../schedule-ui.js";
 import { timeField } from "../time-picker.js";
+import { markChanged, pageChanged } from "../unsaved.js";
 
 // ---- Calendar: one agenda, seen by day, week or month, for everyone or one person.
 const COLOURS = ["#1f6f5c", "#b4531f", "#3f5fb0", "#9a3b8c", "#8a7a12", "#2a8aa0", "#b03a48", "#5a6b2f"];
@@ -65,9 +67,7 @@ export function eventRow(e, inCalendarColumn = false) {
     familyAvatars(e));
 }
 export function taskDetailsView(task, day) {
-  return modal((finish) => [el("h3", {id:"calendar-task-title"}, task.title),
-    el("p", {}, dayName(day), " · ", task.start_time || t("task_no_time")),
-    el("p", {}, whoOf(task)), task.note && el("p", {}, task.note),
+  return modal((finish) => [el("section", {class:"ui-event-details ui-next-event-details"}, entryDetails(task, day, "calendar-task-title")),
     el("button", {type:"button",class:"secondary",onclick:()=>finish(null)}, t("close"))], "calendar-task-title");
 }
 export function taskRow(task, back, late, calendarColumn = null) {
@@ -120,21 +120,28 @@ export function taskRow(task, back, late, calendarColumn = null) {
     taskDetails([task.start_time || (inCalendarColumn && t("task_no_time")), prioNote(task), late ? `${t("overdue")} ${niceDate(task.due_on)}` : !inCalendarColumn && task.on && niceDate(task.on)], late),
     !task.due_on && childMay("calendar", "tick") && el("button", {class:"secondary", onclick:() => bookedForm(task)}, t("booked")));
 }
-// A task ticked done stays on the day it was ticked, faded, so a tick by mistake is seen and taken back (the last one).
+// A task ticked done stays on the day it was ticked, faded, so a tick by mistake is seen and taken back (the last one): a second
+// tap on its circle opens it again, as on the iPhone (UX-28). Removing it for good stands behind ⋯.
 function doneRow(x, back, showActorIcon = false) {
   const at = new Date(x.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   const actor = people.find((p) => p.id === x.done_by);
   const by = actor?.name;
-  const undo = async () => { try { await post(`/api/tasks/${x.id}/undo`, { person_id: person?.id }); toast(t("task_undone")); back(); } catch (e) { problem(e); } };
+  const undo = async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try { await post(`/api/tasks/${x.id}/undo`, { person_id: person?.id }); toast(t("task_undone")); back(); } catch (err) { button.disabled = false; problem(err); }
+  };
   const remove = async () => {
     if (!(await sure(t(x.repeat !== "none" ? "remove_series_q" : "remove_task_q"), { yes: t("remove"), danger: true }))) return;
     try { await api(`/api/tasks/${x.id}`, { method: "DELETE" }); back(); } catch (e) { problem(e); }
   };
   const actions = el("div", {class:"row gap ui-done-actions"},
-    x.can_undo && childMay("calendar", "tick") && el("button", {class:"secondary",type:"button",onclick:undo}, t("task_undo")),
-    childMay("calendar", "all") && el("button", {class:"mini danger",type:"button","aria-label":t("remove"),title:t("remove"),onclick:remove}, icon("trash")));
+    rowMenu(x.title, [childMay("calendar", "all") && ["trash", t("remove"), remove, true]]));
+  const circle = {class:"tick-done on", style:`--who:${colour(x.person_id)}`};
   return el("div", {class:"item plan done-row"},
-    el("span", {class:"tick-done on",style:`--who:${colour(x.person_id)}`,"aria-hidden":"true"}, icon("check")),
+    x.can_undo && childMay("calendar", "tick")
+      ? el("button", {...circle, type:"button", "aria-label":`${t("task_undo")}: ${x.title}`, title:t("task_undo"), onclick:undo}, icon("check"))
+      : el("span", {...circle, "aria-hidden":"true"}, icon("check")),
     el("div", {class:"grow"}, el("div", {class:"bold"}, x.title),
       el("div", {class:"tag"}, x.on && niceDate(x.on) + " · ",
         by && !showActorIcon ? t("done_by", {t:at,n:by}) : t("done_at", {t:at}))),
@@ -153,14 +160,14 @@ export function alertSelect(x, startOf) {
   const presets = () => (startOf() ? ALERTS_TIMED : ALERTS_DAY);
   const own = { days: 0, at: "07:00" };
   let choice = x.alert || "";
-  if (choice && choice !== "none" && !ALERTS_TIMED.includes(choice) && !ALERTS_DAY.includes(choice)) {
+  if (choice && choice !== "none" && !presets().includes(choice)) {
     const back = clockMin(startOf()) - +choice;  // minutes after midnight of the start day, maybe a day or more before
     own.days = back >= 0 ? 0 : Math.ceil(-back / 1440);
     own.at = hhmm(back + own.days * 1440);
     choice = "own";
   }
   const days = el("select", { "aria-label": t("alert_days"), onchange: (ev) => { own.days = +ev.target.value; } },
-    [0, 1, 2, 3, 4, 5, 6, 7].map((n) => el("option", { value: n, selected: n === own.days }, n === 0 ? t("alert_days_0") : n === 1 ? t("alert_days_1") : t("alert_days_n", { n }))));
+    [0, 1, 2, 3, 4, 5, 6, 7].map((n) => el("option", { value: n, selected: n === own.days }, n === 0 ? t("alert_days_0") : n === 1 ? t("alert_days_1") : counted("alert_days_n", n))));
   const at = timeField(t("alert_at"), {value:own.at, oninput:(ev) => { own.at = ev.target.value; }});
   const ownRow = el("div", { class: "grid2 alert-own", hidden: choice !== "own" }, el("label", {}, t("alert_days"), days), at);
   const box = el("select", { onchange: (ev) => { choice = ev.target.value; ownRow.hidden = choice !== "own"; } });
@@ -172,8 +179,11 @@ export function alertSelect(x, startOf) {
   draw();
   const why = () => ["alert_why_what", "alert_why_where", "alert_why_standard", "alert_why_own"].map((k) => el("p", { class: "small" }, t(k)));
   const value = () => (choice === "own" ? String(own.days * 1440 + clockMin(startOf()) - clockMin(own.at || "00:00")) : choice || null);
-  return [el("div", { class: "field" }, titleRow("span", t("alert_field"), infoTip(t("alert_field"), why)), box, ownRow, el("p", { class: "small" }, t("alert_hint"))), draw, value];
+  return [el("div", { class: "field" }, titleRow("span", t("alert_field"), infoTip(t("alert_field"), why)), box, ownRow), draw, value];
 }
+// A reminder is kept as minutes before the start: a task counts from midnight, an event from its time. Switched from one to the other, it
+// rings at the same moment as before.
+export function movedAlert(value, from, to) { return value == null || value === "" || value === "none" ? value : String(+value - clockMin(from) + clockMin(to)); }
 // Who an entry is for: everyone, or one or more people, such as both parents for a child's appointment (the child then
 // doesn't see it). Chips: tap to choose or unchoose; none chosen is everyone.
 export const entryIds = (x) => (x.for_ids ? x.for_ids.split(",").filter(Boolean).map(Number) : x.person_id ? [x.person_id] : []);
@@ -190,7 +200,7 @@ export function personSelect(ids, onchange, label = "for_whom", hint = "for_whom
     ...family.map((p) => el("button", { type: "button", class: "chip" + (chosen.has(p.id) ? " on" : ""), "aria-pressed": String(chosen.has(p.id)),
       onclick: () => { chosen.has(p.id) ? chosen.delete(p.id) : chosen.add(p.id); onchange([...chosen]); draw(); } }, p.name)));
   draw();
-  return el("div", { class: "field" }, el("span", { class: "label" }, t(label)), row, el("p", { class: "small" }, t(hint)));
+  return el("div", { class: "field" }, el("div", { class: "title-row" }, el("span", { class: "label grow" }, t(label)), infoTip(t(label), () => [el("p", {}, t(hint))])), row);
 }
 function repeatSelect(value, onchange) {
   return el("label", {}, t("repeats"), el("select", { onchange: (e) => onchange(e.target.value) },
@@ -231,21 +241,29 @@ export async function viewCalendar() {
     const body = calendarOverview(a.days,calMode,today);
     // Search looks through every entry, past and future, on the server. While words are typed, the results take the
     // place of the agenda; clearing the box brings it back. The words stay until another tab opens.
+    // Today is offered only while today is out of sight (UX-23): a phone leaves the button out, a wide screen greys it, so nothing jumps.
+    const away = calMode === "week" ? weekStart(calDay) !== weekStart(today) : calDay !== today;
+    // The title opens the date sheet, to go straight to a far day (UX-22).
+    const jump = async () => {
+      const day = await dateSheet(t("ui_calendar_jump"), calDay, {optional:false});
+      if (day && day !== calDay) { calDay = day; viewCalendar(); }
+    };
     const range = el("div",{class:"ui-calendar-nav"},
-      el("button",{type:"button",class:"secondary ui-calendar-today", "aria-label":t("today"), title:t("today"),
-        onclick:()=>{calDay=today;viewCalendar();}},
-        el("span",{class:"ui-calendar-today-label"},t("today")),
-        el("span",{class:"ui-calendar-today-icon", "aria-hidden":"true"},icon("calendar"))),
+      el("button",{type:"button",class:"secondary ui-calendar-today",disabled:!away,
+        onclick:()=>{calDay=today;viewCalendar();}},t("today")),
       el("button",{type:"button",class:"secondary","aria-label":t("ui_previous_period"),onclick:()=>move(-1)},icon("back")),
-      el("strong",{role:"status",title},
-        el("span",{class:"ui-calendar-date-wide"},title), el("span",{class:"ui-calendar-date-short"},shortTitle)),
+      el("strong",{role:"status"}, el("button",{type:"button",class:"ui-calendar-jump",title:t("ui_calendar_jump"),
+        "aria-label":`${title}. ${t("ui_calendar_jump")}`,"aria-haspopup":"dialog",onclick:jump},
+        el("span",{class:"ui-calendar-date-wide"},title), el("span",{class:"ui-calendar-date-short"},shortTitle))),
       el("button",{type:"button",class:"secondary",onclick:()=>move(1),"aria-label":t("ui_next_period")},icon("forward")));
     const agendaBox = el("div"), found = el("div");
+    // What was found comes first: the next entry, the day's own buttons and the agenda step aside while a search stands (UX-24).
+    const aside = (searching) => { for (const part of [nextCard, toolbar, agendaBox]) part.hidden = searching; };
     let asked = 0, wait;
     const find = async () => {
       if (!found.isConnected) return;
       const q = calSearch.trim(), mine = ++asked;
-      agendaBox.hidden = q.length >= 2;
+      aside(q.length >= 2);
       if (q.length < 2) { found.replaceChildren(); return; }
       try {
         const r = await api(`/api/agenda/search?${new URLSearchParams({ q, ...(calPerson ? { person_id: calPerson } : {}) })}`);
@@ -301,13 +319,15 @@ export async function viewCalendar() {
     const calendarAdd = childMay("calendar", "add") && scheduleAdd(calDay, calPerson, {iconOnly:true});
     const calendarActions = calendarAdd && el("div", {class:"ui-home-header-actions"}, calendarAdd);
     const accountRow = el("div", {class:"ui-calendar-profiles-row ui-home-controls"}, accountFilters, calendarActions);
-    const boardTop = el("div", {class:"ui-calendar-week-top"}, accountRow, nextUpCard(clock));
+    const nextCard = nextUpCard(clock);
+    const boardTop = el("div", {class:"ui-calendar-week-top"}, accountRow, nextCard);
     const fullDialog = el("dialog", {class:"ui-calendar-full-dialog", "aria-label":t("calendar")});
     const fullLabel = () => t(calendarFullView ? "ui_calendar_exit_full" : "ui_calendar_full");
     const fullButton = calMode !== "day" && el("button", {type:"button", class:"secondary ui-calendar-full-button",
       "aria-label":fullLabel(), title:fullLabel(), onclick:() => setFull(!calendarFullView)}, icon("fullscreen"));
     const toolbar = el("div", {class:"ui-calendar-toolbar"}, range,
       el("div", {class:"ui-calendar-view-controls"}, fullButton, modes, modeSelect));
+    aside(calSearch.trim().length >= 2);
     const calendarBoard = el("section", {class:"ui-calendar-board"}, toolbar, found, agendaBox, findDock);
     const boardSlot = el("div", {class:"ui-calendar-board-slot"}, calendarBoard, fullDialog);
     const positionControls = () => {
@@ -357,6 +377,30 @@ export async function viewCalendar() {
     if (calSearch.trim()) find();
   } catch (e) { loadFailed(e, { title: t("calendar"), again: viewCalendar }); }
 }
+// + opens the form at once; whether it is an event or a task is said by the switch at its top, and changing it keeps what was typed
+// (UX-19, as on the iPhone). `has` gives what the form holds, with the day under the other kind's name too.
+const kindWord = (key) => t(key).replace(/^\+\s*/, "");
+function kindSwitch(now, has) {
+  const draw = (kind) => {
+    if (kind === now) return;
+    const typed = pageChanged(), x = has();
+    if (kind === "event") eventForm(x); else taskForm(x);
+    if (typed) markChanged();
+    document.querySelector(".ui-entry-kind [aria-pressed=true]")?.focus({preventScroll:true});
+  };
+  return el("div", {class:"row cal-modes ui-entry-kind", role:"group", "aria-label":t("ui_add"), "data-keep":"off"}, [["event", "add_event"], ["task", "add_task"]].map(([kind, key]) =>
+    el("button", {type:"button", class:"chip" + (kind === now ? " on" : ""), "aria-pressed":String(kind === now), onclick:() => draw(kind)}, kindWord(key))));
+}
+// Times as minutes, never past the day's last one.
+const lateAsCan = (m) => hhmm(Math.min(m, 23 * 60 + 59));
+const nextHour = () => hhmm(Math.min(new Date().getHours() + 1, 23) * 60);
+// The end follows the start by an hour, or by the entry's own length, until the person sets an end themselves (UX-25).
+export function endFollows(start, end) {
+  const length = start && end && clockMin(end) > clockMin(start) ? clockMin(end) - clockMin(start) : 60;
+  const follows = !start || !!end;  // an entry saved with a start and no end stays so
+  let own = !!(start && end && clockMin(end) < clockMin(start));  // past midnight (22:00 to 02:00), as an imported plan may say: never replaced
+  return { own: () => { own = true; }, after: (now, was) => (own || !follows ? was : now ? lateAsCan(clockMin(now) + length) : "") };
+}
 // Saving or removing goes back to the page the entry was opened from: Home or the Calendar.
 export function eventForm(event) {
   rememberSpot();
@@ -364,33 +408,41 @@ export function eventForm(event) {
   let saving = false;
   const back = () => tab === "calendar" ? viewCalendar() : go(tab);
   const save = el("button",{type:"submit",class:"primary wide"},t("ui_save_event"));
-  e.person_ids = entryIds(e);
+  e.person_ids = event.person_ids || entryIds(e);
+  const end = endFollows(e.start_time, e.end_time);
+  const endField = field(t("end_time"), { type: "time", value: e.end_time || "", first: () => (e.start_time ? lateAsCan(clockMin(e.start_time) + 60) : nextHour()) }, (v) => { e.end_time = v; end.own(); });
+  const setStart = (v) => { e.start_time = v; e.end_time = endField.querySelector("input").value = end.after(v, e.end_time) || ""; alertDraw(); };
+  // An end of the repeats only means something once it repeats.
+  const untilField = field(t("until"), { type: "date", value: e.until || "" }, (v) => { e.until = v; });
+  const untilShown = () => { untilField.hidden = (e.repeat || "none") === "none"; };
+  untilShown();
   const [alertBox, alertDraw, alertValue] = alertSelect(e, () => e.start_time);
   const form = el("form", { class: "card", "data-keep": "", novalidate: true, onsubmit: async (ev) => {
     ev.preventDefault();
     if (saving || !allFilled()) return;
     saving = true; save.disabled = true; save.textContent = t("ui_saving_event");
-    const body = { title: e.title, starts_on: e.starts_on, start_time: e.start_time || null, end_time: e.end_time || null, person_ids: e.person_ids, location: e.location || null, note: e.note || null, repeat: e.repeat, until: e.until || null, priority: e.priority || "normal", alert: alertValue(), created_by: person?.id };
+    const body = { title: e.title, starts_on: e.starts_on, start_time: e.start_time || null, end_time: e.end_time || null, person_ids: e.person_ids, location: e.location || null, note: e.note || null, repeat: e.repeat, until: (e.repeat || "none") === "none" ? null : e.until || null, priority: e.priority || "normal", alert: alertValue(), created_by: person?.id };
     try { if (isNew) await post("/api/events", body); else await put(`/api/events/${e.id}`, body); calDay = e.starts_on; back(); } catch (err) { problem(err); }
     finally { saving = false; save.disabled = false; save.textContent = t("ui_save_event"); }
   } },
+    isNew && kindSwitch("event", () => ({ ...e, due_on: e.starts_on, alert: movedAlert(alertValue(), e.start_time, null) })),
     field(t("title_field"), { value: e.title || "", maxlength: 200, required: true }, (v) => { e.title = v; }),
-    field(t("date"), { type: "date", value: e.starts_on || "", required: true }, (v) => { e.starts_on = v; }),
-    el("div", { class: "grid2" }, field(t("start_time"), { type: "time", value: e.start_time || "" }, (v) => { e.start_time = v; alertDraw(); }), field(t("end_time"), { type: "time", value: e.end_time || "" }, (v) => { e.end_time = v; })),
-    personSelect(e.person_ids, (v) => { e.person_ids = v; }), prioritySelect(e.priority, (v) => { e.priority = v; }), alertBox,
     field(t("location"), { value: e.location || "", maxlength: 200 }, (v) => { e.location = v; }),
+    field(t("date"), { type: "date", value: e.starts_on || "", required: true }, (v) => { e.starts_on = v; }),
+    el("div", { class: "grid2" }, field(t("start_time"), { type: "time", value: e.start_time || "", first: nextHour }, setStart), endField),
+    personSelect(e.person_ids, (v) => { e.person_ids = v; }), prioritySelect(e.priority, (v) => { e.priority = v; }), alertBox,
     field(t("note"), { value: e.note || "", maxlength: 500 }, (v) => { e.note = v; }),
-    el("div", { class: "grid2" }, repeatSelect(e.repeat, (v) => { e.repeat = v; }), field(t("until"), { type: "date", value: e.until || "" }, (v) => { e.until = v; })),
+    el("div", { class: "grid2" }, repeatSelect(e.repeat || "none", (v) => { e.repeat = v; untilShown(); }), untilField),
     !isNew && e.repeat !== "none" && el("p", { class: "small" }, t("all_series")),
     save);
-  show(el("button", { class: "link", onclick: back }, icon("back"), t("calendar")), el("h2", {}, isNew ? t("add_event") : t("edit")), form,
-    !isNew && childMay("calendar","all") && el("button",{type:"button",class:"secondary",onclick:()=>eventMore(e,back)},t("ui_event_more")),
+  show(el("button", { class: "link", onclick: back }, icon("back"), t("calendar")), el("h2", {}, t(isNew ? "ui_add" : "edit")), form,
+    !isNew && childMay("calendar","all") && el("button",{type:"button",class:"danger wide",onclick:()=>removeEvent(e,back)},t("remove")),
     el("p", { class: "small" }, t("required_hint")));
 }
 export function taskForm(task) {
   rememberSpot();
   const x = { ...task }, isNew = !x.id;
-  x.person_ids = entryIds(x);
+  x.person_ids = task.person_ids || entryIds(x);
   const [alertBox, , alertValue] = alertSelect(x, () => null);
   // A repeating task counts on from its date, so the date becomes required once a repeat is chosen.
   const dueField = field(t("due"), { type: "date", value: x.due_on || "" }, (v) => { x.due_on = v; });
@@ -407,14 +459,15 @@ export function taskForm(task) {
     const body = { title: x.title, person_ids: x.person_ids, due_on: x.due_on || null, start_time: x.start_time || null, note: x.note || null, repeat: x.repeat, priority: x.priority || "normal", alert: alertValue(), created_by: person?.id };
     try { if (isNew) await post("/api/tasks", body); else await put(`/api/tasks/${x.id}`, body); go(tab); } catch (err) { problem(err); }
   } },
+    isNew && kindSwitch("task", () => ({ ...x, starts_on: x.due_on || calDay || isoDay(new Date()), alert: movedAlert(alertValue(), null, x.start_time) })),
     field(t("title_field"), { value: x.title || "", maxlength: 200, required: true }, (v) => { x.title = v; }),
     personSelect(x.person_ids, (v) => { x.person_ids = v; }), prioritySelect(x.priority, (v) => { x.priority = v; }),
     dueField,
-    field(t("task_time"), { type:"time", value:x.start_time || "" }, (v) => { x.start_time = v; }),
-    repeatSelect(x.repeat, (v) => { x.repeat = v; needDate(); }), alertBox,
+    field(t("task_time"), { type:"time", value:x.start_time || "", first:nextHour }, (v) => { x.start_time = v; }),
+    repeatSelect(x.repeat || "none", (v) => { x.repeat = v; needDate(); }), alertBox,
     field(t("note"), { value: x.note || "", maxlength: 500 }, (v) => { x.note = v; }),
     el("button", { class: "primary wide" }, t("save")));
-  show(el("button", { class: "link", onclick: () => go(tab) }, icon("back"), t("calendar")), el("h2", {}, isNew ? t("add_task") : t("edit")), form,
+  show(el("button", { class: "link", onclick: () => go(tab) }, icon("back"), t("calendar")), el("h2", {}, t(isNew ? "ui_add" : "edit")), form,
     !isNew && el("button", { class: "danger wide", onclick: async () => { if (!(await sure(t("remove_task_q"), { yes: t("remove"), danger: true }))) return; try { await api(`/api/tasks/${x.id}`, { method: "DELETE" }); go(tab); } catch (err) { problem(err); } } }, t("remove")),
     el("p", { class: "small" }, t("required_hint")));
 }
@@ -428,7 +481,7 @@ function bookedForm(task) {
       try { await post(`/api/tasks/${task.id}/booked`, { person_id: person?.id, starts_on: b.starts_on, start_time: b.start_time || null, location: b.location || null }); calDay = b.starts_on; go(tab); } catch (err) { problem(err); }
     } },
       field(t("date"), { type: "date", required: true }, (v) => { b.starts_on = v; }),
-      field(t("start_time"), { type: "time" }, (v) => { b.start_time = v; }),
+      field(t("start_time"), { type: "time", first: nextHour }, (v) => { b.start_time = v; }),
       field(t("location"), { maxlength: 200 }, (v) => { b.location = v; }),
       el("button", { class: "primary wide" }, t("save"))));
 }

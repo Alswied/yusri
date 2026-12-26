@@ -19,7 +19,7 @@ import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.3.2";
+export const APP_VERSION = "1.4.0";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -83,6 +83,10 @@ const ICONS = {
   server: "M5 4h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M5 13h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z M8 7.5h.01 M8 16.5h.01",
   settings: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z M9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z",
   wifi: "M4 9.5a12 12 0 0 1 16 0 M7 13a7.5 7.5 0 0 1 10 0 M10 16.4a3 3 0 0 1 4 0 M12 19.5h.01",
+  follow: "M5 5v5a4 4 0 0 0 4 4h10 M15 10l4 4-4 4",
+  unfold: "M6 9.5l6 6 6-6", fold: "M6 14.5l6-6 6 6",  // a row that opens in its place; the arrows with a shaft are a direction
+  dots: "M6 12h.01 M12 12h.01 M18 12h.01",
+  bellOff: "M6 16.5v-5a6 6 0 0 1 9.5-4.9 M18 10.5v6l1.6 1.8a.4.4 0 0 1-.3.7H7.5 M10 21.5h4 M4 4l16 16",
   grip: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3.5 12h17 M12 3c2.4 2.5 3.5 5.5 3.5 9s-1.1 6.5-3.5 9 M12 3c-2.4 2.5-3.5 5.5-3.5 9s1.1 6.5 3.5 9",
   phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 18h.01",
@@ -93,11 +97,13 @@ export function icon(name) {
   path.setAttribute("d", ICONS[name]); svg.append(path);
   return svg;
 }
+// A star beside a number, drawn like every other sign, and said aloud (VD-29).
+export const starMark = () => el("span", { class: "star-mark", role: "img", "aria-label": t("ui_reward_effect_stars") }, icon("star"));
 // What each button does, for the screens with the most of them. Icons match the buttons on that screen.
 export const LEGENDS = {
   data: { rows: [["copy", "leg_data_backup", "download_backup"], ["data", "leg_data_storage", "legn_data_storage"]] },
   photos: { rows: [["file", "leg_photo_upload", "photo_upload"], ["check", "leg_photo_select", "photo_select_all"], ["plus", "leg_photo_albums", "photo_new_album"], ["filter", "leg_photo_sort", "photo_sort"], ["eye", "leg_photo_saver", "photo_preview"], ["more", "leg_photo_manage", "photo_delete_all"]] },
-  home: { rows: [["plus", "leg_schedule_add", "ui_add"], ["camera", "leg_home_photo", "ui_scan_receipt"], ["file", "leg_home_file", "ui_upload_receipt"], ["edit", "leg_home_cards", "home_cards"], ["spark", "leg_home_ask", "ask_send"], ["people", "leg_home_routine_filters", "routines_today"]] },
+  home: { rows: [["plus", "leg_schedule_add", "ui_add"], ["camera", "leg_home_photo", "ui_scan_receipt"], ["spark", "leg_home_ask", "ask_send"], ["dots", "leg_home_more", "con_more"]] },
   stats: { rows: [[{ text: "stat_section" }, "leg_stats_section", "stat_section"], ["filter", "leg_stats_filter", "filter"], ["forward", "leg_stats_tap", "legn_stats_tap"]] },
   pricecheck: { rows: [[{ text: "purchases" }, "leg_tab_purchases", "purchases"], ["filter", "leg_pc_filter", "filter"], ["forward", "leg_pc_tap", "legn_pc_tap"], [{ text: "mk_same" }, "leg_mk_same", "mk_same"]] },
   products: { rows: [[{ text: "names_tab" }, "leg_tab_names", "names_tab"], ["filter", "leg_prod_filter", "filter"], ["edit", "leg_prod_edit", "edit"]] },
@@ -105,16 +111,16 @@ export const LEGENDS = {
     [{ text: "mk_same" }, "leg_mk_same", "mk_same"], ["filter", "leg_mk_filter", "filter"], ["edit", "leg_mk_edit", "mk_edit"]] },
   purchases: { rows: [[{ text: "pc_tab" }, "leg_tab_pc", "pc_tab"], ["filter", "leg_buy_filter", "filter"], ["receipt", "leg_buy_receipts", "buy_receipts"], ["edit", "leg_buy_correct", "correct_receipt"],
     ["clock", "leg_buy_warranty", "con_warranty_add"]] },
-  kids: { rows: [["camera", "leg_kid_photo", "kid_photo_btn"], ["plus", "leg_kid_own", "kid_own_btn"], ["file", "leg_kid_import", "imp_kid_btn"], ["trash", "leg_kid_erase", "kid_erase"]] },
-  routines: { rows: [["plus", "leg_rt_add", "add_routine"], ["back", "leg_rt_days", "earlier"], ["check", "leg_rt_tick", "done"], ["edit", "leg_rt_edit", "edit"], ["up", "leg_rt_move_up", "routine_move_up"], ["down", "leg_rt_move_down", "routine_move_down"]] },
-  waste: { rows: [["bin", "leg_waste_bins", "waste_settings_btn"], ["plus", "leg_waste_add", "waste_add_btn"], ["spark", "leg_waste_check", "waste_check"],
+  kids: { rows: [["camera", "leg_kid_photo", "kid_photo_btn"], ["plus", "leg_kid_own", "kid_own_btn"], ["file", "leg_kid_import", "imp_kid_btn"], ["dots", "leg_kid_more", "con_more"]] },
+  routines: { rows: [["plus", "leg_rt_add", "add_routine"], ["back", "leg_rt_days", "earlier"], ["check", "leg_rt_tick", "done"], ["grip", "leg_rt_drag", "drag_hint"], ["dots", "leg_rt_more", "con_more"]] },
+  waste: { rows: [["settings", "leg_waste_bins", "waste_settings"], ["plus", "leg_waste_add", "add"], ["dots", "leg_waste_more", "con_more"], ["spark", "leg_waste_check", "waste_check"],
     ["check", "leg_waste_save", "waste_save"]] },
-  contracts: { rows: [["filter", "leg_con_filter", "filter"], ["camera", "leg_con_scan", "con_scan"], ["edit", "leg_con_type", "con_type"], ["edit", "leg_con_edit", "edit"], [{ text: "con_price" }, "leg_con_price", "con_price"],
+  contracts: { rows: [["filter", "leg_con_filter", "filter"], ["plus", "leg_con_add", "add"], ["edit", "leg_con_edit", "edit"], [{ text: "con_price" }, "leg_con_price", "con_price"],
     [{ text: "con_cancelled" }, "leg_con_cancelled", "con_cancelled"], [{ text: "con_more" }, "leg_con_more", "con_more"], ["chart", "leg_con_year", "con_year"]], foot: "leg_con_foot" },
-  calendar: { rows: [["plus", "leg_schedule_add", "ui_add"], ["check", "leg_cal_tick", "done"], ["repeat", "leg_cal_later", "repeats"], [{ text: "task_undo" }, "leg_cal_undo", "task_undo"], ["phone", "leg_cal_feed", "feed_mine"]], foot: "leg_cal_alert" },
+  calendar: { rows: [["plus", "leg_schedule_add", "ui_add"], ["check", "leg_cal_tick", "done"], ["repeat", "leg_cal_later", "repeats"], ["phone", "leg_cal_feed", "feed_mine"]] },
   imports: { rows: [["file", "leg_imp_file", "legn_imp_file"], [{ text: "imp_c_both" }, "leg_imp_both", "imp_c_both"], [{ text: "imp_c_reminder" }, "leg_imp_reminder", "imp_c_reminder"],
     [{ text: "imp_c_skip" }, "leg_imp_skip", "imp_c_skip"], [{ text: "imp_save" }, "leg_imp_save", "imp_save"]], foot: "leg_imp_foot" },
-  stock: { rows: [["barcode", "leg_scan", "legn_scan"], ["file", "leg_photo", "legn_photo"], ["plus", "leg_add", "legn_add"], ["trash", "leg_bin", "thrown"], ["edit", "leg_edit", "legn_edit"], ["minus", "leg_down", "legn_less"], ["plus", "leg_up", "legn_more"]], foot: "leg_stock_foot",
+  stock: { rows: [["barcode", "leg_scan", "legn_scan"], ["file", "leg_photo", "legn_photo"], ["plus", "leg_add", "legn_add"], ["dots", "leg_stock_more", "con_more"], ["minus", "leg_down", "legn_less"], ["plus", "leg_up", "legn_more"]], foot: "leg_stock_foot",
     tips: ["tip_stock_name", "tip_stock_one", "tip_stock_split", "tip_stock_link"] },
   names: { rows: [[{ text: "products" }, "leg_tab_products", "products"], [{ text: "names_f_all" }, "leg_names_all", "names_f_all"], [{ text: "names_f_same" }, "leg_names_same", "names_f_same"], [{ text: "names_f_unused" }, "leg_names_unused", "names_f_unused"], ["info", "leg_names_printed", "on_receipt"], ["translate", "leg_names_suggest", "legn_translate"],
     [{ idea: "check" }, "leg_names_take", "legn_take"], [{ idea: "x" }, "leg_names_turn_down", "legn_turn_down"], ["trash", "leg_names_remove", "legn_remove_tr"]] },
@@ -126,7 +132,7 @@ export const LEGENDS = {
   training: { rows: [[{ text: "extra_on_btn" }, "leg_training_on", "extra_on_btn"], ["trash", "leg_training_delete", "training_delete"]] },
   extras: { rows: [[{ text: "switch_name" }, "leg_extra_on", "switch_name"],
     ["copy", "leg_ha_copy", "setup_copy"], [{ text: "ha_new_token" }, "leg_ha_token", "ha_new_token"]] },
-  shop: { rows: [["cart", "leg_make", "legn_fill"], ["copy", "leg_copy", "legn_copy"], ["minus", "leg_less", "legn_less"], ["plus", "leg_more", "legn_more"], ["edit", "leg_shop_edit", "legn_edit"], ["x", "leg_remove", "legn_remove"], ["plus", "leg_shop_add", "legn_add_item"]], foot: "leg_shop_foot" },
+  shop: { rows: [["cart", "leg_make", "legn_fill"], ["copy", "leg_copy", "legn_copy"], ["minus", "leg_less", "legn_less"], ["plus", "leg_more", "legn_more"], ["dots", "leg_remove", "con_more"], ["plus", "leg_shop_add", "legn_add_item"]], foot: "leg_shop_foot" },
 };
 // Every popup dismisses on an outside tap or Escape. Dismissal resolves as Cancel (null). Once something in it was
 // changed, it asks first (UX-01, unsaved.js).
@@ -139,7 +145,7 @@ export function modal(build, labelId = null) {
     const finish = (value) => {
       if (settled) return;
       settled = true;
-      box.close(); box.remove(); done(value);
+      box.close(); box.remove(); letBack(); done(value);
     };
     const dismiss = () => {
       if (settled || asking) return;
@@ -231,6 +237,45 @@ export const titleRow = (tag, title, ...after) => el("div", { class: "title-row"
 // one button. action: [words, what the tap does], a button of its own, or false for someone who may only look.
 export const emptyState = (name, text, action = null) => el("div", { class: "empty-state" }, el("span", { class: "empty-icon", "aria-hidden": "true" }, icon(name)),
   el("p", {}, text), Array.isArray(action) ? el("button", { class: "primary", type: "button", onclick: action[1] }, action[0]) : action);
+// The words of a row, which open it for changing on a tap (UX-06); for whoever may only look they are plain words. What stands in it are spans.
+// A row opens or closes in its place: it stays where the finger is. Closed from its far end, it comes back into sight below the top bar,
+// which may itself have scrolled away with the page.
+export function holdPlace(row, change) {
+  const top = row.getBoundingClientRect().top;
+  change();
+  const under = Math.max(0, $("title")?.closest("header")?.getBoundingClientRect().bottom || 0);
+  window.scrollBy(0, row.getBoundingClientRect().top - Math.max(top, under + 8));
+}
+export const rowOpen = (cls, open, ...words) => (open ? el("button", { class: `row-open ${cls}`, type: "button", onclick: open }, ...words) : el("div", { class: `row-open ${cls}` }, ...words));
+// One ⋯ on a row for what is done to it now and then, so a row shows one button and not four (UX-06, UX-16, UX-28).
+// items: [picture, words, what it does, true when something goes away]; false ones are left out. Nothing left: no button.
+export function rowMenu(name, items) {
+  const list = items.filter(Boolean);
+  if (!list.length) return null;
+  return el("button", { class: "mini row-menu", type: "button", "aria-label": `${t("con_more")}: ${name}`, title: t("con_more"), "aria-haspopup": "dialog",
+    onclick: async (e) => {
+      e.stopPropagation();  // a row that opens on a tap stays shut
+      await openMenu(name, list);
+    } }, icon("dots"));
+}
+// The sheet behind ⋯ and behind +. A fifth entry, the kinds of file, makes it a photo or file for the AI to read: a real input under the finger, because a
+// click made by a script left the choice shut on some phones. With the AI off the tap says so instead.
+async function openMenu(name, list) {
+  const at = await modal((finish) => [el("h3", {}, name), el("div", { class: "row-menu-list" }, list.map(([picture, words, , danger, files], i) => files
+    ? el("label", { class: "row-menu-act filebtn-wrap", "data-needs-ai": "" }, icon(picture), el("span", { class: "grow" }, words),
+      el("input", { type: "file", accept: files, "aria-label": words, onchange: (e) => { const file = e.target.files[0]; if (file) { finish(null); list[i][2](file); } } }))
+    : el("button", { type: "button", class: "row-menu-act" + (danger ? " bad" : ""), onclick: () => finish(i) }, icon(picture), el("span", { class: "grow" }, words)))),
+  el("button", { class: "secondary wide", type: "button", onclick: () => finish(null) }, t("close"))]);
+  if (Number.isInteger(at)) list[at][2]();
+}
+// The + of a page (UX-39, UX-43, UX-44): one button, and what can be added stands behind it, with items as in rowMenu.
+export function plusMenu(key, items) {
+  const list = items.filter(Boolean);
+  return list.length > 0 && el("button", { class: "primary add-btn", type: "button", "aria-label": t(key), title: t(key), "aria-haspopup": "dialog", onclick: () => openMenu(t(key), list) }, icon("plus"));
+}
+// Putting a row in another place without dragging it: the four moves, for its ⋯ (UX-37). move(to) puts it at that place.
+export const orderMoves = (at, count, move) => [at > 0 && ["top", t("order_top"), () => move(0)], at > 0 && ["up", t("order_up"), () => move(at - 1)],
+  at < count - 1 && ["down", t("order_down"), () => move(at + 1)], at < count - 1 && ["bottom", t("order_bottom"), () => move(count - 1)]];
 // A question before something happens (UX-05): the question itself is the title, what follows from it stands below, and
 // the button says what it does ("Delete"), never "Yes"; red when something goes away. The text is one sentence or
 // more: the question is found in it, so no text needs a second key.
@@ -269,7 +314,7 @@ export const askPersonPin = (p) => modal((finish) => {
     if (res.ok) return finish(true);
     let code = "other"; try { code = (await res.json()).detail; } catch { /* keep other */ }
     const wait = /^pin_wait_(\d+)$/.exec(code);
-    note.textContent = wait ? (+wait[1] >= 120 ? t("pin_wait_min", { n: Math.ceil(wait[1] / 60) }) : t("pin_wait", { n: wait[1] })) : t(code === "wrong_pin" ? "pin_wrong" : "err_other");
+    note.textContent = wait ? (+wait[1] >= 120 ? counted("pin_wait_min", Math.ceil(wait[1] / 60)) : counted("pin_wait", +wait[1])) : t(code === "wrong_pin" ? "pin_wrong" : code === "disk_full" ? "err_disk_full" : "err_other");
     input.value = ""; input.focus();
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
@@ -286,7 +331,7 @@ export function aiJob({ quiet = false, text = t("reading"), id = Math.random().t
     if (!line.isConnected) return;
     try {
       const r = await (await fetch(`/api/scan/status?job=${id}`)).json();
-      line.textContent = r.ahead > 0 ? (r.ahead === 1 ? t("waiting_job") : t("waiting_jobs", { n: r.ahead })) : quiet ? "" : text;
+      line.textContent = r.ahead > 0 ? (r.ahead === 1 ? t("waiting_job") : counted("waiting_jobs", r.ahead)) : quiet ? "" : text;
     } catch { /* keep the last word */ }
     setTimeout(look, 2000);
   };
@@ -297,6 +342,9 @@ export function aiJob({ quiet = false, text = t("reading"), id = Math.random().t
 export function pinLink(href, cls, text) {
   return isAdmin() ? el("a", { href, download: true }, el("button", { class: cls }, text)) : null;
 }
+// How a page moves to a place by itself: it glides, or jumps with less motion, whether the device or Yusri's own setting says so. A style sheet
+// cannot stop a glide a script asks for.
+export const glide = () => (document.documentElement.dataset.uiMotion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const THEMES = { green: "#1f6f5c", blue: "#1d5fa8", purple: "#6b3fa0", rose: "#a8325a", orange: "#a84f12", burgundy: "#7b1e3a", slate: "#475569", teal: "#0e6b78", navy: "#1e3a8a", indigo: "#4a3fc4", magenta: "#962a88", red: "#b42318", brown: "#7a4a24", olive: "#55661a", gold: "#805a00", forest: "#2b6a2f", graphite: "#2e3238" };
 // Burgundy until someone picks another colour. The logo in the browser tab, and the icon a phone puts on its home
 // screen when Yusri is added there, take the chosen colour (an icon already on a home screen keeps the colour it was
@@ -342,7 +390,7 @@ function foldPicker(current, label, options) {
   const head = el("button", { type: "button", class: "fold-head", "aria-expanded": "false", onclick: () => {
     box.hidden = !box.hidden; head.setAttribute("aria-expanded", String(!box.hidden));
     if (!box.hidden) box.replaceChildren(...options(() => { box.hidden = true; head.setAttribute("aria-expanded", "false"); }));
-  } }, current, el("span", { class: "grow" }, label), icon("down"));
+  } }, current, el("span", { class: "grow" }, label), icon("unfold"));
   return [head, box];
 }
 export function iconCard() {
@@ -398,7 +446,7 @@ export async function sendPersonPrefs() {
   if (!person || !Object.keys(prefsWaiting).length) return;
   const values = prefsWaiting; prefsWaiting = {};
   try { await putJson(`/api/people/${person.id}/prefs`, { values }); }
-  catch { prefsWaiting = { ...values, ...prefsWaiting }; }  // no connection: sent with the next change
+  catch (e) { prefsWaiting = { ...values, ...prefsWaiting }; if (e.message === "disk_full") problem(e); }  // no connection: sent with the next change
 }
 // On sign-in: the person's saved settings replace this device's copy. The first time, this device's own become theirs.
 export async function loadPersonPrefs() {
@@ -452,6 +500,14 @@ export let shopEditing = null, shopTimer = null, person = null, lang = store.get
 // A number with decimals in a text reads as the person's language writes it: 1,5 in German, 1.5 in English (#4).
 export const dec = (n) => (typeof n === "number" && !Number.isInteger(n) ? n.toLocaleString(localeTag(), { maximumFractionDigits: 2 }) : n);
 export function t(key, vars = {}) { return (TEXT[lang]?.[key] || TEXT.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => (k === "c" ? home.symbol : dec(vars[k]))); }
+// "1 item", "6 items": the word follows the number, as each language has it; Arabic has a form of its own for one, two, a few and many.
+// A whole sentence works the same way: its own form (`signed_out_n_two`) where a language has one, else the sentence itself.
+export function counted(word, n, vars = { n }) {
+  const form = new Intl.PluralRules(lang).select(n), has = (key) => key in (TEXT[lang] ?? {});
+  if (!has(word)) return t(has(`n_${word}_${form}`) ? `n_${word}_${form}` : `n_${word}_other`, vars);
+  const own = `${word}_${n !== 1 && form === "one" ? "other" : form}`;  // French says "one" for 0 too, and that sentence has a 1 in it
+  return t(has(own) ? own : word, vars);
+}
 // Each person sees a name in their language. It's a change of display only: what's stored stays as typed or printed.
 export function shown(name) {
   const key = String(name ?? "").toLowerCase(), side = nameSlot(lang), mine = side === "de" ? namesDe : namesEn, other = side === "de" ? namesEn : namesDe;
@@ -561,7 +617,7 @@ export function oneSeparator(input) {
 // saved changes meaning. A unit read from an older receipt that fits none of these stays as it is ("other").
 // Piece words typed by hand or read from receipts (Stück, Stk., pcs, x…) mean pieces, the same as no unit.
 const PIECE_WORDS = /^(st(ü|ue|u)?c?k\.?|stk\.?|st\.?|pieces?|pcs\.?|pc\.?|x|mal|anzahl|count|einheit|unit)$/i;
-const plainUnit = (u) => { const w = String(u || "").trim(); return !w || PIECE_WORDS.test(w) ? "" : ["g", "kg", "ml", "cl", "l"].includes(w.toLowerCase()) ? w.toLowerCase() : w; };
+export const plainUnit = (u) => { const w = String(u || "").trim(); return !w || PIECE_WORDS.test(w) ? "" : ["g", "kg", "ml", "cl", "l"].includes(w.toLowerCase()) ? w.toLowerCase() : w; };
 export const soldMode = (o) => ["g", "kg"].includes(plainUnit(o.unit)) ? "weight" : ["ml", "cl", "l"].includes(plainUnit(o.unit)) ? "volume"
   : plainUnit(o.unit) ? "other" : o.pack_unit ? "pack" : "piece";
 export const shortUnit = (u) => !plainUnit(u) || u === "piece" ? t("unit_piece") : plainUnit(u);
@@ -569,20 +625,20 @@ export const shortUnit = (u) => !plainUnit(u) || u === "piece" ? t("unit_piece")
 export const countText = (i) => (soldMode(i) === "pack" ? `${amount(i.quantity)} ${t("unit_pack")}` : sized(i.quantity, i.unit));
 // "500 g" in one piece, also in an Arabic line; an Arabic word for a piece simply follows its number.
 const sized = (n, unit) => { const text = `${amount(n)} ${shortUnit(unit)}`; return !plainUnit(unit) || unit === "piece" ? text : leftToRight(text); };
-export const packText = (i) => soldMode(i) === "pack" && i.pack_amount ? t("pack_inside", { n: amount(i.pack_amount), u: shortUnit(i.pack_unit) }).replace(`${amount(i.pack_amount)} ${shortUnit(i.pack_unit)}`, () => sized(i.pack_amount, i.pack_unit)) : "";
+export const packSize = (i) => (soldMode(i) === "pack" && i.pack_amount ? sized(i.pack_amount, i.pack_unit) : "");
 export const typedNumber = (v) => { const n = parseFloat(String(v).replace(",", ".")); return n > 0 ? n : null; };
 export const shownNumber = (n) => n == null ? "" : String(Math.round(n * 1000) / 1000).replace(".", decimalMark());
 export function soldAs(o, changed = () => {}) {
   o.unit = plainUnit(o.unit);
   let mode = soldMode(o);
   const box = el("div");
-  const count = (label) => field(label, { value: shownNumber(o.quantity), inputmode: "decimal", required: true }, (v) => { o.quantity = typedNumber(v); changed(); });
+  const count = (label) => field(label, { value: shownNumber(o.quantity), inputmode: "decimal", required: true, "data-part": "quantity" }, (v) => { o.quantity = typedNumber(v); changed(); });
   const units = (list, key) => el("label", {}, t("unit"), el("select", { onchange: (e) => { o[key] = e.target.value; changed(); } },
     list.map((u) => el("option", { value: u, selected: u === o[key] }, shortUnit(u)))));
   const draw = () => keepPlace(box, () => box.replaceChildren(...{
     piece: [count(t("sold_how_many"))],
     pack: [el("div", { class: "grid3" }, count(t("sold_packs")),
-      field(t("sold_inside"), { value: shownNumber(o.pack_amount), inputmode: "decimal", required: true }, (v) => { o.pack_amount = typedNumber(v); changed(); }),
+      field(t("sold_inside"), { value: shownNumber(o.pack_amount), inputmode: "decimal", required: true, "data-part": "pack" }, (v) => { o.pack_amount = typedNumber(v); changed(); }),
       units(["piece", "g", "kg", "ml", "cl", "l"], "pack_unit"))],
     weight: [el("div", { class: "grid2" }, count(t("sold_how_much")), units(["kg", "g"], "unit"))],
     volume: [el("div", { class: "grid2" }, count(t("sold_how_much")), units(["l", "ml", "cl"], "unit"))],
@@ -617,7 +673,7 @@ export function pricePair(o, required = false, changed = () => {}) {
     return { q: q / f, u: m === "pack" ? t("unit_pack") : m === "piece" ? t("unit_piece") : { g: "kg", ml: "l", cl: "l" }[o.unit] || o.unit }; };
   const each = () => (o.price_cents == null || !(per().q > 0) ? "" : euros(printedEach(o) ?? Math.round(o.price_cents / per().q)));
   const one = field(t("price_per", { u: per().u }), { value: each(), inputmode: "decimal" }, () => { from = "one"; sync(); });
-  const all = field(t("price_total"), { value: euros(o.price_cents), inputmode: "decimal", required }, () => { from = "total"; sync(); });
+  const all = field(t("price_total"), { value: euros(o.price_cents), inputmode: "decimal", required, "data-part": "price" }, () => { from = "total"; sync(); });
   const [a, b] = [one.querySelector("input"), all.querySelector("input")];
   function sync() {
     const { q, u } = per();
@@ -662,7 +718,10 @@ export function toast(message, action, ms) {
     action && el("button", { class: "toast-act", type: "button", onclick: () => { n.remove(); action.run(); } }, action.label));
   if (undo) n.style.marginBottom = `${undo.offsetHeight + 8}px`;
   document.body.append(n);
+  // Over an open window, which lies on the browser's top layer: behind it the message would be dimmed or hidden.
+  if (document.querySelector("dialog[open]") && n.showPopover) { n.popover = "manual"; n.showPopover(); }
   setTimeout(() => n.remove(), ms || Math.max(action ? 7000 : 0, readingTime(message)));
+  return n;
 }
 
 // Each page that opens gets the next number (page() counts). An answer that was asked for by an earlier page comes back
@@ -775,6 +834,7 @@ export async function api(path, options = {}, again = false) {
   // they also redrew for their own tick, and Home came back at the top while somebody was scrolled down it
   // (Hadi, 5 Dec 2026). The page already shows its own change; only somebody else's is worth a redraw.
   else setOwnChange(true);
+  if (!reads) document.querySelectorAll?.(".toast.failed").forEach((n) => n.remove());  // saved now: "nothing was written" must not stand there any more
   if (data && data.ai && data.ai.fell_back) toast(t("ai_fell_back"));  // the AI server didn't answer (AI2)
   if (reads && asked !== navSeq) throw new Error("stale");
   return data;
@@ -832,7 +892,7 @@ export const sendWaiting = () => sendingTicks || (sendingTicks = (async () => {
     }
     keepTicks(waitingTicks().filter((x) => x.op !== q.op));
   }
-  if (sent) toast(t("ticks_sent", { n: sent }));
+  if (sent) toast(counted("ticks_sent", sent));
   // Three names and then how many more. The message sits in a box the width of the phone and nothing limits its
   // height, so a whole shop's worth of names would have covered the screen. Brackets and a number need no
   // translating, which is why the count goes here rather than into a word of its own.
@@ -843,7 +903,7 @@ export const sendWaiting = () => sendingTicks || (sendingTicks = (async () => {
 export const problem = (e) => {
   if (e.message === "stale") return;
   if (e.message === "model_unavailable") { aiOff = true; aiOffNotice(); return; }  // any AI feature, marked or not
-  toast(TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other"));
+  toast(TEXT[lang]["err_" + e.message] ? t("err_" + e.message) : t("err_other"))?.classList.add("failed");
 };
 // When the AI model is off (Hadi, 4 Dec 2026): a button that needs it says so in a pop-up when tapped, instead of a
 // notice on the page. Ask Yusri is not one of them (Hadi, 23 Dec 2026): it opens, and only a question the AI must read
