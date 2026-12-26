@@ -66,7 +66,7 @@ USED = _words(*[
 # "Something", "nothing": what was eaten is not said, or it was nothing.
 VAGUE = _words(r"something|nothing|anything|etwas|irgendwas|irgendetwas|nichts|kaum|quelque chose|rien|algo|nada|شيئا|شيء|أي شيء")
 # Words with which nobody means the stock, once a person is there.
-TROUBLE = _words(r"help|hilfe|aide|secours|ayuda|socorro|النجدة|مساعدة|ambulance|krankenwagen|notarzt|rettung\w*|doctor|arzt|ärztin|médecin|médico|طبيب|إسعاف|الإسعاف|hospital|krankenhaus|klinik|hôpital|مستشفى|المستشفى|blood|bleed\w*|blut\w*|sang|saigne\w*|sangre|sangra\w*|دم|ينزف|تنزف|breath\w*|atem\w*|atmet|geatmet|souffle|respire\w*|aliento|respira\w*|يتنفس|تتنفس|threw up|throws up|himself|herself|sich selbst|floor|ground|boden|par terre|al suelo|en el suelo|على الأرض")
+TROUBLE = _words(r"help|hilfe|aide|secours|ayuda|socorro|النجدة|مساعدة|ambulance|krankenwagen|notarzt|notärztin|(?:ärztlicher? )?notdienst|ambulanz|(?:le |du |au )samu|samu (?:pour|vite)|ambulancia|paramedics?|emergency doctor|rettung\w*|doctor|arzt|ärztin|médecin|médic[oa]|طبيب|إسعاف|الإسعاف|hospital|krankenhaus|klinik|hôpital|مستشفى|المستشفى|blood|bleed\w*|blut\w*|sang|saigne\w*|sangre|sangra\w*|دم|ينزف|تنزف|breath\w*|atem\w*|atmet|geatmet|souffle|respire\w*|aliento|respira\w*|يتنفس|تتنفس|threw up|throws up|himself|herself|sich selbst|floor|ground|boden|par terre|al suelo|en el suelo|على الأرض")
 # A name nobody here has, such as a guest's, at the very start: "Jonas has". Things are used and bought; they seldom have.
 _VERBS = r"hat|hatte|has|had|ate|took|feels|was|is|does|did|fell|went|goes|came|sleeps|slept|cries|cried|looks|sits|sat|lies|lay|left|forgot|got|sang|played|showed|queued|likes|starts|should|stares?|stared|turned|turns|keeps|kept|falls|seems?|hurts?|cut|burnt|burned|shakes|shook|talks|talked|says|said|walks|walked|runs|ran|jumped|slipped|coughs|vomited|screams?|screamed|became|gets|stopped|cannot|can|will|wants|starrt|schaut|kippt|fällt|wirkt|hustet|spricht|redet|sagt|wird|wurde|bleibt|hängt|schreit|atmet|stürzt|klagt|kann|will|regarde|tombe|semble|reste|parle|dit|tousse|vomit|crie|devient|peut|mira|cae|parece|habla|dice|tose|vomita|grita|sigue|lleva|puede|[يت](?!غيير|نظيف|فاح|قطين|خزين|عبئة|وابل|مور)\w{3,}|war|ist|fiel|ging|geht|kam|kommt|schläft|schlief|weint|sieht|sitzt|saß|liegt|lag|mag|soll|nimmt|steht|fühlt|est|était|s['’]est|dort|pleure|va|vient|aime|n['’]\w+|ne|doit|oublie|está|estaba|es|fue|duerme|llora|va|viene|tiene|quiere|no|se|كان|كانت|نام|نامت|وقف|وقفت|غنت|غنى|بكى|بكت|ذهب|ذهبت|لم|لا|a|n['’]a|ha|no ha|أكل|أخذ"
 SUBJECT = _words(r"(?<=^)(?!(?:half|such|just|only|quite|who|what|which|where|how|we|you|wer|was|wie|wo|wir|man|qui|que|quoi|on|quién|qué|there|it|es|das|il y|من|ما|كم|هل)\b)\w+ (?:" + _VERBS + r")")
@@ -108,9 +108,13 @@ def _has_time(said: str) -> bool:
         return True
 
 
+# "Milch nicht vergessen", "N'oublie pas le lait": how a family writes a list. What is left is judged like any other sentence.
+FORGET = _words(r"(?:bitte )?(?:nicht|nie) vergessen|don't forget(?: (?:to (?:buy|get)|the))?|(?:n'oublie[zr]? pas|ne pas oublier)(?: (?:d'acheter|de prendre))?(?: (?:le|la|les|du|des|de la))?|"
+                r"no (?:te )?olvid(?:es|ar|éis|emos)(?: (?:comprar|de comprar))?(?: (?:la|el|las|los))?|لا تنس(?:ى|ي|وا)?")
 def clean(text: str) -> str:
     """With the straight apostrophe: a phone's keyboard types the curved one ("won’t"), and the words here have the straight one."""
-    return text.strip().replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+    said = text.strip().replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+    return FORGET.sub(" ", said).strip(" :,،") if FORGET.search(said) else said
 
 
 def _person(said: str, family: list[str]):
@@ -152,7 +156,7 @@ def breaks_in(text: str, family: list[str], medical, about_health) -> bool:
 def _told_one(said: str, family: list[str], medical, about_health, known) -> bool:
     if SUDDEN.fullmatch(said.strip(" .!?؟¿¡")) or grave(said):
         return True
-    if SMALL_TALK.fullmatch(said.strip(" .!")) or A_PLAN.fullmatch(said.strip(" .!")) and not _alarming(said):
+    if SMALL_TALK.fullmatch(said.strip(" .!")) or A_PLAN.fullmatch(said.strip(" .!")) and not DOCTOR_TODAY.fullmatch(said.strip(" .!")) and not _alarming(VISIT.sub(" ", said)):
         return False
     if re.search("[?؟¿]", said):
         if (ASKS.search(said) or IF_FIRST.search(said)) and not BEGINS.search(said) or WHY.search(said) and not BODY.search(said) or (MINE.search(said) or OUR_THING.search(said)) and not _alarming(said):
@@ -179,12 +183,20 @@ OUR_THING = re.compile(r"^(?:is|are|ist|sind|est-ce que|est|sont|está|están|es
 SINCE = _words(r"since|for (?:\w+ )?(?:days?|hours?|weeks?)|ago|yesterday|last (?:night|week|\w+day)|seit|gestern|vor|letzte\w*|vorgestern|depuis|hier|dernière?|desde|ayer|anoche|hace|pasad[oa]|منذ|أمس|من (?:ساعة|ساعات|الصبح|يوم)")
 # A sentence that is nothing but a plan: who, one thing out of this list, and when. A day alone excuses nothing: "Emil fell off the wall on
 # Monday" has one too.
-_WHEN = (r"(?:today|tomorrow|tonight|(?:on |next |this |every )?(?:mon|tues|wednes|thurs|fri|satur|sun)days?|next week|at \d{1,2}(?::\d\d)?(?: ?(?:am|pm|o'clock))?|heute|morgen|übermorgen|heute abend|morgen (?:früh|abend)|(?:am |nächsten |jeden |diesen )?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?|nächste woche|um \d{1,2}(?::\d\d)?(?: uhr)?|\d{1,2}(?::\d\d)? uhr|"
+_WHEN = (r"(?:today|tomorrow|tonight|(?:on |next |this |every )?(?:mon|tues|wednes|thurs|fri|satur|sun)days?|next week|at (?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:[:.]\d\d)?(?: ?(?:am|pm|o'clock))?|the day after tomorrow|heute|morgen|übermorgen|heute abend|morgen (?:früh|abend)|(?:am |nächsten |jeden |diesen )?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?|nächste woche|um (?:halb )?(?:\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?:[:.]\d\d)?(?: uhr)?|\d{1,2}(?:[:.]\d\d)? uhr|\d{1,2}:\d\d|"
          r"aujourd'hui|demain|ce soir|(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?|à \d{1,2} ?h(?:eures?)?\d{0,2}|hoy|mañana|esta tarde|(?:el |los )?(?:lunes|martes|miércoles|jueves|viernes|sábados?|domingos?)|a las? \d{1,2}(?::\d\d)?|اليوم|غدا|(?:يوم )?(?:ال)?(?:اثنين|ثلاثاء|أربعاء|خميس|جمعة|سبت|أحد)|الساعة \w+)")
 _DOING = (r"(?:(?:a |an |the |her |his |my |ein(?:e|en)? |den |die |das |seine?n? |ihre?n? |un |une |le |la |l'|du |de la |el |una |clase de |cours de )?(?:swimming|football|soccer|training|practice|piano|guitar|violin|ballet|dance|dancing|gym|gymnastics|judo|karate|tennis|basketball|choir|music|school|kindergarten|lessons?|class|course|exam|test|match|game|birthday|party|dentist|hairdresser|playdate|trip|\w*schwimmen|fußball|turnen|klavier|gitarre|geige|ballett|tanzen|reiten|chor|musik|schule|kita|kindergarten|\w*unterricht|\w*kurs|prüfung|klassenarbeit|spiel|geburtstag|\w*feier|zahnarzt|friseur|ausflug|"
           r"natation|foot|football|entraînement|piano|guitare|violon|danse|judo|tennis|chorale|musique|école|crèche|cours|examen|contrôle|match|anniversaire|fête|dentiste|coiffeur|sortie|natación|fútbol|entrenamiento|guitarra|violín|baile|danza|coro|música|escuela|colegio|clase|partido|cumpleaños|fiesta|dentista|peluquero|excursión|سباحة|كرة قدم|تدريب|بيانو|مدرسة|درس|امتحان|مباراة|عيد ميلاد|حفلة|موعد))")
 _WHO = r"(?:(?:my |our |mein |meine |unser |unsere |mon |ma |notre |mi |nuestr[oa] )?[^\W\d_]+)"
-A_PLAN = re.compile(rf"(?!(?:the|our|das|unser|le|notre|el|nuestro) (?:baby|bébé|bebé) (?:is coming|comes|kommt|vient|viene))(?:{_WHEN} )?(?:{_WHO} (?:has|have|hat|habe|haben|geht (?:zum|zur|in die)|goes to|is at|a|ai|va à|tiene|tengo|va al?|عنده|عندها|لديه|لديها) (?:{_WHEN} )?{_DOING}|{_WHO}(?:'?s)? {_DOING} (?:is|ist|est|es) {_WHEN}|l'anniversaire de {_WHO} est {_WHEN}|el cumpleaños de {_WHO} es {_WHEN}|{_WHO} (?:kommt|comes|is coming|visits(?: us)?|besucht uns|vient|viene|يأتي|تأتي)(?: {_WHEN})?(?: (?:zu besuch|for dinner|to visit|zum essen|dîner|a cenar))?|{_WHO} {_DOING}|{_DOING} {_WHO})(?: {_WHEN}){{0,2}}", re.I)
+# A visit that is an appointment only with its day: "Doctor for Sam" may be a call for one.
+_VISIT = (r"(?:(?:a |an |the |ein(?:e|en)? |den |die |das |un |une |le |la |el |una )?(?:dentist|orthodontist|p(?:a)?ediatrician|optician|vet|doctor(?:'s)?|check-?up|vaccination|(?:dentist |doctor(?:'s)? )?appointment|(?!not|rettungs)\w*arzt|(?!not|rettungs)\w*ärztin|\w*termin|impfung|vorsorge|untersuchung|kieferorthopäde|"
+          r"(?:rendez-vous|rdv)(?: (?:chez )?(?:le |la )?(?:dentiste|médecin|pédiatre))?|dentiste|médecin|pédiatre|vaccin|cita(?: (?:con el |con la |del? )?(?:dentista|médico|médica|pediatra))?|dentista|médico|pediatra|vacuna|موعد(?: (?:طبيب الأسنان|الطبيب|طبيب الأطفال))?|طبيب الأسنان|(?:ال)?طبيب|لقاح))")
+VISIT = re.compile(rf"(?<!\w){_VISIT}(?!\w)", re.I)
+_FOR = r"(?:(?: (?:for|für|with|mit|pour|avec|para|con))? " + _WHO + r"| ل[^\W\d_]+)?"
+# "Doctor for grandpa today", with no time: that may be a call for one, not a plan. A dentist or a vet is none.
+DOCTOR_TODAY = re.compile(r"(?=.*(?<!\w)(?:doctor(?:'s)?|(?:arzt|ärztin)|médecin|médic[oa]|(?:ال)?طبيب)(?!\w)(?! appointment| الأسنان))"
+                          r"(?=.*(?<!\w)(?:today|tonight|heute|heute abend|aujourd'hui|ce soir|hoy|esta tarde|اليوم)(?!\w))(?!.*\d)(?!.*(?<!\w)(?:appointment|termin|rendez-vous|rdv|cita|موعد)).*", re.I)
+A_PLAN = re.compile(rf"(?!(?:the|our|das|unser|le|notre|el|nuestro) (?:baby|bébé|bebé) (?:is coming|comes|kommt|vient|viene))(?:{_WHEN} )?(?:{_WHO} (?:has|have|hat|habe|haben|geht (?:zum|zur|in die)|goes to|is at|a|ai|va à|tiene|tengo|va al?|عنده|عندها|لديه|لديها) (?:{_WHEN} )?{_DOING}|{_WHO}(?:'?s)? {_DOING} (?:is|ist|est|es) {_WHEN}|l'anniversaire de {_WHO} est {_WHEN}|el cumpleaños de {_WHO} es {_WHEN}|{_WHO} (?:kommt|comes|is coming|visits(?: us)?|besucht uns|vient|viene|يأتي|تأتي)(?: {_WHEN})?(?: (?:zu besuch|for dinner|to visit|zum essen|dîner|a cenar))?|{_WHO} {_DOING}|{_DOING} {_WHO}|{_DOING} (?:for|für|with|mit|pour|avec|para|con) {_WHO})(?: {_WHEN}){{0,2}}|{_VISIT}{_FOR}(?: {_WHEN}){{1,3}}|{_WHO} (?:has|hat|a|tiene) {_VISIT}(?: {_WHEN}){{1,3}}|{_WHEN}(?: {_WHEN})?", re.I)
 # What people say to somebody who helps, and about the day. Whole sentences only.
 SMALL_TALK = re.compile(r"(?:(?:ok|okay|oh|no|nein|non|yes|ja|oui|sí|لا|نعم),? )?(?:"
                         r"(?:many )?thank(?:s| you)(?: (?:so|very) much| a lot| yusri)?(?:,? (?:that|this|it) (?:was|is) (?:\w+ )?(?:good|great|helpful|perfect|right|nice))?|(?:i|we) (?:really )?(?:love|like) (?:you|yusri|this|it)|you(?:'re| are) (?:\w+ )?(?:great|the best|super|funny|nice|cool|clever|smart|sweet)|"

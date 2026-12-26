@@ -321,7 +321,7 @@ def test_every_page_explains_itself_and_links_to_yusris_help(asked):
     """Each page's i shows a line in both languages and asks Yusri about its help topic, with no model."""
     js = page_js()
     topics = dict(re.findall(r"(\w+): \"(\w+)\"", re.search(r"const PAGE_TOPICS = \{([^}]*)\}", js)[1]))
-    called = set(re.findall(r'^  page\("(\w+)"\);$', js, re.M))
+    called = set(re.findall(r'^  page\("(\w+)"\);', js, re.M))
     assert called == set(topics) and len(called) >= 21
     english, german = text_tables(js)
     for key, topic in topics.items():

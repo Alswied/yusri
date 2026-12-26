@@ -162,7 +162,7 @@ function setupSection() {
   const body = el("div", { class: "setup-steps" });
   const draw = async (system) => {
     setupSystem = system;
-    chips.querySelectorAll("button").forEach((b) => { const on = b.dataset.system === system; b.className = "chip" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    chips.querySelectorAll("button").forEach((b) => { const on = b.dataset.system === system; b.className = "chip is-place" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     try {
       const r = await api(`/api/ai-server/steps?system=${system}&language=${lang}`);
       const steps = r.steps.map((st, i) => setupStep(st, i));
@@ -171,7 +171,7 @@ function setupSection() {
         el("details", { class: "setup-hand" }, el("summary", {}, t("setup_by_hand")), el("div", { class: "setup-steps" }, ...r.manual.map((st) => setupStep(st)))));
     } catch (e) { if (e.message === "not_home") body.replaceChildren(el("div", { class: "notice bad" }, t("setup_no_address"))); else problem(e); }
   };
-  const chips = el("div", { class: "row wrap" }, ...["macos", "linux", "windows"].map((sys) => el("button", { type: "button", class: "chip", "data-system": sys, "aria-pressed": "false", onclick: () => draw(sys) }, t("setup_" + sys))));
+  const chips = el("div", { class: "row wrap" }, ...["macos", "linux", "windows"].map((sys) => el("button", { type: "button", class: "chip is-place", "data-system": sys, "aria-pressed": "false", onclick: () => draw(sys) }, t("setup_" + sys))));
   const box = el("details", { class: "setup-box", ontoggle: (e) => { if (e.target === box && box.open && !body.childNodes.length) draw(setupSystem || "macos"); } },
     el("summary", {}, t("setup_title")), el("p", { class: "small" }, t("setup_which")), chips, body);
   return box;

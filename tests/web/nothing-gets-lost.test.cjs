@@ -106,7 +106,7 @@ test("a form drawn again with what was typed (Event to Task, a line added to a r
 test("every form on a page is watched, or is named here with the reason", () => {
   const free = { "pages/home.js": 1,      // Ask Yusri: its words stay in askDraft
     "chrome.js": 1,                       // the first sign-in page: its words stay in loginDraft
-    "pages/photos.js": 1, "pages/shop.js": 2, "start.js": 1 };  // inside a pop-up, which modal() watches
+    "pages/photos.js": 1, "pages/scan.js": 1, "pages/shop.js": 2, "start.js": 1 };  // inside a pop-up, which modal() watches
   for (const f of FILES) {
     const all = [...read(f).matchAll(/el\("form", \{([^}]*)/g)].map((m) => m[1]);
     const open = all.filter((attrs) => !attrs.includes('"data-keep": ""'));

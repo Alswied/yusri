@@ -84,3 +84,57 @@ test("Save with a number that is none says so and puts the person into that box 
     box.value = "2"; box.on.input({ target: box }); assert.equal(box.names.has("missing"), false); await r.ctx.save(); assert.equal(r.sent.length, 1, "with a number it is saved");
   }
 });
+
+// ---- a discount written by hand (Hadi, 26 Dec 2026: the scan does not find his). Nothing about it is automatic.
+const typed = (win, name, value) => { const box = win.all("input").find((n) => n.attrs.name === name); box.value = value; box.on.input({ target: box }); };
+const chip = (win, words) => win.all("button").find((b) => b.words.replace("% ", "").trim().startsWith(words));
+function withDiscount(lines, extra = {}) {
+  const wins = [], r = receipt(lines, { toCents: (s) => { const n = parseFloat(String(s).replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 100) : null; }, oneSeparator() {}, counted: (k, n) => `${k} ${n}`, home: { main_language: null, symbol: "€" }, leftToRight: (x) => x,
+    modal: (build) => new Promise((done) => { const win = node("dialog", {}); win.append(...build((v) => { win.closed = true; done(v); }).flat().filter(Boolean)); wins.push(win); }), ...extra });
+  const open = async () => { chip(drawn(r.ctx), "disc_title").press(); await new Promise((ok) => setTimeout(ok, 0)); return wins.at(-1); };
+  const send = async (win) => { win.one("form").on.submit({ preventDefault() {} }); await new Promise((ok) => setTimeout(ok, 0)); };
+  const prices = () => Array.from(r.ctx.review.lines, (l) => [l.price_cents, l.discount_cents || 0, l.price_terms || "normal"]);
+  return { ...r, wins, open, send, prices };
+}
+test("shares add up to the cent, never below nothing and never above a price", () => {
+  const { ctx } = withDiscount([LINE("Milch")]); const share = (prices, cents) => Array.from(ctx.shareOut(prices, cents));
+  assert.deepEqual(share([400, 600], 100), [40, 60]); assert.deepEqual(share([333, 333, 333], 100).reduce((a, b) => a + b), 100); assert.deepEqual(share([100, 250], 350), [100, 250]); assert.deepEqual(share([1, 1, 1, 1], 2).reduce((a, b) => a + b), 2);
+  for (let i = 0; i < 400; i += 1) { const p = Array.from({ length: 1 + i % 9 }, (_, n) => 1 + (i * 37 + n * 101) % 900), all = p.reduce((a, b) => a + b), cents = (i * 53) % (all + 1), s = share(p, cents);
+    assert.equal(s.reduce((a, b) => a + b), cents); s.forEach((x, n) => assert.ok(x >= 0 && x <= p[n], `${p} ${cents}`)); }
+});
+test("an amount on chosen items: a new price each, one row that says so, and what is saved", async () => {
+  const r = withDiscount([LINE("Milch", { price_cents: 258 }), LINE("Shampoo", { price_cents: 400 }), LINE("Kaffee", { price_cents: 600 }), LINE("Pfand", { price_cents: 25, category: "deposit" }), LINE("Leergut", { price_cents: -50, category: "deposit" })]); r.ctx.review.total_cents = 1133;
+  const win = await r.open(); assert.equal(win.all("input").find((n) => n.attrs.name === "much").value, "", "the box starts empty"); assert.doesNotMatch(win.words, /Pfand|Leergut/, "deposit and money back are never discounted");
+  chip(win, "disc_some").press(); typed(win, "much", "1,00"); const tick = (i) => { const b = win.all("input").filter((n) => n.attrs.type === "checkbox")[i]; b.checked = true; b.on.change({ target: b }); }; tick(1); tick(2);
+  assert.match(win.words, /400c360c/); assert.match(win.words, /600c540c/); assert.match(win.words, /disc_adds/); assert.equal(r.prices()[1][0], 400, "nothing changes before Add");
+  await r.send(win); assert.deepEqual(r.prices(), [[258, 0, "normal"], [360, 40, "discount"], [540, 60, "discount"], [25, 0, "normal"], [-50, 0, "normal"]]);
+  const row = drawn(r.ctx).one("discount-row"); assert.match(row.words, /disc_row 2/); assert.match(row.words, /−100c/); assert.match(r.head(1).words, /disc_was/); assert.doesNotMatch(r.head(0).words, /disc_was/);
+  await r.ctx.save(); assert.deepEqual(Array.from(r.sent[0].lines, (l) => [l.price_cents, l.discount_cents, l.price_terms]).slice(1, 3), [[360, 40, "discount"], [540, 60, "discount"]]);
+});
+test("per cent on everything; 100 per cent; too much and nonsense are refused with words", async () => {
+  const r = withDiscount([LINE("A", { price_cents: 333 }), LINE("B", { price_cents: 333 }), LINE("C", { price_cents: 334 })]); let win = await r.open();
+  chip(win, "disc_percent").press(); typed(win, "much", "10"); await r.send(win); assert.equal(r.prices().reduce((a, [p]) => a + p, 0), 900); assert.equal(r.prices().reduce((a, [, d]) => a + d, 0), 100);
+  drawn(r.ctx).one("discount-row").press(); await 0; win = r.wins.at(-1); assert.equal(win.all("input").find((n) => n.attrs.name === "much").value, "10", "as it was written");
+  typed(win, "much", "100"); await r.send(win); assert.deepEqual(r.prices().map(([p]) => p), [0, 0, 0]);
+  drawn(r.ctx).one("discount-row").press(); await 0; win = r.wins.at(-1); for (const bad of ["101", "0", "", "abc", "-5"]) { typed(win, "much", bad); await r.send(win); assert.equal(win.closed, undefined, bad); }
+  chip(win, "disc_amount").press(); typed(win, "much", "10,01"); await r.send(win); assert.equal(win.closed, undefined); assert.match(win.words, /disc_too_much/);
+  win.all("button").find((b) => b.words === "remove").press(); await new Promise((ok) => setTimeout(ok, 0)); assert.deepEqual(r.prices(), [[333, 0, "normal"], [333, 0, "normal"], [334, 0, "normal"]]); assert.equal(drawn(r.ctx).one("discount-row"), undefined);
+});
+test("a saved receipt shows its discount again and it can be changed; a coupon stays a coupon", async () => {
+  const r = withDiscount([LINE("Shampoo", { price_cents: 360, discount_cents: 40, price_terms: "discount" }), LINE("Tee", { price_cents: 90, discount_cents: 10, price_terms: "coupon" }), LINE("Kaffee", { price_cents: 540, discount_cents: 60, price_terms: "discount" }), LINE("Reis", { price_terms: "discount" })]);
+  const rows = drawn(r.ctx).all("discount-row"); assert.equal(rows.length, 1); assert.match(rows[0].words, /disc_row 2/); assert.match(rows[0].words, /−100c/);
+  rows[0].press(); await 0; const win = r.wins.at(-1); typed(win, "much", "2"); await r.send(win); assert.deepEqual(r.prices(), [[320, 80, "discount"], [90, 10, "coupon"], [480, 120, "discount"], [100, 0, "discount"]]);
+});
+test("an item with a coupon keeps it and gets no second discount, and the window says so; taking a discount off gives back exactly what it took (review, finding 2)", async () => {
+  const r = withDiscount([LINE("Shampoo", { price_cents: 450, discount_cents: 50, price_terms: "coupon" }), LINE("Kaffee", { price_cents: 600 })]); let win = await r.open();
+  assert.doesNotMatch(win.words, /Shampoo/); assert.match(win.words, /disc_coupon/); typed(win, "much", "1"); await r.send(win); assert.deepEqual(r.prices(), [[450, 50, "coupon"], [500, 100, "discount"]]);
+  const saved = withDiscount(r.ctx.review.lines.map((l) => LINE(l.name, { price_cents: l.price_cents, discount_cents: l.discount_cents || 0, price_terms: l.price_terms })));  // saved, and opened again to correct it
+  drawn(saved.ctx).one("discount-row").press(); await 0; win = saved.wins.at(-1); win.all("button").find((b) => b.words === "remove").press(); await new Promise((ok) => setTimeout(ok, 0));
+  assert.deepEqual(saved.prices(), [[450, 50, "coupon"], [600, 0, "normal"]]);
+  assert.doesNotMatch((await withDiscount([LINE("A")]).open()).words, /disc_coupon/, "said only where there is one");
+});
+test("nothing about a discount is automatic: no guess, no filled box, no loud button, and a typed minus price stays what it is", async () => {
+  const r = withDiscount([LINE("A", { price_cents: 500 }), LINE("Rabatt", { price_cents: -100 })]); r.ctx.review.total_cents = 300; r.ctx.drawReview();
+  const button = chip(drawn(r.ctx), "disc_title"); assert.ok(button.names.has("secondary") && !button.names.has("primary")); assert.doesNotMatch(drawn(r.ctx).words, /disc_(?!title)/); assert.deepEqual(r.prices().map(([p]) => p), [500, -100]);
+  const win = await r.open(); assert.equal(win.all("input").find((n) => n.attrs.name === "much").value, ""); assert.doesNotMatch(win.words, /disc_adds/);
+});

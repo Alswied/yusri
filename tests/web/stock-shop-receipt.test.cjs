@@ -180,3 +180,12 @@ test("in Shop a product opens only for whoever may see products and change stock
     const own = await shop([RICE], { childMay: may }); assert.ok(own.page.one("row-open"), "a line that is no product is still changed in its own window");
   }
 });
+
+test("Stock: Add is the round + beside search and filter, as in Shop, also while nothing is there yet (1.4.1 F)", async () => {
+  const item = { id: 1, name: "Milk", quantity: 2, category: "food", lots: [] };
+  const draw = async (rows, may) => { let bar = null; const ctx = load(["pages/stock.js"], { CATEGORIES: ["food"], ownCategories: [], catName: String, countText: () => "2", packSize: () => "", dotted: (x) => x.filter(Boolean).join(" · "), loadCategories: async () => {}, filterBar: (o) => { bar = o; return node("div", {}, o.after); }, emptyState: box, firstReceipt: () => null, barcodeButton: (c, w) => node("button", { class: c }, w),
+    writtenOther: () => "", soon: (f) => f, api: async () => rows, childMay: () => may, loadFailed(e) { throw e; } }); await ctx.viewStock(); return { page: drawn(ctx), bar }; };
+  for (const rows of [[item], []]) { const { page, bar } = await draw(rows, true), plus = bar.after; assert.ok(plus.names.has("add-btn") && plus.names.has("primary")); assert.equal(plus.attrs["aria-label"], "add"); assert.equal(plus.words, "", "a sign without words");
+    assert.deepEqual(page.one("quick").all("button").map((b) => b.words), ["quick_scan", "quick_photo"]); assert.ok(page.one("quick").names.has("two")); }
+  const look = await draw([item], false); assert.ok(!look.bar.after); assert.equal(look.page.one("quick"), undefined); assert.equal((await draw([], false)).bar, null, "nothing to search and nothing to add");
+});

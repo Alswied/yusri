@@ -4,6 +4,35 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-26
+
+### Before you update
+
+- **This update itself may still be slow once on a phone,** because the old version starts loading it. After that, updates no longer get in
+  your way.
+
+### Added
+
+- **A discount by hand on a receipt:** per cent or an amount, on all items or some. Yusri never adds one by itself.
+
+### Changed
+
+- **One highlight colour in two strengths, in every colour and theme:** soft shows where you are, full shows what you can do.
+- **The children's stars and their bars are always gold.**
+- **The bin card on Home never grows:** dots in your bins' colours stand beside the day.
+- **Stock:** *Add* is the round *+* beside the search, as in Shop.
+- **The menu always marks the page you are on.**
+
+### Fixed
+
+- **Yusri no longer hangs on a slow connection, such as a VPN,** and says it can't be reached only when that is true.
+- **An update no longer blocks the pages** while a phone loads it.
+- **Ask reads "at 10" in a plan,** in all five languages, and shows no emergency line over a plain appointment.
+- **Ask knows more emergencies,** such as an emergency doctor and a fire at the neighbour's. Ask can still miss one, so call first.
+- **"Don't forget the milk" is an entry for the list.**
+- **An empty time box says "No time"** instead of 12:30 on an iPhone.
+- **Snow falls evenly** and no longer flickers.
+
 ## [1.4.0] - 2026-12-26
 
 ### Before you update

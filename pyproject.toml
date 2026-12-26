@@ -1,6 +1,6 @@
 [project]
 name = "yusri-household"
-version = "1.4.0"
+version = "1.4.1"
 description = "Your family’s local AI helper, at home"
 readme = "README.md"
 license = { text = "AGPL-3.0-or-later" }

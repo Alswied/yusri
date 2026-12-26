@@ -38,12 +38,12 @@ function runCheck(caches, answer) {
     caches,
     fetch: async (url) => { asked.push(url); return answer(url); },
     self: { addEventListener: () => {}, clients: { matchAll: async () => [] } },
-    Date, console, Promise, JSON,
+    Date, console, Promise, JSON, setTimeout, crypto: globalThis.crypto, Uint8Array,
   };
   vm.createContext(ctx);
   const headAt = sw.indexOf("const SHELL =");
   const head = sw.slice(headAt, sw.indexOf("\n", headAt));
-  const from = sw.indexOf("async function appCache()");
+  const from = sw.indexOf("const PROGRAM =");
   const to = sw.indexOf('self.addEventListener("message"');
   assert.ok(from > 0 && to > from, "the version check moved");
   vm.runInContext(head + "\n" + sw.slice(from, to) + "\nglobalThis.go = () => checkVersion(true);", ctx);

@@ -95,8 +95,8 @@ def test_every_area_has_a_colour_in_light_and_dark():
     """Each page's area must have a colour, and each colour a dark version, or a page would fall back silently."""
     web = pathlib.Path(server.__file__).parent / "web"
     js, css = page_js(), (web / "style.css").read_text()
-    areas = set(re.findall(r'"(\w+)"', re.search(r"const PAGE_AREAS = \{([^}]*)\}", js)[1])[1::2])
-    areas |= set(re.findall(r'"(\w+)"', re.search(r"const TAB_AREAS = \{([^}]*)\}", js)[1])[1::2])
+    areas = set(re.findall(r':\s*"(\w+)"', re.search(r"const PAGE_AREAS = \{([^}]*)\}", js)[1]))
+    areas |= set(re.findall(r':\s*"(\w+)"', re.search(r"const TAB_AREAS = \{([^}]*)\}", js)[1]))
     areas |= set(re.findall(r'(?:areaChip|cardTitle|todayCard)\("\w+", "(\w+)"', js))
     assert {"home", "shop", "kids", "bins", "routines"} <= areas
     for area in areas:
@@ -129,7 +129,7 @@ def test_tapping_the_open_tab_keeps_its_page():
     bar = re.search(r"function drawChrome\(\) \{.*?^\}$", js, re.M | re.S)[0]
     assert "onclick: () => tapTab(k)" in bar and "go(k)" not in bar
     body = re.search(r"^function tapTab\(name\) \{.*?^\}$", js, re.M | re.S)[0]
-    assert 'if (name !== tab || !$("back").hidden || review) return go(name);' in body
+    assert 'if (name !== barMark || name !== tab || !$("back").hidden || review) return go(name);' in body
     assert "window.scrollTo(" in body and "go(" not in body.split("return go(name);")[1]
 
 

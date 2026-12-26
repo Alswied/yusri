@@ -524,8 +524,8 @@ export async function viewRoutines() {
     const today = isoDay(new Date());
     routineMonth = routineMonth || thisMonth();
     routineDay = routineDay || today;
-    setPeople(await api("/api/people"));
-    const [list, planned, starred] = await Promise.all([api(`/api/routines?month=${routineMonth}`), api(`/api/routines/on/${routineDay}`), api("/api/stars").catch(() => [])]);
+    const [all, list, planned, starred] = await Promise.all([api("/api/people"), api(`/api/routines?month=${routineMonth}`), api(`/api/routines/on/${routineDay}`), api("/api/stars").catch(() => [])]);
+    setPeople(all);
     const filterPeople=people.filter((member)=>(isAdmin()||member.id===person?.id)&&list.some((routine)=>routine.person_id===member.id));
     const allowedPeople=new Set(filterPeople.map((member)=>String(member.id)));
     // Opens on whoever is signed in, or on the first person with something to show, never on an empty day of somebody else (UX-38).
@@ -634,7 +634,7 @@ async function viewPersonRoutines(pid) {
     },"routine-bulk-title");
     const kindButtons=el("div",{class:"ui-routine-kind-buttons",role:"group","aria-label":t("routine_filter_type")});
     const itemList=el("div",{class:"ui-routine-person-routines"});
-    const drawKindButtons=()=>kindButtons.replaceChildren(el("button",{type:"button",class:"chip"+(personShowEveryday?" on":""),
+    const drawKindButtons=()=>kindButtons.replaceChildren(el("button",{type:"button",class:"chip is-place"+(personShowEveryday?" on":""),
       "aria-label":t(personShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),
       title:t(personShowEveryday?"routine_home_hide_everyday":"routine_home_show_everyday"),"aria-pressed":String(personShowEveryday),
       onclick:()=>{personShowEveryday=!personShowEveryday;personShowEveryday?personRoutineShowEveryday.add(pid):personRoutineShowEveryday.delete(pid);drawKindButtons();drawItems();}},
@@ -671,7 +671,7 @@ async function viewPersonRoutines(pid) {
     const filterActions=el("div",{class:"ui-routine-person-filter-actions"});
     const selectionActions=el("div",{class:"ui-routine-selection-actions"});
     const drawPersonTools=()=>selectionActions.replaceChildren(...[
-      allowed&&el("button",{type:"button",class:"chip ui-routine-select-toggle"+(selecting?" on":""),"aria-label":t(selecting?"cancel":"select_items"),title:t(selecting?"cancel":"select_items"),"aria-pressed":String(selecting),onclick:()=>{selecting=!selecting;selectedRoutines.clear();drawPersonTools();drawItems();}},t(selecting?"cancel":"select_items")),
+      allowed&&el("button",{type:"button",class:"chip is-place ui-routine-select-toggle"+(selecting?" on":""),"aria-label":t(selecting?"cancel":"select_items"),title:t(selecting?"cancel":"select_items"),"aria-pressed":String(selecting),onclick:()=>{selecting=!selecting;selectedRoutines.clear();drawPersonTools();drawItems();}},t(selecting?"cancel":"select_items")),
       allowed&&el("button",{type:"button",class:"chip ui-routine-bulk-edit", "aria-label":t("routine_bulk_edit"),title:t("routine_bulk_edit"),disabled:selectedRoutines.size<2,onclick:openBulkEdit},icon("edit"),t("edit"))
     ].filter((control)=>control!==false&&control!=null));
     drawPersonTools();

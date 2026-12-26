@@ -3,7 +3,7 @@
 // The stock page, and what only it uses.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { go, page, loadFailed } from "../chrome.js";
+import { go, lives, page, loadFailed } from "../chrome.js";
 import { $, counted, CATEGORIES, amount, api, askAmount, catName, categoryPicker, countText, el, fillNames, filterBar, home, icon, lang, oneLanguage, loadCategories, loadNames, money, niceDate, ownCategories, packMissing, person, post, pricePair, problem, quietShow, setQuietShow, show, shown, soldAs, soldMode, soon, store, sure, t, toast, writtenOther, decimalMark, otherLang, emptyState, dotted, packSize, rowMenu, rowOpen } from "../core.js";
 import { childMay, isChild, placeBack, placeTabs, placeTitle } from "./models.js";
 import { allFilled, barcodeButton, barcodeField, expiryRule, field, firstReceipt, followName, nameField, save, translateState } from "./scan.js";
@@ -11,16 +11,16 @@ import { markChanged } from "../unsaved.js";
 
 export let productsShow = "all", productsCat = "", productsSearch = "";
 export async function viewProducts() {
-  page("products");
+  page("products"); lives(viewProducts);
   try {
-    const rows = (await api("/api/products")).sort((a, b) => shown(a.name).localeCompare(shown(b.name), lang));
+    const [saved] = await Promise.all([api("/api/products"), loadCategories()]);
+    const rows = saved.sort((a, b) => shown(a.name).localeCompare(shown(b.name), lang));
     const list = el("div");
     const mayEdit = childMay("stock", "change");  // the edit form saves to the stock: whoever may only look gets no form that would be refused
     const line = (i) => el("div", { class: "item", ...(mayEdit && { role: "button", tabindex: 0, onclick: () => editStock(i, viewProducts) }) },
       el("div", { class: "grow" }, el("div", { class: "bold" }, shown(i.name)),
         el("div", { class: "tag" }, [catName(i.category), i.brand, i.barcode, i.pack_amount && `${i.pack_amount} ${i.pack_unit === "piece" ? t("unit_piece") : i.pack_unit || ""}`.trim()].filter(Boolean).join(" · "))),
       el("div", { class: "right tag" }, i.quantity > 0 ? t("in_stock_n", { n: amount(i.quantity) }) : t("none_left")));
-    await loadCategories();
     const kinds = [...new Set(rows.map((i) => i.category))].sort((a, b) => catName(a).localeCompare(catName(b), lang));
     if (productsCat && !kinds.includes(productsCat)) productsCat = "";
     const shows = { all: () => true, in_stock: (i) => i.quantity > 0, used_up: (i) => !(i.quantity > 0), no_barcode: (i) => !i.barcode };
@@ -122,11 +122,11 @@ function sortStock(list) {
   return [...list].sort((a, b) => rule(a, b) || byName(a, b));
 }
 export async function viewStock() {
-  page("stock");
+  page("stock"); lives(viewStock);
   try {
     const today = new Date().toISOString().slice(0, 10);
     const soon = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
-    const everything = await api("/api/stock"), kinds = [...new Set(everything.map((i) => i.category))].sort((a, b) => catName(a).localeCompare(catName(b), lang));
+    const [everything] = await Promise.all([api("/api/stock"), loadCategories()]), kinds = [...new Set(everything.map((i) => i.category))].sort((a, b) => catName(a).localeCompare(catName(b), lang));
     if (stockCat && !kinds.includes(stockCat)) stockCat = "";
     const passes = { all: () => true, soon: (i) => i.expires_on && i.expires_on <= soon, regular: (i) => i.buying === "regular", one_off: (i) => i.buying === "one_off", undecided: (i) => !i.buying };
     const filtered = sortStock(everything.filter((i) => (passes[stockFilter] || passes.all)(i) && (!stockCat || i.category === stockCat)));
@@ -176,18 +176,18 @@ export async function viewStock() {
           stepper(i),
           may && rowMenu(shown(i.name), [["edit", t("edit"), () => editStock(i)], i.quantity > 0 && ["trash", t("thrown"), () => throwAway(i, () => stay(viewStock)), true]]));
       })));
-    await loadCategories();
     show(el("h2", {}, t("stock")),
-      childMay("stock", "change") && el("div", { class: "quick" }, barcodeButton("primary", t("quick_scan"), startAdd, true), barcodeButton("secondary", t("quick_photo"), startAdd, false),
-        el("button", { class: "secondary", "aria-label": t("add_by_hand"), onclick: () => startAdd(null) }, icon("plus"), t("quick_add"))),
-      everything.length > 0 && filterBar({
+      childMay("stock", "change") && el("div", { class: "quick two" }, barcodeButton("primary", t("quick_scan"), startAdd, true), barcodeButton("secondary", t("quick_photo"), startAdd, false)),
+      (everything.length > 0 || may) && filterBar({
+        // As in Shop: the round + at the end of the search row, there from the first day on
+        after: may && el("button", { class: "primary add-btn", type: "button", "aria-label": t("add"), title: t("add"), onclick: () => startAdd(null) }, icon("plus")),
         search: el("input", { type: "search", value: stockSearch, placeholder: t("search_stock"), "aria-label": t("search_stock"), class: "stock-search",
           oninput: (e) => { stockSearch = e.target.value; items = filtered.filter(found); if (stockPicked) stockPicked = new Set(); drawList(); drawBulk(); } }),
         groups: [{ key: "show", title: t("filter_show"), options: ["all", "soon", "regular", "one_off", "undecided"].map((o) => [o, t("filter_" + o)]), value: stockFilter, start: "all" },
           { key: "sort", title: t("order_by"), options: ["name", "category", "expiry", "amount"].map((o) => [o, t("sort_" + o)]), value: stockSort(), start: "name" },
           { key: "cat", title: t("category"), options: [["", t("filter_all")], ...kinds.map((c) => [c, catName(c)])], value: stockCat, start: "" }],
         apply: (p) => { store.set("stockSort", p.sort); stockFilter = p.show; stockCat = p.cat; if (stockPicked) stockPicked = new Set(); viewStock(); },
-        extra: el("button", { class: "link", type: "button", onclick: () => { stockPicked = stockPicked ? null : new Set(); viewStock(); } }, t(stockPicked ? "cancel" : "select_items")) }),
+        extra: everything.length > 0 && el("button", { class: "link", type: "button", onclick: () => { stockPicked = stockPicked ? null : new Set(); viewStock(); } }, t(stockPicked ? "cancel" : "select_items")) }),
       list, bulk);
     drawList();
     drawBulk();

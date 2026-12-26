@@ -90,8 +90,8 @@ test("nothing in Snow is green: its cards, edges and highlights are blue, and so
   // Hadi asked twice. Since 23 Dec 2026 the chips are plain cards in every theme (VD-13), so the card's own colours decide.
   const css = plain(fs.readFileSync(web("appearance.css"), "utf8"));
   const block = css.match(/\[data-ui-theme=snow\] \{([\s\S]*?)\n\}/)[1];
-  const tones = [...block.matchAll(/--family-(edge|panel|rail|surface|hero|nav-active):#([0-9A-F]{6})/g)];
-  assert.equal(tones.length, 6);
+  const tones = [...block.matchAll(/--family-(edge|panel|rail|surface|hero):#([0-9A-F]{6})/g)];
+  assert.equal(tones.length, 5);
   for (const [, name, hex] of tones) {
     const [r, g, b] = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16));
     assert.ok(b > r && b - g >= 8, `--family-${name} #${hex} is not blue: red ${r}, green ${g}, blue ${b}`);

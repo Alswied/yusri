@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 from . import app_guide, categories, contracts, db, emergency, emergency_more, goods, kids, pin, pricecheck, routines, schedule, stock_question, storage, training, waste, yusri_questions
 from .details import slot, COUNTRIES, DECIMAL_COMMA, CURRENCIES, country_name, week_of, clean_product, find_date, find_past_range, find_period, find_person, find_range, find_time, find_unit, priced
+from .plan_time import plan_time
 from .ask_languages import TEXT_EXTRA
 from .help import HELP, OPENS, TOPICS
 from .receipts import CHARS_PER_TOKEN, CONTEXT_SIZES, CONTEXT_SPARE, ReaderError
@@ -704,7 +705,8 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
         form["date"] = find_date(text, today)
     except ValueError:  # 31.02. is no date: leave it for a person to fill in
         form["date"] = None
-    return form | {"time": find_time(text), "period": find_period(text, today), "person": find_person(text, family)}
+    when = plan_time if form.get("action") in ("task_add", "event_add") else find_time
+    return form | {"time": when(text), "period": find_period(text, today), "person": find_person(text, family)}
 
 
 # Follow-ups (Q4): "and tomorrow?" after "What's on today?". Code sees one by its words: it starts with and/und or
@@ -809,7 +811,7 @@ def follow_up(text: str, previous: dict, family: list[str], today: date, routine
         form["date"] = find_date(asked, today)
     except ValueError:
         form["date"] = None
-    return form | {"period": find_period(asked, today), "time": find_time(asked) or (None if times else form.get("time")),
+    return form | {"period": find_period(asked, today), "time": (plan_time if action in ("task_add", "event_add") else find_time)(asked) or (None if times else form.get("time")),
                    "person": find_person(asked, family), "asked": asked, "follows": before, "follow_up": True}
 
 

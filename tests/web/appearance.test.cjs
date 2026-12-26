@@ -233,7 +233,7 @@ test('every theme has its art, routine pictures and words in both languages', ()
     // Lanterns uses one full board picture plus a top one; the light themes a top and a bottom picture.
     // Snow's board picture already holds the corner branches, so it needs no top picture of its own.
     const art = key === 'snow' ? ['board','hero']
-      : key === 'lanterns' ? ['board','top','hero','sidebar'] : ['top','bottom','hero','sidebar'];
+      : key === 'lanterns' ? ['board','top','hero'] : ['top','bottom','hero','sidebar'];
     for (const f of art) assert.ok(fs.existsSync(path.join(web,'themes',key,f+'.webp')),`${key} ${f}`);
     assert.match(css,new RegExp(`\\[data-ui-theme=${key}\\] \\{`),`${key} css`);
     // A theme may bring no routine pictures at all; then every activity keeps the one it usually has.
@@ -281,10 +281,9 @@ test('Lanterns has the shiny look and its reward mark; the sidebar picture never
   const web = path.join(__dirname,'../../household/web');
   const css = noModuleLines(fs.readFileSync(path.join(web,'appearance.css'), "utf8"));
   for (const key of ['lanterns']) {
-    assert.ok(fs.existsSync(path.join(web,'themes',key,'reward-star.svg')),key);
+    assert.ok(!fs.existsSync(path.join(web,'themes',key,'reward-star.svg')),'its own star went: gold is the same in every theme (Hadi, 26 Dec 2026)');
     assert.match(css,new RegExp(`\\[data-ui-theme=${key}\\] \\{\\n  --gd-ink:`),key);
   }
-  assert.match(css,/\[data-ui-theme=lanterns\] nav button\.on \.tab-icon \{ color:var\(--gd-gold\); \}/);
   // Snow left the shiny group on 10 December 2026: no gold rule may name it again.
   assert.doesNotMatch(css,/data-ui-theme=snow[^{]*--gd-/);
   assert.ok(!css.includes(':is([data-ui-theme=snow],[data-ui-theme=lanterns])'),'Snow is out of the shiny group');
@@ -292,7 +291,7 @@ test('Lanterns has the shiny look and its reward mark; the sidebar picture never
   // and never cut or faded: where there is too little room it is left out (rail-picture.test.cjs runs the measuring).
   assert.match(css,/nav::after \{\n    content:""; position:absolute; inset:auto 0 var\(--rail-art-foot,58px\); height:var\(--rail-art,0px\); z-index:-1; pointer-events:none;\n    background:var\(--th-sidebar\) center bottom \/ contain no-repeat;\n  \}/);
   // Every theme but Snow sets its own picture (its page is full of trees: Hadi, 24 December 2026), so clicking the foot of the rail folds the bar in all of them.
-  assert.equal((css.match(/--th-sidebar:url\("themes\//g)||[]).length, 6, 'every theme but Snow keeps a rail picture');
+  assert.equal((css.match(/--th-sidebar:url\("themes\//g)||[]).length, 5, 'Snow and Lanterns have none (Hadi, 24 and 26 Dec 2026)');
   // ...and clicking that picture folds the bar, as the ‹ button does. It used to work only for the botanical
   // decoration; Hadi asked for it on the themed pictures too (10 December 2026).
   const chrome = noModuleLines(fs.readFileSync(path.join(__dirname, "../../household/web/chrome.js"), "utf8"));
@@ -388,7 +387,7 @@ test('Ramadan lanterns glow on the board, the Next card and the sidebar, and sta
   assert.match(css,/\.ui-family-hero::after \{ mask-image:linear-gradient\(to right,var\(--hero-fade\)\);/);
   assert.match(css,/ \.ui-family-hero::after \{ inset-block:0; inset-inline:auto 0; width:var\(--hero-reach\); background-position:right bottom; background-size:auto 100%; border-start-end-radius:inherit; border-end-end-radius:inherit; \}/);
   assert.match(css,/@media \(prefers-reduced-motion:no-preference\) \{\n  html\[data-ui-glow\]\[data-ui-style\]\[data-ui-theme=lanterns\]\[data-ui-scheme\]\[data-mode\]:not\(\[data-ui-motion=reduced\]\) body::after/);
-  assert.match(css,/@keyframes lantern-glow \{/);
+  assert.match(css,/@keyframes lantern-glow \{/); assert.doesNotMatch(css,/lantern-glow-rail/,'no picture in the bar, so nothing glows there');
 });
 
 test('only the iPhone/iPad home-screen app gets the solid, unblurred top bar', () => {

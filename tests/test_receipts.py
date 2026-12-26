@@ -1163,3 +1163,25 @@ def test_a_phone_receipt_deleted_for_good_elsewhere_does_not_come_back(client):
     answer = c.post("/api/receipts", json=PHONE_RECEIPT)
     assert answer.status_code == 410 and answer.json()["detail"] == "not_found"
     assert c.get("/api/receipts").json() == []
+
+
+def test_a_discount_by_hand_is_saved_with_its_lines_and_can_be_corrected_later(client):
+    """The page shares it out to the cent (tests/web/receipt-list.test.cjs); here it is kept, counted once and taken off again (HH-REC-14)."""
+    c, folder = client
+    body = as_correction(two_lines(c))
+    paid = [x["price_cents"] for x in body["lines"]]
+    for line, share in zip(body["lines"], (13, 24)):
+        line |= {"price_cents": line["price_cents"] - share, "discount_cents": share, "price_terms": "discount"}
+    total = sum(paid) - 37
+    new = c.put("/api/receipts/1", json=body | {"total_cents": total}).json()["id"]
+    got = saved(c, new)
+    assert [(x["price_cents"], x["discount_cents"], x["price_terms"]) for x in got["lines"]] == [(paid[0] - 13, 13, "discount"), (paid[1] - 24, 24, "discount")]
+    assert c.get("/api/stats").json()["total_cents"] == total  # what was paid, never the price before
+    back = as_correction(got)
+    for line, price in zip(back["lines"], paid):
+        line |= {"price_cents": price, "discount_cents": 0, "price_terms": "normal"}
+    again = c.put(f"/api/receipts/{new}", json=back | {"total_cents": sum(paid)}).json()["id"]
+    assert [x["discount_cents"] for x in saved(c, again)["lines"]] == [0, 0] and c.get("/api/stats").json()["total_cents"] == sum(paid)
+    free = as_correction(saved(c, again))
+    free["lines"][0] |= {"price_cents": 0, "discount_cents": paid[0], "price_terms": "discount"}  # 100 per cent
+    assert c.put(f"/api/receipts/{again}", json=free | {"total_cents": paid[1]}).status_code == 200

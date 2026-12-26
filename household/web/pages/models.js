@@ -128,7 +128,7 @@ export async function viewModels() {
     const reserves = [...new Set([1, 1.5, 2, 3, 4, st.reserve_gb ?? 2])].sort((a, b) => a - b);
     show(backLink(), el("h2", {}, t("ai_model")), 
       placeCard(pl, act),
-      pl.where === "other" && el("div", { class: "row wrap models-on" }, el("span", { class: "small" }, t("ai_models_on")), ...["here", "other"].map((w) => el("button", { type: "button", class: "chip" + (w === modelsAt ? " on" : ""),
+      pl.where === "other" && el("div", { class: "row wrap models-on" }, el("span", { class: "small" }, t("ai_models_on")), ...["here", "other"].map((w) => el("button", { type: "button", class: "chip is-place" + (w === modelsAt ? " on" : ""),
         "aria-pressed": w === modelsAt ? "true" : "false", onclick: () => { setModelsAt(w); viewModels(); } }, w === "here" ? t("ai_here") : pl.other.replace(/^http:\/\//, "")))),
       !v.runtime && !there && el("div", { class: "notice bad" }, t(v.container ? "runtime_off_docker" : "runtime_off"),
         v.container ? el("pre", { class: "small" }, "docker compose -f compose.yaml -f compose.host.yaml up -d") : null),
@@ -185,7 +185,7 @@ export function placeTabs(key) {
   const keys = placeKeys(placeOf(key));
   if (keys.length < 2) return null;
   return el("div", { class: "row place-tabs", role: "tablist", "aria-label": t("place_" + placeOf(key)) }, keys.map((k) =>
-    el("button", { type: "button", role: "tab", class: "chip" + (k === key ? " on" : ""), "aria-selected": String(k === key), "data-place-tab": k,
+    el("button", { type: "button", role: "tab", class: "chip is-place" + (k === key ? " on" : ""), "aria-selected": String(k === key), "data-place-tab": k,
       onclick: () => { if (k !== key) openTab(k); } }, t(PLACE_TABS[k]))));
 }
 // Back goes to More, unless the place was opened from its own tab on the menu bar.
@@ -237,8 +237,8 @@ export function settingsGroups() {
   const household = isAdmin() && { title: "household_title", rows: [
     settingRow("people", "people", "family_people", viewPeople, ["menu_people", "add_person", "trust_title", "set_words_people"]),
     settingRow("household", "globe", "country_title", viewHousehold, ["currency", "second_language", "week_start", "set_words_household"]),
-    settingRow("shopping_set", "cart", "shop_days", viewShoppingSettings, ["shop_reserve", "menu_shopping"], { area: "shop" }),
-    settingRow("deposit", "receipt", "set_deposit", viewDepositSettings, ["menu_deposit"], { area: "receipts" }),
+    settingRow("shopping_set", "cart", "shop_days", viewShoppingSettings, ["shop_reserve", "menu_shopping"]),
+    settingRow("deposit", "receipt", "set_deposit", viewDepositSettings, ["menu_deposit"]),
     settingRow("extras", "spark", "extras_title", viewExtras, ["menu_extras", "extra_ha", "extra_use_first", "extra_cheapest", "extra_digest", "extra_kids_view"]),
     settingRow("photos", "photo", "photo_title", () => viewPhotos(), ["photo_menu"])] };
   const yusri = { title: "yusri_title", rows: [
@@ -272,7 +272,7 @@ function settingsList(now = null) {
     const groups = findSettings(settingsSearch);
     body.replaceChildren(...groups.flatMap((g) => [g.title && el("h3", { class: "group" }, t(g.title)), el("div", { class: "card tight" }, g.rows.map((x) =>
       el("button", { class: "menu-row setting-row" + (x.key === now ? " on" : ""), type: "button", "aria-current": x.key === now ? "page" : false, onclick: () => { if (!now) settingsY = window.scrollY; backTo = null; x.open(); } },
-        el("span", { class: "menu-icon", "data-area": x.area }, icon(x.sign)),
+        el("span", { class: "menu-icon", "data-area": "home" }, icon(x.sign)),
         el("span", { class: "grow" }, el("span", { class: "bold block" }, x.name || t(x.title)), (x.found || x.note) && el("span", { class: "tag block" }, x.found || t(x.note))),
         x.value && el("span", { class: "tag setting-value" }, t(x.value)), icon("forward"))))]).filter(Boolean),
       ...(groups.length ? [] : [emptyState("settings", t("settings_none"))]));
@@ -349,7 +349,7 @@ function viewTabs() {
   const row = (k, i) => el("div", { class: "tab-row", "data-drag-row": k }, dragHandle(t("drag_hint"), put), el("label", { class: "tick grow" }, el("input", { type: "checkbox", checked: on.includes(k), disabled: full && !on.includes(k), "aria-label": t(TAB_LABELS[k] || k), onchange: (e) => {
     if (e.target.checked) on.push(k); else on.splice(on.indexOf(k), 1);
     save();
-  } }), el("span", { class: "menu-icon", "data-area": TAB_AREAS[k] }, icon(TAB_ICONS[k] || k)), el("span", { class: "grow" }, t(TAB_LABELS[k] || k))),
+  } }), el("span", { class: "menu-icon", "data-area": "home" }, icon(TAB_ICONS[k] || k)), el("span", { class: "grow" }, t(TAB_LABELS[k] || k))),
     el("button", { class: "mini", "aria-label": t("earlier"), disabled: i === 0, onclick: () => put(i, i - 1) }, icon("up")),
     el("button", { class: "mini", "aria-label": t("later_month"), disabled: i === order.length - 1, onclick: () => put(i, i + 1) }, icon("down")));
   subPage("set_tabs", el("p", { class: "small" }, t("tabs_hint", { n: MOST_TABS })), el("p", { class: "small bold", role: "status" }, t(full ? "tabs_count_full" : "tabs_count", { a: on.length, n: MOST_TABS })),

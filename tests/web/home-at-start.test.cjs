@@ -40,7 +40,7 @@ test("home is asked again at start, and its answer is used once it comes", async
 test("away from home the saved copy stands after a few tries", async () => {
   const { ctx, seen } = phone([]);
   assert.deepEqual(await ctx.askHomeAgain(["saved"]), ["saved"]);
-  assert.equal(seen.asked.length, 3);
+  assert.equal(seen.asked.length, 2, "the service worker has asked twice itself before it says away");
   assert.equal(ctx.offlineSince, "1");
 });
 
@@ -64,4 +64,12 @@ test("once the person has moved on, nothing moves under them", async () => {
   ctx.navSeq++;  // they opened something else in the shop
   await settle();
   assert.deepEqual(seen.went, []);
+});
+
+test("who is signed in and what they may do comes from the home, not from a kept list of people (review of 1.4.1, finding 6)", () => {
+  const ctx = vm.createContext({}); vm.runInContext(start.match(/const signedInAs = [^\n]+/)[0] + "\nglobalThis.who = signedInAs;", ctx);
+  const plainly = (x) => JSON.parse(JSON.stringify(x)), kept = [{ id: 4, name: "Mia", colour: "red", may: { shopping: "off" } }];
+  assert.deepEqual(plainly(ctx.who(kept, { id: 4, name: "Mia", may: { shopping: "all" } })), { id: 4, name: "Mia", colour: "red", may: { shopping: "all" } });
+  assert.equal(ctx.who([], { id: 9, name: "Ida", may: {} }).id, 9, "somebody the kept list does not know yet is signed in all the same");
+  assert.match(start, /if \(session\?\.person\) \{ setPerson\(signedInAs\(family, session\.person\)\);/);
 });

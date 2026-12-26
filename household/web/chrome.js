@@ -3,7 +3,7 @@
 // The frame around every page: titles, the top bar, the ⓘ, the menu bar, go(), live updates and choosing who you are.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { $, api, backSpot, el, glide, home, homeLanguages, icon, infoTip, lang, LANG_NAMES, LEGENDS, loadCurrency, modal, navSeq, offlineSince, openAfresh, person, personColour, personMark, post, problem, putJson, review, RTL_LANGS, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, stillHere, stillMe, store, t, tab, titleRow, toast } from "./core.js";
+import { $, api, backSpot, el, glide, home, homeLanguages, icon, infoTip, lang, LANG_NAMES, LEGENDS, loadCategories, loadCurrency, loadNames, modal, navSeq, offlineSince, openAfresh, person, personColour, personMark, post, problem, putJson, review, RTL_LANGS, setBackSpot, setLang, setNavSeq, setReview, setTab, shopTimer, show, shownKey, stillHere, stillMe, store, t, tab, titleRow, toast } from "./core.js";
 import { calFindOpen, calMode, calSearch, calendarFullView, people, setCalFindOpen, setCalMode, setCalSearch, setCalendarFullView, viewCalendar } from "./pages/calendar.js";
 import { viewContracts } from "./pages/contracts.js";
 import { storagePlaces } from "./pages/data.js";
@@ -36,8 +36,12 @@ export const pageDrawn = (key) => { shownWhich = key == null ? null : nextWhich;
 // Pages whose own content has no title get the tab's name.
 export const PAGE_TITLES = { home: "home", calendar: "calendar", stock: "stock", shop: "shop", more: "more" };
 // Each area of the app has its own colour (style.css): its top bar, its tab and its round icons.
-const PAGE_AREAS = { imports: "calendar", home: "home", stock: "stock", products: "stock", names: "stock", shop: "shop", shopping_set: "shop", calendar: "calendar", routines: "routines",
-  kids: "kids", waste: "bins", stats: "stats", market: "stats", purchases: "receipts", deposit: "receipts", contracts: "contracts", pricecheck: "prices" };
+const PAGE_AREAS = { imports: "calendar", home: "home", stock: "stock", products: "stock", names: "stock", shop: "shop", calendar: "calendar", routines: "routines",
+  kids: "kids", waste: "bins", stats: "stats", market: "stats", purchases: "receipts", contracts: "contracts", pricecheck: "prices" };
+// Everything under Settings has one colour (Hadi, 26 Dec 2026): an opened setting must not recolour the list beside it.
+export function pageArea(key) {
+  return settingOf(key) ? "home" : PAGE_AREAS[key] || "home";
+}
 export const TAB_AREAS = { scan: "home", stock: "stock", shop: "shop", calendar: "calendar", photos:"home", routines: "routines", kids: "kids", waste: "bins", statistics: "stats", products: "stock", purchases: "receipts", contracts: "contracts", pricecheck: "prices", more: "home" };
 export const areaChip = (name, area) => el("span", { class: "area-chip", "data-area": area, "aria-hidden": "true" }, icon(name));
 export const cardTitle = (name, area, text) => el("h3", { class: "with-chip" }, areaChip(name, area), text);
@@ -88,7 +92,8 @@ window.addEventListener("resize", () => { if (person) fitTitle(); });
 export function topBar(title, back, key, returnsToMore = false) {
   const actions = document.querySelector("header .head-right");
   if (!actions.contains($("help"))) actions.append($("help"), $("who"));
-  if (key) document.documentElement.dataset.area = PAGE_AREAS[key] || "home";  // a form opened from a page keeps its colour
+  if (key) markPage(key);
+  if (key) document.documentElement.dataset.area = pageArea(key);  // a form opened from a page keeps its colour
   if (!person) delete document.documentElement.dataset.area;
   $("title").parentElement.classList.remove("ui-family-header", "ui-family-home-header");
   $("title").parentElement.classList.add("ui-family-header");
@@ -149,10 +154,25 @@ async function checkChanges() {
   if (changesSeen === null) { changesSeen = at; return; }  // the first look only records where things stand: the page was just drawn
   if (at === changesSeen) return;
   if (ownChange) { changesSeen = at; ownChange = false; return; }  // this device made it; it is already on screen
-  const a = document.activeElement;
-  if (live && (document.querySelector("dialog[open]") || $("view").querySelector(".ask-answer:not(:empty)") || ($("view").querySelector(".ask-form textarea") && askDraft.text.trim()) || (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && $("view").contains(a)))) return;
+  if (inUse()) return;
   changesSeen = at;
   if (live) await stay(live);
+}
+// Something is open, being typed or being read on the page: not the moment to draw it again.
+function inUse() {
+  const a = document.activeElement;
+  return !!live && !!(document.querySelector("dialog[open]") || $("view").querySelector(".ask-answer:not(:empty)") || ($("view").querySelector(".ask-form textarea") && askDraft.text.trim()) || (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && $("view").contains(a)));
+}
+// An answer came late and says something else than what the page shows since: draw it again, as for another phone's change.
+export let drawingNewer = false;
+export async function newerAnswer(path, tries = 0) {
+  if (path === "/api/status") return;  // no page is drawn from it
+  if (nextPage && tries < 40) { setTimeout(() => newerAnswer(path, tries + 1), 250); return; }  // a page is still opening
+  try { if (path === "/api/names") await loadNames(); if (path === "/api/categories") await loadCategories(); if (path === "/api/settings/currency") await loadCurrency(); } catch { return; }
+  if (nextPage || !person || document.hidden || inUse()) { changesSeen = ""; return; }  // the next look at the changes draws it
+  if (!live) return;
+  drawingNewer = true;
+  try { await stay(live); } finally { drawingNewer = false; }
 }
 setInterval(checkChanges, 10000);
 // Where things stand when Yusri opens, so the first check redraws only for a real change (not the whole of Home again).
@@ -341,6 +361,23 @@ addEventListener("load", () => {
 });
 addEventListener("resize", () => { fitRail(); placeTopArt(); });
 document.fonts?.ready.then(() => fitRail());
+// Which button of the bar is marked: the place of the page on the screen, whichever way it was opened (a link on Home, Back, Ask's Open). A page that has no
+// button of its own lives under More. A form with no page of its own keeps the mark it was opened under.
+let barMark = "scan";
+const BAR_PLACES = { home: "scan", imports: "calendar", market: "statistics" };
+function barPlace(key) {
+  const own = BAR_PLACES[key] || HEADER_TAB_KEYS[key] || key, bar = barTabs(), place = placeOf(key);
+  if (own === "scan" || own === "more" || bar.includes(own)) return own;
+  return (place && PLACES[place].find((k) => bar.includes(k))) || "more";
+}
+function markPage(key) {
+  if (key && key !== "who") barMark = barPlace(key);
+  for (const button of $("tabs").querySelectorAll("[data-tab]")) {
+    const here = button.dataset.tab === barMark;
+    button.classList.toggle("on", here);
+    if (here) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
+  }
+}
 export function drawChrome() {
   document.documentElement.lang = lang;
   document.documentElement.dir = RTL_LANGS.includes(lang) ? "rtl" : "ltr";  // Arabic reads right to left
@@ -351,8 +388,8 @@ export function drawChrome() {
   tabs.onclick = null;
   tabs.replaceChildren(...["scan", ...barTabs(), "more"].map((k) => {
     const label = t(TAB_LABELS[k] || k);
-    return el("button", {class:tab === k ? "on" : "", "data-area":TAB_AREAS[k], "data-tab":k,
-      "aria-current":tab === k ? "page" : false, "aria-label":label, title:label, onclick: () => tapTab(k)},
+    return el("button", {class:barMark === k ? "on" : "", "data-area":TAB_AREAS[k], "data-tab":k,
+      "aria-current":barMark === k ? "page" : false, "aria-label":label, title:label, onclick: () => tapTab(k)},
       el("span", {class:"tab-icon"}, icon(TAB_ICONS[k] || k)),
       el("span", {class:"ui-tab-label"}, label));
   }));
@@ -407,7 +444,7 @@ export function drawChrome() {
 // scrolls back to the top. From a page opened inside the tab (it has the back arrow), it returns to the tab's start.
 function tapTab(name) {
   if (offlineSince && name !== "shop") { toast(t("away_only_shop")); return; }  // away from home only the kept list works (P3)
-  if (name !== tab || !$("back").hidden || review) return go(name);
+  if (name !== barMark || name !== tab || !$("back").hidden || review) return go(name);
   window.scrollTo({ top: 0, behavior: glide() });
 }
 export function go(name) {
@@ -424,7 +461,7 @@ export function go(name) {
   clearInterval(shopTimer);
   if (backSpot && backSpot.tab !== name) setBackSpot(null);  // another tab: its page starts at the top
   menuOff = false;  // every page a tab opens has the menu again
-  setTab(name); setReview(null); setBackTo(null); setStockPicked(null); setStockSearch(""); setProductsSearch(""); setCalSearch(""); setSavedCache(null); drawChrome();
+  barMark = barPlace(name); setTab(name); setReview(null); setBackTo(null); setStockPicked(null); setStockSearch(""); setProductsSearch(""); setCalSearch(""); setSavedCache(null); drawChrome();
   if (name === "more") setMoreY(0);  // the tab starts at the top; only going back from one of its pages returns to the place
   if (name === "routines") { setRoutineMonth(null); setRoutineDay(null); setRoutineBackY(null); }
   if (name === "scan" && shownKey !== "home") setHomeGlintOnEntry(true);

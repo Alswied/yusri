@@ -212,17 +212,19 @@ export async function viewCalendar() {
   calDay = calDay || isoDay(new Date());
   lives(viewCalendar);
   try {
-    let sources, clock;
-    [people, sources, clock] = await Promise.all([api("/api/people"), api("/api/imports/sources"), person ? api("/api/next-up") : null]);
+    let sources, clock, a, first, last;
+    const requestSequence = navSeq;
+    const agenda = () => {
+      first = last = calDay;
+      if (calMode === "week") { first = weekStart(calDay); last = plusDays(first, 6); }
+      if (calMode === "month") { const d = fromIso(calDay); first = weekStart(isoDay(new Date(d.getFullYear(), d.getMonth(), 1))); last = plusDays(first, 41); }
+      return `/api/agenda?first=${first}&last=${last}` + (calPerson ? "&person_id=" + calPerson : "") + (calSource ? "&source_id=" + calSource : "");
+    };
+    const guess = agenda();
+    [people, sources, clock, a] = await Promise.all([api("/api/people"), api("/api/imports/sources"), person ? api("/api/next-up") : null, api(agenda())]);
     if (defaultDay && clock?.today) calDay = clock.today;
     if (calSource && !sources.some((x) => x.id === calSource)) calSource = null;
-    let first = calDay, last = calDay;
-    if (calMode === "week") { first = weekStart(calDay); last = plusDays(first, 6); }
-    if (calMode === "month") { const d = fromIso(calDay); first = weekStart(isoDay(new Date(d.getFullYear(), d.getMonth(), 1))); last = plusDays(first, 41); }
-    const requestSequence = navSeq;
-    const agendaPath = `/api/agenda?first=${first}&last=${last}`;
-    const a = await api(agendaPath + (calPerson ? "&person_id=" + calPerson : "") +
-      (calSource ? "&source_id=" + calSource : ""));
+    if (agenda() !== guess) a = await api(agenda());  // the home's day is another one than this device's, or a plan is gone
     if (requestSequence !== navSeq) return;
     const move = (n) => { const d = fromIso(calDay); if (calMode === "month") { d.setDate(1); d.setMonth(d.getMonth() + n); calDay = isoDay(d); } else calDay = plusDays(calDay, n * (calMode === "week" ? 7 : 1)); viewCalendar(); };
     const today = clock?.today || isoDay(new Date());
@@ -290,7 +292,7 @@ export async function viewCalendar() {
       viewCalendar();
     };
     const modes = el("div", {class:"row cal-modes"}, modeNames.map((mode) =>
-      el("button", {type:"button", class:"chip" + (mode === calMode ? " on" : ""), "aria-pressed":String(mode === calMode),
+      el("button", {type:"button", class:"chip is-place" + (mode === calMode ? " on" : ""), "aria-pressed":String(mode === calMode),
         onclick:() => changeMode(mode)}, t(mode))));
     const modeSelect = el("select", {class:"ui-calendar-mode-select", "aria-label":t("ui_calendar_view"),
       onchange:(event) => changeMode(event.target.value)}, modeNames.map((mode) =>
@@ -389,7 +391,7 @@ function kindSwitch(now, has) {
     document.querySelector(".ui-entry-kind [aria-pressed=true]")?.focus({preventScroll:true});
   };
   return el("div", {class:"row cal-modes ui-entry-kind", role:"group", "aria-label":t("ui_add"), "data-keep":"off"}, [["event", "add_event"], ["task", "add_task"]].map(([kind, key]) =>
-    el("button", {type:"button", class:"chip" + (kind === now ? " on" : ""), "aria-pressed":String(kind === now), onclick:() => draw(kind)}, kindWord(key))));
+    el("button", {type:"button", class:"chip is-place" + (kind === now ? " on" : ""), "aria-pressed":String(kind === now), onclick:() => draw(kind)}, kindWord(key))));
 }
 // Times as minutes, never past the day's last one.
 const lateAsCan = (m) => hhmm(Math.min(m, 23 * 60 + 59));
@@ -411,7 +413,7 @@ export function eventForm(event) {
   e.person_ids = event.person_ids || entryIds(e);
   const end = endFollows(e.start_time, e.end_time);
   const endField = field(t("end_time"), { type: "time", value: e.end_time || "", first: () => (e.start_time ? lateAsCan(clockMin(e.start_time) + 60) : nextHour()) }, (v) => { e.end_time = v; end.own(); });
-  const setStart = (v) => { e.start_time = v; e.end_time = endField.querySelector("input").value = end.after(v, e.end_time) || ""; alertDraw(); };
+  const setStart = (v) => { e.start_time = v; const box = endField.querySelector("input"); e.end_time = box.value = end.after(v, e.end_time) || ""; box.dispatchEvent(new Event("change", { bubbles: true })); alertDraw(); };
   // An end of the repeats only means something once it repeats.
   const untilField = field(t("until"), { type: "date", value: e.until || "" }, (v) => { e.until = v; });
   const untilShown = () => { untilField.hidden = (e.repeat || "none") === "none"; };

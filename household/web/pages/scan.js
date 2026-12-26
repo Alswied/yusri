@@ -4,7 +4,7 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { go } from "../chrome.js";
-import { $, counted, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, keepPrinted, nameSlot, oneLanguage, otherOf, infoTip, lang, loadCategories, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast, catName, countText, dotted, packMissing, packSize, plainUnit, soldMode, holdPlace } from "../core.js";
+import { $, counted, aiJob, api, categoryPicker, el, euros, home, icon, inLanguage, keepPrinted, nameSlot, oneLanguage, otherOf, infoTip, lang, leftToRight, loadCategories, modal, money, oneSeparator, person, photoUrl, post, pricePair, problem, review, setPhotoUrl, setReview, show, shown, soldAs, store, sure, t, toCents, toast, catName, countText, dotted, packMissing, packSize, plainUnit, soldMode, holdPlace } from "../core.js";
 import { dateField } from "../date-picker.js";
 import { TEXT } from "../i18n/en.js";
 import { pick } from "./home.js";
@@ -349,7 +349,7 @@ function lineRow(l) {
     head.className = "row-open receipt-head"; head.setAttribute("aria-expanded", String(open));
     head.replaceChildren(...[(gap || ask) && el("span", { class: "line-mark", "aria-hidden": "true" }, gap ? "!" : "?"),
       el("span", { class: "grow receipt-words" }, el("span", { class: "bold block" }, l.name?.trim() || l.raw_name || t("line_unnamed")),
-        el("span", { class: "tag block" }, dotted([catName(l.category), many && l.quantity > 0 && countText(l), packSize(l)])),
+        el("span", { class: "tag block" }, dotted([catName(l.category), many && l.quantity > 0 && countText(l), packSize(l), l.deal && t("disc_was", { a: money(fullPrice(l)) }), l.category === "deposit" && l.price_cents > 0 && t("disc_never")])),
         (gap || ask) && el("span", { class: "line-says block" }, t(gap ? "line_gap" : "line_ask")),
         l.translating === "failed" && !l.other_name && el("span", { class: "tag block" }, t("line_no_translation"))),
       el("span", { class: "nowrap receipt-price" }, l.price_cents == null ? "–" : money(l.price_cents)), icon(open ? "fold" : "unfold")].filter(Boolean));
@@ -416,19 +416,19 @@ function lineParts(l, card) {
     twinNames(l),
     l.learned && !l.known ? el("div", { class: "tag" }, icon("spark"), " ", l.learned.store ? counted("learned_from_store", l.learned.count, { p: shown(l.learned.product), n: l.learned.count, s: l.learned.store }) : counted("learned_from", l.learned.count, { p: shown(l.learned.product), n: l.learned.count })) : null,
     l.barcode ? el("div", { class: "tag" }, `${t("barcode")}: ${l.barcode}`) : null,
-    l.discount_cents > 0 ? el("div", { class: "tag soon" }, t("coupon_line", { a: money(l.price_cents + l.discount_cents), b: money(l.discount_cents) })) : null,
+    l.discount_cents > 0 ? el("div", { class: "tag soon" }, t(l.price_terms === "discount" ? "disc_line" : "coupon_line", { a: money(l.price_cents + l.discount_cents), b: money(l.discount_cents) })) : null,
     l.category === "deposit" ? el("div", { class: "tag soon" }, t("deposit_line")) : null,
     soldAs(l, () => { prices.sync(); if ($("sum")) refreshSum(); }),
     prices.box,
     categoryPicker(l, () => {  // into or out of Bottle deposit changes whether the line is stock
       const deposit = l.category === "deposit";
-      if (deposit !== wasDeposit) { l.in_stock = !deposit && l.price_cents >= 0; redrawReview(); return; }
+      if (deposit !== wasDeposit) { undiscount(l); l.in_stock = !deposit && l.price_cents >= 0; redrawReview(); return; }
       expiryRule(card(), l);
     }, ["deposit"]),
     el("details", { open: Boolean(l.expires_on || l.produced_on || l.note || l.brand) }, el("summary", {}, t("details")),
       field(t("brand"), { value: l.brand || "", maxlength: 80 }, (v) => { l.brand = v || null; }),
       barcodeField(l),
-      el("label", {}, t("terms"), el("select", { onchange: (e) => { l.price_terms = e.target.value; } },
+      el("label", {}, t("terms"), el("select", { disabled: !!l.deal, onchange: (e) => { l.price_terms = e.target.value; } },
         ["normal", "member", "coupon", "discount"].map((u) => el("option", { value: u, selected: u === (l.price_terms || "normal") }, t("terms_" + u))))),
       el("div", { class: "grid2" },
         field(t("expires"), { type: "date", value: l.expires_on || "", "data-expiry": "1" }, (v) => { l.expires_on = v || null; }),
@@ -461,6 +461,100 @@ function redrawReview(scrollTo) {
   window.scrollTo(0, y);
   if (scrollTo) $("view").querySelectorAll(".receipt-line")[scrollTo]?.scrollIntoView({ block: "center" });
 }
+// ---- A discount written by hand (Hadi, 26 Dec 2026). Nothing about it is automatic: when the lines and the total differ, it may as well be a reading
+// mistake, so Yusri never guesses one, fills nothing in and says nothing. It comes off the lines the person chose and is saved with each of them
+// (discount_cents, price_terms), as a coupon is. Bottle deposit and money back are never discounted.
+// Shares by price, as whole cents: together exactly `cents`, none below nothing and none above its price.
+export function shareOut(prices, cents) {
+  const all = prices.reduce((a, p) => a + p, 0);
+  let sum = 0, given = 0;
+  return prices.map((p) => { sum += p; const upTo = all ? Math.round(cents * sum / all) : 0, share = upTo - given; given = upTo; return share; });
+}
+const fullPrice = (l) => (l.price_cents || 0) + (l.deal ? l.deal_cents : 0);  // before its discount
+// An item with a coupon keeps it and gets no second discount: saved together they are one number, and nobody could tell them apart again.
+const hasCoupon = (l) => (l.discount_cents || 0) > (l.deal ? l.deal_cents : 0);
+const canDiscount = (l, deal) => l.category !== "deposit" && !hasCoupon(l) && fullPrice(l) > 0 && (!l.deal || l.deal === deal);
+const dealLines = (deal) => review.lines.filter((l) => l.deal === deal);
+const dealsNow = () => [...new Set(review.lines.map((l) => l.deal).filter(Boolean))];
+function undiscount(l) {
+  if (!l.deal) return;
+  if (l.price_cents != null) l.price_cents += l.deal_cents;
+  l.discount_cents -= l.deal_cents; l.price_terms = l.deal_terms;
+  delete l.deal; delete l.deal_cents; delete l.deal_terms;
+}
+function discountOn(deal, lines, cents) {
+  shareOut(lines.map(fullPrice), cents).forEach((share, i) => {
+    const l = lines[i];
+    l.price_cents -= share; l.discount_cents = (l.discount_cents || 0) + share;
+    Object.assign(l, { deal, deal_cents: share, deal_terms: l.price_terms || "normal", price_terms: "discount" });
+  });
+}
+// A saved receipt that is corrected: its lines say what was taken off, so they are one discount again.
+function savedDiscount() {
+  const lines = review.lines.filter((l) => !l.deal && l.price_terms === "discount" && l.discount_cents > 0), deal = { kind: "amount" };
+  if (!lines.length) return;
+  for (const l of lines) Object.assign(l, { deal, deal_cents: l.discount_cents, deal_terms: "normal" });
+  deal.much = euros(lines.reduce((a, l) => a + l.deal_cents, 0)); deal.all = review.lines.every((l) => l.deal === deal || !canDiscount(l, deal));
+}
+async function discountWindow(deal = null) {
+  const goods = review.lines.filter((l) => canDiscount(l, deal)), now = { kind: "amount", much: "", all: true, ...deal };
+  const chosen = new Set(deal ? dealLines(deal) : []), took = goods.reduce((a, l) => a + (l.deal ? l.deal_cents : 0), 0);
+  const lines = () => (now.all ? goods : goods.filter((l) => chosen.has(l)));
+  // What was written as whole cents, or the reason why it can't be.
+  const read = () => {
+    const base = lines().reduce((a, l) => a + fullPrice(l), 0), n = now.kind === "percent" ? parseFloat(now.much.replace(",", ".")) : toCents(now.much);
+    if (!now.much.trim() || !(n > 0)) return { why: t("disc_write") };
+    if (now.kind === "percent" && n > 100) return { why: t("disc_most") };
+    if (!lines().length) return { why: t("disc_pick") };
+    const cents = now.kind === "percent" ? Math.round(base * n / 100) : n;
+    return cents > base ? { why: t("disc_too_much", { a: money(base) }) } : cents > 0 ? { cents } : { why: t("disc_write") };
+  };
+  const answer = await modal((finish) => {
+    const list = el("div", { class: "discount-list" }), says = el("p", { class: "discount-says", role: "status" }), kinds = el("div", { class: "discount-ways" }), ways = el("div", { class: "discount-ways" });
+    const much = el("input", { name: "much", inputmode: "decimal", autocomplete: "off", value: now.much, "aria-label": t("disc_how"), oninput: (e) => { oneSeparator(e.target); now.much = e.target.value; result(); } });
+    const choice = (words, on, run) => el("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { run(); draw(); } }, words);
+    const prices = new Map();
+    function result(tried = false) {
+      const { cents, why } = read(), on = lines(), shares = cents == null ? [] : shareOut(on.map(fullPrice), cents);
+      for (const l of goods) {
+        const at = on.indexOf(l), share = at < 0 ? 0 : shares[at] || 0;
+        prices.get(l).replaceChildren(...(share ? [el("span", { class: "tag" }, money(fullPrice(l))), icon("forward"), el("b", {}, money(fullPrice(l) - share))] : [el("span", {}, money(fullPrice(l)))]));
+      }
+      const sum = cents == null ? 0 : review.lines.reduce((a, l) => a + (l.price_cents || 0), 0) + took - cents, fits = sum === review.total_cents, bad = cents == null && (tried || (now.much.trim() && toCents(now.much) > 0));
+      says.className = "discount-says" + (bad ? " problem" : fits && cents != null ? " fits" : "");
+      says.replaceChildren(...(cents == null ? (bad ? [why] : []) : review.total_cents == null ? [] : fits ? [icon("check"), " ", t("disc_adds", { a: money(sum) })] : [t("disc_sum", { a: money(sum), b: money(review.total_cents) })]));
+      return cents;
+    }
+    function draw() {
+      kinds.replaceChildren(choice(t("disc_percent"), now.kind === "percent", () => { now.kind = "percent"; }), choice(t("disc_amount"), now.kind === "amount", () => { now.kind = "amount"; }));
+      ways.replaceChildren(choice(t("disc_all"), now.all, () => { now.all = true; }), choice(t("disc_some"), !now.all, () => { now.all = false; }));
+      list.replaceChildren(...goods.map((l) => {
+        const price = el("span", { class: "nowrap discount-price" }), name = el("span", { class: "grow" }, l.name?.trim() || l.raw_name || t("line_unnamed"));
+        prices.set(l, price);
+        return now.all ? el("div", { class: "discount-item" }, name, price)
+          : el("label", { class: "discount-item" }, el("input", { type: "checkbox", checked: chosen.has(l), onchange: (e) => { if (e.target.checked) chosen.add(l); else chosen.delete(l); result(); } }), name, price);
+      }));
+      result();
+    }
+    if (!goods.length) return [el("h3", {}, t("disc_title")), el("p", {}, t("disc_none")), review.lines.some(hasCoupon) && el("p", { class: "small" }, t("disc_coupon")), el("button", { type: "button", class: "primary wide", onclick: () => finish(null) }, t("close"))];
+    draw();
+    return [el("h3", {}, t("disc_title")), el("form", { onsubmit: (e) => { e.preventDefault(); const cents = result(true); if (cents != null) finish({ cents }); else much.focus(); } },
+      el("p", { class: "small" }, t("disc_how")), kinds, much, el("p", { class: "small" }, t("disc_on")), ways, list, review.lines.some(hasCoupon) && el("p", { class: "small" }, t("disc_coupon")), says,
+      el("div", { class: "row gap discount-do" }, el("button", { type: "button", class: "secondary grow", "data-leaves": "", onclick: () => finish(null) }, t("cancel")), el("button", { class: "primary grow" }, t(deal ? "save" : "add"))),
+      deal && el("button", { type: "button", class: "link danger-link wide", onclick: () => finish({ remove: true }) }, t("remove")))];
+  });
+  if (!answer) return;
+  const on = lines();
+  if (deal) dealLines(deal).forEach(undiscount);
+  if (answer.cents) discountOn({ kind: now.kind, much: now.much, all: now.all }, on, answer.cents);
+  redrawReview();
+}
+const discountRow = (deal) => {
+  const lines = dealLines(deal), off = lines.reduce((a, l) => a + l.deal_cents, 0);
+  return el("div", { class: "receipt-line" }, el("button", { type: "button", class: "row-open receipt-head discount-row", onclick: () => discountWindow(deal) },
+    el("span", { class: "grow receipt-words" }, el("span", { class: "bold block" }, counted("disc_row", lines.length)), el("span", { class: "tag block" }, t("disc_change"))),
+    el("span", { class: "nowrap receipt-price discount-off" }, leftToRight("−" + money(off)))));
+};
 // The store and its address. Typing in either offers stores from saved receipts, each with its address,
 // and a tap fills in both.
 function storeFields() {
@@ -485,6 +579,7 @@ function storeFields() {
   return [store, offer(storeIn), branch, offer(branchIn)];
 }
 export function drawReview() {
+  savedDiscount();
   const [cls, message] = sumNote();
   show(el("h2", {}, t(review.correcting ? "correct_receipt" : "check")),
     !review.correcting && photoUrl && el("img", { class: "photo", src: photoUrl, alt: "", onclick: (e) => e.target.classList.toggle("big") }),
@@ -499,8 +594,9 @@ export function drawReview() {
         field(t("total"), { value: euros(review.total_cents), inputmode: "decimal" }, (v) => { review.total_cents = toCents(v); }))),
     review.cascade && el("div", { class: "notice" }, icon("info"), " ", t(review.cascade.kept ? "cascade_kept" : "cascade_not", { m: review.cascade.model })),
     review.lines.length > 0 && el("p", { class: "small" }, t("lines_hint")),
-    el("div", { class: "card receipt-lines", "data-keep": "" }, review.lines.map(lineRow),
-      el("button", { class: "secondary wide", onclick: () => { const line = { raw_name: null, name: "", quantity: 1, unit: null, price_cents: null, category: "other", in_stock: true }; review.lines.push(line); openLine = line; redrawReview(review.lines.length - 1); } }, t("add_line"))),
+    el("div", { class: "card receipt-lines", "data-keep": "" }, review.lines.map(lineRow), dealsNow().map(discountRow),
+      el("div", { class: "discount-ways receipt-adds" }, el("button", { type: "button", class: "secondary", onclick: () => { const line = { raw_name: null, name: "", quantity: 1, unit: null, price_cents: null, category: "other", in_stock: true }; review.lines.push(line); openLine = line; redrawReview(review.lines.length - 1); } }, t("add_line")),
+        el("button", { type: "button", class: "secondary", onclick: () => discountWindow() }, el("span", { "aria-hidden": "true" }, "% "), t("disc_title")))),
     el("div", { class: "bar stick" }, el("div", { id: "sum", class: cls, "aria-live": "polite" }, message), el("div", { class: "row" },
       el("button", { class: "secondary", "data-leaves": review.correcting ? "" : null, onclick: review.correcting ? () => openReceipt(review.correcting) : discard }, t(review.correcting ? "cancel" : "discard")),
       el("button", { class: "primary grow", onclick: save }, t("save")))));

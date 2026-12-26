@@ -11,7 +11,7 @@ import { eventForm, fromIso, locale, people, personSelectOne, setPeople } from "
 import { contractPage, viewContracts } from "./contracts.js";
 import { viewData, viewPhone } from "./data.js";
 import { digestCard, stickersCard, useFirstCard } from "./extras.js";
-import { viewKids } from "./kids.js";
+import { binDot, viewKids } from "./kids.js";
 import { pcFromMore, setPcFromMore, viewMarketPick } from "./market.js";
 import { childMay, isAdmin, isChild, pageAllowed, viewModels } from "./models.js";
 import { viewPhotos } from "./photos.js";
@@ -339,14 +339,21 @@ function chooseHomeCards(available) {
 export const openPage = (name, view) => (barTabs().includes(name) ? go(name) : (go("more"), view()));
 // "Bins · Tonight" is what a card is and what it says. On the card stands the second half: the picture says the first (UX-17), and a
 // screen reader hears both.
-function summaryCard(name, area, what, value, sub, open) {
-  const card = todayCard(name, area, value, sub, open);
+function summaryCard(name, area, what, value, sub, open, beside = null) {
+  const card = todayCard(name, area, value, sub, open, beside);
   card.setAttribute("aria-label", `${what}: ${[value, sub].filter(Boolean).join(", ")}`);
   return card;
 }
 const halves = (said) => said.split(" · ");
-function todayCard(name, area, big, sub, open) {
-  return el("button", { class: "today-card", "data-area": area, onclick: open }, areaChip(name, area), el("span", { class: "grow" }, el("span", { class: "today-big block" }, big), sub && el("span", { class: "today-sub block" }, sub)), icon("forward"));
+// The bins of a day as dots in the family's own colours, so the card stays as low as its neighbours however long their names are (Hadi, 26 Dec
+// 2026). A dot alone must tell them apart: without a colour, or with one that another bin has too, the bin's first letter stands in it.
+const binDots = (bins) => el("span", { class: "bin-dots", "aria-hidden": "true" }, bins.map((b) => {
+  const same = (x) => (x.color || "").toLowerCase() === (b.color || "").toLowerCase();
+  return b.color && bins.filter(same).length === 1 ? binDot(b.color) : el("span", { class: "bin-dot bin-letter" }, [...String(b[nameKey()] || "?")][0]);
+}));
+function todayCard(name, area, big, sub, open, beside = null) {
+  const words = el("span", { class: "today-big block" }, big);
+  return el("button", { class: "today-card" + (beside ? " one-line" : ""), "data-area": area, onclick: open }, areaChip(name, area), el("span", { class: "grow" }, beside ? el("span", { class: "big-row" }, words, beside) : words, sub && el("span", { class: "today-sub block" }, sub)), icon("forward"));
 }
 // The number and its word stay on one line (Hadi, 25 Dec 2026): where the full word has no room, a language with a short form shows that ("8 Aufg."). A
 // language without one says "{full}" in its table and keeps its own wrapping. Looked at anew when the card gets another width.
@@ -376,7 +383,7 @@ function todayCards(day, summary, deals) {
     const named = b.bins.map((x) => (x[nameKey()])).join(", ");
     const dayLabel = when.toLocaleDateString(localeTag(), soon ? { weekday: "short" } : { day: "numeric", month: "short" });  // "29 Dec": the whole date broke in the middle
     add("bins", summaryCard("bin", "bins",
-      ...halves(b.tonight ? t("ui_home_summary_bins_tonight") : t("ui_home_summary_bins_on", {d:dayLabel})), named, () => openPage("waste", viewWaste)));
+      ...halves(b.tonight ? t("ui_home_summary_bins_tonight") : t("ui_home_summary_bins_on", {d:dayLabel})), named, () => openPage("waste", viewWaste), binDots(b.bins)));
   }
   if (!b && pageAllowed("waste")) add("bins", summaryCard("bin", "bins",
     ...halves(t(summary ? "ui_home_summary_bins_none" : "ui_home_summary_bins_unavailable")), "", () => openPage("waste", viewWaste)));
