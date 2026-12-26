@@ -25,8 +25,8 @@ function clockDial(label, value, optional) {
     const points = el("div", {class:"time-dial-points", "aria-hidden":"true"});
     const hand = el("span", {class:"time-dial-hand", "aria-hidden":"true"});
     const choose = (key) => { part = key; draw(); dial.focus({preventScroll:true}); };
-    const hours = el("button", {type:"button", class:"chip", onclick:() => choose("hour")});
-    const minutes = el("button", {type:"button", class:"chip", onclick:() => choose("minute")});
+    const hours = el("button", {type:"button", class:"chip is-place", onclick:() => choose("hour")});
+    const minutes = el("button", {type:"button", class:"chip is-place", onclick:() => choose("minute")});
     const updatePointer = (event) => {
       const box = dial.getBoundingClientRect();
       const x = (event.clientX - box.left) * 100 / box.width - 50;
@@ -116,16 +116,23 @@ let timeControlId = 0;
 export function timeField(label, {class: layout = "", first = null, ...attrs}, showLabel = true) {
   const id = attrs.id || `time-control-${++timeControlId}`;
   const input = el("input", {...attrs, type:"time", id, "aria-label":label});
-  const button = el("button", {type:"button", class:"secondary time-control-open", disabled:attrs.disabled,
-    "aria-label":t("ui_clock_open", {label}), "aria-haspopup":"dialog",
-    onclick:async () => {
+  const open = async () => {
       const picked = await clockDial(label, input.value || (first ? first() : ""), !attrs["data-required"] && !attrs.required);
       if (picked === null || picked === input.value || !input.isConnected) return;
       input.value = picked;
       input.dispatchEvent(new Event("input", {bubbles:true}));
       input.dispatchEvent(new Event("change", {bubbles:true}));
-    }}, icon("clock"));
+    };
+  const button = el("button", {type:"button", class:"secondary time-control-open", disabled:attrs.disabled,
+    "aria-label":t("ui_clock_open", {label}), "aria-haspopup":"dialog", onclick:open}, icon("clock"));
+  // An iPhone writes 12:30 into an empty time box, in grey, and it was taken for the time (Hadi, 26 Dec 2026). While there is none, the box says so
+  // in words, as the date box does, and a tap on them opens the clock. Whoever comes in by keyboard gets the browser's own box and types.
+  const none = el("button", {type:"button", class:"time-none", disabled:attrs.disabled, tabindex:"-1", "aria-label":`${label}: ${t("ui_time_none")}`, "aria-haspopup":"dialog", onclick:open}, t("ui_time_none"));
+  const say = () => { control.classList.toggle("is-empty", !input.value); none.hidden = !!input.value; };
+  const control = el("div", {class:"time-control"}, input, none, button);
+  for (const kind of ["input", "change"]) input.addEventListener(kind, say);
+  say();
   return el("div", {class:`time-field ${layout}`},
     showLabel && el("label", {for:id, class:attrs["data-required"] ? "required" : ""}, label),
-    el("div", {class:"time-control"}, input, button));
+    control);
 }

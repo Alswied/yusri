@@ -149,7 +149,9 @@ def test_reduce_motion_stops_everything_that_moves():
                 if value.strip().split()[0] != "none":
                     moving[(name, " ".join(m[1].split()))] = value
                     assert "!important" not in value, f"{name}: {m[1].strip()} {prop} would move on under Reduce Motion"
-    assert len({k for k in moving if k[0] == "style.css"}) >= 7 and len({k for k in moving if k[0] == "appearance.css"}) >= 9, "the sheets are no longer being read"
+    # appearance.css had 8 until 26 Dec 2026: `.snowfront i` with its own `snow-front` animation went, the snow in front now falls by the rule of
+    # the snow behind (`.snowfall i`).
+    assert len({k for k in moving if k[0] == "style.css"}) >= 7 and len({k for k in moving if k[0] == "appearance.css"}) >= 7, "the sheets are no longer being read"
     # `*` reaches every element with ::before and ::after, not other drawn parts such as ::backdrop or ::view-transition-old. None moves today.
     beyond = [k for k in moving if set(re.findall(r"::[\w-]+", k[1])) - {"::before", "::after"}]
     assert beyond == [], f"out of reach of the rule that stops everything: {beyond}"

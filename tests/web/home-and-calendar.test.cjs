@@ -279,3 +279,15 @@ test("a reminder chosen before Event or Task was switched rings at the same mome
   let typed = null; const form = CALENDAR({}); form.eventForm({ starts_on: "2026-12-28", start_time: "17:00", alert: "15", repeat: "none", person_id: 2 });
   form.post = async (p, b) => { typed = [p, b.alert]; }; drawn(form).one("form").one("ui-entry-kind").children[1].press(); drawn(form).one("form").on.submit({ preventDefault() {} }); assert.deepEqual(typed, ["/api/tasks", "-1005"]);
 });
+
+test("the bin card never grows: dots in the family's colours beside the day, the names on one line, and all of it for a screen reader (1.4.1 A)", () => {
+  const ctx = HOME({ go() {}, nameKey: () => "name_en", t: (k) => (/_bins_/.test(k) ? "Bins · Tonight" : k), binDot: (c) => node("span", { class: "bin-dot", style: "background:" + c }) });
+  const card = (bins) => ctx.todayCards({ overdue: [], today: { tasks: [] } }, { bins: { day: "2026-12-26", tonight: true, bins }, on_list: 1, standing_out: 0 }, [])[1];
+  const two = card([{ name_en: "Organic waste", color: "#3a9b35" }, { name_en: "Yellow bin (packaging)", color: "#ffcc00" }]);
+  assert.ok(two.names.has("one-line")); assert.deepEqual(two.all("bin-dot").map((n) => n.attrs.style), ["background:#3a9b35", "background:#ffcc00"]); assert.equal(two.one("bin-dots").attrs["aria-hidden"], "true");
+  assert.equal(two.one("big-row").kids[0].words, "Tonight"); assert.equal(two.one("today-sub").words, "Organic waste, Yellow bin (packaging)"); assert.equal(two.attrs["aria-label"], "Bins: Tonight, Organic waste, Yellow bin (packaging)");
+  // a dot is never the only sign: without a colour, or with the same one twice, the bin's first letter stands there
+  const letters = (bins) => card(bins).all("bin-letter").map((n) => n.words); assert.deepEqual(letters([{ name_en: "Paper", color: null }, { name_en: "Glass", color: null }]), ["P", "G"]);
+  assert.deepEqual(letters([{ name_en: "Paper", color: "#00F" }, { name_en: "Glass", color: "#00f" }, { name_en: "Bio", color: "#0f0" }]), ["P", "G"]); assert.deepEqual(letters([{ name_en: "Paper", color: "#00f" }]), []);
+  const css = fs.readFileSync(path.join(WEB, "appearance.css"), "utf8"); assert.match(css, /\.one-line \.today-sub \{[^}]*overflow:hidden; text-overflow:ellipsis; white-space:nowrap;/);
+});

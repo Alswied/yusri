@@ -5,7 +5,7 @@
 // from it is marked export. See docs/dev/README.md.
 import { applyAppearance } from "./appearance.js";
 import { stopRoutineCelebration } from "./celebration.js";
-import { PAGE_TITLES, choosePerson, drawChrome, fitRail, go, live, nextLive, nextPage, ownChange, pageDrawn, setLive, setNextLive, setNextPage, setOwnChange, topBar } from "./chrome.js";
+import { PAGE_TITLES, choosePerson, drawChrome, drawingNewer, fitRail, go, live, newerAnswer, nextLive, nextPage, ownChange, pageDrawn, setLive, setNextLive, setNextPage, setOwnChange, topBar } from "./chrome.js";
 import { TEXT } from "./i18n/en.js";
 import { colour, people } from "./pages/calendar.js";
 import { homeHidden, homeOrder, pick } from "./pages/home.js";
@@ -19,7 +19,7 @@ import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.4.0";
+export const APP_VERSION = "1.4.1";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -210,7 +210,7 @@ export function filterBar({ search = null, groups = [], apply, extra = null, aft
   const sheet = () => modal((finish) => {
     const picks = now(), body = el("div", { "data-keep": "off" });  // choices, not typing: a tap beside the sheet just closes it
     const draw = () => body.replaceChildren(...groups.map((g) => el("div", { class: "sheet-group" }, el("div", { class: "small bold" }, g.title),
-      el("div", { class: "row wrap filter-chips" }, g.options.map(([v, text]) => el("button", { type: "button", class: "chip" + (picks[g.key] === v ? " on" : ""),
+      el("div", { class: "row wrap filter-chips" }, g.options.map(([v, text]) => el("button", { type: "button", class: "chip is-place" + (picks[g.key] === v ? " on" : ""),
         "aria-pressed": String(picks[g.key] === v), onclick: () => { picks[g.key] = v; draw(); } }, text))))));
     draw();
     return [el("h3", {}, t("filter")), body, el("div", { class: "row gap" },
@@ -222,7 +222,7 @@ export function filterBar({ search = null, groups = [], apply, extra = null, aft
   return el("div", { class: "filter-bar" },
     el("div", { class: "row filter-top" + (search ? "" : " alone") }, search, button, after),
     (changed.length > 0 || extra) && el("div", { class: "row wrap filter-chips" },
-      ...changed.map((g) => el("button", { type: "button", class: "chip on", "aria-label": `${t("remove")}: ${label(g, g.value)}`, onclick: () => apply({ ...now(), [g.key]: g.start }) }, label(g, g.value), icon("x"))),
+      ...changed.map((g) => el("button", { type: "button", class: "chip is-place on", "aria-label": `${t("remove")}: ${label(g, g.value)}`, onclick: () => apply({ ...now(), [g.key]: g.start }) }, label(g, g.value), icon("x"))),
       extra));
 }
 // Which kind of device this is, for steps that differ: a text never speaks of an iPhone to somebody who holds another device (Hadi, 25 Dec 2026).
@@ -732,10 +732,33 @@ export let navSeq = 0;
 const readsInFlight = new Map();
 function readOnce(path) {
   if (!readsInFlight.has(path)) {
-    readsInFlight.set(path, fetch(path).then(async (r) => ({ ok: r.ok, status: r.status, offline: r.headers.get("x-yusri-offline"), text: await r.text() }))
+    const ask = () => fetch(path).then(async (r) => ({ ok: r.ok, status: r.status, offline: r.headers.get("x-yusri-offline"), text: await r.text() }));
+    // One read lost on the way is asked for once more before anybody hears of it (Hadi, 26 Dec 2026). A change never is.
+    readsInFlight.set(path, ask().catch(() => new Promise((next) => setTimeout(next, 300)).then(ask))
       .finally(() => readsInFlight.delete(path)));
   }
   return readsInFlight.get(path);
+}
+// Tells the service worker that a change has ended: a list it kept while the change was on its way is from before it.
+const changeDone = () => { try { navigator.serviceWorker?.controller?.postMessage({ changed: true }); } catch { /* no service worker here */ } };
+// What this person has read since Yusri opened. On a slow line a page opened again shows it after a moment and is drawn
+// anew when the answer says something else (Hadi, 26 Dec 2026: the page seemed to hang). Only pages that can draw
+// themselves again are here. Everything known is forgotten with this device's own next change, so none ever seems undone.
+const KNOWN = /^\/api\/(home-start|people|names|categories|stock|products|agenda|next-up|imports\/sources|routines|stars|waste|contracts|kids|settings\/(currency|kids))(?=$|[/?])/, SLOW = 700;
+let knownReads = new Map();
+// An answer that differs only in the home's clock says nothing new. Compared with it, Home drew itself again without end on a slow line.
+const withoutClock = (text) => text.replace(/"now":"[^"]*"/g, "");
+const forgetKnown = () => { knownReads = new Map(); };
+async function readKnown(path) {
+  const net = readOnce(path);
+  if (!KNOWN.test(path)) return net;
+  const mine = knownReads, had = mine.get(path), forNewer = drawingNewer;  // a redraw for a newer answer never asks for another
+  net.then((res) => { if (res.ok && !res.offline) { if (mine.size > 60) mine.clear(); mine.set(path, res.text); } }, () => {});
+  if (had === undefined) return net;
+  const res = await Promise.race([net, new Promise((late) => setTimeout(() => late(null), SLOW))]);
+  if (res || mine !== knownReads) return net;
+  net.then((now) => { if (!forNewer && now.ok && withoutClock(now.text) !== withoutClock(had) && mine === knownReads) newerAnswer(path); }, () => {});
+  return { ok: true, status: 200, offline: offlineSince, text: had };
 }
 // This device is no longer this person's (T19, 23 Dec 2026): their session was ended from another device, they signed out, or
 // somebody else signed in, here or in another tab. Everything of theirs goes at once: the page, an open pop-up, what was typed,
@@ -804,11 +827,13 @@ export async function pushBack() {
 }
 export async function api(path, options = {}, again = false) {
   const asked = navSeq, reads = !options.method || options.method === "GET";
+  if (!reads) forgetKnown();
   let res;
   try {
-    res = reads && !Object.keys(options).length ? await readOnce(path)
+    res = reads && !Object.keys(options).length ? await readKnown(path)
       : await fetch(path, options).then(async (r) => ({ ok: r.ok, status: r.status, offline: r.headers.get("x-yusri-offline"), text: await r.text() }));
-  } catch { throw new Error("network"); }
+  } catch { throw new Error("network"); } finally { if (!reads) { forgetKnown(); changeDone(); } }
+  if (res.status === 503 && res.offline) setAway(offlineSince || res.offline);  // the service worker asked twice: home isn't there
   if (!res.ok) {
     let code = "other"; try {
       const d = JSON.parse(res.text).detail;
@@ -829,7 +854,7 @@ export async function api(path, options = {}, again = false) {
     throw failed;
   }
   const data = JSON.parse(res.text);
-  if (reads) { offlineSince = res.offline; document.body.classList.toggle("away", !!offlineSince); }  // the service worker's kept copy (P3): no connection
+  if (reads) setAway(res.offline);  // the service worker's kept copy (P3): no connection
   // A change this device just saved moves the same stamp the pages watch for another phone's changes. Without this
   // they also redrew for their own tick, and Home came back at the top while somebody was scrolled down it
   // (Hadi, 5 Dec 2026). The page already shows its own change; only somebody else's is worth a redraw.
@@ -847,6 +872,7 @@ export const post = async (path, body) => {
 // The installable app (P3): with no connection the service worker answers from its last copy, and a tick made in the
 // shop waits on this phone with its own id, sent once the phone is home again. The server counts each id once.
 export let offlineSince = null;
+export const setAway = (since) => { offlineSince = since; document.body.classList.toggle("away", !!since); };
 const newOp = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 // A tick carries who made it: it waits for that person and is never shown to, or sent as, somebody else on this phone (T19).
 // One kept by an older version names nobody and goes with whoever is signed in, as before.

@@ -4,8 +4,8 @@
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
 import { activateUserAppearance } from "./appearance.js";
-import { cantReach, choosePerson, drawChrome, go } from "./chrome.js";
-import { $, counted, api, applyLook, checkAi, el, fillNames, forgetKeptData, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, pinBox, post, problem, pushBack, pushHere, sendWaiting, setLang, setPerson, show, stillMe, store, sure, t, toast, waitingTicks } from "./core.js";
+import { cantReach, choosePerson, drawChrome, go, newerAnswer } from "./chrome.js";
+import { $, counted, api, applyLook, checkAi, el, fillNames, forgetKeptData, icon, lang, loadCurrency, loadNames, loadPersonPrefs, modal, navSeq, niceDate, niceWhen, offlineSince, person, pinBox, post, problem, pushBack, pushHere, setAway, sendWaiting, setLang, setPerson, show, stillMe, store, sure, t, toast, waitingTicks } from "./core.js";
 import { people } from "./pages/calendar.js";
 import { contractPage } from "./pages/contracts.js";
 import { asked } from "./pages/home.js";
@@ -48,7 +48,7 @@ new MutationObserver((changes) => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 
-const START_TRIES = 3, START_PAUSE = 1500, LATER_EVERY = 3000, LATER_FOR = 60000;
+const START_TRIES = 2, START_PAUSE = 1500, LATER_EVERY = 3000, LATER_FOR = 60000;
 // Opened from the home screen, a phone's first request often comes back too late or fails while its Wi-Fi wakes up,
 // and the service worker then answers from its saved copy, as if the phone were away: at home, Yusri opened on the
 // shop alone (Hadi, 10 Dec 2026). Ask home again a few times before believing it; away from home this adds about
@@ -75,25 +75,33 @@ function homeLater() {
   setTimeout(look, LATER_EVERY);
 }
 
+// The person as the home knows them now, with what they may do: the list of people may be a kept one, from before a right was given or taken away.
+const signedInAs = (family, me) => ({ ...family.find((p) => p.id === me.id), ...me });
+
 // The page is loaded now, not drawn: main.js calls this once every file is in. As plain scripts this ran as
 // start.js itself was read, which under ES modules would run it while the files it uses were still being made.
 export async function boot() {
   applyLook();
   try {
-    const people = await askHomeAgain(await api("/api/people")), saved = store.get("person");  // home asked again first
+    let family = await askHomeAgain(await api("/api/people"));  // home asked again first
+    const saved = store.get("person"), knew = !!offlineSince;
     // Who this device is (P1): the server's sign-in first. A phone from before sign-ins existed signs in by itself
     // when its person has no PIN; with no connection the shop's kept list still knows the person this phone chose.
     let session = null;
     // A kept list of people means no connection (or none that answers, away from home): don't wait for the sign-in.
     if (!offlineSince) { try { session = await api("/api/session"); } catch { /* no connection: the saved choice, for the shop */ } }
-    if (session?.person) { setPerson(people.find((p) => p.id === session.person.id) || null); stillMe(session.person.id); if (person) store.set("person", String(person.id)); }
+    if (!session && offlineSince && !knew) {  // found out only now: the kept list of people had come first
+      family = await askHomeAgain(family);
+      if (!offlineSince) { try { session = await api("/api/session"); } catch { /* the saved choice */ } }
+    }
+    if (session?.person) { setPerson(signedInAs(family, session.person)); stillMe(session.person.id); if (person) store.set("person", String(person.id)); }
     else if (session) {
-      const before = people.find((p) => String(p.id) === saved);
+      const before = family.find((p) => String(p.id) === saved);
       setPerson(null);
       // Never when the session was ended, or a reload would let the last person straight back in (T19).
       if (session.ended) { store.set("person", ""); forgetKeptData(); }
       else if (before && !before.has_pin) { try { await post("/api/session", { person_id: before.id, endpoint: (await pushHere())?.endpoint }); setPerson(before); } catch { /* choose again */ } }
-    } else setPerson(people.find((p) => String(p.id) === saved) || null);
+    } else setPerson(family.find((p) => String(p.id) === saved) || null);
     if (person) store.set("lastPerson", String(person.id));  // the sign-in page shows this person's look later
     if (person && typeof activateUserAppearance === "function") activateUserAppearance(person.id, saved);
     await Promise.all([loadCurrency(), loadNames(), offlineSince ? false : loadPersonPrefs()]);  // the person's settings from any device (Q8)
@@ -119,8 +127,16 @@ function installable() {
   navigator.serviceWorker.register("/sw.js").catch(() => { /* the page works without it */ });
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data?.open) openFromLink(e.data.open);
+    if (e.data?.refreshed) newerAnswer(e.data.refreshed);  // a kept copy was shown, and the answer says something else
+    if (e.data?.away) setAway(offlineSince || "1");
+    if (e.data?.home) setAway(null);
     if (e.data?.updated) newVersion = true;  // fetched whole in the background; used when Yusri comes back to the front
   });
+  // The pictures of this page may have come before the service worker did.
+  navigator.serviceWorker.ready.then((reg) => setTimeout(() => {
+    const shown = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && /\.(webp|png|svg)$/.test(u.pathname)).map((u) => u.pathname);
+    reg.active?.postMessage({ shown: [...new Set(shown)] });
+  }, 5000)).catch(() => { /* the page works without it */ });
   sendWaiting();
 }
 // A new version waits until Yusri is opened again (back to the front), never in the middle of typing.

@@ -85,7 +85,28 @@ def ratio(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
-PAIRS = [("ink", "card"), ("ink", "bg"), ("soft", "card"), ("soft", "bg"), ("brand-ink", "brand"), ("brand", "card"),
+def action(name: str, dark: bool, tokens: dict, theme: bool = False) -> dict:
+    """The one face of every highlighted button (`--family-action`, from light to dark where it runs) and its words, as appearance.css sets them."""
+    def pair(block: str) -> tuple[list, str]:
+        face, words = re.findall(r"--family-action:([^;]+);", block), re.findall(r"--family-contrast:([^;]+);", block)
+        return re.findall(r"#[0-9a-fA-F]{6}", face[-1]), words[-1] if words else ""
+    if theme and dark:
+        ends, words = [tokens["brand"]], tokens["brand-ink"]
+    elif theme and name == "lanterns":
+        gold = STYLE[STYLE.index("--gd-ink:#2D2419"):]
+        ends, words = re.findall(r"#[0-9a-fA-F]{6}", re.search(r"--gd-capture:linear-gradient\(([^;]+)\);", gold)[1]), re.search(r"--gd-cream:(#\w{6})", gold)[1]
+    elif theme:
+        ends, words = pair(re.search(rf"\[data-mode\]\[data-ui-theme={name}\] \{{.*?\n\}}", STYLE, re.S)[0])
+    elif name == "burgundy":
+        ends, words = pair(re.search(r"\nhtml\[data-ui-style\]\[data-mode=dark\] \{\n.*?\n\}" if dark else r"\nhtml\[data-ui-style\] \{\n  --hairline.*?\n\}", STYLE, re.S)[0])
+        words = words or "#fff8f1"
+    else:
+        other = mixed(tokens["brand"], .86, tuple(int(tokens["ink"][i:i + 2], 16) / 2.55 for i in (1, 3, 5)))
+        ends, words = [tokens["brand"], other], tokens["brand-ink"]
+    return {"action-from": ends[0], "action-to": ends[-1], "action-ink": words}
+
+
+PAIRS = [("action-ink", "action-from"), ("action-ink", "action-to"), ("ink", "card"), ("ink", "bg"), ("soft", "card"), ("soft", "bg"), ("brand-ink", "brand"), ("brand", "card"),
          ("warn", "warn-bg"), ("bad", "bad-bg"), ("bad", "card"), ("ok", "card")] + [
     (f"c-{a}", "card") for a in ("stock", "shop", "calendar", "routines", "kids", "bins", "stats", "receipts", "contracts", "prices")]
 
@@ -93,6 +114,7 @@ PAIRS = [("ink", "card"), ("ink", "bg"), ("soft", "card"), ("soft", "bg"), ("bra
 def check() -> list[tuple]:
     found = []
     for (mode, theme), t in palettes().items():
+        t = t | action(theme, "dark" in mode, t, "theme" in mode)
         for fg, bg in PAIRS:
             if fg in t and bg in t:
                 found.append((mode, theme, fg, bg, round(ratio(t[fg], t[bg]), 2)))

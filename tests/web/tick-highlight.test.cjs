@@ -85,13 +85,13 @@ test("a tick that does not happen does not leave a task looking done", async () 
 });
 
 test("the pressed circle and the marked circle are the same circle, in the theme colour", () => {
-  // If these two drew differently, the press would still visibly jump into the mark. The theme decides both: --brand
-  // for the circle and --brand-ink for the check, which is what changes when the theme changes.
+  // If these two drew differently, the press would still visibly jump into the mark. The theme decides both: the
+  // face and ink of every highlighted button (a value that is chosen, Hadi, 26 Dec 2026).
   const pressed = css.match(/\.tick-done:not\(\.later\):active::before \{([^}]*)\}/);
   const marked = css.match(/\.tick-done\.on:not\(\.later\)::before \{([^}]*)\}/);
   assert.ok(pressed && marked, "one of the two circles is gone");
   const colours = (s) => s[1].match(/var\(--[a-z-]+\)/g).sort();
   assert.deepEqual(colours(pressed), colours(marked), "pressing and being marked draw different colours");
-  assert.match(css, /\.tick-done\.on:not\(\.later\) \.ico \{[^}]*color:var\(--brand-ink\)/);
-  assert.match(css, /\.tick-done:not\(\.later\):active \.ico \{[^}]*color:var\(--brand-ink\)/);
+  assert.match(css, /\.tick-done\.on:not\(\.later\) \.ico \{[^}]*color:var\(--family-contrast\)/);
+  assert.match(css, /\.tick-done:not\(\.later\):active \.ico \{[^}]*color:var\(--family-contrast\)/);
 });

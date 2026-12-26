@@ -20,7 +20,7 @@ test('the same read asked for twice at once is sent once', async () => {
   assert.equal(a.text, b.text);
   await readOnce('/api/status');
   assert.equal(sent, 2, 'a later read asks again: nothing is kept after the answer');
-  assert.match(core, /res = reads && !Object\.keys\(options\)\.length \? await readOnce\(path\)/);
+  assert.match(core, /res = reads && !Object\.keys\(options\)\.length \? await readKnown\(path\)/);
   assert.match(core, /if \(reads && asked !== navSeq\) throw new Error\("stale"\);/, 'each caller still checks its own page');
 });
 

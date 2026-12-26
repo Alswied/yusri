@@ -922,7 +922,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "touchez le crayon et saisissez-la telle qu'imprimée ; le ⓘ à côté l'explique. La mauvaise "
                       'lecture est aussi mémorisée : une même erreur de lecture retrouvera donc le produit.',
                       "Combien est le nombre d'articles, Prix total est ce que vous avez payé pour l'ensemble, et "
-                      'les coupons sont retirés des articles auxquels ils appartiennent.',
+                      'les coupons sont retirés des articles auxquels ils appartiennent. Une remise que la lecture n\'a pas trouvée, '
+                      'vous l\'ajoutez vous-même : touchez Remise sous les lignes, écrivez un pourcentage ou un montant et choisissez tous les '
+                      'articles ou certains. Yusri la répartit selon les prix, au centime près, montre les nouveaux prix avant que vous '
+                      'touchiez Ajouter, et n\'en ajoute jamais une de lui-même. La consigne n\'a jamais de remise. Touchez la ligne '
+                      'Remise pour la modifier ou la retirer.',
                       'Les codes-barres ne sont remplis que si le ticket les imprime sur au moins la moitié de ses '
                       'lignes.',
                       "Un nombre sur sa propre ligne, comme 2 x 0,39 au-dessus ou en dessous d'un article, n'est "
@@ -958,7 +962,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    " Les quantités s'affichent avec deux décimales au plus, et "
                    'les unités se choisissent dans une liste : pièces, g, kg, ml, cl ou l. Prix et quantités '
                    'prennent un point comme séparateur décimal ; une virgule saisie en devient un.',
-                   'Ajoutez un article avec Scanner, Photo ou Ajouter. Pour des courses entières, photographiez le '
+                   'Ajoutez un article avec Scanner ou Photo, ou à la main avec le + rond à côté de la recherche. Pour des courses entières, photographiez le '
                    "ticket sur l'Accueil.",
                    'Un code-barres scanné qui figure dans vos données de marché remplit le nom, la marque et la '
                    "taille d'emballage, le nom dans la case de sa langue, et montre les prix des marchés sous forme "
@@ -1041,6 +1045,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       "l'Accueil jusque-là. Une tâche cochée reste sur son jour, estompée, avec qui l'a cochée et "
                       'quand. Coché par erreur ? '
                       "Touchez encore une fois sa coche, ou Annuler sur la note qui apparaît en bas, et elle est de nouveau ouverte. Supprimer, derrière les trois points à côté, efface la tâche définitivement.",
+                      'Un champ sans heure indique « Pas d\'heure » ; touchez-le pour en choisir une sur l\'horloge. '
                       'Alerte du téléphone, dans le formulaire, choisit quand le téléphone sonne pour cette entrée : '
                       'pour un événement avec heure, à son début ou 15 minutes, 1 heure ou 1 jour avant ; pour une '
                       'journée entière ou une tâche, le matin même, la veille au soir ou deux jours avant ; Heure '
@@ -2003,7 +2008,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'explica. La mala lectura también se recuerda, así que el mismo error de lectura seguirá '
                       'encontrando el producto.',
                       'Cuántos es el número de artículos, Precio total es lo que pagaste por todos ellos, y los '
-                      'cupones se restan de los artículos a los que pertenecen.',
+                      'cupones se restan de los artículos a los que pertenecen. Un descuento que la lectura no encontró lo añades tú: '
+                      'toca Descuento debajo de las líneas, escribe un porcentaje o un importe y elige todos los artículos o algunos. '
+                      'Yusri lo reparte según el precio, exacto al céntimo, muestra los precios nuevos antes de que toques Añadir y '
+                      'nunca añade uno por su cuenta. El depósito de envases nunca lleva descuento. Toca la línea Descuento para '
+                      'cambiarlo o quitarlo.',
                       'Los códigos de barras solo se rellenan si el ticket los imprime en al menos la mitad de sus '
                       'líneas.',
                       'Un número en su propia línea, como 2 x 0,39 encima o debajo de un artículo, solo se usa si '
@@ -2039,7 +2048,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    'con dos decimales como máximo, y las unidades se eligen de una lista: ud., g, kg, ml, cl o l. '
                    'Los precios y las cantidades usan un punto como separador decimal; una coma escrita se convierte '
                    'en uno.',
-                   'Añade un artículo con Escanear, Foto o Añadir. Para una compra entera, fotografía el ticket en '
+                   'Añade un artículo con Escanear o Foto, o a mano con el + redondo junto a la búsqueda. Para una compra entera, fotografía el ticket en '
                    'Inicio.',
                    'Un código de barras escaneado que está en tus datos de mercado rellena el nombre, la marca y el '
                    'tamaño del envase, el nombre en la casilla de su idioma, y muestra los precios de los mercados '
@@ -2120,6 +2129,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'Inicio hasta entonces. Una tarea marcada se queda en su día, atenuada, con quién la marcó y '
                       'cuándo. ¿Marcada por error? '
                       "Toca su marca otra vez, o Deshacer en la nota que aparece abajo, y vuelve a estar abierta. Eliminar, tras los tres puntos de al lado, borra la tarea para siempre.",
+                      'Una casilla sin hora dice «Sin hora»; tócala para elegirla en el reloj. '
                       'Alerta del teléfono, en el formulario, elige cuándo suena el teléfono para esa entrada: para '
                       'un evento con hora, cuando empieza o 15 minutos, 1 hora o 1 día antes; para un día entero o '
                       'una tarea, esa mañana, la tarde anterior o dos días antes; Hora propia elige el día (hasta 7 '
@@ -2971,7 +2981,9 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'فاضغط القلم واكتبه كما هو مطبوع؛ وتشرح ⓘ بجانبه ذلك. وتُحفظ القراءة الخاطئة أيضاً، فيجد الخطأ '
                       'نفسه المنتج مع ذلك.',
                       '«كم العدد» هو عدد الأصناف، و«السعر الإجمالي» هو ما دفعته عن كلها، وتُخصم القسائم من الأصناف '
-                      'التي تخصها.',
+                      'التي تخصها. والخصم الذي لم يجده المسح تضيفه بنفسك: اضغط «خصم» تحت الأسطر، واكتب نسبة أو مبلغاً، واختر كل الأصناف أو بعضها. '
+                      'يوزّعه يُسري حسب السعر بدقة السنت، ويعرض الأسعار الجديدة قبل أن تضغط «إضافة»، ولا يضيف خصماً من تلقاء نفسه أبداً. '
+                      'ولا خصم على عربون القناني. اضغط سطر «خصم» لتغييره أو إزالته.',
                       'لا تُملأ الباركودات إلا إذا طبعها الإيصال على نصف أسطره على الأقل.',
                       'العدد المكتوب في سطر وحده، مثل 2 x 0,39 فوق صنف أو تحته، لا يُستخدم إلا إذا طابق سعر ذلك '
                       'السطر.',
@@ -3002,7 +3014,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                    ' وتظهر الكميات بمنزلتين عشريتين على الأكثر، وتُختار الوحدات من '
                    'قائمة: قطع أو غ أو كغ أو مل أو سل أو ل. وتقبل الأسعار والكميات النقطة علامة عشرية؛ والفاصلة '
                    'المكتوبة تتحول إلى نقطة.',
-                   'أضف صنفاً واحداً بـ«مسح» أو «صورة» أو «إضافة». ولتسوق كامل صوّر الإيصال في الرئيسية.',
+                   'أضف صنفاً واحداً بـ«مسح» أو «صورة»، أو يدوياً بعلامة + المستديرة بجانب البحث. ولتسوق كامل صوّر الإيصال في الرئيسية.',
                    'الباركود الممسوح الموجود في بيانات السوق لديك يملأ الاسم والعلامة التجارية وحجم العبوة، والاسم '
                    'في خانة لغته، ويعرض أسعار الأسواق كرقائق صغيرة تحت خانات السعر: اضغط واحدة لاستخدامها. ولا يُملأ '
                    'شيء من تلقاء نفسه.',
@@ -3066,6 +3078,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'اضغط علامة الصح الدائرية على مهمة عند انتهائها. وتبقى المهام المتأخرة في الرئيسية حتى ذلك '
                       'الحين. وتبقى المهمة المنجزة في يومها باهتة، مع من وضع العلامة ومتى. وضعت العلامة بالخطأ؟ '
                       "اضغط علامتها مرة أخرى، أو «تراجع» في الملاحظة التي تظهر في الأسفل، فتعود مفتوحة. و«حذف» خلف النقاط الثلاث بجانبها يحذف المهمة نهائياً.",
+                      'الخانة التي لا وقت فيها تقول «بدون وقت»؛ اضغط عليها لتختاره على الساعة. '
                       '«تنبيه الهاتف» في النموذج يختار متى يرنّ الهاتف لتلك المدخلة: لموعد له وقت، عند بدايته أو '
                       'قبله بـ 15 دقيقة أو ساعة أو يوم؛ ولليوم كله أو لمهمة، في صباح ذلك اليوم أو مساء اليوم السابق '
                       'أو قبل يومين؛ و«وقت خاص» يختار اليوم (حتى 7 أيام قبله) وساعة الوقت، مثل قبل يومين في الساعة '

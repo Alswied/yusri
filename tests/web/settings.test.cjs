@@ -136,3 +136,11 @@ test("choosing a setting leaves the list where it was scrolled; one opened from 
   assert.ok(show.indexOf('".settings-side")?.scrollTop') < show.indexOf("replaceChildren(...shown)"), "read before the old list is gone");
   assert.match(show, /replaceChildren\(\.\.\.shown\);[^\n]*keepList\(listY\)/, "put back right after the new one stands");
 });
+
+test("everything under Settings has one colour: no row brings its own, and an opened page does not recolour the list (1.4.1 H)", () => {
+  const { ctx } = settings({}); for (const g of ctx.settingsGroups()) for (const x of g.rows) assert.equal(x.area, undefined, x.key);
+  const read = (f) => fs.readFileSync(path.join(__dirname, "../../household/web", f), "utf8"), models = read("pages/models.js"), chrome = read("chrome.js");
+  assert.match(models, /el\("span", \{ class: "menu-icon", "data-area": "home" \}, icon\(x\.sign\)\)/, "each icon names the one colour itself"); assert.match(models, /"data-area": "home" \}, icon\(TAB_ICONS\[k\]/, "the Menu bar page too");
+  const areaOf = new Function("PAGE_AREAS", "settingOf", chrome.match(/export (function pageArea\(key\) \{[\s\S]*?\n\})/)[1] + "; return pageArea;")({ stock: "stock", market: "stats", deposit: "receipts" }, (k) => (["deposit", "market", "photos"].includes(k) ? k : null));
+  assert.deepEqual(["stock", "market", "deposit", "photos", "nothing"].map(areaOf), ["stock", "home", "home", "home", "home"]); assert.match(chrome, /dataset\.area = pageArea\(key\)/);
+});

@@ -153,6 +153,17 @@ export function calmColours(colors, dark, white = false) {
   if (dark) return { ...colors, bg:mixed(brand, .05, [0, 0, 0]), card:mixed(brand, .07, [11, 11, 11.8]) };
   return white ? { ...colors, bg:"#FFFFFF", card:mixed(brand, .03, [96.5, 96.1, 96.5]) } : { ...colors, bg:mixed(brand, .045, [95.7, 95.3, 95.7]), card:"#FFFFFF" };
 }
+// Where you are (Hadi, 26 Dec 2026: one highlight colour in two strengths). The soft one is worked out here from the palette or theme, by day and by
+// night: a tint of its colour on the card (by night of its deep colour, or the pale one turns it grey), and the colour itself for the words and the edge, made firmer until it can be read (4.5 and 3 to 1).
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const tint = (colour, base, share) => "#" + rgbOf(colour).map((v, i) => Math.round(v * share + rgbOf(base)[i] * (1 - share)).toString(16).padStart(2, "0")).join("");
+const lightOf = (hex) => rgbOf(hex).reduce((sum, v, i) => sum + [.2126, .7152, .0722][i] * (v / 255 <= .03928 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4), 0);
+const apart = (a, b) => { const [low, high] = [lightOf(a), lightOf(b)].sort((x, y) => x - y); return (high + .05) / (low + .05); };
+function hereColours({ brand, card, ink }, deep, dark) {
+  const face = dark ? tint(deep, card, .5) : tint(brand, card, .16);
+  const firm = (least, ...grounds) => { let tone = brand; for (let i = 0; i < 12 && grounds.some((g) => apart(tone, g) < least); i += 1) tone = tint(ink, tone, .15); return tone; };
+  return { "--here-face":face, "--here-ink":firm(4.6, face), "--here-edge":firm(3.1, face, card) };
+}
 export function applyAppearance() {
   const root = document.documentElement;
   uiAppliedTokens.forEach((key) => root.style.removeProperty(key)); uiAppliedTokens = [];
@@ -185,6 +196,7 @@ export function applyAppearance() {
     "--c-calendar":palette.brand, "--c-routines":dark ? "#C9CC9F" : "#5B6238", "--c-kids":dark ? "#F0C09E" : "#85472F",
     "--c-bins":dark ? "#E8CB91" : "#755814", "--c-stats":dark ? "#D2BCAC" : "#705546", "--c-receipts":dark ? "#BBD0A5" : "#4C633C",
     "--c-contracts":dark ? "#DDBA9C" : "#805331", "--c-prices":dark ? "#BBD0A5" : "#4C633C" };
+  Object.assign(tokens, hereColours(palette, tokens["--brand-deep"], dark));
   tokens["--ui-text-scale"] = String((preference.textSize ?? 100) / 100);
   tokens["--ui-on-board"] = theme && !dark ? theme.onBoard : palette.ink;  // text that sits straight on the page background
   Object.entries(tokens).forEach(([key,value]) => { root.style.setProperty(key,value); uiAppliedTokens.push(key); });

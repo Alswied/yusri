@@ -118,9 +118,11 @@
     "PAGE_TITLES",
     "choosePerson",
     "drawChrome",
+    "drawingNewer",
     "fitRail",
     "go",
     "live",
+    "newerAnswer",
     "nextLive",
     "nextPage",
     "ownChange",
@@ -237,7 +239,9 @@
     "icon",
     "infoTip",
     "lang",
+    "loadCategories",
     "loadCurrency",
+    "loadNames",
     "modal",
     "navSeq",
     "offlineSince",
@@ -505,6 +509,7 @@
     "useFirstCard"
    ],
    "pages/kids.js": [
+    "binDot",
     "viewKids"
    ],
    "pages/market.js": [
@@ -584,7 +589,9 @@
     "infoTip",
     "keepPrinted",
     "lang",
+    "leftToRight",
     "loadCategories",
+    "modal",
     "money",
     "nameSlot",
     "oneLanguage",
@@ -637,6 +644,7 @@
   "pages/stock.js": {
    "chrome.js": [
     "go",
+    "lives",
     "loadFailed",
     "page"
    ],
@@ -1909,7 +1917,8 @@
     "cantReach",
     "choosePerson",
     "drawChrome",
-    "go"
+    "go",
+    "newerAnswer"
    ],
    "core.js": [
     "$",
@@ -1937,6 +1946,7 @@
     "pushBack",
     "pushHere",
     "sendWaiting",
+    "setAway",
     "setLang",
     "setPerson",
     "stillMe",

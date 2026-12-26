@@ -37,6 +37,7 @@ class Node {
   remove() { if (this.parentNode) this.parentNode.kids = this.parentNode.kids.filter((x) => x !== this); }
   setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this.attrs[k]; } hasAttribute(k) { return k in this.attrs; }
   toggleAttribute(k, on) { if (on) this.attrs[k] = ""; else delete this.attrs[k]; }
+  dispatchEvent(e) { this.on[e.type]?.({ target: this, ...e }); return true; }
   addEventListener(kind, run) { const first = this.on[kind]; this.on[kind] = first ? (...a) => { first(...a); return run(...a); } : run; } removeEventListener() {} focus() {} showModal() { this.open = true; } close() { this.open = false; }
   getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; }
   get words() { return this.kids.map((k) => (k instanceof Node ? k.words : String(k))).join(""); }
@@ -51,6 +52,7 @@ const node = (tag, attrs, ...kids) => new Node(tag, attrs, kids);
 function load(files, extra = {}) {
   const shown = [];
   const ctx = vm.createContext({
+    Event: class { constructor(type) { this.type = type; } },
     el: node, t: (key, v) => (v ? `${key}${JSON.stringify(v)}` : key), icon: (name) => node("svg", { class: "ico", name }), lang: "en", console, setTimeout, clearTimeout, Intl, URLSearchParams,
     shown: (name) => name, counted: (word, n) => `${n} ${word}`, localeTag: () => "en-GB", niceDate: (d) => d, amount: (n) => String(n), person: { id: 1, name: "Lena" },
     childMay: () => true, isChild: () => false, isAdmin: () => true, pageAllowed: () => true, problem: (e) => { throw e; }, toast() {}, page() {}, lives() {}, rememberSpot() {},

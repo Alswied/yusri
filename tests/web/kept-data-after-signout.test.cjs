@@ -63,7 +63,7 @@ test("an answer asked for in the last person's time is never kept in the next on
   const ctx = vm.createContext({ caches: { delete: async () => true, open: async () => ({ put: (k) => kept.push(k) }), match: async () => null },
     fetch: () => new Promise((ok) => { answer = ok; }), Headers, Response, Date, Promise, setTimeout, clearTimeout });
   const headAt = sw.indexOf("const SHELL =");
-  vm.runInContext(sw.slice(headAt, sw.indexOf("\n", headAt)) + "\n" + sw.slice(sw.indexOf("let owner = 0;"), sw.indexOf("async function appFile")) + sw.slice(from, to) + ";globalThis.fresh = fresh; globalThis.forget = forget; globalThis.DATA_NAME = DATA;", ctx);
+  vm.runInContext(sw.slice(headAt, sw.indexOf("\n", headAt)) + "\n" + sw.slice(sw.indexOf("let owner = 0;"), sw.indexOf("async function appFile")) + "let waiting = 0; const rest = (ms) => new Promise((r) => setTimeout(r, ms));" + sw.slice(from, to) + ";globalThis.fresh = fresh; globalThis.forget = forget; globalThis.DATA_NAME = DATA;", ctx);
   let going = ctx.fresh("/api/shopping", ctx.DATA_NAME); await ctx.forget(); answer(new Response("[]")); await going;
   assert.deepEqual(kept, [], "asked for before the sign-out, arrived after it");
   // and when the sign-out falls between the answer and the moment it is written down

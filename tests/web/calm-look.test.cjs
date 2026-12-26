@@ -59,7 +59,7 @@ test("whose entry it is: a thin bar in a list, a flat pale fill in the grid (VD-
   assert.match(body(".ui-family-event"), /background:none/);
   assert.match(body(".ui-family-event::before"), /width:4px;[\s\S]*background:var\(--who\)/);
   assert.match(body("html[data-ui-style] :is(.ui-week-event,.ui-month-entry,.item.plan.ui-calendar-task)"), /background:color-mix\(in srgb,var\(--who\) 18%,var\(--card\)\)[\s\S]*border-inline-start:4px solid var\(--who\)/);
-  for (const [selector, b] of rules(look)) if (/\.ui-(?:family|week)-event|\.ui-month-entry|\.ui-family-avatar|\.ui-reward|\.ui-wins-star|\.today-card/.test(selector)) assert.doesNotMatch(b, /gradient|drop-shadow/, selector);
+  for (const [selector, b] of rules(look)) if (/\.ui-(?:family|week)-event|\.ui-month-entry|\.ui-family-avatar|\.ui-reward|\.today-card/.test(selector)) assert.doesNotMatch(b, /gradient|drop-shadow/, selector);
 });
 
 test("a person is a flat circle, and no letter is squeezed into one under 24px (VD-12)", () => {
@@ -75,8 +75,8 @@ test("chips and title icons are alike in every theme: bare, in the palette's col
   for (const [selector, b] of rules(look)) if (/\.ui-section-title > |\.ui-family-hero-icon|\.ui-receipt-title-icon/.test(selector) && !/::before/.test(selector)) assert.doesNotMatch(b, /border:1px|gd-chip/, selector);
 });
 
-test("Little wins: flat, in the child's colour, with the number beside it (VD-15)", () => {
-  assert.match(body(".ui-reward-track progress::-webkit-progress-value"), /background:var\(--who\)/);
+test("Little wins: gold bars, the child's colour on the letter, with the number beside it (VD-15)", () => {
+  assert.match(body(".ui-reward-track progress::-webkit-progress-value"), /background:var\(--gold\)/, "always gold (Hadi, 26 Dec 2026; highlights.test.cjs)");
   const wins = read("schedule-ui.js").slice(read("schedule-ui.js").indexOf("function familyLittleWins"));
   assert.match(wins, /el\("li", \{style:`--who:\$\{familyTone\(member\.id\)\}`\}/); assert.match(wins, /familyStarCount\(balance\.stars\)/);
 });
@@ -93,7 +93,7 @@ test("the side menu has no leaves in the Family look; the seasonal themes keep t
 
 test("the dot in a week card stays a dot, and the chosen day is marked in the palette's colour", () => {
   assert.match(look, /html\[data-ui-style\] :is\(\.ui-week-event-owner,\.ui-week-owner-icons\) \.ui-family-avatar \{ --avatar:12px;/);  // a weaker rule lost to the 25px circles
-  assert.match(body("html[data-ui-style] .ui-week-day-column > .ui-week-date[aria-pressed=true]"), /background:var\(--family-nav-active\); color:var\(--family-nav-active-ink\)/);
+  assert.match(look.match(/:is\([^{]*\.ui-week-date\[aria-pressed=true\][^{]*\{([^}]*)\}/)[1], /background:var\(--here-face\); color:var\(--here-ink\)/);
 });
 
 test("Everyone's circle is as large as the people's beside it", () => {
@@ -103,7 +103,6 @@ test("Everyone's circle is as large as the people's beside it", () => {
 
 test("a picture with digits is never mirrored in Arabic", () => {
   assert.match(look, /html\[dir="rtl"\]\[data-ui-style\][^{]*\[data-ui-theme=playground\] \.ui-family-hero::before \{ transform:none; background-position:left bottom; mask-image:linear-gradient\(to left,var\(--hero-fade\)\);/);
-  assert.match(look, /\[data-mode=dark\]:not\(\[data-ui-scheme=burgundy\]\) \{ --family-nav-active:var\(--brand-deep\); \}/);
 });
 
 test("what Hadi saw in 1.3.0 (24 Dec 2026): the knob, the sign-in page, the circles", () => {
@@ -134,4 +133,16 @@ test("buttons are round and the name in every list row has one size; the Calenda
   for (const list of [".item", ".line", ".kid-row", ".stock-row", ".receipt-line", ".name-item", ".ui-family-event-copy", ".ui-task-details"]) assert.ok(row.includes(list), list);
   assert.match(row, /:not\([^)]*\.ui-calendar-columns \*\)/);
   assert.match(look, /:is\(h1,h2,h3,h4,\.day-heading\) \{ font-family:var\(--ui-heading-font\); font-weight:500; \}/, "titles stay thin");
+});
+
+test("every highlighted button takes its face and its words from one pair, as Home and the calendar do (1.4.1 E)", () => {
+  const rule = (part) => look.split("\n").filter((l) => l.includes(part) && l.includes("{"));
+  const face = look.match(/html\[data-ui-style\] \.primary \{([^}]*)\}/)[1]; assert.match(face, /background:var\(--family-action\) border-box; color:var\(--family-contrast\);/);
+  const others = look.match(/html\[data-ui-style\] :is\((\.chip\.on:not[^{]*)\) \{([^}]*)\}/); assert.ok(others); assert.match(others[2], /background:var\(--family-action\) border-box;[^}]*color:var\(--family-contrast\);/);
+  for (const one of [".chip.on", ".idea-btn.take", ".routine-day.did", ".time-dial-selected"]) assert.ok(others[1].includes(one), one);
+  assert.ok(others[1].includes(".chip.on:not(.is-place)"), "a chip that says where you are has the soft tint instead");
+  for (const b of [".ui-home-add .ui-home-action-icon {", ":is(.ui-ask-launcher,.ui-calendar-find-launcher) {"]) assert.ok(rule(b).length, b);
+  // no other rule gives a primary button a face of its own (the Capture button on Home lays its shine over the same one)
+  const own = [...(look + style).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*\.primary[^{}]*)\{([^{}]*)\}/g)].filter((m) => /(^|[;\s])background(-color)?:/.test(m[2]) && !/family-action|gd-capture/.test(m[2])).map((m) => m[1].trim());
+  assert.deepEqual(own.filter((s) => !/^\.primary$|:not\(\.primary\)/.test(s)), [], "style.css may only keep the bare .primary the look replaces");
 });

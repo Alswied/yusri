@@ -25,19 +25,8 @@ test("small text reaches 4.5 on the card in every theme, and on the page whereve
   }
 });
 
-test("the open page in the menu stays readable in burgundy", () => {
-  const dark = rules(look).find(([s, b]) => s === "html[data-ui-style][data-mode=dark]" && b.includes("--family-nav-active"))[1];
-  const light = rules(look).find(([s, b]) => s === "html[data-ui-style]" && b.includes("--family-nav-active"))[1];
-  const of = (body, name) => new RegExp(`${name}:([^;]+);`).exec(body)[1];
-  for (const [mode, body] of [["light", light], ["dark", dark]]) {
-    const tones = of(body, "--family-nav-active").match(/#[0-9a-f]{6}\b/gi);
-    for (const hex of tones) {
-      assert.ok(contrast(hex, of(body, "--family-nav-active-ink")) >= 4.5, `${mode} ${hex}`);
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      assert.ok(r - Math.max(g, b) >= 25, `${mode} ${hex}: the highlight keeps the palette's burgundy, never grey (Hadi's rule)`);
-    }
-  }
-  assert.equal(of(light, "--family-hero"), "var(--card)");  // the Next card is a plain card; calm-look.test.cjs measures the words on it
+test("the Next card is a plain card; the open page's own colours are measured in highlights.test.cjs", () => {
+  const light = rules(look).find(([s, b]) => s === "html[data-ui-style]" && b.includes("--family-hero"))[1]; assert.match(light, /--family-hero:var\(--card\);/);
 });
 
 test("no size in either style sheet is under 11px", () => {

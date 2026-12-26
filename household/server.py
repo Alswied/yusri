@@ -702,7 +702,10 @@ def app_files(web: pathlib.Path = WEB) -> dict:
     for p in files:
         digest.update(str(p.relative_to(web)).encode() + b"\0" + p.read_bytes())
     paths = ["/" + str(p.relative_to(web)) for p in files if p.name != "index.html" or p.parent != web]
-    return {"version": digest.hexdigest()[:16], "files": ["/", *paths]}
+    # Each file's own fingerprint: a phone takes over what did not change instead of fetching it again. The page itself
+    # ("/") is made anew for each version and has none.
+    hashes = {"/" + str(p.relative_to(web)): hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in files if p.name != "index.html"}
+    return {"version": digest.hexdigest()[:16], "files": ["/", *paths], "hashes": hashes}
 
 
 def versioned_page(web: pathlib.Path = WEB) -> str:

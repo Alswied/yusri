@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """P3: the installable app. A manifest and icons, a service worker for the shop with no connection, ticks that count
 once, live barcodes, Share → Yusri, Open in Yusri links in the phone calendar, and Web Push as an online extra."""
+import hashlib
 import json
 from urllib.parse import quote
 from datetime import datetime
@@ -69,9 +70,10 @@ def test_the_service_worker_keeps_only_what_the_shop_needs():
     assert "/api/shopping" in keep and "/api/people" in keep and not any("kids" in k or "backup" in k for k in keep)
     assert 'e.request.method !== "GET"' in sw  # writes always go to Yusri, never answered from a copy
     assert "x-yusri-offline" in sw and 'url.pathname === "/share"' in sw and 'addEventListener("push"' in sw
-    # Away from home with mobile data, the home address neither answers nor fails: the kept copy after a few seconds,
-    # a tick that waits too long is kept on the phone, and starting doesn't wait for the sign-in.
-    assert re.search(r"const WAIT = \d{4}, AWAY = \d+;", sw) and "Promise.race([net, slow])" in sw and "Date.now() < awayUntil" in sw
+    # Away from home with mobile data, the home address neither answers nor fails: the kept copy after a second, a tick
+    # that waits too long is kept on the phone, and starting doesn't wait for the sign-in. The times and what counts as
+    # away are run for real in tests/web/slow-line.test.cjs (Hadi, 26 Dec 2026: no blind 30 seconds any more).
+    assert re.search(r"const WAIT = \d{4}, AGAIN = \d{4}, KNOCK = \d{4}, PAUSE = \d{4};", sw) and "awayUntil" not in sw
     core = (WEB / "core.js").read_text()
     assert "new AbortController()" in core and "stop.abort()" in core and "if (offlineSince) { keepTicks(" in core
     assert 'if (!offlineSince) { try { session = await api("/api/session")' in (WEB / "start.js").read_text()
@@ -110,7 +112,7 @@ def test_the_page_queues_ticks_and_shows_the_kept_list():
     assert 'change(() => sendTick(i.id, e.target.checked, i.name))' in js and "op: q.op" in js
     assert 'if (!unreachable(e)) throw e;' in js  # only a missing connection waits; a refusal is said at once
     assert 'window.addEventListener("online", () => sendWaiting())' in js
-    assert 'offline: r.headers.get("x-yusri-offline")' in js and 'offlineSince = res.offline' in js and 't("shop_offline"' in js
+    assert 'offline: r.headers.get("x-yusri-offline")' in js and 'setAway(res.offline)' in js and 't("shop_offline"' in js
     assert 'if (person && offlineSince) { go("shop"); homeLater(); }' in js
 
 
@@ -368,7 +370,11 @@ def test_the_phone_opens_from_its_kept_version_and_fetches_a_new_one_whole(clien
     assert c.get("/api/version").json() == v  # the same version, the same fingerprint
     sw = (WEB / "sw.js").read_text()
     assert "appFile(e.request" in sw and 'fetch("/api/version", { cache: "no-store" })' in sw
-    assert "got.some((r) => !r.ok)" in sw and "postMessage({ updated: version })" in sw  # whole or not at all, then told
+    # The program whole or not at all, pictures when they are shown; each file has its own fingerprint, so what did not
+    # change is taken over (26 Dec 2026: 642 files at once held a slow line for a minute).
+    assert set(v["hashes"]) == set(v["files"]) - {"/"}
+    assert v["hashes"]["/core.js"] == hashlib.sha256(c.get("/core.js").content).hexdigest()[:16]
+    assert "if (!(await bring(files, hashes, next" in sw and "postMessage({ updated: version })" in sw  # whole or not at all, then told
     start = (WEB / "start.js").read_text()
     assert "newVersion = true" in start and "location.reload()" in start
 
