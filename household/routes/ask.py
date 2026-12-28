@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import ValidationError
 from types import SimpleNamespace
 
-from .. import ask, db, hosts, names, pin, place, routines, training
+from .. import ask, db, emergency, hosts, names, pin, place, routines, training
 from ..receipts import ReaderError, UNAVAILABLE
 from ..schemas import AdditionIn, AskConfirmIn, AskIn, ChangeIn, EventIn, ReminderIn, ShoppingIn, TaskIn
 from ..server import agenda, due_reminders, find_product, home_country, home_currency, lots_left, own_address, price_history, shopping_settings
@@ -78,17 +78,36 @@ def register(app, ctx):
         token = request.cookies.get(pin.COOKIE) or ""
         return hashlib.sha256(token.encode()).hexdigest()
 
+    def tidy() -> None:
+        """What was asked goes once its time is over: with the next question to Ask, whoever asks it, or at signing out. Under the lock."""
+        for old in [k for k, p in recent.items() if time.time() - p["at"] > ask.FOLLOW_MINUTES * 60]:
+            del recent[old]
+        for old in [k for k, j in asked.items() if time.time() - j["at"] > 900]:
+            del asked[old]
+
+    def forget_asked(token: str | None = None, person_id: int | None = None, but: str | None = None) -> None:
+        """Signing out: nothing that was asked there stays, on this device (`token`) or on a person's devices except one (`but`)."""
+        key = lambda t: hashlib.sha256((t or "").encode()).hexdigest()  # noqa: E731
+        with lock:
+            tidy()
+            for kept in (recent, asked):
+                for k in [k for k in kept if token and k[0] == key(token) or person_id is not None and k[1] == person_id and not (but and k[0] == key(but))]:
+                    del kept[k]
+    ctx.forget_asked = forget_asked
+    app.state.asked_in_memory = (recent, asked)  # for the tests: it stays in this process
+
     def previous(body: AskIn, request: Request) -> dict | None:
         if not body.follows or body.topic:
             return None
         me = pin.signed_in.get()
         with lock:
-            for old in [k for k, p in recent.items() if time.time() - p["at"] > ask.FOLLOW_MINUTES * 60]:
-                del recent[old]
+            tidy()
             p = recent.get((device(request), me["id"] if me else None, body.person_id, body.follows))
         if not p or p["person_id"] != body.person_id or p["device"] != device(request) or p["me"] != (me["id"] if me else None):
             return None
-        return p
+        if p["call"] and time.time() - p["call"]["at"] > ask.FOLLOW_MINUTES * 60:  # other questions since then: the call is over
+            return p | {"danger": None, "call": None} if p["answer"] else None
+        return p | {"called": p["call"] and p["call"]["text"]}
 
     @router.post("/api/ask")
     def ask_once(body: AskIn, c: Db, request: Request):
@@ -102,12 +121,11 @@ def register(app, ctx):
             result = ask_request(body, c, request, before)
             result.pop("_form", None)
             return result
-        keep = lambda form, r: remember(body, request, form, r)  # noqa: E731
+        keep = lambda form, r: remember(body, request, form, r, before)  # noqa: E731
         key = (device(request), me["id"] if me else None, body.person_id, body.ask_id)
         fingerprint = body.model_dump(exclude={"ask_id"})
         with lock:
-            for old in [k for k, j in asked.items() if time.time() - j["at"] > 900]:
-                del asked[old]
+            tidy()
             job, mine = asked.get(key), False
             if job is None:
                 job = asked[key] = {"at": time.time(), "done": threading.Event(), "result": None, "error": None, "request": fingerprint}
@@ -123,6 +141,8 @@ def register(app, ctx):
             return job["result"]
         try:
             result = ask_request(body, c, request, before)
+            if before and before.get("danger") == "call" and not result.get("call"):
+                result["after_call"] = True  # the call counts on: should the next question not get through, the page goes back to this one
             keep(result.pop("_form", None), result)
             job["result"] = result
             return result
@@ -139,19 +159,26 @@ def register(app, ctx):
         me = pin.signed_in.get()
         if me and body.person_id not in (None, me["id"]):
             raise HTTPException(403, "not_you")
-        return {"line": None if body.topic else ask.line_for(c, ask.with_before(body.text, previous(body, request)), body.language)}
+        before = previous(body, request)
+        if before and ask.call_stays(body.text, before, ask.family_names(c)):  # a call for help stood there: no waiting, the line takes its place at once
+            return {"line": emergency.LINE[ask.ask_language(body.language)], "stays": True}
+        return {"line": None if body.topic else ask.line_for(c, ask.with_before(body.text, before), body.language)}
 
-    def remember(body: AskIn, request: Request, form: dict | None, result: dict) -> None:
+    def remember(body: AskIn, request: Request, form: dict | None, result: dict, before: dict | None = None) -> None:
         """An answered question is kept for its follow-ups; a refused one, or several items at once, isn't, unless it told of somebody in
-        danger: then "What should I do?" may come next."""
-        danger = ask.danger_in(result.get("text"), body.language)
+        danger: then "What should I do?" may come next. A call for help counts for its 10 minutes, also behind an answer about something else."""
+        call = before.get("call") if before else None
+        if result.get("call"):
+            call = {"at": time.time(), "text": call["text"] if call and (form or {}).get("follows") or call and (form or {}).get("stays") else (form or {}).get("asked") or body.text}
+        danger = "call" if call else ask.danger_in(result.get("text"), body.language)
         if result.get("kind") in ("refused", "several") and not danger or not form:
             return
         me = pin.signed_in.get()
         with lock:
+            tidy()
             recent[(device(request), me["id"] if me else None, body.person_id, body.ask_id)] = {"at": time.time(), "person_id": body.person_id, "device": device(request), "me": me["id"] if me else None,
-                                   "text": form.get("asked") or body.text, "form": {k: v for k, v in form.items() if k not in ("asked", "follows", "follow_up", "reply_to", "earlier")},
-                                   "danger": danger, "answer": None if result.get("kind") == "refused" else answer_text(form, result)}
+                                   "text": form.get("asked") or body.text, "form": {k: v for k, v in form.items() if k not in ("asked", "stays", "follows", "follow_up", "reply_to", "earlier")},
+                                   "danger": danger, "call": call, "answer": None if result.get("kind") == "refused" else answer_text(form, result)}
 
     def answer_text(form: dict, result: dict) -> str | None:
         """What was answered, for the AI to build on: the AI's own words, or code's heading with its list. At most
@@ -169,6 +196,8 @@ def register(app, ctx):
         family = [r["name"] for r in c.execute("SELECT nickname AS name FROM people WHERE removed_at IS NULL")]
         if hasattr(reader, "forget"):
             reader.forget()
+
+        stays = ask.call_stays(body.text, before, family)
 
         def record(form: dict, outcome: str, proposed: str | None = None) -> int | None:
             """Keeps the question and what came of it. On a full disk there is no line and no id, and the answer goes out all the same:
@@ -188,14 +217,14 @@ def register(app, ctx):
         try:
             routine_names = [r["name"] for r in c.execute("SELECT name FROM routines WHERE removed_at IS NULL")]
             forms = [{"action": "app_help", "topic": body.topic, "whole": True}] if body.topic else \
-                [ask.understand(reader.fill, body.text, family, today, routine_names, before)]
+                [ask.understand(reader.fill, body.text, family, today, routine_names, before, ask.home_goods(c))]
             if not body.topic and not forms[0].get("follows"):  # a follow-up is one question
                 forms = ask.each_item(reader.fill, forms[0], body.text)
             if before and before.get("answer") and len(forms) == 1 and forms[0].get("action") in ask.CONVERSATION and not forms[0].get("reply_to"):
                 forms[0] = forms[0] | {"earlier": {"question": before["text"], "answer": before["answer"]}}  # the AI may build on it
         except ReaderError as exc:
             rid = record({}, "failed")
-            if line := ask.away(c, ask.with_before(body.text, before), body.language):
+            if line := ask.away(c, ask.with_before(body.text, before), body.language, stays):
                 return line | {"request_id": rid, "ai": ai_used(), "_form": {"action": "out_of_scope"}}
             raise HTTPException(503 if str(exc) in UNAVAILABLE else 422, str(exc)) from exc
         parts = []
@@ -203,10 +232,12 @@ def register(app, ctx):
         check = training.may_check(c, body.person_id) and not (me and (me["child"] or me["id"] != body.person_id))  # ML8: ✓ / ✗ under the answer
         for form in forms:  # several items are separate requests, each with its own outcome
             try:
+                if stays and len(forms) == 1:
+                    form["stays"] = True
                 answer = ask.answer(c, form, form.get("asked") or body.text, body.language, body.person_id, today, ask_tools(c, request, body.client))
             except ReaderError as exc:
                 rid = record(form, "failed")
-                if len(forms) == 1 and (line := ask.away(c, form.get("asked") or body.text, body.language)):
+                if len(forms) == 1 and (line := ask.away(c, form.get("asked") or body.text, body.language, stays)):
                     return line | {"request_id": rid, "ai": ai_used(), "_form": form}
                 raise HTTPException(503, str(exc)) from exc
             proposed = json.dumps(answer["proposals"], ensure_ascii=False) if answer["proposals"] else None
@@ -218,7 +249,9 @@ def register(app, ctx):
             follows = {"follows": forms[0]["follows"]} if forms[0].get("follows") else {}
             return parts[0] | follows | {"ai": ai_used(), "_form": forms[0]}
         parts = [p | {"text": ""} if len(p["proposals"]) == 1 else p for p in parts]  # the heading already says it
-        return {"kind": "several", "text": ask.TEXT[ask.ask_language(body.language)]["check_each"], "rows": [], "proposals": [], "open": None, "parts": parts, "ai": ai_used()}
+        lang = ask.ask_language(body.language)
+        still = {"call": True, "_form": forms[0] | {"stays": True}} if stays else {"_form": forms[0]} if before and before.get("danger") == "call" else {}
+        return still | {"kind": "several", "text": (f"{emergency.LINE[lang]}\n\n" if stays else "") + ask.TEXT[lang]["check_each"], "rows": [], "proposals": [], "open": None, "parts": parts, "ai": ai_used()}
 
     @router.post("/api/ask/confirm", status_code=201)
     def ask_confirm(body: AskConfirmIn, c: Db):

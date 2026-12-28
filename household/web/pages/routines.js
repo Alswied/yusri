@@ -189,7 +189,7 @@ function routinePresetPicker(members, existing, returnTo=viewRoutines) {
 const routineAdd = (onAdd, onPresets, onFamily) => plusMenu("add_routine", [["plus", t("routine_own_new"), onAdd], ["spark", t("routine_presets"), onPresets], ["people", t("family_routines"), onFamily]]);
 // A folding section of the Routines page that stays open or closed as the person left it, also after switching pages.
 function routineFold(key, title, ...content) {
-  const fold = el("details", {class:"ui-routine-people-details", open:store.get("routinesOpen:" + key) === "1"}, el("summary", {}, title), ...content);
+  const fold = el("details", {class:"ui-routine-people-details", open:store.get("routinesOpen:" + key) === "1"}, el("summary", {}, el("span", {class:"grow"}, title), icon("unfold")), ...content);
   fold.addEventListener("toggle", () => store.set("routinesOpen:" + key, fold.open ? "1" : "0"));
   return fold;
 }
@@ -470,7 +470,7 @@ export async function viewStars(pid, back = viewRoutines, backLabel = "routines"
             el("button", { type: "button", class: "mini", "aria-label": t("ui_reward_remove", { r: w.name }), title: t("remove"), onclick: () => drop(w) }, icon("x"))))))),
       grown && el("div", { class: "row gap reward-table-buttons" }, editing
         ? [el("button", { type: "button", class: "secondary grow", "data-leaves": "", onclick: () => { editing = false; drawTable(); } }, t("cancel")),
-           el("button", { type: "button", class: "primary grow", onclick: saveAll }, t("save"))]
+           el("button", { type: "button", class: "primary grow", "data-saves": "", onclick: saveAll }, t("save"))]
         : el("button", { type: "button", class: "secondary grow", onclick: () => { editing = true; drawTable(); } }, icon("edit"), t("edit"))));
     const saveAll = async () => {
       const rows = [...table.querySelectorAll("tbody tr")].map((tr) => {

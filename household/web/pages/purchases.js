@@ -17,10 +17,15 @@ export async function viewPurchases() {
   page("purchases");
   try {
     const rows = await api("/api/purchases");
+    // The home answers with the newest 2,000 lines. Are there more, their true total is asked for beside it, and the older ones only
+    // when somebody wants them: at the end of the list, for a search or a filter, or for a period they lie in. Until then no part is
+    // ever added up as if it were all.
+    let whole = rows.length < 2000, totals = null, failed = false, fetching = null;
+    const oldest = rows.at(-1)?.date || "";
     const people = [...new Set(rows.map((r) => r.person).filter(Boolean))].sort();
     const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))], stores = [...new Set(rows.map((r) => r.store).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.category))].sort();
     months.sort().reverse();  // newest first, so the chips are the latest months
-    if (buys.month && !months.includes(buys.month)) buys.month = "";
+    if (whole && buys.month && !months.includes(buys.month)) buys.month = "";
     const none = () => (rows.length ? emptyState("search", t("filter_none"), [t("filter_clear"), () => { Object.assign(buys, { search: "", month: "", range: null, store: "", category: "", person: "", source: "" }); viewPurchases(); }]) : emptyState("receipt", t("purchases_none"), firstReceipt()));
     const list = el("div");
     const row = (r) => el("div", { class: "item", role: "button", tabindex: 0, onclick: () => (r.kind === "receipt" ? openReceipt(r.receipt_id) : editAddition(r)) },
@@ -35,19 +40,40 @@ export async function viewPurchases() {
       el("div", { class: "right bold" }, money(g.cents)));
     // A long list comes in parts: the total counts everything, and Show more brings the next part (UX-45).
     const PART = 300;
-    const inParts = (all, one) => {
+    let least = PART;  // how many the list shows: kept when the older ones come
+    const inParts = (all, one, total) => {
       const card = el("div", { class: "card" }), more = el("button", { class: "secondary wide", type: "button", onclick: () => add() });
       let shownNow = 0;
       const add = () => {
-        card.append(...all.slice(shownNow, shownNow + PART).map(one)); shownNow = Math.min(all.length, shownNow + PART);
-        more.hidden = shownNow >= all.length; more.textContent = t("show_more_n", { n: Math.min(PART, all.length - shownNow) });
+        if (shownNow >= all.length && !whole) { least = shownNow + PART; getOlder(); return; }
+        const upTo = shownNow ? shownNow + PART : least;
+        card.append(...all.slice(shownNow, upTo).map(one)); shownNow = Math.min(all.length, upTo); least = Math.max(PART, shownNow);
+        more.hidden = shownNow >= all.length && (whole || total == null); more.textContent = t("show_more_n", { n: Math.min(PART, (whole || shownNow < all.length ? all.length : total) - shownNow) });
       };
       add();
       return [card, more];
     };
+    const getOlder = () => fetching ||= (async () => {
+      failed = false; more(true);
+      try {
+        const have = new Set(rows.map((r) => r.kind + r.id));
+        rows.push(...(await api(`/api/purchases?offset=${rows.length}`)).filter((r) => !have.has(r.kind + r.id))); whole = true;
+      } catch (e) { if (e.message === "stale") return; failed = true; }
+      fetching = null; const y = window.scrollY; draw(); window.scrollTo(0, y);
+    })();
+    const more = (busy = false) => { if (!whole) older.replaceChildren(...(failed ? [el("div", { class: "notice" }, t("buy_older_failed"), " ", el("button", { class: "link", type: "button", onclick: getOlder }, t("try_again")))]
+      : busy || fetching || wanted() ? [el("p", { class: "small", role: "status" }, t("buy_older_loading"))] : [])); else older.replaceChildren(); };
+    const older = el("div");
+    // Does what is asked for reach further back than what is here?
+    const wanted = () => !whole && !!(buys.search.trim() || buys.store || buys.category || buys.person || buys.source || (buys.month && buys.month <= oldest.slice(0, 7)) || (buys.range && (!buys.range.from || buys.range.from <= oldest)));
     const draw = () => {
       const q = buys.search.trim().toLowerCase();
       const receipts = buys.view === "receipts";
+      const filtered = !!(q || buys.month || buys.range || buys.store || buys.category || buys.person || buys.source);
+      if (wanted() && !failed) getOlder();
+      more();
+      // What the list adds up to: its own lines when they are all here, else the home's total, and until that is known no sum at all.
+      const sum = (word, n, cents) => (wanted() ? t("buy_so_far", { n }) : whole || filtered ? `${counted(word, n)} · ${money(cents)}` : totals ? `${counted(word, receipts ? totals.receipts : totals.lines)} · ${money(receipts ? totals.receipt_cents : totals.cents)}` : t("buy_newest", { n }));
       const found = rows.filter((r) => (!buys.month || r.date.startsWith(buys.month)) && inRange(r.date) && (!buys.store || r.store === buys.store) && (!buys.category || r.category === buys.category)
         && (!buys.person || r.person === buys.person) && (!(buys.source || receipts) || r.kind === (receipts ? "receipt" : buys.source))
         && (!q || [r.name, shown(r.name), r.store, r.note].some((x) => x?.toLowerCase().includes(q))));
@@ -58,30 +84,39 @@ export async function viewPurchases() {
           const g = groups.get(r.receipt_id) || { id: r.receipt_id, store: r.store, date: r.date, person: r.person, lines: 0, cents: 0 };
           g.lines += 1; g.cents += r.price_cents || 0; groups.set(r.receipt_id, g);
         }
-        list.replaceChildren(el("p", { class: "small" }, `${counted("receipts", groups.size)} · ${money(total)}`),
-          ...(groups.size ? inParts([...groups.values()], receiptRow) : [none()]));
+        if (!whole && rows.at(-1).receipt_id != null) groups.delete(rows.at(-1).receipt_id);  // its other lines may be among the older ones: no half receipt
+        list.replaceChildren(el("p", { class: "small" }, sum("receipts", groups.size, total)),
+          ...(groups.size ? inParts([...groups.values()], receiptRow, filtered ? null : totals?.receipts) : wanted() ? [] : [none()]), older);
         return;
       }
-      list.replaceChildren(el("p", { class: "small" }, `${counted("lines", found.length)} · ${money(total)}`),
-        ...(found.length ? inParts(found, row) : [none()]));
+      list.replaceChildren(el("p", { class: "small" }, sum("lines", found.length, total)),
+        ...(found.length ? inParts(found, row, filtered ? null : totals?.lines) : wanted() ? [] : [none()]), older);
     };
     const monthName = (m) => new Date(m + "-15T12:00:00").toLocaleDateString(localeTag(), { month: "long", year: "numeric" });
     // The same filter bar as every list (#1): search, and in the sheet items or receipts, the month (or the period
     // Statistics opened it with), store, category, where it came from and who added it.
     const range = buys.range && [buys.range.from ? niceDate(buys.range.from) : "…", niceDate(buys.range.to)].join(" – ");
     // A tab of Purchases; opened from a Statistics tile it goes back there.
+    let choices;
     show(backTo ? backLink() : placeBack("purchases"), el("h2", {}, placeTitle("purchases", "purchases")), placeTabs("purchases"),
       filterBar({
-        search: el("input", { type: "search", value: buys.search, placeholder: t("search_items"), "aria-label": t("search_items"), oninput: soon((e) => { buys.search = e.target.value; draw(); }) }),
-        groups: [{ key: "view", title: t("buy_view"), options: [["items", t("buy_items")], ["receipts", t("buy_receipts")]], value: buys.view, start: "items" },
+        search: el("input", { type: "search", value: buys.search, placeholder: t("search_items"), "aria-label": t("search_items"), oninput: soon((e) => { buys.search = e.target.value; least = PART; draw(); }) }),
+        groups: choices = [{ key: "view", title: t("buy_view"), options: [["items", t("buy_items")], ["receipts", t("buy_receipts")]], value: buys.view, start: "items" },
           { key: "month", title: t("month"), options: [["", t("filter_all")], ...(range ? [["range", range]] : []), ...months.map((m) => [m, monthName(m)])], value: range ? "range" : buys.month, start: "" },
           { key: "store", title: t("store"), options: [["", t("filter_all")], ...stores.map((x) => [x, x])], value: buys.store, start: "" },
           { key: "category", title: t("category"), options: [["", t("filter_all")], ...kinds.map((c) => [c, catName(c)])], value: buys.category, start: "" },
           buys.view === "items" && { key: "source", title: t("buy_source"), options: [["", t("filter_all")], ["receipt", t("buy_from_receipt")], ["addition", t("buy_no_receipt")]], value: buys.source, start: "" },
-          people.length > 1 && { key: "person", title: t("family_people"), options: [["", t("filter_all")], ...people.map((x) => [x, x])], value: buys.person, start: "" }].filter(Boolean),
+          (people.length > 1 || !whole) && { key: "person", title: t("family_people"), options: [["", t("filter_all")], ...people.map((x) => [x, x])], value: buys.person, start: "" }].filter(Boolean),
         apply: (p) => { const keep = p.month === "range"; Object.assign(buys, p, { month: keep ? "" : p.month, range: keep ? buys.range : null }); viewPurchases(); } }),
       list);
     draw();
+    if (!whole) api("/api/purchases/totals").then((all) => {
+      totals = all;
+      // The Filter sheet offers what the older ones hold too.
+      const say = { month: [...(range ? [["range", range]] : []), ...all.months.map((m) => [m, monthName(m)])], store: all.stores.map((x) => [x, x]), category: all.categories.map((x) => [x, catName(x)]), person: all.people.map((x) => [x, x]) };
+      for (const g of choices) if (say[g.key]) g.options.splice(1, Infinity, ...say[g.key]);
+      const y = window.scrollY; draw(); window.scrollTo(0, y);
+    }).catch(() => { /* no total then: the list says that it shows the newest */ });
   } catch (e) { loadFailed(e, { title: placeTitle("purchases", "purchases"), again: viewPurchases, back: backTo ? backLink() : placeBack("purchases") }); }
 }
 async function editAddition(r) {

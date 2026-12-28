@@ -494,6 +494,29 @@ def test_purchases_lists_receipts_and_items_without_one(client):
     assert (mine["store"], mine["price_source"], mine["expires_on"], mine["note"]) == (None, "entered", "2031-02-03", "from the market")
 
 
+def test_purchases_before_the_newest_two_thousand_can_be_had_and_the_totals_count_them(client, monkeypatch):
+    """The list ended after 2,000 lines without a word. The first answer stays that short; the rest and the true totals are asked for apart."""
+    c, folder = client
+    assert confirm(c, scan(c)).status_code == 201
+    bought(c, price_cents=300)
+    totals = c.get("/api/purchases/totals").json()
+    all_of_it = c.get("/api/purchases").json()
+    assert totals["lines"] == len(all_of_it) == 3 and totals["cents"] == sum(r["price_cents"] or 0 for r in all_of_it)
+    assert totals["receipts"] == 1 and totals["receipt_cents"] == sum(r["price_cents"] for r in all_of_it if r["kind"] == "receipt")
+    assert totals["months"] == sorted({r["date"][:7] for r in all_of_it}, reverse=True) and totals["stores"] == ["REWE"]
+    assert totals["categories"] == sorted({r["category"] for r in all_of_it}) and totals["people"] == sorted({r["person"] for r in all_of_it if r["person"]})
+    conn = db.connect(folder / "household.db")
+    conn.executemany("INSERT INTO additions (product_id, quantity, category, price_cents, at) SELECT id, 1, 'food', 1, ? FROM products LIMIT 1",
+                     [(f"2020-01-01T00:00:{n % 60:02d}+00:00",) for n in range(2100)])
+    conn.commit()
+    first, rest = c.get("/api/purchases").json(), c.get("/api/purchases?offset=2000").json()
+    assert len(first) == 2000 and len(rest) == 103 and not {(r["kind"], r["id"]) for r in first} & {(r["kind"], r["id"]) for r in rest}
+    assert min(r["date"] for r in first) >= max(r["date"] for r in rest) and c.get("/api/purchases/totals").json()["lines"] == 2103
+    assert c.get("/api/purchases?offset=-1").status_code == 422
+    c.delete("/api/receipts/1")
+    assert c.get("/api/purchases/totals").json()["receipts"] == 0  # a deleted receipt counts nowhere
+
+
 def test_a_corrected_receipt_appears_once(client):
     c, _ = client
     d = scan(c)

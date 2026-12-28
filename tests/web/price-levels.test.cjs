@@ -26,7 +26,7 @@ test("after same, one tap takes over the pack size; Undo takes both back", async
   const p = await page(ENTRY); await p.tap("mk_same");
   assert.deepEqual(JSON.parse(JSON.stringify(p.sent.at(-1)[2])), { product_id: 7, key: "b1", same: true, person_id: 1 }); assert.equal(p.sent.length, 1, "nothing is taken over by itself");
   await p.tap("pc_pack_take"); assert.deepEqual([p.sent.at(-1)[1], p.sent.at(-1)[2].pack_amount, p.sent.at(-1)[2].pack_unit], ["/api/market/pack/7", 175, "g"]);
-  assert.equal(p.button("pc_pack_take"), undefined); await p.tap("mk_undo"); assert.match(p.sent.at(-1)[1], /pack=true/);
+  assert.equal(p.button("pc_pack_take"), undefined); await p.tap("mk_undo"); assert.match(p.sent.at(-1)[1], /product_id=7&key=b1$/); assert.equal(p.sent.find((x) => x[0] === "PUT")[2].key, "b1", "the home hears where the size came from and takes it back itself");
 });
 
 test("a shop's own brand is never called the same, and its pack size is not offered", async () => {
@@ -41,7 +41,7 @@ test("scan to confirm: the entry's own barcode is identical; another entry is as
   p = await page(ENTRY); await p.scan(null); assert.equal(p.sent.length, 0); p = await page({ ...ENTRY, barcode: null }); assert.equal(p.button("pc_scan"), undefined, "an entry without a barcode cannot be confirmed by one");
 });
 
-test("on a product's page Not the same takes the pack size back that came with Same (review 8)", async () => {
+test("on a product's page Not the same is one answer: the home takes the pack size back that came with Same (review 8)", async () => {
   const sent = []; let matched = [], not_same = [], toastAct = null, main; const M = { ...ENTRY, level: "same", data_date: "2026-12-01" };
   const ctx = load(["pages/market.js"], { barcodeButton: () => null, leftToRight: (x) => x, dotted: (l) => l.filter(Boolean).join(" · "), decimalMark: () => ".", money: String, placeBack: () => null, placeTitle: () => "", $: () => null, home: { symbol: "€" }, sure: async () => true, window: { scrollY: 0, scrollTo() {}, addEventListener() {} },
     isAdmin: () => false, loadFailed: (e) => { throw e; }, toast: (x, act) => { toastAct = act || toastAct; }, show: (...n) => { main = node("main", {}, ...n.flat().filter(Boolean)); },
@@ -51,6 +51,6 @@ test("on a product's page Not the same takes the pack size back that came with S
   const same = (b) => b.names.has("primary"), not = (b) => b.words === "mk_not_same" || b.attrs["aria-label"] === "mk_not_same";
   await tap(same); await tap(not); assert.deepEqual(sent.map((x) => x[0]), ["POST", "POST"], "no size was taken: nothing to take back"); await tap((b) => b.words === "mk_undo"); sent.length = 0;
   await tap(same); await toastAct.run(); await settled(); await tap(not);
-  assert.deepEqual(sent.map((x) => x[0]), ["POST", "PUT", "DELETE", "POST"]); assert.match(sent[2][1], /product_id=7&key=b1&pack=true/); assert.equal(sent[3][2], false);
-  await tap((b) => b.words === "mk_undo"); assert.doesNotMatch(sent.at(-1)[1], /pack/, "taken back once is enough");
+  assert.deepEqual(sent.map((x) => x[0]), ["POST", "PUT", "POST"]); assert.equal(sent[2][2], false);
+  await tap((b) => b.words === "mk_undo"); assert.equal(sent.at(-1)[0], "DELETE");
 });

@@ -429,7 +429,7 @@ html[data-ui-style] .ui-routine-person-toolbar-row .ui-routine-bulk-edit:disable
 html[data-ui-style] .ui-routine-person-item .mini { display:grid; box-sizing:border-box; place-items:center; flex:0 0 36px; width:36px; min-width:36px; height:36px; min-height:36px; padding:7px; border-radius:50%; }
 html[data-ui-style] .ui-routine-person-item .mini .ico { width:18px; height:18px; }
 .ui-routine-people-details { margin-block:8px 12px; }
-.ui-routine-people-details > summary { cursor:pointer; padding:10px 12px; border-radius:12px; background:var(--card); color:var(--ink); font-weight:600; }
+.ui-routine-people-details > summary { list-style:none; display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; padding:10px 12px; border-radius:12px; background:var(--card); color:var(--ink); font-weight:600; }
 /* Opened, the people cards and the reward boxes keep clear of the bar above them: their rounded corners sat on its
    edge and looked as if they lay over it (Hadi, 4 Dec 2026). */
 .ui-routine-people-details[open] > summary { margin-block-end:10px; }
@@ -1839,7 +1839,7 @@ html[data-ui-style] input[type=checkbox][role=switch]:disabled { opacity:.5; cur
 html[data-ui-style] .card > h3 + .wide { margin-top:10px; }
 .setting-row.on :is(.tag,.ico) { color:inherit; }
 .setting-value { flex:none; } .login-trust { display:flex; align-items:flex-start; gap:6px; margin:10px 4px 0; } .login-trust .ico { flex:none; width:16px; height:16px; }
-.move-way { border-top:1px solid var(--hairline); } .move-way > summary::-webkit-details-marker { display:none; } .move-way > summary > .ico { width:18px; height:18px; color:var(--soft); } .move-way[open] > summary > .ico { rotate:180deg; }
+.move-way { border-top:1px solid var(--hairline); } :is(.move-way,.ui-routine-people-details) > summary::-webkit-details-marker { display:none; } :is(.move-way,.ui-routine-people-details) > summary > .ico { flex:none; width:18px; height:18px; color:var(--soft); } :is(.move-way,.ui-routine-people-details)[open] > summary > .ico { rotate:180deg; }
 .move-way > summary { list-style:none; min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
 .settings-split { display:grid; grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:20px; align-items:start; }
 /* It stands as high while the page scrolls as at the top, so choosing a setting never moves it. */

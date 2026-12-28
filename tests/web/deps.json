@@ -366,12 +366,17 @@
    ],
    "start.js": [
     "restoreBackup"
+   ],
+   "unsaved.js": [
+    "signInEnds"
    ]
   },
   "unsaved.js": {
    "core.js": [
     "$",
+    "counted",
     "el",
+    "modal",
     "sure",
     "t",
     "tab"
@@ -2033,7 +2038,8 @@
    "pages/stock.js",
    "pages/waste.js",
    "schedule-ui.js",
-   "start.js"
+   "start.js",
+   "unsaved.js"
   ],
   "pages/names.js": [
    "pages/models.js",

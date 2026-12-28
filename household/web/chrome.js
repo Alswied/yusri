@@ -21,6 +21,7 @@ import { productsSearch, setProductsSearch, setStockPicked, setStockSearch, stay
 import { viewWaste } from "./pages/waste.js";
 import { familyTone } from "./schedule-ui.js";
 import { restoreBackup } from "./start.js";
+import { signInEnds } from "./unsaved.js";
 import { TEXT } from "./i18n/en.js";
 
 // Each page's help topic in Yusri's written help (household/help.py), and a short line of its own when it has none yet.
@@ -148,9 +149,10 @@ export let ownChange = false;
 export const lives = (redraw) => { nextLive = redraw; };
 async function checkChanges() {
   if (document.hidden || !person || nextPage) return;  // a page is still loading: redrawing the old one now would take its place
-  let at, who;
-  try { ({ at, who } = await api("/api/changes")); } catch { return; }
+  let at, who, ends;
+  try { ({ at, who, ends_in: ends } = await api("/api/changes")); } catch { return; }
   if (who !== undefined && !(await stillHere(who))) return;  // the session was ended from another device
+  signInEnds(ends);
   if (changesSeen === null) { changesSeen = at; return; }  // the first look only records where things stand: the page was just drawn
   if (at === changesSeen) return;
   if (ownChange) { changesSeen = at; ownChange = false; return; }  // this device made it; it is already on screen

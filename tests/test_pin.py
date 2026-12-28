@@ -129,7 +129,7 @@ def test_a_child_gets_one_level_per_page_from_a_parent(home):
     item = selim.get("/api/shopping").json()["items"][0]["id"]
     assert selim.patch(f"/api/shopping/{item}", json={"ticked": True}).status_code == 200
     assert selim.patch(f"/api/shopping/{item}", json={"quantity": 5}).status_code == 403  # ticking, not changing amounts
-    for method, path in (("GET", "/api/kids"), ("GET", "/api/purchases"), ("GET", "/api/stats"), ("GET", "/api/models"),
+    for method, path in (("GET", "/api/kids"), ("GET", "/api/purchases"), ("GET", "/api/purchases/totals"), ("GET", "/api/stats"), ("GET", "/api/models"),
                          ("DELETE", f"/api/shopping/{item}"), ("POST", "/api/events"), ("PATCH", "/api/stock/1"), ("POST", "/api/backup"),
                          ("GET", "/api/products"), ("PUT", "/api/names/1"), ("GET", "/api/names/links"), ("PUT", "/api/names/printed"), ("POST", "/api/routines"), ("POST", "/api/scan"), ("POST", "/api/scan/translate"),
                          ("POST", "/api/kids/read"), ("GET", "/api/kids/read/result?job=abcdef"), ("POST", "/api/kids/1/restore"), ("POST", "/api/kids/items/1/restore"), ("POST", "/api/kids/items/1/skip"), ("POST", "/api/kids/items/1/erase")):
@@ -1005,6 +1005,29 @@ def test_a_sign_in_that_ends_while_it_is_renewed_sends_no_dead_cookie(home, monk
     assert pin.renew(conn, token) is None
 
 
+def test_the_page_hears_when_a_sign_in_ends_by_itself_and_never_why_it_is_over(home):
+    """So it can ask about something unsaved in time. Where using Yusri renews the sign-in (no PINs) there is no end to tell of."""
+    app, hanna, phone, _, ids, folder = home
+    sign_in(hanna, ids["Hanna"])
+    ends = lambda who: who.get("/api/changes").json().get("ends_in")  # noqa: E731
+    assert ends(hanna) is None  # no PIN in the home: renewed by being used
+    short = TestClient(app)
+    short.post("/api/session", json={"person_id": ids["Hanna"], "stay": False})
+    assert 11 * 3600 < ends(short) <= 12 * 3600  # not staying signed in: at most 12 hours, never renewed
+    hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "pin": "2468"})
+    assert 29 * 86400 < ends(hanna) <= 30 * 86400
+    def over(end):  # what a second device of hers hears once its sign-in is gone
+        other = TestClient(app)
+        assert other.post("/api/session", json={"person_id": ids["Hanna"], "pin": end.get("pin", "2468")}).status_code == 200
+        end["do"]()
+        changes, session = other.get("/api/changes"), other.get("/api/session").json()
+        return changes.status_code, changes.json(), session["person"], session["ended"]
+    said = [over({"do": lambda: hanna.post("/api/session/elsewhere", json={})}),
+            over({"do": lambda: hanna.put(f"/api/people/{ids['Hanna']}/pin", json={"by": ids["Hanna"], "current": "2468", "pin": "1357"})}),
+            over({"pin": "1357", "do": lambda: db.connect(folder / "household.db").execute("UPDATE sessions SET expires_at = '2020-01-01T00:00:00+00:00' WHERE rowid = (SELECT MAX(rowid) FROM sessions)").connection.commit()})]
+    assert said[0] == said[1] == said[2] and said[0][2] is None and said[0][3] is True  # signed out everywhere, a PIN changed, run out: all the same
+
+
 # --- a device whose sign-in has run out (25 Dec 2026): it keeps its push address, so what it shows is decided by the sign-in ---
 
 def pushing(folder, app, phone):
@@ -1113,3 +1136,88 @@ def test_the_message_for_a_run_out_sign_in_exists_in_every_language():
     worker = (pathlib.Path(server.__file__).parent / "web" / "sw.js").read_text()
     without = dict(re.findall(r'(\w\w): "([^"]+)"', re.search(r"const REMINDER = \{([^}]*)\}", worker)[1]))
     assert set(without) == set(WORDS) and len(set(without.values())) == 5
+
+
+def with_two_pins(home):
+    """Hanna (admin) and Lena each with a PIN and signed in, and a third phone."""
+    app, hanna, lena, _, ids, _ = home
+    sign_in(hanna, ids["Hanna"])
+    sign_in(lena, ids["Lena"])
+    for who, phone, code in (("Hanna", hanna, "2468"), ("Lena", lena, "1357")):
+        assert phone.put(f"/api/people/{ids[who]}/pin", json={"by": ids[who], "pin": code}).status_code == 200
+    return hanna, lena, TestClient(app), ids
+
+
+def test_ones_own_right_pin_wipes_out_no_wrong_tries_at_somebody_elses(home):
+    """Four guesses at Hanna, Lena's own right PIN, and again: that got through every PIN without ever waiting."""
+    _, lena, other, ids = with_two_pins(home)
+    for _ in range(pin.TRIES - 1):
+        assert sign_in(other, ids["Hanna"], "1111").json()["detail"] == "wrong_pin"
+    assert sign_in(other, ids["Lena"], "1357").status_code == 200  # signing in with her own ...
+    phone = TestClient(home[0])
+    assert sign_in(phone, ids["Lena"], "1357").status_code == 200
+    assert phone.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Lena"], "pin": "1357", "current": "1357"}).status_code == 200  # ... or changing it
+    assert sign_in(other, ids["Hanna"], "1111").json()["detail"] == "wrong_pin"  # the fifth
+    assert sign_in(other, ids["Hanna"], "2468").json()["detail"].startswith("pin_wait_")
+
+
+def test_ones_own_right_pin_wipes_out_ones_own_wrong_tries(home):
+    _, _, other, ids = with_two_pins(home)
+    for _ in range(3):
+        for _ in range(pin.TRIES - 1):
+            assert sign_in(other, ids["Hanna"], "1111").json()["detail"] == "wrong_pin"
+        assert sign_in(other, ids["Hanna"], "2468").status_code == 200
+        other.delete("/api/session")
+
+
+def test_names_tried_in_turn_wait_too(home):
+    _, _, other, ids = with_two_pins(home)
+    for n in range(pin.TRIES):
+        assert sign_in(other, ids[("Hanna", "Lena")[n % 2]], "1111").json()["detail"] == "wrong_pin"
+    assert [sign_in(other, ids[n], "0000").json()["detail"][:9] for n in ("Hanna", "Lena")] == ["pin_wait_"] * 2
+
+
+def test_the_long_wait_is_only_for_the_pin_that_is_guessed_and_everybody_else_waits_a_minute():
+    now = [0.0]
+    tries = pin.Tries(clock=lambda: now[0])
+    hers = []
+    for _ in range(8):  # somebody guesses at person 1, and types their own (2) right in between
+        for _ in range(pin.TRIES - 1):
+            tries.failed(1)
+        tries.passed(2)
+        tries.failed(1)
+        assert tries.wait(2) == 60 == tries.wait(3)
+        hers.append(tries.wait(1))
+        now[0] += tries.wait(1)
+    assert hers == [60, 120, 240, 480, 960, 1920, 3600, 3600]
+    tries.passed(1)
+    for _ in range(pin.TRIES):
+        tries.failed(1)
+    assert tries.wait(1) == 60  # her own right PIN starts again at a minute
+
+
+def test_guesses_spread_over_several_names_lengthen_the_wait_for_each():
+    now = [0.0]
+    tries = pin.Tries(clock=lambda: now[0])
+    waits = []
+    for _ in range(3):
+        for who in (1, 2, 3, 4, 1):
+            tries.failed(who)
+        waits.append([tries.wait(who) for who in (1, 4, 5)])
+        now[0] += max(waits[-1])
+    assert waits == [[60, 60, 60], [120, 120, 60], [240, 240, 60]]
+
+
+def test_a_forgotten_pin_an_admin_removes_takes_its_wait_with_it(home):
+    app = home[0]
+    hanna, _, other, ids = with_two_pins(home)
+    now = [1000.0]
+    app.state.ctx.pin_tries.clock = lambda: now[0]
+    for _ in range(2):
+        for _ in range(pin.TRIES):
+            sign_in(other, ids["Lena"], "1111")
+        now[0] += 61
+    assert sign_in(other, ids["Lena"], "1357").json()["detail"].startswith("pin_wait_")  # two minutes for her PIN ...
+    assert sign_in(other, ids["Hanna"], "2468").status_code == 200  # ... and one for everybody else
+    assert hanna.put(f"/api/people/{ids['Lena']}/pin", json={"by": ids["Hanna"], "pin": None}).status_code == 200
+    assert app.state.ctx.pin_tries.wait(ids["Lena"]) == 0

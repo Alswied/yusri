@@ -179,10 +179,9 @@ const scanToConfirm = (productId, entries, found) => barcodeButton("link pc-scan
   if (await sure(t("pc_scan_other", { x: dotted([r.entry.name, r.entry.brand, marketSize(r.entry)]) }), { yes: t("mk_same") })) found(r.entry, code);
 }, true);
 // After "same", the entry's pack size can be taken over with one tap, when nothing says what one pack of ours holds.
-// Whose pack size was taken over with "same": it goes again when that answer is taken back, wherever that is done.
-const packsTaken = new Set(), packId = (productId, key) => `${productId} ${key}`;
+// The home remembers from which entry it came: it goes again with that answer, on whichever device it is taken back.
 async function takeEntryPack(productId, m) {
-  try { await putJson(`/api/market/pack/${productId}`, { person_id: person?.id, pack_amount: m.pack_amount, pack_unit: m.pack_unit }); packsTaken.add(packId(productId, m.key)); toast(t("pc_pack_saved")); return true; } catch (e) { problem(e); return false; }
+  try { await putJson(`/api/market/pack/${productId}`, { person_id: person?.id, pack_amount: m.pack_amount, pack_unit: m.pack_unit, key: m.key }); toast(t("pc_pack_saved")); return true; } catch (e) { problem(e); return false; }
 }
 export async function viewMarketPick(back = false) {
   page("pricecheck");
@@ -347,15 +346,13 @@ function pcChart(k) {
       h.left_out ? dotted([money(h.item), t(h.left_out === "unknown" ? "pc_why_size_unknown" : "pc_left_other")]) : pcMoney(h.value, k.per)])));
 }
 async function takeAnswerBack(productId, key) {
-  const id = packId(productId, key), pack = packsTaken.has(id);
-  try { await api(`/api/market/matches?${new URLSearchParams({ product_id: productId, key, ...(pack && { pack: "true" }) })}`, { method: "DELETE" }); packsTaken.delete(id); return true; } catch (e) { problem(e); return false; }
+  try { await api(`/api/market/matches?${new URLSearchParams({ product_id: productId, key })}`, { method: "DELETE" }); return true; } catch (e) { problem(e); return false; }
 }
 async function viewMarketCompare(i) {
   page("pricecheck", i.id);
   try {
     const c = await api(`/api/market/compare?product_id=${i.id}`), again = () => viewMarketCompare(i), k = c.check;
     const decide = async (m, same, barcode) => {
-      if (!same && packsTaken.has(packId(i.id, m.key)) && !(await takeAnswerBack(i.id, m.key))) return again();  // the size came with "same" and goes with it
       try { await sayMatch(i.id, m.key, same, barcode); } catch (e) { problem(e); return again(); }
       await again();
       if (same && m.takes_pack) toast(t(yesWord(m)), { label: t("pc_pack_take", { s: marketSize(m) }), run: async () => { if (await takeEntryPack(i.id, m)) again(); } });

@@ -17,6 +17,7 @@ import re
 import unicodedata
 
 from . import emergency_more
+from .emergency_classic import classic
 
 TEXT = {
     "en": "This may be an emergency. Call the emergency number or a poison centre now. I can't give medical advice.",
@@ -28,6 +29,14 @@ TEXT = {
 
 # No list of words is complete (a fresh set of 100 emergencies: 61 caught). So whatever is TOLD about a person and ends without a real answer
 # gets this line too, whether or not a word was known: said once more by code, never by the AI.
+# Under the call when "Who do I call?" or a first-aid question comes right behind it. No number and no medical advice: whoever answers there gives it.
+STAY = {
+    "en": "Stay on the phone. They will tell you what to do.",
+    "de": "Bleib am Telefon. Dort sagt man dir, was du tun sollst.",
+    "fr": "Restez en ligne. On vous dira quoi faire.",
+    "es": "No cuelgues. Te dirán qué hacer.",
+    "ar": "لا تغلق الخط. سيخبرونك ماذا تفعل.",
+}
 LINE = {
     "en": "If somebody is in danger, call the emergency number now.",
     "de": "Wenn jemand in Gefahr ist, ruf jetzt den Notruf an.",
@@ -178,13 +187,32 @@ _RULES = {lang: {
 _more = emergency_more.rules(FAMILY)
 
 
+def _alone(words: str) -> re.Pattern:
+    return re.compile(rf"[\s¡!.,،]*(?:{words})(?:[\s¡!.,،]+(?:{words}))*[\s!.,،]*", re.I)
+
+
+# One word and nothing else is mostly a product: "Milch". These are not: fire gets the call, blood and gas the line.
+_FIRE_ALONE = _alone("feuer|fire|(?:au )?feu|fuego|incendio|حريق")
+_BLOOD_ALONE = _alone("blut|blood|sang|sangre|دم|gas|gaz|غاز")
+
+
+def one_word(text: str) -> str | None:
+    """"call" or "line" for a cry of one word. The caller leaves it out when this home has a thing by that name."""
+    said = re.sub("[\u064b-\u0652\u0640]", "", unicodedata.normalize("NFC", text))
+    return "call" if _FIRE_ALONE.fullmatch(said) else "line" if _BLOOD_ALONE.fullmatch(said) else None
+
+
 def urgent(text: str, names=()) -> bool:
     """Whether a sentence may be an emergency, in any of the five languages, whichever one the person reads Yusri in. `names`: the people
     of this home, so "Jonas does not move" is about a person."""
+    if one_word(text) == "call":
+        return True
     text = unicodedata.normalize("NFC", text)  # copied text can carry "ü", "é" or "أ" as two signs, a letter and its mark
     said = " ".join(re.sub(r"[\u064b-\u0652\u0640]", "", text.replace("’", "'")).split())  # no Arabic vowel signs
     said = " ".join(FIGURE.sub(" ", said).split())
     house, coffee, message = bool(HOUSE.search(said)), bool(COFFEE.search(said)), bool(MESSAGE.search(said))
+    if classic(said):  # with its own excuses: an appointment at ten excuses no heart attack
+        return True
     course = bool(COURSE.search(said) and WHEN.search(said))
     if BLUE.search(said) and not course:
         return True

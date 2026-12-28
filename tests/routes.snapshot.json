@@ -1339,6 +1339,14 @@
   "methods": [
    "GET"
   ],
+  "path": "/api/purchases/totals",
+  "body": null,
+  "status": 200
+ },
+ {
+  "methods": [
+   "GET"
+  ],
   "path": "/api/push",
   "body": null,
   "status": 200

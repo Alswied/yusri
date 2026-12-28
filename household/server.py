@@ -1144,12 +1144,13 @@ def create_app(data_dir: pathlib.Path, reader=None) -> FastAPI:
     @app.get("/api/changes")
     def changed(request: Request, reply: Response, c: Db):
         """A number that grows with every saved change, so open pages know when to refresh. Asked by every open page, so
-        it is also where a sign-in in a home without PINs is renewed."""
+        it is also where a sign-in in a home without PINs is renewed. `ends_in`: the seconds until this sign-in ends by
+        itself, so a page with something unsaved can ask in time."""
         me = pin.signed_in.get()  # so a page whose session was ended from another device closes by itself (T19)
         token = request.cookies.get(pin.COOKIE)
         if me and (age := pin.renew(c, token)):
             pin.set_cookie(reply, request, token, age)
-        return {"at": f"{changes['boot']}-{changes['n']}", "who": me["id"] if me else None}
+        return {"at": f"{changes['boot']}-{changes['n']}", "who": me["id"] if me else None, "ends_in": pin.ends_in(c, token) if me else None}
 
     def measured_seconds(model: str) -> int | None:
         """How long this model really took for the family's own receipts: the middle of its last 10 reads, photo

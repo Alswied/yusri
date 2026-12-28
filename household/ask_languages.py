@@ -343,7 +343,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'guide_more': "Más en la ayuda de Yusri",
         'guide_note': 'Redactado por la IA a partir de la guía de Yusri. Muestra lo que dice la guía',
         'features': 'Esto es todo lo que Yusri sabe hacer. Pregunta cómo funciona cualquier cosa, por ejemplo: ¿cómo '
-                    'funciona la recogida de residuos?',
+                    'funciona la recogida de los contenedores?',
         'kids_not_listed': '{n} no tiene lista en la página Niños. Añade una en Más, Niños.',
         'waste_who': '{n} saca los contenedores.',
         'waste_who_many': '{n} sacan los contenedores.',
@@ -360,7 +360,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'routine_open': 'aún sin hacer',
         'routine_part': '{a} de {b} hechas',
         'routine_days': '{n} días planificados, {a} realizados',
-        'bins_out': 'Recogida de contenedores: {b}',
+        'bins_out': 'Recogida de los contenedores: {b}',
         'routine_head': 'Tus rutinas, del {first} al {last}:',
         'routine_of': '{a} de {b} días previstos hechos',
         'routine_of_times': '{a} de {b} veces previstas hechas',
@@ -532,7 +532,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'and': 'و',
         'guide_more': "المزيد من مساعدة يُسري",
         'guide_note': 'صاغه الذكاء الاصطناعي من دليل يُسري. اعرض ما يقوله الدليل',
-        'features': 'هذا كل ما يستطيع يُسري فعله. اسأل كيف يعمل أي منه، مثلاً: كيف يعمل جمع النفايات؟',
+        'features': 'هذا كل ما يستطيع يُسري فعله. اسأل كيف يعمل أي منه، مثلاً: كيف يعمل جمع الحاويات؟',
         'kids_not_listed': 'ليس لـ {n} قائمة في صفحة الأطفال. أضف واحدة من المزيد ← الأطفال.',
         'waste_who': '{n} يُخرج الحاويات.',
         'waste_who_many': '{n} يُخرجون الحاويات.',
@@ -548,7 +548,7 @@ TEXT_EXTRA = {'fr': {'bare_reply': "Avec plaisir ! Que souhaitez-vous ? Posez un
         'routine_open': 'لم يُنجز بعد',
         'routine_part': 'أُنجز {a} من {b}',
         'routine_days': '{n} أيام مخططة، أُنجز {a}',
-        'bins_out': 'جمع النفايات: {b}',
+        'bins_out': 'جمع الحاويات: {b}',
         'routine_head': 'روتيناتك، من {first} إلى {last}:',
         'routine_of': 'أُنجز {a} من {b} أيام مخططة',
         'routine_of_times': 'أُنجز {a} من {b} مرات مخططة',
@@ -1200,12 +1200,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  "j'affiche ses paragraphes sous ma réponse pour que vous puissiez la vérifier.",
                  "Aux questions sur Yusri lui-même, je réponds aussitôt avec un texte fixe, sans l'IA : si le serveur est connecté, comment connecter un autre téléphone, comment cela marche sans serveur, comment changer le modèle IA, comment passer à l'iPhone ou pourquoi une page est lente. Un administrateur reçoit un bouton vers la page. Je n'ai pas de météo.",
                  "Tout le reste est répondu par l'IA à partir de tout ce qui est enregistré dans l'application et de "
-                 'ses propres connaissances, sans internet ; ces réponses peuvent donc être fausses. Je ne réponds pas aux questions médicales. Si c\'est peut-être une urgence, par exemple un produit toxique avalé, je dis tout de suite d\'appeler les secours, même quand l\'IA est arrêtée ; je peux en manquer une, alors ne m\'attendez jamais.',
+                 'ses propres connaissances, sans internet ; ces réponses peuvent donc être fausses. Je ne réponds pas aux questions médicales. Si c\'est peut-être une urgence, par exemple un produit toxique avalé, je dis tout de suite d\'appeler les secours, même quand l\'IA est arrêtée ; je peux en manquer une, alors ne m\'attendez jamais. Ensuite, mon rappel d\'appeler les secours reste affiché jusqu\'à ce que vous parliez d\'autre chose.',
                  "Ma réponse reste sur l'Accueil jusqu'à ce que vous l'effaciez : vous pouvez ainsi suivre ses "
                  "étapes sur d'autres pages et revenir. Si vous partez pendant que je réfléchis, l'Accueil me montre "
                  'en train de réfléchir, puis la réponse. La flèche la replie sur une ligne et la rouvre, le x '
                  'efface la question et la réponse, et une nouvelle question les remplace.',
-                 "Dites-moi ce qu'il faut changer, par exemple : il nous faut du lait et des œufs. Rien ne change "
+                 "Dites-moi ce qu'il faut changer, par exemple : il nous faut du lait et des œufs, ou : n'oublie pas le lait. Rien ne change "
                  'tant que vous ne touchez pas Confirmer.',
                  'Demandez que peux-tu faire ? ou une liste des fonctionnalités, et je liste toutes les '
                  'fonctionnalités.',
@@ -1324,7 +1324,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'Choisir votre nom connecte cet appareil comme vous. Mon profil a Votre code PIN : tout adulte '
                       'peut ajouter 4 à 8 chiffres, saisis deux fois, avec un œil pour les voir ; vous choisir '
                       'demande alors le code une fois sur chaque téléphone ou navigateur, qui reste connecté 30 '
-                      "jours. Dès que quelqu'un a un code PIN, un téléphone non connecté ne voit rien, seuls les "
+                      "jours. Dix minutes avant la fin de la session, Yusri demande s'il faut enregistrer ce qui ne l'est pas encore sur "
+                      "la page. Dès que quelqu'un a un code PIN, un téléphone non connecté ne voit rien, seuls les "
                       'administrateurs ouvrent les réglages de Personnes, Données et sauvegardes, Modèle IA, '
                       "Fonctionnalités connectées et Extras de la maison, et les enfants ne voient jamais l'argent "
                       'ni les pages Enfants, pas même dans ce que sait Demander à Yusri. Sur la ligne de toute '
@@ -2276,12 +2277,12 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'puedas comprobarla.',
                  'A las preguntas sobre Yusri mismo respondo al momento con un texto fijo, sin la IA: si el servidor está conectado, cómo conectar otro móvil, cómo funciona sin servidor, cómo cambiar el modelo de IA, cómo pasar al iPhone o por qué una página va lenta. Un administrador recibe un botón a la página. No tengo el pronóstico del tiempo.',
                  'Todo lo demás lo responde la IA con todo lo guardado en la app y con su propio conocimiento sin '
-                 'internet, así que puede estar equivocado. No respondo preguntas médicas. Si puede ser una emergencia, como algo tóxico que alguien ha tragado, digo enseguida que pidas ayuda, también con la IA apagada; puede escapárseme alguna, así que nunca esperes por mí.',
+                 'internet, así que puede estar equivocado. No respondo preguntas médicas. Si puede ser una emergencia, como algo tóxico que alguien ha tragado, digo enseguida que pidas ayuda, también con la IA apagada; puede escapárseme alguna, así que nunca esperes por mí. Después, mi aviso de pedir ayuda sigue ahí hasta que preguntes por otra cosa.',
                  'Mi respuesta se queda en Inicio hasta que la borres, para que puedas seguir sus pasos en otras '
                  'páginas y volver. Si te vas mientras pienso, Inicio me muestra todavía pensando, y luego la '
                  'respuesta. La flecha la pliega a una línea y la vuelve a abrir, la x borra la pregunta y la '
                  'respuesta, y una pregunta nueva las sustituye.',
-                 'Dime lo que hay que cambiar, por ejemplo: necesitamos leche y huevos. No cambia nada hasta que '
+                 'Dime lo que hay que cambiar, por ejemplo: necesitamos leche y huevos, o: no olvides la leche. No cambia nada hasta que '
                  'toques Confirmar.',
                  'Pregunta ¿qué puedes hacer? o por una lista de funciones, y listo todas las funciones.',
                  'Las preguntas de seguimiento cortas funcionan: tras ¿Qué hay hoy?, pregunta ¿y mañana?; tras '
@@ -2391,7 +2392,8 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'Elegir tu nombre inicia sesión en este dispositivo como tú. Mi perfil tiene Tu PIN: cualquier '
                       'adulto puede añadir de 4 a 8 dígitos, escritos dos veces, con un ojo para verlos; elegirte '
                       'pide entonces el PIN una vez en cada teléfono o navegador, que sigue con la sesión iniciada '
-                      '30 días. En cuanto alguien tiene un PIN, un teléfono sin sesión no ve nada, solo los '
+                      '30 días. Diez minutos antes de que termine la sesión, Yusri pregunta si guardar lo que aún no está guardado en '
+                      'la página. En cuanto alguien tiene un PIN, un teléfono sin sesión no ve nada, solo los '
                       'administradores abren los ajustes de Personas, Datos y copias de seguridad, Modelo de IA, '
                       'Características conectadas y Extras del hogar, y los niños nunca ven el dinero ni las páginas '
                       'de Niños, ni siquiera en lo que sabe Preguntar a Yusri. En la fila de cualquier persona que '
@@ -3122,7 +3124,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                         '(مع أو بدون)، والترتيب (الاسم، الأكثر إنجازاً، الأقل إنجازاً).',
                         'ويمكنك أيضاً أن تسألني، مثلاً: كم أنفقنا هذا الشهر؟']),
         'ask': ('أجيب عن أسئلة تخص بيتك وغير ذلك.',
-                ['إجابات دقيقة: المخزون وتواريخ الانتهاء والتسوق والإنفاق والمهام والروتينات وجمع النفايات وفحوص '
+                ['إجابات دقيقة: المخزون وتواريخ الانتهاء والتسوق والإنفاق والمهام والروتينات وجمع الحاويات وفحوص '
                  'الأطفال. «ماذا عندي اليوم؟» يعرض المهام والمواعيد والروتينات والحاويات معاً. وأقول أيضاً أي المهام '
                  'فاتتك، ومن أين تتسوق أكثر، ومتى تسوقت آخر مرة، وماذا عند الأطفال هذا الأسبوع، وما الأهم الآن.',
                  'كيف تُصنع إجاباتي: نموذج الذكاء الاصطناعي على هذا الحاسوب يفهم فقط ما تقصده وأي صفحة يخصها. ثم '
@@ -3139,11 +3141,11 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                  'الدليل فقط، وأعرض فقراته تحت إجابتي لتتحقق منها.',
                  'أسئلة عن يُسري نفسه أجيب عنها فوراً بنص ثابت دون الذكاء الاصطناعي: هل الخادم متصل، وكيف توصل هاتفاً آخر، وكيف يعمل دون خادم، وكيف تغيّر نموذج الذكاء الاصطناعي، وكيف تنتقل إلى الآيفون، ولماذا صفحة ما بطيئة. ويظهر للمشرف زر إلى الصفحة. ولا توجد عندي نشرة للطقس.',
                  'أي شيء آخر يجيب عنه الذكاء الاصطناعي مما هو محفوظ في التطبيق كله، ومن معرفته هو دون إنترنت، فقد '
-                 'تكون خاطئة. ولا أجيب عن الأسئلة الطبية. وإن كانت حالة طارئة محتملة، كابتلاع مادة سامة، أقول فوراً أن تطلب المساعدة، حتى والذكاء الاصطناعي متوقف؛ وقد تفوتني حالة، فلا تنتظرني أبداً.',
+                 'تكون خاطئة. ولا أجيب عن الأسئلة الطبية. وإن كانت حالة طارئة محتملة، كابتلاع مادة سامة، أقول فوراً أن تطلب المساعدة، حتى والذكاء الاصطناعي متوقف؛ وقد تفوتني حالة، فلا تنتظرني أبداً. وبعدها يبقى تنبيهي بطلب المساعدة ظاهراً حتى تسأل عن شيء آخر.',
                  'تبقى إجابتي في الرئيسية حتى تمسحها، فتستطيع اتباع خطواتها في صفحات أخرى والعودة. وإذا غادرت أثناء '
                  'تفكيري تعرض الرئيسية أنني ما زلت أفكر، ثم الإجابة. والسهم يطويها إلى سطر واحد ويفتحها من جديد، و× '
                  'تمسح السؤال والإجابة، والسؤال الجديد يحل محلهما.',
-                 'قل لي أشياء لتغييرها، مثل: نحتاج حليباً وبيضاً. ولا يتغير شيء حتى تضغط «تأكيد».',
+                 'قل لي أشياء لتغييرها، مثل: نحتاج حليباً وبيضاً، أو: لا تنسَ الحليب. ولا يتغير شيء حتى تضغط «تأكيد».',
                  'اسأل: ماذا تستطيع أن تفعل؟ أو اطلب قائمة بالميزات، فأسرد كل ميزة.',
                  'المتابعات القصيرة تعمل: بعد «ماذا عندنا اليوم؟» اسأل «وغداً؟»، وبعد «متى تُجمع حاوية العضوي؟» اسأل '
                  '«وحاوية الورق؟»، وبعد «هل عندنا حليب؟» اسأل «وزبدة؟». أحتفظ بآخر سؤال لك 10 دقائق، لك أنت فقط على '
@@ -3232,7 +3234,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                       'أندرويد: تطبيق ICSx⁵. وليس خيار «من عنوان URL» في Google Calendar، فلا يصل إلى بيت.',
                       'اختيار اسمك يسجّل هذا الجهاز باسمك. وفي «ملفي الشخصي» «رمز PIN الخاص بك»: يستطيع أي بالغ '
                       'إضافة 4 إلى 8 أرقام، تُكتب مرتين، مع عين لرؤيتها؛ ثم اختيارك يطلبه مرة على كل هاتف أو متصفح، '
-                      'ويبقى مسجّل الدخول 30 يوماً. وبعد أن يكون لأي شخص PIN، لا يرى الهاتف غير المسجّل الدخول '
+                      'ويبقى مسجّل الدخول 30 يوماً. وقبل عشر دقائق من انتهاء تسجيل الدخول يسأل يُسري هل يحفظ ما لم يُحفظ بعد في الصفحة. وبعد أن يكون لأي شخص PIN، لا يرى الهاتف غير المسجّل الدخول '
                       'شيئاً، ولا يفتح إعدادات الأشخاص والبيانات والنسخ الاحتياطي ونموذج الذكاء الاصطناعي والميزات '
                       'المتصلة وإضافات البيت إلا المشرفون، ولا يرى الأطفال المال أو صفحات الأطفال أبداً، حتى فيما '
                       'يعرفه «اسأل يُسري». وعلى صف أي شخص ليس مشرفاً، طفلاً أو بالغاً، يختار المشرف مستوى واحداً لكل '
@@ -3329,7 +3331,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                     'نسخة ثانية: يستطيع المشرف اختيار مجلد هناك، مثل قرص USB أو مجلد يزامنه حاسوب آخر. وتُنسخ كل '
                     'نسخة احتياطية إليه أيضاً، وتعرض الصفحة آخر نسخة أو سبب فشلها، مثلاً عندما يكون القرص مفصولاً.',
                     'ويمكن أيضاً تنزيل روتيناتك وحدها هناك، واستعادتها دون حذف أي شيء.',
-                    'تحتفظ النسخة الاحتياطية بكل شيء: المخزون والإيصالات والتقويم والروتينات والأطفال وجمع النفايات '
+                    'تحتفظ النسخة الاحتياطية بكل شيء: المخزون والإيصالات والتقويم والروتينات والأطفال وجمع الحاويات '
                     'والأشخاص والإعدادات. ولا يلزم حفظ شيء صفحة صفحة. وفيها أيضاً مظهر كل شخص ولغته وشريط قائمته. ولا يُعاد على كل جهاز إلا تسجيل الدخول وشاشة توقف الصور.',
                     'حاسوب جديد: على القديم، يضغط المشرف «إنشاء نسخة الانتقال» من «البيانات والنسخ الاحتياطي» ← «نقل بيتك إلى مكان آخر». والانتقال إلى أجهزة الآيفون لدى العائلة يتم بالطريقة نفسها: يُنقل الملف إلى جهاز آيفون واحد، وتستعيده الصفحة الأولى في تطبيق يُسري. ثبّت يُسري على الجديد وشغّله، وفي صفحته الأولى اضغط «البدء من نسخة احتياطية» واختر ذلك الملف. وتصلح أيضاً نسخة أُنشئت على أجهزة الآيفون لدى العائلة؛ وإذا كانت مقفلة هناك بكلمة سر يطلبها يُسري، ولا يستطيع أحد فتح الملف من دونها. ثم يقول الحاسوب القديم إن العائلة انتقلت في كل مرة يُفتح فيها، فلا تستخدم نسختين بالخطأ أبداً: يمكن قراءته فقط، ولا يستطيع متابعة استخدامه إلا مشرف، بعد تنبيه بأن النسختين تفترقان بعد ذلك. والطريقة اليدوية تصلح أيضاً: ضع النسخة الاحتياطية في مجلد بيانات الحاسوب الجديد باسم household.db قبل أول تشغيل له.',
                     'ثم افتح عنوان الحاسوب الجديد على الهواتف. ويُنزَّل نموذج الذكاء الاصطناعي من جديد بسكربت '
@@ -3556,7 +3558,7 @@ HELP_EXTRA = {'fr': {'photos': ("L'écran de veille photo affiche vos photos pr�
                      'يفتح مربع النص في الأسفل أقصى اليمين.',
                      'في القوائم تحت «المزيد» لكل صفحة أيقونة دائرية بلونها. أما الصفحة نفسها وبطاقاتها فتبقى هادئة، وتأخذ الأزرار وما هو مميّز لون لوحة الألوان التي اخترتها من الإعدادات ← المظهر واللغة.',
                      'المخزون: ما لديك. التسوق: قائمة تسوقك. التقويم: المواعيد والمهام.',
-                     'المزيد: الروتينات والأطفال وجمع النفايات والإحصائيات والمشتريات والمنتجات والإعدادات. و«شريط '
+                     'المزيد: الروتينات والأطفال وجمع الحاويات والإحصائيات والمشتريات والمنتجات والإعدادات. و«شريط '
                      'القوائم» هناك يضبط تبويباتك.',
                      'في كل مربع نص علامة × رمادية تفرغه. وكل مربع لاسم منتج يعرض منتجات محفوظة أثناء الكتابة: اضغط '
                      'واحداً لاستخدامه.',

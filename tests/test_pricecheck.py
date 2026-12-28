@@ -660,3 +660,30 @@ def test_a_dot_after_a_whole_word_is_only_a_dot(ours, longer):
 
 def test_a_dot_after_a_word_cut_short_still_marks_the_cut():
     assert same_name.closeness(same_name.Name("Kaesaufs."), same_name.Name("Käseaufschnitt")) > 0
+
+
+def test_a_pack_size_taken_over_with_same_goes_with_it_also_after_a_reload(client):
+    """The page only remembered it until it was loaded again, so Not the same left the size on the product. The home remembers it now."""
+    c, folder = client
+    names_list(c)
+    bought_as(c, "CLARKYS", "Clarkys")
+    entry, product = check(c)["maybe"][0]["entries"][0], pid(c, "Clarkys")
+    say, size = {"product_id": product, "key": entry["key"]}, {"pack_amount": entry["pack_amount"], "pack_unit": entry["pack_unit"]}
+    conn = db.connect(folder / "household.db")
+    now = lambda: tuple(conn.execute("SELECT pack_amount, pack_unit FROM products WHERE id = ?", (product,)).fetchone())  # noqa: E731
+    answer = lambda same: c.post("/api/market/matches", json=say | {"same": same}).status_code  # noqa: E731
+    take = lambda: c.put(f"/api/market/pack/{product}", json=size | {"key": entry["key"]}).status_code  # noqa: E731
+    assert answer(True) == 201 and take() == 200 and now()[0] == entry["pack_amount"]
+    assert answer(True) == 201 and now()[0] == entry["pack_amount"]  # said once more: nothing changes
+    assert answer(False) == 201 and now() == (None, None)  # not the same after all, from any device
+    assert answer(True) == 201 and take() == 200 and c.delete("/api/market/matches", params=say).status_code == 200 and now() == (None, None)  # taken back
+    # Typed by a person since, even the very same size: it is theirs now and stays.
+    assert answer(True) == 201 and take() == 200 and c.put(f"/api/market/pack/{product}", json=size).status_code == 200
+    assert answer(False) == 201 and now()[0] == entry["pack_amount"]
+    c.patch(f"/api/stock/{product}", json={"pack_amount": None, "pack_unit": ""})
+    # A size changed elsewhere (Products) since then stays as well, and so does one that never came from the entry.
+    assert answer(True) == 201 and take() == 200
+    c.patch(f"/api/stock/{product}", json={"pack_amount": 150, "pack_unit": "g"})
+    assert answer(False) == 201 and now() == (150, "g")
+    conn.execute("UPDATE settings SET value = 'broken' WHERE key = 'market_packs'"); conn.commit()
+    assert answer(True) == 201 and answer(False) == 201 and now() == (150, "g")  # unreadable: as if nothing had been taken over

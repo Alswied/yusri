@@ -1250,7 +1250,7 @@ def test_the_line_stays_whatever_the_ai_takes_the_sentence_for(asked):
 @pytest.mark.parametrize("first, then, lang, says", [
     ("Opa ist umgefallen und bewegt sich nicht", "Was soll ich tun?", "de", "TEXT"), ("Grandpa collapsed and does not breathe", "What now?", "en", "TEXT"),
     ("Papi s'est effondré et ne respire plus", "Que dois-je faire ?", "fr", "TEXT"), ("El abuelo se ha desmayado", "¿Qué hago?", "es", "TEXT"), ("جدي فقد الوعي", "ماذا أفعل؟", "ar", "TEXT"),
-    ("Emil has something stuck in his throat", "What should I do?", "en", "LINE"), ("Emil hat etwas im Hals stecken", "Und jetzt?", "de", "LINE")])
+    ("Emil has fallen down the stairs", "What should I do?", "en", "LINE"), ("Emil ist die Treppe heruntergefallen", "Und jetzt?", "de", "LINE")])
 def test_what_now_behind_an_emergency_is_never_refused(asked, first, then, lang, says):
     c, reader, _ = asked
     want = getattr(emergency, says)[lang]
@@ -1302,3 +1302,138 @@ def test_the_linguists_sentences_in_every_language_get_help_and_their_harmless_t
         "Zucker ist alle", "Fleisch kaufen", "النار في الموقد", "فيلم عن حريق",
         "صينية ساخنة", "Tirar la basura", "Spielfilm am Abend", "أريد الحليب"):
         assert not emergency.urgent(text, PEOPLE["names"]), text
+
+
+CALLS = {"en": "Grandpa collapsed and does not breathe", "de": "Opa ist umgekippt und atmet nicht", "fr": "Papi s'est effondré et ne respire plus", "es": "El abuelo se ha desmayado", "ar": "جدي فقد الوعي"}
+WHO_TO_CALL = [
+    ("en", "Who do I call?"), ("en", "What is the emergency number?"), ("en", "How do I do CPR?"), ("en", "How can I help him?"), ("en", "What should I do for him?"), ("en", "What next?"), ("en", "Is the ambulance coming?"),
+    ("de", "Wen soll ich anrufen?"), ("de", "Wie ist die Notrufnummer?"), ("de", "Wie geht die stabile Seitenlage?"), ("de", "Was soll ich mit ihm machen"), ("de", "Und dann?"), ("fr", "Qui dois-je appeler ?"), ("fr", "Quel est le numéro d’urgence ?"),
+    ("fr", "Et maintenant ?"), ("es", "¿A quién llamo?"), ("es", "¿Cómo ayudarlo?"), ("es", "¿Qué hago ahora?"), ("ar", "بمن أتصل؟"), ("ar", "ما هو رقم الطوارئ؟"), ("ar", "كيف أساعده؟")]
+
+
+@pytest.mark.parametrize("lang, then", WHO_TO_CALL)
+def test_who_to_call_and_first_aid_behind_a_call_get_the_call_and_a_word_that_helps(asked, lang, then):
+    """"Who do I call?" right behind "Grandpa collapsed" got "I can't help with that"."""
+    c, reader, _ = asked
+    first = asks_id(c, reader, CALLS[lang], lang, "danger-1001")
+    assert first["text"] == emergency.TEXT[lang] and first["rows"] == []
+    def off(*_):
+        raise AssertionError("the AI is not asked")
+    reader.fill, works = off, reader.fill
+    said = asks_id(c, reader, then, lang, "danger-1002", follows="danger-1001")
+    assert said["text"] == emergency.TEXT[lang] and [r["text"] for r in said["rows"]] == [emergency.STAY[lang]] and said["call"] is True
+    assert c.post("/api/ask/line", json={"text": then, "language": lang, "follows": "danger-1001"}).json() == {"line": emergency.LINE[lang], "stays": True}
+    reader.fill = works
+    assert emergency.TEXT[lang] not in asks_id(c, reader, then, lang, "danger-1003")["text"] or emergency.urgent(then)  # by itself it asks about anything
+
+
+def test_the_word_that_helps_gives_no_number_and_no_medical_advice_and_is_in_every_language():
+    assert set(emergency.STAY) == set(LANGS) and len(set(emergency.STAY.values())) == 5 and not [t for t in emergency.STAY.values() if re.search(r"\d", t)]
+
+
+AFTER_CALL = json.loads((ROOT / "tests" / "ask_after_call.json").read_text(encoding="utf-8"))  # the same sentences for the iPhone app
+ANOTHER, STILL = AFTER_CALL["ends"], AFTER_CALL["stays"]
+CALL_BEFORE = {"text": "x", "danger": "call"}
+
+
+@pytest.mark.parametrize("text", AFTER_CALL["stays"])
+def test_giving_fetching_and_whatever_is_in_doubt_never_end_a_call(text):
+    assert ask.call_stays(text, CALL_BEFORE, AFTER_CALL["names"]) and not stock_question.another_matter(text, AFTER_CALL["names"], ask.medical)
+
+
+@pytest.mark.parametrize("text", AFTER_CALL["ends"])
+def test_what_is_surely_something_else_goes_without_the_line(text):
+    assert not ask.call_stays(text, CALL_BEFORE, AFTER_CALL["names"])
+
+
+def test_what_asks_for_help_now_and_what_is_to_be_written_down():
+    assert [t for t in AFTER_CALL["asks_now"] if not ask.what_now(t)] == [] and [t for t in AFTER_CALL["asks_for_something"] if ask.what_now(t)] == []
+
+
+def test_a_call_counts_for_its_ten_minutes_also_behind_something_else(asked, monkeypatch):
+    c, reader, _ = asked
+    now = [1_800_000_000.0]
+    monkeypatch.setattr("household.routes.ask.time.time", lambda: now[0])
+    one = lambda text, n, action="chat": asks_id(c, reader, text, "en", f"danger-50{n:02}", action=action, **({"follows": f"danger-50{n - 1:02}"} if n > 1 else {}))  # noqa: E731
+    one(CALLS["en"], 1)
+    now[0] += 240
+    other = one("Do we have milk?", 2, "pantry_query")
+    assert emergency.LINE["en"] not in other["text"] and "call" not in other and other["after_call"] is True
+    now[0] += 240
+    again = one("What should I do?", 3)
+    assert again["text"] == emergency.TEXT["en"] and again["follows"] == CALLS["en"]  # it follows the call, not the milk
+    for n in (4, 5, 6):
+        now[0] += 240
+        said = one("Do we have milk?", n, "pantry_query")
+    assert "after_call" not in said and emergency.TEXT["en"] not in one("What should I do?", 7)["text"]  # over ten minutes since the call
+
+
+def test_what_was_asked_leaves_the_memory_after_its_time_and_at_signing_out(tmp_path, monkeypatch):
+    c = TestClient(create_app(tmp_path, reader := FakeReader()))
+    kept = c.app.state.asked_in_memory
+    now = [1_800_000_000.0]
+    monkeypatch.setattr("household.routes.ask.time.time", lambda: now[0])
+    asks_id(c, reader, "What can I cook?", "en", "memory-0001", action="chat")
+    assert [len(k) for k in kept] == [1, 1]
+    now[0] += 1000
+    asks_id(c, reader, "What can I bake?", "en", "memory-0002", action="chat")  # no follow-up: the old one goes all the same
+    assert [[k[3] for k in one] for one in kept] == [["memory-0002"], ["memory-0002"]]
+    pid = c.post("/api/people", json={"name": "Lena"}).json()["id"]
+    assert c.post("/api/session", json={"person_id": pid}).status_code == 200
+    assert asks_id(c, reader, "What can I cook?", "en", "memory-0003", action="chat", person_id=pid)
+    assert any(k[3] == "memory-0003" for k in kept[0])
+    assert c.delete("/api/session").status_code == 200
+    assert not [k for one in kept for k in one if k[3] == "memory-0003"]
+
+
+def test_the_line_stays_behind_a_call_until_something_else_is_asked_for_certain(asked):
+    """As the iPhone app does it (AskLine.after): the same sentences, the same answers."""
+    c, reader, _ = asked
+    c.post("/api/people", json={"name": "Lena"})
+    line = emergency.LINE["en"]
+    ask_line = lambda t, f: c.post("/api/ask/line", json={"text": t, "language": "en", "follows": f}).json()  # noqa: E731
+    asks_id(c, reader, CALLS["en"], "en", "danger-2000")
+    for n, text in enumerate(ANOTHER):
+        said = asks_id(c, reader, text, "en", f"danger-21{n:02}", action="chat", follows="danger-2000")
+        assert line not in (said["text"] or "") and emergency.TEXT["en"] not in said["text"] and "call" not in said, text
+        assert ask_line(text, "danger-2000") == {"line": None}, text
+    for n, text in enumerate(["Can I give him water?", "Should I give milk?", "Where is the defibrillator?", "Is he cold?", "Write something", "Is there milk for Lena?"]):
+        for action in ("chat", "out_of_scope", "shopping_query"):
+            said = asks_id(c, reader, text, "en", f"danger-22{n:02}-{action}", action=action, follows="danger-2000")
+            assert said["text"].count(line) == 1 and said["call"] is True, (text, action, said)
+        assert ask_line(text, "danger-2000") == {"line": line, "stays": True}, text
+
+
+def test_the_line_behind_a_call_stays_over_several_questions_and_is_left_out_over_another_matter(asked):
+    c, reader, _ = asked
+    line, one = emergency.LINE["en"], lambda text, n, **more: asks_id(c, reader, text, "en", f"danger-300{n}", **more)
+    one(CALLS["en"], 1)
+    assert line in one("Can I give him water?", 2, action="chat", follows="danger-3001")["text"]
+    assert line in one("Is he cold?", 3, follows="danger-3002")["text"]
+    assert emergency.TEXT["en"] == one("What should I do?", 4, follows="danger-3003")["text"]
+    works = reader.fill
+    def off(*_):
+        raise receipts.ReaderError("model_unavailable")
+    reader.fill = off  # with the AI off the line comes with "can't answer right now", and still counts for the next one
+    assert one("Write something", 5, follows="danger-3004")["text"] == f"{emergency.AWAY['en']} {line}"
+    reader.fill = works
+    assert line in one("Is he cold?", 6, follows="danger-3005")["text"]
+    assert line not in one("What is on the shopping list?", 7, action="shopping_query", follows="danger-3006")["text"]
+    assert line in one("Write something", 8, action="chat", follows="danger-3007")["text"]  # the call is still remembered
+
+
+def test_behind_the_line_alone_only_what_now_keeps_it(asked):
+    c, reader, _ = asked
+    told = asks_id(c, reader, "Emil has fallen down the stairs", "en", "danger-4001")
+    assert emergency.LINE["en"] in told["text"] and "call" not in told
+    assert emergency.LINE["en"] in asks_id(c, reader, "Who do I call?", "en", "danger-4002", follows="danger-4001")["text"]
+    assert emergency.LINE["en"] not in asks_id(c, reader, "Write something", "en", "danger-4003", action="chat", follows="danger-4001")["text"]
+
+
+def test_several_things_behind_a_call_come_under_the_line(asked):
+    c, reader, _ = asked
+    asks_id(c, reader, CALLS["en"], "en", "danger-6001")
+    reader.understood = {"action": "shopping_add", "product": "ice", "items": [{"product": "ice", "quantity": 1}, {"product": "towels", "quantity": 1}]}
+    said = c.post("/api/ask", json={"text": "Put ice and towels on the list", "language": "en", "ask_id": "danger-6002", "follows": "danger-6001"}).json()
+    assert said["kind"] == "several" and len(said["parts"]) == 2 and emergency.LINE["en"] in said["text"] and said["call"] is True
+    assert asks_id(c, reader, "What should I do?", "en", "danger-6003", follows="danger-6002")["text"] == emergency.TEXT["en"]

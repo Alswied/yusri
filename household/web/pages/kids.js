@@ -363,7 +363,7 @@ async function reviewPage(k, page) {
     el("p", { class: "small" }, t(m.rows.length ? "kid_read_hint" : "kid_read_nothing")),
     m.rows.length > 0 && el("div", { class: "card", "data-keep": "" }, m.rows.map(line)),
     el("div", { class: "row gap" }, el("button", { class: "secondary", "data-leaves": "", onclick: () => viewKid(k.id) }, t("cancel")),
-      m.rows.length > 0 && el("button", { class: "primary grow", onclick: apply }, t("kid_apply"))));
+      m.rows.length > 0 && el("button", { class: "primary grow", "data-saves": "", onclick: apply }, t("kid_apply"))));
   markChanged();  // the reading took up to a minute, and nothing of it is saved yet
 }
 

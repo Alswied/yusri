@@ -88,6 +88,7 @@ def register(app, ctx):
         device cut off before it kept the new cookie would otherwise come back with the old one, into the last person's pages
         with no PIN. Sessions on other devices, and the trust in this one, stay."""
         pin.sign_out(c, request.cookies.get(pin.COOKIE))
+        ctx.forget_asked(token=request.cookies.get(pin.COOKIE))
         token = pin.sign_in(c, pid, stay, like)
         push_devices.tie(c, endpoint, token)
         reply = JSONResponse(body)
@@ -95,13 +96,13 @@ def register(app, ctx):
         return reply
 
     def pin_or_403(c, pid: int, typed: str | None) -> None:
-        """The person's PIN, with the same wait after 5 wrong tries as signing in."""
-        if (wait := tries.wait()):
+        """The person's PIN, wherever it is asked for: every try counts, for that person's PIN."""
+        if (wait := tries.wait(pid)):
             raise HTTPException(429, f"pin_wait_{wait}")
         if not pin.matches(c, pid, typed or ""):
-            tries.failed()
+            tries.failed(pid)
             raise HTTPException(403, "wrong_pin")
-        tries.passed()
+        tries.passed(pid)
 
     def person_row(c, pid: int):
         row = c.execute("SELECT id, nickname AS name, nickname, language, born_on, role FROM people WHERE id = ? AND removed_at IS NULL", (pid,)).fetchone()
@@ -122,7 +123,7 @@ def register(app, ctx):
     @router.post("/api/session")
     def sign_in(body: SessionIn, request: Request, c: Db):
         """Choosing who you are. A person with a PIN types it once per device; choosing yourself again on a device
-        already signed in as you never asks. After 5 wrong tries everyone waits a minute, and each further 5 doubles the wait, up to an hour."""
+        already signed in as you never asks. After 5 wrong tries everyone waits a minute; for the PIN that was tried each further 5 doubles the wait, up to an hour."""
         with db.tx(c):
             row = person_row(c, body.person_id)
             me = pin.who(c, request.cookies.get(pin.COOKIE))
@@ -145,6 +146,7 @@ def register(app, ctx):
         with db.tx(c):
             push_devices.signed_out(c, request.cookies.get(pin.COOKIE))
             pin.sign_out(c, request.cookies.get(pin.COOKIE))
+        ctx.forget_asked(token=request.cookies.get(pin.COOKIE))  # nor does what was asked here stay in memory
         reply = JSONResponse({"ok": True})
         reply.delete_cookie(pin.COOKIE, path="/")
         return reply
@@ -158,6 +160,7 @@ def register(app, ctx):
             if not me:
                 raise HTTPException(401, "who_needed")
             pin.quiet(c, me["id"], body.endpoint if body else None)
+            ctx.forget_asked(person_id=me["id"], but=token)
             return {"ended": pin.sign_out_elsewhere(c, me["id"], token)}
 
     @router.post("/api/people/{pid}/sign-out")
@@ -170,6 +173,7 @@ def register(app, ctx):
             me = pin.who(c, token)
             here = bool(me and me["id"] == pid)
             pin.quiet(c, pid, body.endpoint if here else None)
+            ctx.forget_asked(person_id=pid, but=token if here else None)
             return {"ended": pin.sign_out_elsewhere(c, pid, token if here else None)}
 
     @router.put("/api/people/{pid}/pin")
@@ -197,6 +201,8 @@ def register(app, ctx):
                 pin.set_pin(c, pid, body.pin or None, body.endpoint if body.by == pid else None)
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
+            if body.by != pid:
+                tries.passed(pid)  # an admin took a forgotten PIN away: its wait goes with it
             if body.by == pid and (body.pin or here):
                 return signed_in_reply(c, pid, {"has_pin": bool(body.pin)}, request, like=here, endpoint=body.endpoint)
         return {"has_pin": bool(body.pin)}

@@ -9,6 +9,8 @@ Sleeping through an alarm clock, tablets that were bought, "three times a day" a
 import re
 from types import SimpleNamespace
 
+from .emergency_classic import classic
+
 
 def _words(pattern: str, end: str = r"(?!\w)") -> re.Pattern:
     return re.compile(rf"\b(?:{pattern}){end}", re.I)
@@ -283,7 +285,7 @@ HOUSE = _words("|".join([
     r"es brennt(?! licht)|(?:haus|küche|wohnung|zimmer|bett|sofa|vorhang|vorhänge|herd|ofen|keller|auto|dach|pfanne|steckdose|balkon|mülleimer|toaster|baum|tannenbaum|kranz|adventskranz|gardine|decke|kissen|tisch|gerät|akku|wäsche|trockner) brennt|brennt lichterloh|rauch (?:kommt|steigt)|kommt (?:\w+ )?(?:rauch|qualm)|qualmt|stinkt (?:\w+ ){0,3}?nach (?:gas|rauch|verbrannt\w*)|feuer (?:in|im|am|auf|unter|hinter)|(?:in|im) (?:\w+ ){1,2}ist feuer|rauch (?:in|im|aus|kommt|überall)|(?:überall|voller) rauch|riecht (?:\w+ ){0,3}?nach (?:gas|rauch|feuer|verbrannt\w*)|gas(?:geruch|leck|austritt)|gas (?:strömt|tritt|läuft) aus|kohlenmonoxid",
     r"au feu|en feu|il y a le feu|le feu (?:a pris|dans|à|au)|ça brûle|(?:maison|cuisine|chambre|voiture|lit|rideaux?|four|immeuble|appartement|garage|toit|balcon)(?: (?:du|de la|des|d'en) \w+)? brûle(?:nt)?|flammes? (?:sort(?:ent)?|dans|aux?|sur|à)|incendie|sent (?:\w+ )?le (?:gaz|brûlé)|pris feu|prend feu|odeur de (?:gaz|brûlé|fumée)|fuite de gaz|fumée (?:dans|partout|sort)|(?:plein de|de la) fumée|monoxyde de carbone",
     r"(?:salen|sale|hay|veo) (?:muchas )?llamas (?:de|por|en) (?:la |el |una? )?(?:ventanas?|casa|piso|cocina|tejado|puerta|edificio|garaje|balcón|coche)|(?:casa|piso|edificio|garaje|tejado|balcón|cocina|coche)(?: (?:del?|de la|de los|de al) \w+)? (?:se (?:está )?quema(?:ndo)?|arde|está ardiendo)|en llamas|hay (?:un )?(?:fuego|incendio|humo)|fuego en|incendio|se (?:está )?quema(?:ndo)? (?:la|el)|huele (?:\w+ )?a (?:gas|humo|quemado)|olor a (?:gas|humo|quemado)|(?:fuga|escape) de gas|humo (?:en|por|sale|del|de la)|sale (?:mucho )?humo|está ardiendo|(?:se ha|ha) prendido fuego|monóxido de carbono",
-    r"حريق|(?:هناك |يوجد )?(?:ال)?نار في|[يت]حترق|احترق(?:ت)?|دخان (?:في|كثيف|من)|(?:رائحة|ريحة) (?:ال)?(?:غاز|حريق|دخان|احتراق)|(?:تسرب|تسريب) (?:ال)?غاز|(?:ال)?غاز [يت]تسرب|(?:الزيت|المقلاة|الستارة|السرير|الكنبة|السيارة|البيت|المطبخ) اشتعلت?|اشتعلت? (?:ال)?(?:زيت|مقلاة|ستارة|سرير|كنبة|سيارة|بيت|مطبخ|نار|نيران)|أول أكسيد الكربون",
+    r"حريق|(?:هناك |يوجد )?(?:ال)?نار في|[يت]حترق|احترق(?:ت)?|دخان (?:في|كثيف|من)|(?:رائحة|ريحة) (?:ال)?(?:غاز|حريق|دخان|احتراق)|(?:تسرب|تسريب) (?:ال)?غاز|(?:ال)?غاز (?:عم )?(?:ب?[يت]ت?سرب|مسرب|متسرب)|(?:الزيت|المقلاة|الستارة|السرير|الكنبة|السيارة|البيت|المطبخ) اشتعلت?|اشتعلت? (?:ال)?(?:زيت|مقلاة|ستارة|سرير|كنبة|سيارة|بيت|مطبخ|نار|نيران)|أول أكسيد الكربون",
 ]))
 # No pulse, no breath.
 PULSE = _words(r"no pulse|without a pulse|(?:can'?t|cannot) (?:find|feel) (?:a|his|her|any) pulse|heart (?:has )?stopped|kein(?:en)? puls|ohne puls|herz (?:schlägt nicht|ist stehen ?geblieben)|herzstillstand|(?:hol\w*|bekomm\w*|krieg\w*) (?:\w+ ){0,2}?keine luft|(?:pas|plus) de pouls|cœur (?:s['’]est |a |ne bat )?(?:arrêté|plus)|sin pulso|no (?:hay|tiene|encuentro|le encuentro) (?:el )?pulso|corazón (?:se )?(?:ha )?parado|(?:لا (?:يوجد )?|بلا |بدون )نبض|توقف قلب\w*|قلب(?:ه|ها) توقف")
@@ -294,7 +296,7 @@ CRASH = _words(r"(?:car|bus|truck|lorry|van|train|tram|motorbike) (?:hit|ran ove
                r"accidente de (?:coche|tráfico|moto|bici\w*)|(?:ha|han|hemos|he) tenido un accidente|tuvo un accidente|atropell\w*|حادث (?:سير|سيارة|مرور\w*)|صدمت(?:ه|ها|نا)? (?:ال)?سيارة|(?:دهست|دعست)(?:ه|ها|نا)? (?:ال)?سيارة|تعرض\w* لحادث")
 # Bleeding badly, badly burnt, or something boiling over somebody.
 BLEEDS = _words(r"keeps? (?:on )?bleeding|(?:still|won't stop) bleeding|blutet (?:immer weiter|weiter|immer noch)|hört (?:\w+ )?nicht auf zu bluten|(?:n['’]|ne )(?:s['’])?(?:arrête|cesse) (?:pas )?de saigner|no (?:deja|para) de sangrar|لا يتوقف (?:عن )?(?:ال)?نزيف|bleed(?:s|ing) (?:\w+ )?(?:badly|heavily|a lot|so much|like mad)|(?:won'?t|doesn'?t|does not|can'?t) stop (?:the )?bleeding|los(?:es|ing|t) (?:a lot of |so much |much )?blood|pouring blood|blutet (?:\w+ ){0,2}?(?:stark|sehr|viel|heftig|schlimm)|hört nicht auf zu bluten|blutung (?:hört nicht auf|nicht stoppen|nicht stillen)|verliert (?:\w+ )?(?:viel )?blut|"
-                r"saigne (?:beaucoup|abondamment|énormément|sans arrêt|très)|perd (?:beaucoup de|du) sang|hémorragie|sangra (?:mucho|muchísimo|sin parar|bastante)|no para de sangrar|pierde (?:mucha )?sangre|hemorragia|[يت]نزف (?:كثيرا|بشدة|بغزارة)|نزيف (?:حاد|شديد)|لا يتوقف النزيف|(?:النزيف|الدم) لا يتوقف|"
+                r"saigne (?:beaucoup|abondamment|énormément|sans arrêt|très)|perd (?:beaucoup de|du) sang|hémorragie|sangra (?:mucho|muchísimo|sin parar|bastante)|no para de sangrar|pierde (?:mucha )?sangre|hemorragia|ب?[يت]نزف (?:كثير\w*|كتير\w*|وايد|واجد|جامد|قوي|بشدة|بغزارة)|(?:ال)?(?:دم|نزيف) (?:ما|مش|مو) (?:عم |راضي |ب)?[يب]?\w?(?:وقف|توقف)|نزيف (?:حاد|شديد)|لا يتوقف النزيف|(?:النزيف|الدم) لا يتوقف|"
                 r"(?:badly|severely) (?:burnt|burned|scalded)|scald(?:ed|s) (?:himself|herself|myself|his|her|my)|third-degree burns?|schwer verbrannt|verbrüht|schwere verbrennung\w*|gravement brûlée?|s['’]est ébouillantée?|quemaduras? graves?|gravemente quemad[oa]|حروق (?:شديدة|بالغة|خطيرة)")
 _BOILING = _words(r"boiling|scalding|hot (?:water|tea|coffee|oil|soup|milk|fat)|kochend\w*|heiße[nrsm]? (?:wasser|tee|kaffee|öl|suppe|milch|fett|brei)|bouillante?s?|brûlante?s?|hirviendo|ardiendo|(?:ال)?مغلي\w*|ب?(?:ال)?(?:ماء|شاي|زيت|قهوة|شوربة) (?:ال)?ساخنة?")
 _OVER = _words(r"(?:went|all|ran|fell) (?:\w+ )?over|auf|(?:spilled|spilt|poured|tipped|knocked) .*(?:over|on)|verschüttet|gekippt|gegossen|geschüttet|über (?:den|die|das|sich|seine?n?|ihre?n?)|renversé\w* .*sur|sur (?:la|le|les|sa|son|ses|lui|elle)|(?:derram|tir|ech|volc)ado|sobre|encima|en (?:el|la|los|las) (?:brazos?|piernas?|manos?|pies?|cara|barriga|pecho)|على|علي(?:ه|ها|ي)|انسكب\w*|سكب\w*")
@@ -333,9 +335,16 @@ REVIVE = _words(r"cpr|chest compressions?|mouth-to-mouth|resuscitat\w*|herzdruck
 _COURSE = _words(r"course|class|training|lesson|certificate|appointment|book|\w*kurs\w*|schulung|termin|übung\w*|buch|cours|formation|stage|livre|curso|clase|formación|libro|دورة|درس|تدريب|كتاب|موعد|dolls?|dummy|puppe|" + _NAMED_ONLY)
 
 
+# Cannot breathe, said by the person: French, German and English had it, Spanish and Arabic knew only "he" and "she".
+_AIR = _words(r"no (?:puedo|podemos|logro|consigo) respirar|me (?:ahogo|asfixio)(?! (?:de|en) )|me falta (?:el |mucho el )?aire|"
+              r"(?:لا|ما|مش|مو|مب|موب) (?:عم )?(?:ب?[أا]قدر|ب?قدر|[أا]ستطيع|قادر[ةه]?|فيني|ب?[يت]قدر)(?: على)? (?:[أا]ن )?(?:ال)?[أايت]?تنفس|م(?:ا)?قدرش (?:[أا]ن )?[أا]?تنفس|(?:مافيني|ما فيني) [أا]?تنفس")
+
+
 def grave(said: str) -> bool:
     """Wanting to die, fire and gas, no pulse, an accident on the road, bleeding or burning badly: these get the call. Not a film about it,
     the fireplace or the gas bill."""
+    if _AIR.search(said) or classic(" ".join(said.split())):
+        return True
     said = _NO_CALL.sub(" ", said)  # only these words are no danger: "I burnt the toast and the kitchen is on fire"
     if SELF_HARM.search(said) and not FICTION.search(said):  # "it says so in her book" is no comfort
         return True

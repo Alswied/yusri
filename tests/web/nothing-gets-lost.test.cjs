@@ -217,3 +217,60 @@ test("a box that gets its ✕ while somebody is in it keeps the caret: a browser
   ctx.clearable(other); assert.equal(doc.activeElement, here, "a box nobody is in takes nothing over");
   const mail = box({ get selectionStart() { return null; }, setSelectionRange() { throw new Error("no caret in this kind of box"); } }); doc.activeElement = mail; ctx.clearable(mail); assert.equal(doc.activeElement, mail);
 });
+
+// ---- the sign-in is about to end: one question, while there is time
+function ending() {
+  const h = harness(), name = h.field("Milk"), sent = []; h.box.fields = [name];
+  Object.assign(h.box, { tagName: "FORM", isConnected: true, matches: (q) => q === "form", querySelector: () => null, requestSubmit: () => sent.push("saved") });
+  h.ctx.counted = (k, n) => `${k} ${n}`; const said = (s) => vm.runInContext(`signInEnds(${s})`, h.ctx);
+  return { ...h, name, sent, said };
+}
+test("ten minutes before the sign-in ends, somebody with something unsaved is asked once; Save saves the form", async () => {
+  const h = ending(); await h.said(590); assert.equal(h.ctx.questions.length, 0, "nothing typed: nothing to ask");
+  h.type(h.name, "Oat milk"); await h.said(601); await h.said("null"); await h.said("undefined"); assert.equal(h.ctx.questions.length, 0, "more time than that, or a sign-in that renews itself");
+  await h.said(590); assert.deepEqual(JSON.parse(JSON.stringify(h.ctx.questions)), [["sign_ends 10 sign_ends_q", { yes: "save", no: "sign_ends_later" }]]); assert.deepEqual(h.sent, ["saved"]);
+  await h.said(580); assert.equal(h.ctx.questions.length, 1); await h.said(400); assert.equal(h.ctx.questions.length, 2, "still unsaved 3 minutes on, because something was missing: once more");
+});
+test("Later is never asked again for this sign-in, a new one is asked afresh, and over is over", async () => {
+  const h = ending(); h.type(h.name, "Oat milk"); h.ctx.answer = false; await h.said(590); for (const s of [580, 300, 20]) await h.said(s); assert.equal(h.ctx.questions.length, 1); assert.deepEqual(h.sent, []);
+  await h.said(2592000); await h.said(500); assert.equal(h.ctx.questions.length, 2); const g = ending(); g.type(g.name, "x"); await g.said(0); assert.equal(g.ctx.questions.length, 0);
+  await g.said(35); assert.match(g.ctx.questions[0][0], /^sign_ends 1 /);
+});
+test("a receipt, which is no form, is saved by its own Save; a page without one only hears that time is short", async () => {
+  const h = ending(), pressed = []; h.type(h.name, "Oat milk"); h.box.tagName = "DIV"; h.box.matches = () => false; const save = { tagName: "BUTTON", isConnected: true, dispatchEvent: (e) => pressed.push(e.type) };
+  const view = h.ctx.$("view"); view.querySelector = (q) => (q === "[data-saves]" ? save : null); await h.said(590); assert.deepEqual(pressed, ["click"]);
+  const g = ending(); g.type(g.name, "x"); g.box.tagName = "DIV"; g.box.matches = () => false; g.ctx.$("view").querySelector = () => null; let told = 0; g.ctx.modal = async () => { told += 1; }; await g.said(590); await g.said(100); assert.equal(told, 1); assert.equal(g.ctx.questions.length, 0);
+});
+test("Save in a pop-up that only hands its values to the page: the page is asked about at the next look, also with a minute left", async () => {
+  // A receipt's discount: its window closes, and the receipt behind it is still not saved.
+  const h = ending(), form = { tagName: "FORM", isConnected: true, requestSubmit: () => { h.sent.push("window"); } }, field = h.field("");
+  const pop = { tagName: "DIALOG", isConnected: true, dataset: { keep: "" }, matches: () => false, querySelector: (q) => (q === "form" ? form : null), querySelectorAll: () => [field] };
+  field.closest = (q) => (q === "[data-keep]" ? pop : null); h.ctx.document.querySelectorAll = () => (pop.isConnected ? [pop] : []);
+  h.type(h.name, "Oat milk"); h.type(field, "1,00"); await h.said(80); assert.deepEqual(h.sent, ["window"]);
+  await h.said(70); assert.equal(h.ctx.questions.length, 1, "something was missing and the window is still open: not every ten seconds");
+  pop.isConnected = false; await h.said(60); assert.equal(h.ctx.questions.length, 2); assert.deepEqual(h.sent, ["window", "saved"]);
+  await h.said(50); assert.equal(h.ctx.questions.length, 2);
+});
+test("saved with two minutes left, then something new typed: that is asked about too (seen in the browser)", async () => {
+  const h = ending(); h.type(h.name, "Oat milk"); await h.said(110); assert.deepEqual(h.sent, ["saved"]); h.box.isConnected = false;  // saved: its page is gone
+  const next = ending(), view = h.ctx.$("view"), name = next.name; next.box.isConnected = true; view.querySelectorAll = () => [next.box]; next.box.requestSubmit = () => h.sent.push("second"); h.type(name, "Rye bread");
+  await h.said(50); assert.equal(h.ctx.questions.length, 2); assert.deepEqual(h.sent, ["saved", "second"]);
+});
+test("Save that found something missing, then Later: also after an own save it is never asked again", async () => {
+  const h = ending(); h.type(h.name, "Oat milk"); await h.said(590); await h.said(410); assert.equal(h.ctx.questions.length, 2, "still unsaved after 3 minutes");
+  const g = ending(); g.type(g.name, "Oat milk"); await g.said(590); g.ctx.answer = false; await g.said(400); assert.equal(g.ctx.questions.length, 2); g.box.isConnected = false;  // saved by hand: its page is gone
+  const next = ending(), view = g.ctx.$("view"); view.querySelectorAll = () => [next.box]; g.type(next.name, "Rye bread"); for (const s of [390, 200, 30]) await g.said(s); assert.equal(g.ctx.questions.length, 2);
+});
+test("a receipt drawn anew while it is put right is not asked about at every look, only a minute after the Save", async () => {
+  const h = ending(); h.type(h.name, "Oat milk"); await h.said(500); h.box.isConnected = false;
+  const next = ending(), view = h.ctx.$("view"); view.querySelectorAll = () => [next.box]; h.type(next.name, "Oat milk, 1.29"); for (const s of [490, 480, 450]) await h.said(s); assert.equal(h.ctx.questions.length, 1);
+  await h.said(439); assert.equal(h.ctx.questions.length, 2);
+});
+test("two looks at once ask one question, and a page left meanwhile saves nothing", async () => {
+  const h = ending(); h.type(h.name, "Oat milk"); let answer; h.ctx.sure = (...q) => { h.ctx.questions.push(q); return new Promise((ok) => { answer = ok; }); };
+  const one = h.said(590), two = h.said(580); await two; assert.equal(h.ctx.questions.length, 1); h.box.isConnected = false; answer(true); await one; assert.deepEqual(h.sent, []);
+});
+test("every page whose unsaved boxes are no form says which button saves them", () => {
+  for (const f of FILES) { const text = read(f), boxes = [...text.matchAll(/el\("div", \{[^}]*"data-keep": ""/g)].length; if (boxes) assert.match(text, /"data-saves": ""[^\n]*onclick|onclick[^\n]*"data-saves": ""/, `${f}: Save now would find no button`); }
+  assert.equal([...read("pages/scan.js").matchAll(/"data-saves": ""/g)].length, 1);
+});

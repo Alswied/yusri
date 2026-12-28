@@ -9,7 +9,7 @@
 - `probable`: a near name nobody has answered yet. It counts in nothing.
 
 Code only, no AI. The iPhone app gives the same answers from the same rules (tests/pricecheck_levels.json).
-What was scanned is kept in the setting `market_scanned`, a setting and no new column on purpose (see packs.py)."""
+What was scanned is kept in the setting `market_scanned`, and which pack size came with "same" in `market_packs`: a setting and no new column on purpose (see packs.py)."""
 
 import json
 import re
@@ -18,6 +18,7 @@ from . import db, market
 from .same_name import letters
 
 SCANNED = "market_scanned"
+PACKS = "market_packs"
 
 
 def _words(text: str | None) -> list[str]:
@@ -78,6 +79,39 @@ def say_scanned(conn, product_id: int, key: str, on: bool) -> None:
         return
     conn.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, "
                  "updated_at = excluded.updated_at", (SCANNED, json.dumps(sorted(now | {one} if on else now - {one})), db.now()))
+
+
+def _packs(conn) -> dict[str, list]:
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (PACKS,)).fetchone()
+    try:
+        return {str(k): [float(v[0]), str(v[1])] for k, v in json.loads(row["value"]).items()} if row else {}
+    except (ValueError, TypeError, AttributeError, IndexError, KeyError):
+        return {}  # unreadable: as if no size had been taken over
+
+
+def _keep_packs(conn, kept: dict) -> None:
+    conn.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, "
+                 "updated_at = excluded.updated_at", (PACKS, json.dumps(kept, sort_keys=True), db.now()))
+
+
+def pack_taken(conn, product_id: int, key: str | None, amount: float, unit: str) -> None:
+    """The product has this pack size now: from the entry `key`, taken over after "same", or typed by a person (None), and then it
+    belongs to no entry any more."""
+    was = _packs(conn)
+    now = {k: v for k, v in was.items() if not k.startswith(f"{product_id} ")}
+    if key:
+        now[f"{product_id} {key}"] = [amount, unit]
+    if now != was:
+        _keep_packs(conn, now)
+
+
+def pack_goes(conn, product_id: int, key: str) -> None:
+    """The answer "same" is gone, so the pack size that came with it goes too, unless somebody has changed it since."""
+    kept = _packs(conn)
+    taken = kept.pop(f"{product_id} {key}", None)
+    if taken:
+        conn.execute("UPDATE products SET pack_amount = NULL, pack_unit = NULL WHERE id = ? AND pack_amount = ? AND pack_unit = ?", (product_id, *taken))
+        _keep_packs(conn, kept)
 
 
 class Levels:

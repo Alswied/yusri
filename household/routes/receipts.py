@@ -8,7 +8,7 @@ import json
 import time
 
 import asyncio
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from .. import db, deposit, insights, names, packs, pin, similar, sync, training
@@ -17,6 +17,8 @@ from ..details import LANGS, home_exponent, home_languages, one_language, slot_p
 from ..receipts import PROMPT_VERSION, ReaderError, local_kw
 from ..schemas import AdditionIn, ConfirmIn, LineTranslateIn, ReceiptIn
 from ..server import other_language, already_saved, carry_use_over, compare, find_product, home_currency, job_owner, job_ticket, known_names, MAX_UPLOAD, receipt_country, rename_if_alone, save_addition, save_receipt, settle_negative, void_addition, void_receipt
+
+NEWEST = 2000  # lines the list of purchases starts with
 
 
 def packs_read(found: list[dict], kept: list) -> list[tuple | None]:
@@ -269,8 +271,9 @@ def register(app, ctx):
         return {**dict(head), "lines": out}
 
     @router.get("/api/purchases")
-    def purchases(c: Db):
-        """Everything bought, newest first: receipt lines and stock with no receipt, with the expiry date in force."""
+    def purchases(c: Db, offset: int = Query(0, ge=0)):
+        """Everything bought, newest first: receipt lines and stock with no receipt, with the expiry date in force. The newest
+        2,000 lines; with `offset` all the lines after so many. What they add up to is in `/api/purchases/totals`."""
         return [dict(r) for r in c.execute(
             "SELECT 'receipt' AS kind, v.purchase_id AS id, v.receipt_id, v.purchased_on AS date, v.store, v.product AS name, v.brand, v.barcode, "
             "v.category, v.quantity, v.unit, v.pack_amount, v.pack_unit, v.price_cents, NULL AS estimated_cents, 'receipt' AS price_source, "
@@ -281,7 +284,18 @@ def register(app, ctx):
             "v.pack_amount, v.pack_unit, v.price_cents, v.estimated_cents, v.price_source, v.produced_on, "
             "CASE WHEN d.event_id IS NULL THEN v.expires_on ELSE d.expires_on END, v.note, v.person "
             "FROM v_additions v LEFT JOIN stock_events e ON e.addition_id = v.addition_id AND e.reason = 'bought' "
-            "LEFT JOIN lot_dates d ON d.event_id = e.id ORDER BY date DESC, id DESC LIMIT 2000")]
+            "LEFT JOIN lot_dates d ON d.event_id = e.id ORDER BY date DESC, id DESC, kind LIMIT ? OFFSET ?", (-1 if offset else NEWEST, offset))]
+
+    @router.get("/api/purchases/totals")
+    def purchase_totals(c: Db):
+        """How many purchases there are and what they cost, and every month, store, category and person among them, for a list
+        that shows only the newest."""
+        rows = "(SELECT 'receipt' AS kind, receipt_id, purchased_on AS date, store, category, price_cents, person FROM v_purchases " \
+               "UNION ALL SELECT 'addition', NULL, added_on, NULL, category, price_cents, person FROM v_additions)"
+        head = c.execute("SELECT COUNT(*) AS lines, COALESCE(SUM(price_cents), 0) AS cents, COUNT(DISTINCT receipt_id) AS receipts, "
+                         f"COALESCE(SUM(CASE WHEN kind = 'receipt' THEN price_cents END), 0) AS receipt_cents FROM {rows}").fetchone()
+        every = lambda what, way="": [r[0] for r in c.execute(f"SELECT DISTINCT {what} AS x FROM {rows} WHERE x IS NOT NULL AND x <> '' ORDER BY x {way}")]  # noqa: E731
+        return {**dict(head), "months": every("substr(date, 1, 7)", "DESC"), "stores": every("store"), "categories": every("category"), "people": every("person")}
 
     @router.put("/api/additions/{aid}")
     def correct_addition(aid: int, body: AdditionIn, c: Db):
