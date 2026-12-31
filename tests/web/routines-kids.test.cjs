@@ -96,3 +96,10 @@ test("on a person's page a move counts the rows on the screen, never a hidden on
   assert.deepEqual(names(), ["Judo", "Piano"], "one step up is one row up"); assert.deepEqual([...sent[0]], [2, 3, 1]);
   rows()[0].one("drag-handle").dropped(0, 1); assert.deepEqual(names(), ["Piano", "Judo"]);
 });
+
+test("the folding rows of the Routines page have the chevron used everywhere, not the browser's triangle", () => {
+  const web = (f) => require("node:fs").readFileSync(require("node:path").join(__dirname, "../../household/web", f), "utf8"), css = web("appearance.css");
+  assert.match(web("pages/routines.js"), /class:"ui-routine-people-details"[^\n]*el\("summary", \{\}, el\("span", \{class:"grow"\}, title\), icon\("unfold"\)\)/);
+  assert.match(css, /:is\(\.move-way,\.ui-routine-people-details\) > summary::-webkit-details-marker \{ display:none; \}/); assert.match(css, /\.ui-routine-people-details > summary \{ list-style:none; display:flex;/);
+  assert.match(css, /:is\(\.move-way,\.ui-routine-people-details\)\[open\] > summary > \.ico \{ rotate:180deg; \}/);
+});

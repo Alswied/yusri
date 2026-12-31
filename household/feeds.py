@@ -23,11 +23,11 @@ WORDS = {
            "cancel": "Last day to cancel: {n}", "expires": "{n} expires on {d}"},
     "de": {"task": "Zu tun: {t}", "bins": "Müllabfuhr: {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "In Yusri öffnen: {u}",
            "cancel": "Letzter Tag zum Kündigen: {n}", "expires": "{n} läuft am {d} ab"},
-    "fr": {"task": "À faire : {t}", "bins": "Collecte des déchets : {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Ouvrir dans Yusri : {u}",
+    "fr": {"task": "À faire : {t}", "bins": "Collecte des poubelles : {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Ouvrir dans Yusri : {u}",
            "cancel": "Dernier jour pour résilier : {n}", "expires": "{n} expire le {d}"},
-    "es": {"task": "Por hacer: {t}", "bins": "Recogida de basura: {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Abrir en Yusri: {u}",
+    "es": {"task": "Por hacer: {t}", "bins": "Recogida de los contenedores: {b}", "name": "Yusri · {n}", "family": "Yusri", "open": "Abrir en Yusri: {u}",
            "cancel": "Último día para cancelar: {n}", "expires": "{n} caduca el {d}"},
-    "ar": {"task": "للتنفيذ: {t}", "bins": "جمع النفايات: {b}", "name": "يُسري · {n}", "family": "يُسري", "open": "افتح في يُسري: {u}",
+    "ar": {"task": "للتنفيذ: {t}", "bins": "جمع الحاويات: {b}", "name": "يُسري · {n}", "family": "يُسري", "open": "افتح في يُسري: {u}",
            "cancel": "آخر يوم للإلغاء: {n}", "expires": "تنتهي صلاحية {n} في {d}"},
 }
 

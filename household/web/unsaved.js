@@ -4,7 +4,7 @@
 // and every pop-up, and one question before it is left: Keep editing or Discard.
 // An ES module: what it takes from other files is in the imports at the top, and what other files may take
 // from it is marked export. See docs/dev/README.md.
-import { $, el, sure, t, tab } from "./core.js";
+import { $, counted, el, modal, sure, t, tab } from "./core.js";
 
 // A form page marks its form with data-keep=""; a pop-up is marked by modal(). A box inside with data-keep="off" (the
 // Filter sheet, choices that save themselves) never asks. A button that leaves without saving, such as Cancel,
@@ -118,6 +118,33 @@ export function letBack() {
     held = false;
     history.back();
   });
+}
+// The sign-in is about to end by itself: after that nothing of this person stays on the device, so whoever has something unsaved is asked once,
+// while there is time (Hadi's security rule, 27 Dec 2026). The home says how long it lasts with every look at the changes (chrome.js), and
+// says nothing where using Yusri renews it.
+const WARN_BEFORE = 600;  // seconds
+let askEndFrom = Infinity, endAsked = false, savedBox = null, savedAt = 0;  // askEndFrom: ask again only once less than this is left
+const unsavedBox = () => openBoxes().filter(changedIn).at(-1) || pageBoxes().find(changedIn);
+// What saves it: the form itself, else the page's own Save (data-saves); in a pop-up its one main button.
+const saverOf = (box) => (box.matches("form") ? box : box.querySelector("form") || (box.tagName === "DIALOG" ? box.querySelector("button.primary") : $("view").querySelector("[data-saves]")));
+export async function signInEnds(seconds) {
+  if (seconds == null || seconds > WARN_BEFORE) { askEndFrom = Infinity; return; }
+  // What was saved is gone from the page: look afresh. A pop-up may only have handed its values over (a receipt's discount), or something new is typed.
+  // A page drawn anew while somebody puts it right looks the same (a receipt with a price missing), so there never within a minute of the Save.
+  if (savedBox && !savedBox.isConnected) { askEndFrom = savedBox.tagName === "DIALOG" ? Infinity : savedAt - 60; savedBox = null; }
+  const box = !endAsked && seconds > 0 && seconds <= askEndFrom && unsavedBox();
+  if (!box) return;
+  endAsked = true;
+  try {
+    const saver = saverOf(box), minutes = Math.max(1, Math.round(seconds / 60));
+    if (!saver) { askEndFrom = 0; await modal((finish) => [el("h3", {}, counted("sign_ends", minutes)), el("p", {}, t("sign_ends_save")), el("button", { class: "primary wide", type: "button", onclick: () => finish(null) }, t("close"))]); return; }
+    const now = await sure(`${counted("sign_ends", minutes)} ${t("sign_ends_q")}`, { yes: t("save"), no: t("sign_ends_later") });
+    askEndFrom = now ? seconds - 180 : 0;  // Save may find something missing: once more in 3 minutes. After Later never again for this sign-in.
+    savedBox = null;
+    if (!now || !saver.isConnected) return;
+    savedBox = box; savedAt = seconds;
+    if (saver.tagName === "FORM") saver.requestSubmit(); else saver.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  } finally { endAsked = false; }
 }
 // Closing the tab or reloading: the browser asks in its own words. Safari on the iPhone does not ask.
 window.addEventListener("beforeunload", (e) => {

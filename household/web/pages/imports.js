@@ -204,6 +204,6 @@ function drawImport(state) {
       ...gone.map((g) => el("label", { class: "item" }, el("input", { type: "checkbox", checked: state.remove.has(g.id),
         onchange: (e) => { if (e.target.checked) state.remove.add(g.id); else state.remove.delete(g.id); } }),
       el("span", { class: "grow" }, `${g.starts_on ? niceDate(g.starts_on) + " · " : ""}${g.title}`)))),
-    el("div", { class: "bar stick" }, el("button", { class: "primary wide", onclick: save }, t("imp_save"))));
+    el("div", { class: "bar stick" }, el("button", { class: "primary wide", "data-saves": "", onclick: save }, t("imp_save"))));
   if (state.methods) markChanged();  // read page by page from a PDF or a photo, not saved yet
 }

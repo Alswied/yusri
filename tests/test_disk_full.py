@@ -93,8 +93,8 @@ def test_an_answer_never_fails_because_its_log_line_finds_no_room(tmp_path, monk
     c.post("/api/people", json={"name": "Lena"})
     ask = lambda text, **more: c.post("/api/ask", json={"text": text, "language": "en"} | more)  # noqa: E731
     urgent, ordinary = "Grandma does not wake up", "What is on the shopping list?"
-    line = c.post("/api/ask/line", json={"text": "Emil has something stuck in his throat", "language": "en"}).json()["line"]
-    before = {text: ask(text).json() for text in (urgent, ordinary, "Emil has something stuck in his throat")}
+    line = c.post("/api/ask/line", json={"text": "Emil has fallen down the stairs", "language": "en"}).json()["line"]
+    before = {text: ask(text).json() for text in (urgent, ordinary, "Emil has fallen down the stairs")}
     helped = ask("stock", topic="stock").json()
     assert all(a["request_id"] for a in (*before.values(), helped)) and line and before[ordinary]["kind"] == "answer"
     full(monkeypatch)
@@ -106,7 +106,7 @@ def test_an_answer_never_fails_because_its_log_line_finds_no_room(tmp_path, monk
             if r.json()["request_id"] is None:
                 break
         assert r.json()["request_id"] is None and not r.json().get("check"), text
-    assert line in before["Emil has something stuck in his throat"]["text"]
+    assert line in before["Emil has fallen down the stairs"]["text"]
     monkeypatch.undo()
     assert ask(urgent).json()["request_id"]  # room again: kept as before
     assert c.post("/api/ask/confirm", json={"request_id": None, "action": "add_shopping", "data": {"name": "Brot", "quantity": 1}}).status_code == 201

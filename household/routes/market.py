@@ -159,12 +159,14 @@ def register(app, ctx):
     @router.put("/api/market/pack/{product_id}")
     def market_pack(product_id: int, body: PackSizeIn, c: Db):
         """A grown-up says what one pack of a bought product holds. It's kept on the product, so Price check can compare
-        the purchases that had no size; the receipts themselves stay as they are."""
+        the purchases that had no size; the receipts themselves stay as they are. `key`: the size was taken over from that market
+        entry after "same" and goes again when that answer does."""
         if not c.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
             raise HTTPException(404, "not_found")
         with db.tx(c):
             c.execute("UPDATE products SET pack_amount = ?, pack_unit = ? WHERE id = ?", (round(body.pack_amount, 3), body.pack_unit, product_id))
             packs.say_single(c, product_id, False)
+            price_levels.pack_taken(c, product_id, body.key, round(body.pack_amount, 3), body.pack_unit)
         return {"ok": True, "pack_amount": round(body.pack_amount, 3), "pack_unit": body.pack_unit}
 
     @router.post("/api/market/matches", status_code=201)
@@ -179,16 +181,19 @@ def register(app, ctx):
             c.execute("INSERT OR REPLACE INTO market_matches (product_id, key, same, person_id, at) VALUES (?, ?, ?, ?, ?)",
                       (body.product_id, body.key, int(body.same), body.person_id, db.now()))
             price_levels.say_scanned(c, body.product_id, body.key, body.barcode is not None)
+            if not body.same:
+                price_levels.pack_goes(c, body.product_id, body.key)
         return {"ok": True}
 
     @router.delete("/api/market/matches")
     def market_unmatch(product_id: int, key: str, c: Db, pack: bool = False):
-        """Takes such an answer back, so Price check asks again. `pack`: the entry's pack size was taken over with it and goes too,
-        unless somebody has changed it since."""
+        """Takes such an answer back, so Price check asks again. A pack size taken over with it goes too, unless somebody has
+        changed it since; `pack` says so for an app that did not name the entry when it took the size over."""
         with db.tx(c):
             if not c.execute("DELETE FROM market_matches WHERE product_id = ? AND key = ?", (product_id, key)).rowcount:
                 raise HTTPException(404, "not_found")
             price_levels.say_scanned(c, product_id, key, False)
+            price_levels.pack_goes(c, product_id, key)
             if pack:
                 c.execute("UPDATE products SET pack_amount = NULL, pack_unit = NULL WHERE id = ? AND (pack_amount, pack_unit) = "
                           "(SELECT pack_amount, pack_unit FROM market_products WHERE key = ?)", (product_id, key))

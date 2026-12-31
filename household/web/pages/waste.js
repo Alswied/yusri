@@ -157,7 +157,7 @@ function reviewWaste(w, res, file) {
     box,
     el("button", { class: "secondary", onclick: () => { rows.push({ day: "", bin: (bins.find((b) => b.on) || bins[0]).key, use: true }); draw(); } }, icon("plus"), t("waste_add_row")),
     w.pickups.length > 0 && el("label", { class: "tick" }, el("input", { type: "checkbox", checked: replace, onchange: (e) => { replace = e.target.checked; } }), t("waste_replace")),
-    el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: viewWaste }, t("cancel")), el("button", { class: "primary grow", onclick: save }, t("waste_save"))));
+    el("div", { class: "row gap" }, el("button", { class: "secondary grow", "data-leaves": "", onclick: viewWaste }, t("cancel")), el("button", { class: "primary grow", "data-saves": "", onclick: save }, t("waste_save"))));
   markChanged();  // the reading took a while, and nothing of it is saved yet
 }
 

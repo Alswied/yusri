@@ -8,6 +8,15 @@ import { TEXT } from "./en.js";
 import { discard, save, scan } from "../pages/scan.js";
 
 TEXT.de = {
+    sign_ends_one:"Deine Anmeldung endet in 1 Minute.",
+    sign_ends:"Deine Anmeldung endet in {n} Minuten.",
+    sign_ends_q:"Jetzt speichern?",
+    sign_ends_later:"Später",
+    sign_ends_save:"Speichere bis dahin, was du eingetippt hast, sonst ist es weg.",
+    buy_newest:"Die neuesten {n}",
+    buy_so_far:"Bisher {n} gefunden",
+    buy_older_loading:"Ältere Einkäufe werden durchgesehen …",
+    buy_older_failed:"Die älteren Einkäufe konnten nicht geladen werden.",
     disc_coupon:"Ein Artikel mit Coupon behält ihn und bekommt keinen zweiten Rabatt.",
     disc_title:"Rabatt",
     disc_how:"Wie viel",

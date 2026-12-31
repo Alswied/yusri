@@ -769,6 +769,7 @@ class PackSizeIn(BaseModel):
     person_id: int | None = None
     pack_amount: float = Field(gt=0, le=100000)
     pack_unit: str = Field(pattern="^(g|kg|ml|cl|l|piece)$")
+    key: str | None = Field(default=None, min_length=2, max_length=400)  # taken over from this market entry after "same", not typed
 
 
 class MarketMatchIn(BaseModel):

@@ -17,7 +17,7 @@ const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.o
 function device({ stored = {}, person = { id: 1, name: "Lena" }, api = async () => ({}) } = {}) {
   const seen = { opened: 0, removed: 0, view: 1, forgot: 0, calls: [], on: {} };
   const node = { remove: () => { seen.removed += 1; } };
-  const ctx = vm.createContext({ seen, person, prefsTimer: null, prefsWaiting: { tabs: "x" }, clearTimeout, console, offlineSince: null,
+  const ctx = vm.createContext({ seen, person, signInEnds() {}, prefsTimer: null, prefsWaiting: { tabs: "x" }, clearTimeout, console, offlineSince: null,
     store: { get: (k) => stored[k] ?? null, set: (k, v) => { stored[k] = v; } },
     navigator: { serviceWorker: { controller: { postMessage: (m) => { if (m.forget) seen.forgot += 1; } }, getRegistration: async () => ({ pushManager: { getSubscription: async () => seen.sub || null } }) } },
     document: { hidden: false, querySelectorAll: (q) => (q.includes("dialog") ? [node] : []), addEventListener() {}, querySelector: () => null },
@@ -54,6 +54,19 @@ test("signing out sends her waiting ticks first, stops her reminders on this pho
   Object.assign(d.ctx, { sendPersonPrefs: async () => {}, setPrefsWaiting() {}, waitingTicks: () => [1], sendWaiting: async () => d.seen.calls.push("ticks"), problem() {} });
   vm.runInContext(cut(home, "async function signOut()", "function reminderText") .replace(/export\s*$/, "") + ";globalThis.signOut = signOut;", d.ctx); await d.ctx.signOut();
   assert.deepEqual(d.seen.calls, ["ticks", 'POST /api/push/unsubscribe {"endpoint":"https://push"}', "DELETE /api/session"]); empty(d, "signed out"); assert.equal(d.stored.person, "");
+});
+
+test("whyever nobody is in any more, nothing typed stays on the device: ended by itself, signed out everywhere, a PIN changed elsewhere, somebody else in", async () => {
+  // The page hears the same in all of them, so it may never keep anything for "the same person later" (web-security, 27 Dec 2026).
+  const allowed = new Set(["person", "yusri-scan", "yusri-booklet"]);
+  for (const now of [null, 2]) {
+    const d = device({ stored: { person: "1" } }), before = new Set(Object.keys(d.stored)); d.ctx.review = { correcting: 7, lines: [{ name: "Shampoo 4,50" }] };
+    d.ctx.stillMe(1); d.ctx.stillMe(now); empty(d, String(now));  // openAfresh: a new page, so memory is empty as well
+    for (const [k, v] of Object.entries(d.stored)) { assert.ok(before.has(k) || allowed.has(k), `${k} was written`); assert.doesNotMatch(String(v), /Shampoo/); }
+    const late = asking({ person: { id: 1 }, now, late: 9 }); late.ctx.review = d.ctx.review; await assert.rejects(late.ctx.api("/api/receipts/7", { method: "PUT", body: "Shampoo" }), /stale/); assert.doesNotMatch(JSON.stringify(late.stored), /Shampoo/);
+  }
+  const scan = read("pages/scan.js"); for (const m of scan.matchAll(/store\.set\((\w+|"[^"]+")/g)) assert.equal(m[1], "SCAN_KEY", "the receipt page keeps the number of a running scan and nothing else"); assert.doesNotMatch(scan + read("unsaved.js"), /localStorage|sessionStorage|indexedDB/);
+  assert.match(chrome, /if \(who !== undefined && !\(await stillHere\(who\)\)\) return;[^\n]*\n\s*signInEnds\(ends\);/, "asked only while the same person is in");
 });
 
 test("taking over without a sign-out opens Yusri afresh for the next person", async () => {

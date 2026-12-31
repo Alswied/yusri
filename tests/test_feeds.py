@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """F4: the family calendar on the phones. Each person's feed holds only what they may see, a link taken back is gone,
 and the feed keeps the rules of RFC 5545 that phone calendars rely on."""
+import pathlib
 import re
 from datetime import date, timedelta
 
@@ -387,3 +388,13 @@ def test_the_migration_leaves_the_database_clean_whatever_the_safety_copy_holds(
     # copy no longer carries the old links, which is better and not a failure.
     still_holds_them = saved is not None and saved.exists() and b"plain-link-abc" in saved.read_bytes()
     print(f"pre-migration safety copy: {'still holds the old links' if still_holds_them else 'holds none'}")
+
+
+def test_a_calendar_link_calls_the_bin_days_what_the_bin_page_calls_them():
+    """The link's switch says the word (`feed_bins`), so the entry in the phone's calendar says the same one, in every language."""
+    page = pathlib.Path(__file__).parent.parent / "household/web/i18n"
+    word = {"en": "Bin", "de": "Müllabfuhr", "fr": "poubelles", "es": "contenedores", "ar": "الحاويات"}
+    for lang, one in word.items():
+        text = (page / f"{lang}.js").read_text(encoding="utf-8")
+        assert one.casefold() in " ".join(re.findall(r'\b(?:feed_bins|waste):\s*"([^"]*)"', text)).casefold(), lang
+        assert one in feeds.WORDS[lang]["bins"], lang

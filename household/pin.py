@@ -407,6 +407,14 @@ def renew(conn, token: str | None) -> int | None:
     return DAYS * 86400 if kept else None  # ended this very moment: its dead cookie must not go out again, over a new one
 
 
+def ends_in(conn, token: str | None) -> int | None:
+    """In how many seconds this device's sign-in ends, or None where nobody is in, or where using it gives it its days again (`renew`)."""
+    when = span(conn, token)
+    if not when or (stays(when) and not any_pin(conn)):
+        return None
+    return max(0, int((datetime.fromisoformat(when[1]) - _now()).total_seconds()))
+
+
 def sign_in(conn, pid: int, stay: bool = True, like: tuple[str, str] | None = None) -> str:
     """This device is this person for 30 days, or without staying signed in for at most 12 hours. `like` is the span of the
     sign-in this one replaces, whose end it keeps. Only the token's hash is stored."""
@@ -470,20 +478,31 @@ def forget_device(conn, token: str | None) -> None:
 
 
 class Tries:
-    """Wrong tries, for the whole home: after 5, anyone waits a minute before trying again. Each further 5 wrong tries
-    doubles the wait (2, 4, 8 … minutes, at most an hour); a right PIN starts again at one minute."""
+    """Wrong tries, counted for the whole home and kept by whose PIN was tried: after 5 anyone waits a minute before trying again, so trying many
+    names in turn helps nobody. For the PINs that were tried, each further 5 double the wait (2, 4, 8 … minutes, at most an hour); everybody else
+    waits the minute only. A right PIN takes away the wrong tries at that person's PIN and no others: with one's own nobody buys new guesses at
+    somebody else's."""
 
     def __init__(self, clock=time.monotonic):
-        self.clock, self.wrong, self.until, self.rounds = clock, 0, 0.0, 0
+        self.clock = clock
+        self.wrong: dict[int | None, int] = {}  # since the last wait
+        self.rounds: dict[int | None, int] = {}  # how many waits this PIN had a part in
+        self.until: dict[int | None, float] = {}
+        self.everyone = 0.0
 
-    def wait(self) -> int:
-        return max(0, int(self.until - self.clock() + 0.999))
+    def wait(self, pid: int | None = None) -> int:
+        return max(0, int(max(self.everyone, self.until.get(pid, 0.0)) - self.clock() + 0.999))
 
-    def failed(self) -> None:
-        self.wrong += 1
-        if self.wrong >= TRIES:
-            self.wrong, self.until = 0, self.clock() + min(LONGEST_WAIT, WAIT * 2 ** self.rounds)
-            self.rounds += 1
+    def failed(self, pid: int | None = None) -> None:
+        self.wrong[pid] = self.wrong.get(pid, 0) + 1
+        if sum(self.wrong.values()) >= TRIES:
+            now = self.clock()
+            self.everyone = now + WAIT
+            for one in self.wrong:
+                self.until[one] = now + min(LONGEST_WAIT, WAIT * 2 ** self.rounds.get(one, 0))
+                self.rounds[one] = self.rounds.get(one, 0) + 1
+            self.wrong = {}
 
-    def passed(self) -> None:
-        self.wrong, self.rounds = 0, 0
+    def passed(self, pid: int | None = None) -> None:
+        for kept in (self.wrong, self.rounds, self.until):
+            kept.pop(pid, None)

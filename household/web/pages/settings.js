@@ -169,7 +169,7 @@ function editPerson(p, everybody) {
     el("div", { class: "card", "data-keep": "" }, el("label", {}, titleRow("span", t("person_full_name"), identityInfo("person_full_name")), name), el("label", {}, titleRow("span", t("person_nickname"), identityInfo("person_nickname")), nickname), el("label", {}, t("language"), language),
       el("label", { class: "tick mk-opt" }, admin, el("span", {}, t("person_is_admin"), el("span", { class: "tag block" }, lastAdmin ? t("person_last_admin") : t("person_admin_hint")))),
       el("label", { class: "tick mk-opt" }, child, el("span", {}, t("person_is_child"), el("span", { class: "tag block" }, t("person_child_hint")))), bornRow, error,
-      el("button", { class: "primary wide", style: "margin-top:14px", onclick: save }, t("save_item"))),
+      el("button", { class: "primary wide", style: "margin-top:14px", "data-saves": "", onclick: save }, t("save_item"))),
     p.role !== "admin" && mayCard(p, everybody),
     p.has_pin && p.id !== person.id && el("div", { class: "card" }, el("p", { class: "small" }, t("pin_forgot_hint", { n: p.name })),
       el("button", { class: "secondary wide", onclick: async () => {

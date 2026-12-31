@@ -151,19 +151,20 @@ export function askBox(floating = false) {
 // Somebody may be in danger while the AI still thinks, and on a small computer that takes long. So the server says at once, without the AI,
 // whether the line to call the emergency number belongs to the sentence, and it shows if no answer has come after 5 seconds. It goes with
 // the answer, which says it itself where it is needed. No connection or a refusal: nothing here, the question itself tells the person.
+// Behind a call for help (`stays`) it does not wait: the call stood there a moment ago.
 const LINE_AFTER = 5000;
 async function lineMeanwhile(mine, follows) {
   const since = Date.now();
-  let line = null;
+  let line = null, stays = false;
   try {
     const r = await fetch("/api/ask/line", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: mine.text, language: lang, person_id: person?.id, ...(follows ? { follows } : {}) }) });
-    if (r.ok) ({ line } = await r.json());
+    if (r.ok) ({ line, stays } = await r.json());
   } catch { /* the question itself says what is wrong */ }
-  if (line) setTimeout(() => { if (asked === mine && mine.waiting) { mine.line = line; paintAsk(); } }, Math.max(0, LINE_AFTER - (Date.now() - since)));
+  if (line) setTimeout(() => { if (asked === mine && mine.waiting) { mine.line = line; paintAsk(); } }, stays ? 0 : Math.max(0, LINE_AFTER - (Date.now() - since)));
 }
 // Asks and keeps the question with its answer. A newer question replaces it; an answer for an older one is dropped.
 export async function askAndShow(text, topic = null) {
-  const follows = !topic && asked && !asked.waiting && asked.r ? asked.id : null;
+  const before = asked, follows = !topic && asked && !asked.waiting && asked.r ? asked.id : null;
   const mine = { text, waiting: true, open: true, id: newAskId() };
   asked = mine;
   paintAsk();
@@ -176,7 +177,7 @@ export async function askAndShow(text, topic = null) {
     if (asked === mine) Object.assign(mine, { waiting: false, r });
   } catch (err) {
     if (asked === mine) {
-      asked = null;
+      asked = before?.r?.call || before?.r?.after_call ? before : null;  // a call for help is not lost with the connection
       if (!topic && !askDraft.text) askDraft.text = text;  // not answered: the words stay in the box, on a redraw too
     }
     problem(err);

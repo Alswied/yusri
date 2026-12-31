@@ -599,7 +599,7 @@ export function drawReview() {
         el("button", { type: "button", class: "secondary", onclick: () => discountWindow() }, el("span", { "aria-hidden": "true" }, "% "), t("disc_title")))),
     el("div", { class: "bar stick" }, el("div", { id: "sum", class: cls, "aria-live": "polite" }, message), el("div", { class: "row" },
       el("button", { class: "secondary", "data-leaves": review.correcting ? "" : null, onclick: review.correcting ? () => openReceipt(review.correcting) : discard }, t(review.correcting ? "cancel" : "discard")),
-      el("button", { class: "primary grow", onclick: save }, t("save")))));
+      el("button", { class: "primary grow", "data-saves": "", onclick: save }, t("save")))));
 }
 export async function discard() {
   if (!(await sure(t("discard_q"), { yes: t("discard"), danger: true }))) return;

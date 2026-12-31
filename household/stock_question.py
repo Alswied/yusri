@@ -11,9 +11,9 @@ import re
 from datetime import date
 
 from .details import find_date, find_period, find_range, find_time
-from .emergency import FAMILY, OBJECT, TOXIC
-from .emergency_more import SUDDEN, grave
-from .goods import knows, own
+from .emergency import FAMILY, OBJECT, TOXIC, one_word
+from .emergency_more import SUDDEN, WHAT_NOW as NOW_BEHIND, grave
+from .goods import GOODS, knows, own, words
 
 FORMS = {"pantry_add", "medicine_add", "pantry_use", "medicine_dispose", "pantry_note", "shopping_add"}
 ANSWERS = {"pantry_query", "medicine_query"}
@@ -109,11 +109,54 @@ def _has_time(said: str) -> bool:
 
 
 # "Milch nicht vergessen", "N'oublie pas le lait": how a family writes a list. What is left is judged like any other sentence.
-FORGET = _words(r"(?:bitte )?(?:nicht|nie) vergessen|don't forget(?: (?:to (?:buy|get)|the))?|(?:n'oublie[zr]? pas|ne pas oublier)(?: (?:d'acheter|de prendre))?(?: (?:le|la|les|du|des|de la))?|"
-                r"no (?:te )?olvid(?:es|ar|éis|emos)(?: (?:comprar|de comprar))?(?: (?:la|el|las|los))?|لا تنس(?:ى|ي|وا)?")
+FORGET = _words(r"(?:bitte )?(?:nicht|nie) vergessen|don't forget(?: (?:to (?:buy|get)|the))?|(?:n'oublie[zr]? pas|^oubliez? pas|(?:il )?(?:ne )?(?:faut )?pas oublier|n'oublions pas)(?: (?:d'acheter|de prendre))?(?: (?:le|la|les|du|des|de la))?|"
+                r"(?:no (?:te |os |se )?olvid(?:es|en|ar|éis|emos)|que no se (?:me|nos) olvide|acuérdate de|acordaos de)(?: (?:comprar|de comprar))?(?: (?:la|el|las|los))?|(?:(?:لا|ما) [تن]نس(?:ى|ي|وا)?|ما ?تنس(?:ا|ي|و)ش|متنس(?:ا|ي|و)ش)[\u064b-\u0652]*")
+_VERGISS = re.compile(r"^(?:bitte )?(?:vergiss|vergesst) (?:bitte )?(?:nicht )?(?:die |den |das )?(?P<thing>[^\s,.;:!?]+(?: [^\s,.;:!?]+){0,2}?)(?: (?:bitte )?nicht)?$", re.I)
+_TO_BUY = _words(r"(?:to )?(?:buy|get)|(?:ein|zu )?kaufen|einzukaufen|holen|mitbringen|(?:d')?acheter|(?:de )?prendre|(?:de )?(?:comprar|traer)|(?:أن )?[تن]?شتري|تشتروا|[تن]?جيبي?|تجيبوا|شراء|the|some|die|den|das|le|la|les|du|des|de la|el|las|los")
+
+
+# What may be in "Don't forget ..." because it has to be taken, not bought: such a sentence is left to the model.
+_TO_TAKE = _words(r"\w*(?:aspirin|vitamin|magnesium)\w*|aspirina|magnésium|magnesio|iron|eisen(?:tabletten)?|fer|hierro|zink|zinc|calcium|kalzium|calcio|minerals?|mineralstoffe?|ointments?|\w*salben?|pommades?|pomadas?|capsules?|kapseln?|"
+                  r"(?:eye|ear|nose|hand|face) (?:drops?|spray|creams?)|creams?|cremes?|crèmes?|cremas?|\w*(?:tropfen|asthma)\w*|\w*nasenspray|spray nasal|espray nasal|inhal\w*|(?:ال)?(?:[أا]سبرين|فيتامين\w*|مغنيسيوم|مرهم|كريم|كبسولات|حديد|زنك|كالسيوم|بخاخ\w*)(?: \w+)?")
+_COLOUR = r"(?:red|green|white|black|brown|yellow|fresh|rot|grün|weiß|schwarz|braun|gelb|frisch)(?:e[nrsm]?)?|rouges?|verte?s?|blanc(?:he)?s?|noire?s?|roj[oa]s?|verdes?|blanc[oa]s?|negr[oa]s?"
+_HOW_MUCH = re.compile(r"(?:(?:\d+(?:[.,/]\d+)?|an?|two|three|four|five|six|eine?[nm]?|zwei|drei|vier|fünf|sechs|une?|deux|trois|quatre|cinq|un[oa]?|dos|tres|cuatro|cinco|seis) ?)?"
+                       r"(?:(?:l|ml|g|kg|lit(?:er|re)s?|litros?|لتر|packs?|packets?|bottles?|cans?|boxes|box|pack(?:ung|ungen)|flaschen?|dosen?|kisten?|paquets?|bouteilles?|boîtes?|paquetes?|botellas?|latas?|cajas?)(?!\w) ?)?(?:of |de |d')?(?:(?:" + _COLOUR + r") )?", re.I)
+
+
+def _a_thing(piece: str, things: frozenset[str]) -> bool:
+    """One known thing and nothing else, with at most how much of it and a colour: "2 Liter Milch", never "Blumen gießen"."""
+    bare = re.sub(rf" (?:{_COLOUR})$", "", _HOW_MUCH.sub("", piece, count=1), flags=re.I)
+    return any(GOODS.fullmatch(one) or " ".join(words(one)) in things for one in (piece, bare))
+
+
+def to_buy(text: str, family: list[str], medical, things: frozenset[str] = frozenset()) -> str | None:
+    """The things of "Milch nicht vergessen" and "Don't forget to buy bread and butter": nothing but goods, or what this home calls its own
+    (`things`), so they belong on the shopping list. None when anything else is said, a task, a day, somebody, that it is there or runs out, and
+    for medicine, which may be a reminder to take it: the model decides then, as for any other sentence."""
+    said = re.sub("[\u064b-\u0652]", "", text.strip().replace("\u2019", "'")).strip(" .!")
+    german = _VERGISS.match(said)
+    if german and re.search(r"(?<!\w)nicht(?!\w)", said, re.I):
+        rest = german["thing"]
+    elif FORGET.search(said):
+        rest = FORGET.sub(" ", said)
+    else:
+        return None
+    rest = shown = re.sub(r"^(?:de |d')", "", " ".join(_TO_BUY.sub(" ", rest).split()).strip(" :,،.!"))
+    if re.search("oubli|olvid|acu[eé]rda|acordaos", said, re.I):  # "le pain", "el pan": bread there, and something else in English
+        rest = re.sub(r"(?<!\w)(?:pains?|pan(?:es)?)(?!\w)", "Brot", rest, flags=re.I)
+    if not rest or re.search("[?؟¿]", rest) or medical(rest) or REMEDY.search(rest) or _TO_TAKE.search(rest) or _alarming(rest) or _person(rest, family)[1] or _has_time(rest):
+        return None
+    pieces = [p for p in re.split(r"\s*[,،&+]\s*|\s+(?:and|und|et|y|e)\s+|\s+و(?=\w)", rest) if p]
+    return shown if all(_a_thing(p, things) for p in pieces) else None
+
+
 def clean(text: str) -> str:
     """With the straight apostrophe: a phone's keyboard types the curved one ("won’t"), and the words here have the straight one."""
     said = text.strip().replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+    said = re.sub("[\u064b-\u064d]", "", said)
+    german = _VERGISS.match(said.strip(" .!"))  # "Vergiss die Milch nicht": only around a thing homes buy, never "Vergiss Opa nicht"
+    if german and re.search(r"(?<!\w)nicht(?!\w)", said, re.I) and knows(german["thing"]):
+        return german["thing"]
     return FORGET.sub(" ", said).strip(" :,،") if FORGET.search(said) else said
 
 
@@ -127,6 +170,10 @@ def told(text: str, family: list[str], medical, about_health, known=frozenset())
     """Whether the line for an emergency stands there. Always when something is told that is not about the things of the house (`_tells`), and
     also when the sign is real but not certain: then the form or the answer comes WITH the line above it. `known` are this home's own
     things (`goods.own_things`)."""
+    if one_word(text):  # "Feuer!", "Blut": a cry, unless this home has a thing called just that
+        return " ".join(words(text)) not in known
+    if _is_a_chore(text):
+        return False
     return _calls_for_help(clean(text), family) or any(_told_one(part, family, medical, about_health, known) for one in _sentences(text) for part in (one, *_behind_an_order(one)))
 
 
@@ -145,6 +192,45 @@ def _ours(said: str, known: frozenset[str], named) -> bool:
 def in_need(text: str) -> bool:
     """For a short reply to the AI: only what surely tells of somebody in need."""
     return any(BODY.search(one) or TROUBLE.search(one) and VERB.search(one) or grave(one) or SUDDEN.fullmatch(one.strip(" .!")) for one in _sentences(text) if not re.search("[?؟¿]", one))
+
+
+# "le" and "les" only before a Spanish verb: in French they are "the".
+_SPOKEN_OF = _words(r"he|she|him|her|they|them|er|ihn|ihm|sie|ihr|ihnen|il|elle|lui|leur|él|ella|ellos|ellas|(?:le|les) (?:doy|damos|dejo|hago|pongo|ponemos|puedo|podemos|debo|duele\w*|falta|pasa|sale)|dale|dales|\w+[aeií]r(?:le|les|lo|la|los|las)|"
+                    r"هو|هي|هم|[وفبلك]?(?:ل|ب|مع|عند|علي|إلي|الي|من)(?:ه|ها|هم)|[وف]?(?!ال)[أانيت]\w{2,}(?:ه|ها|هم)")
+# Giving, putting on, taking, eating and drinking: behind a call for help that is about the person in danger, whatever thing is named.
+GIVES = _words(r"giv(?:e|es|ing|en)|gave|put(?:s|ting)?|appl(?:y|ies|ying)|rub(?:bing)?|pour(?:ing)?|takes?|taking|swallow\w*|drinks?|drinking|eats?|eating|feed(?:ing)?|"
+               r"geben|gebe|gib|gebt|gibst|gegeben|verabreich\w*|drauf\w*|darauf\w*|auflegen|auftragen|legen?|leg|schmier\w*|ein(?:reib|schmier|crem)\w*|einnehmen|nehmen?|nimmt?|trink(?:en?|t)|essen?|isst|schluck\w*|fütter\w*|einflößen|"
+               r"donn(?:er?|es|ez|ons)|mett(?:re|ez|ons)|mets?|appliqu\w*|verser|pren(?:dre|ds?|ez|ne)|boire|boi[st]|boive|manger?|mange[sz]?|avale\w*|"
+               r"dar(?:l[eoa]s?)?|dal[eoa]s?|doy|damos|pon(?:er\w*|go|emos|les?)|aplic\w*|echar\w*|tom(?:ar\w*|o|a|e)|beb(?:er\w*|o|e|a)|com(?:er\w*|o|e|a)|trag(?:ar\w*|a)|"
+               r"[وفل]?(?:[أإانتي]عط[يىاهو]?\w*|عطي(?:ه|ها)|[أانتيو]?ضع\w*|[أانتي]?حط|[أاإنتي]?شرب\w*|[نتي]أكل\w*|آكل|أكل\w*|[أانتي]?تناول\w*|[أانتي]?بلع\w*|[نتي]أخذ\w*|آخذ\w*|[أانتي]?دهن\w*|[أنتي]?سقي\w*)")
+# What helps in need, though some of it is a thing homes buy: never another matter, however it is asked.
+HELPS = _words(r"first[- ]aid\w*|\w*bandages?|plasters?|dressings?|tourniquet|defib\w*|aed|(?:fire )?extinguishers?|fire blanket|(?:tele)?phones?|mobile|epi-?pens?|inhalers?|hospital|pharmacy|charcoal|ice(?! (?:cream|loll))|\w*thermometers?|towels?|water|ambulance|cold|hot|warm|medicines?|medication|"
+               r"erste[- ]hilfe\w*|verband\w*|\w*pflaster\w*|hausapotheke|defi|\w*feuerlöscher|löschdecke|\w*telefon\w*|handys?|asthmaspray|notfall\w*|krankenhaus|klinik|notaufnahme|apotheke|\w*kohle(?:tablette\w*)?|eis|eiswürfel\w*|kühlakkus?|\w*wasser|\w*handt(?:uch|ücher\w*)|t(?:uch|ücher\w*)|kalt\w*|heiß\w*|kühl(?:en|e|t)?|krankenwagen|medizin|medikament\w*|"
+               r"trousse\w*|premiers secours|pansements?|défib\w*|extincteurs?|téléphones?|portable|inhalateur|hôpital|urgences|pharmacie|charbon|glaces?|glaçons?|thermomètres?|serviettes?|eau|froide?|chaude?|ambulance|médicaments?|"
+               r"botiquín|primeros auxilios|vendas?|tiritas?|desfib\w*|extintor(?:es)?|teléfonos?|móvil|inhalador|urgencias|farmacia|carbón|hielo|termómetros?|toallas?|agua|frí[oa]|caliente|ambulancia|medicinas?|medicamentos?|"
+               r"(?:ال)?(?:[إا]سعاف\w*|ضماد\w*|لصقات|طفاية\w*|مطفأة|هاتف\w*|تلفون\w*|موبايل|جوال|مستشفى|صيدلية|فحم|بخاخ\w*|صدمات\w*|مناشف|منشفة)|(?:ال|بال)?(?:ثلج|ماء|ماي|مية|بارد\w*|حار\w*|ساخن\w*)|[إا]بي ?بن|مزيل الرجفان|(?:ال)?(?:ميزان|مقياس) (?:ال)?حرارة")
+_WHERE_IS = _words(r"where(?:'s| is| are| did| (?:do|can) (?:i|we) (?:get|find))|(?:is|are) there|wo (?:ist|sind|liegt|liegen|steht|stehen|habe|finden?|gibt|bekomme|kriege)|où (?:est|sont|ai-je|trouver?|se trouve|y a)|d[óo]nde(?: (?:est[áa]n?|hay|encuentro|puedo))?|و?(?:[أا]ين|وين|فين)")
+# What clearly has another purpose behind a call for help. A thing of the house alone is none ("Milk?", "Does milk help?"): it takes that somebody
+# asks where it is or whether it is there, buys it, or speaks of the list, the plan or what expires.
+_BUYS = _words(r"buy(?:ing)?|bought|(?:ein)?kauf(?:en?|t)?|gekauft|achet\w*|achèt\w*|compr(?:ar\w*|a|o|amos|é|ado)|[أانتي]?شتري\w*|اشتر\w*|شراء")
+_ANY_NEXT = _words(r"what(?:'s| is) the plan|next|free|busy|nächste\w*|frei|erledig\w*|prochaine?s?|próxim[oa]s?")  # "What is the next step?", "Sind die Atemwege frei?"
+
+
+def another_matter(text: str, family: list[str], medical) -> bool:
+    """Behind a call for help: whether this clearly has another purpose, and is about nobody (StockQuestion.isAnotherMatter in the iPhone app).
+    In doubt it has not, and the call stays."""
+    said = clean(text)
+    named = _person(said, family)[0]
+    listed = LISTED.search(said)
+    if HELPS.search(said) or REMEDY.search(said) or _TO_TAKE.search(said) or medical(re.sub(r"(?<!\w)(?:du|le|de) pain(?!\w)", "Brot", said, flags=re.I)) or GIVES.search(said) and not listed:
+        return False
+    if _alarming(said) or RELATIVE.search(said) or LITTLE.search(said) or named and named.search(said) or _SPOKEN_OF.search(said):
+        return False
+    if listed or EXPIRY.search(said) or PLANNED.search(_ANY_NEXT.sub(" ", said)):
+        return True
+    if knows(said):
+        return bool(_WHERE_IS.search(said) or STOCK.search(said) or _BUYS.search(said))
+    return bool(SMALL_TALK.fullmatch(said.strip(" .!")))
 
 
 def breaks_in(text: str, family: list[str], medical, about_health) -> bool:
@@ -183,11 +269,81 @@ OUR_THING = re.compile(r"^(?:is|are|ist|sind|est-ce que|est|sont|está|están|es
 SINCE = _words(r"since|for (?:\w+ )?(?:days?|hours?|weeks?)|ago|yesterday|last (?:night|week|\w+day)|seit|gestern|vor|letzte\w*|vorgestern|depuis|hier|dernière?|desde|ayer|anoche|hace|pasad[oa]|منذ|أمس|من (?:ساعة|ساعات|الصبح|يوم)")
 # A sentence that is nothing but a plan: who, one thing out of this list, and when. A day alone excuses nothing: "Emil fell off the wall on
 # Monday" has one too.
-_WHEN = (r"(?:today|tomorrow|tonight|(?:on |next |this |every )?(?:mon|tues|wednes|thurs|fri|satur|sun)days?|next week|at (?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:[:.]\d\d)?(?: ?(?:am|pm|o'clock))?|the day after tomorrow|heute|morgen|übermorgen|heute abend|morgen (?:früh|abend)|(?:am |nächsten |jeden |diesen )?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?|nächste woche|um (?:halb )?(?:\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?:[:.]\d\d)?(?: uhr)?|\d{1,2}(?:[:.]\d\d)? uhr|\d{1,2}:\d\d|"
-         r"aujourd'hui|demain|ce soir|(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?|à \d{1,2} ?h(?:eures?)?\d{0,2}|hoy|mañana|esta tarde|(?:el |los )?(?:lunes|martes|miércoles|jueves|viernes|sábados?|domingos?)|a las? \d{1,2}(?::\d\d)?|اليوم|غدا|(?:يوم )?(?:ال)?(?:اثنين|ثلاثاء|أربعاء|خميس|جمعة|سبت|أحد)|الساعة \w+)")
+_WHEN = (r"(?:today|tomorrow|tonight|(?:on |next |this |every )?(?:mon|tues|wednes|thurs|fri|satur|sun)days?|next week|at (?:(?:(?:a )?quarter|half|five|ten|twenty|twenty-five) (?:past|to) )?(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:[:.]\d\d)?(?: ?(?:am|pm|o'clock))?|the day after tomorrow|heute|morgen|übermorgen|heute abend|morgen (?:früh|abend)|(?:am |nächsten |jeden |diesen )?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?|nächste woche|um (?:(?:viertel|fünf|zehn|zwanzig) (?:nach|vor) |viertel |drei ?viertel )?(?:halb )?(?:\d{1,2}|eins?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?:[:.]\d\d)?(?: uhr)?|\d{1,2}(?:[:.]\d\d)? uhr|\d{1,2}:\d\d|"
+         r"aujourd'hui|demain(?: (?:matin|midi|après-midi|soir))?|ce soir|ce matin|cet après-midi|à midi(?: et (?:quart|demie?))?|à minuit|(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?|à (?:\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze) ?h(?:eures?)?(?: ?\d{1,2})?(?: et (?:quart|demie?)| moins (?:le quart|cinq|dix|vingt(?:-cinq)?)| (?:cinq|dix|vingt(?:-cinq)?))?(?: (?:du matin|de l'après-midi|du soir))?|hoy|mañana(?: por la (?:mañana|tarde|noche))?|esta (?:mañana|tarde|noche)|al? mediodía|(?:el |los )?(?:lunes|martes|miércoles|jueves|viernes|sábados?|domingos?)|a las? (?:\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?::\d\d)?(?: (?:y|menos) (?:cuarto|media|cinco|diez|veinte|veinticinco)| en punto)?(?: de la (?:mañana|tarde|noche))?|اليوم|غدا|بعد غد|بكر[اةه]|الليلة|(?:يوم )?(?:ال)?(?:[إا]ثنين|ثلاثاء|[أا]ربعاء|خميس|جمعة|سبت|[أا]حد)|(?:الساعة )?(?:ال)?(?:واحدة|ثانية|ثالثة|رابعة|خامسة|سادسة|سابعة|ثامنة|تاسعة|عاشرة|حادية عشرة|ثانية عشرة)(?: (?:و(?:ال)?(?:نصف?|ربع|ثلث)|[إا]لا (?:ال)?(?:ربعا?|ثلثا?)|و(?:خمس|عشر) دقائق))?(?: (?:صباحا?|الصبح|ظهرا?|الظهر|عصرا?|العصر|مساء?|المسا|المساء|ليلا?|بالليل))?|الساعة (?:\d{1,2}[:.]\d\d|\w+)(?: (?:و(?:ال)?(?:نصف?|ربع|ثلث)|[إا]لا (?:ال)?(?:ربعا?|ثلثا?)|و(?:خمس|عشر)(?:ة| دقائق)))?(?: (?:صباحا?|الصبح|ظهرا?|الظهر|عصرا?|العصر|مساء?|المسا|المساء|ليلا?|بالليل))?)")
 _DOING = (r"(?:(?:a |an |the |her |his |my |ein(?:e|en)? |den |die |das |seine?n? |ihre?n? |un |une |le |la |l'|du |de la |el |una |clase de |cours de )?(?:swimming|football|soccer|training|practice|piano|guitar|violin|ballet|dance|dancing|gym|gymnastics|judo|karate|tennis|basketball|choir|music|school|kindergarten|lessons?|class|course|exam|test|match|game|birthday|party|dentist|hairdresser|playdate|trip|\w*schwimmen|fußball|turnen|klavier|gitarre|geige|ballett|tanzen|reiten|chor|musik|schule|kita|kindergarten|\w*unterricht|\w*kurs|prüfung|klassenarbeit|spiel|geburtstag|\w*feier|zahnarzt|friseur|ausflug|"
           r"natation|foot|football|entraînement|piano|guitare|violon|danse|judo|tennis|chorale|musique|école|crèche|cours|examen|contrôle|match|anniversaire|fête|dentiste|coiffeur|sortie|natación|fútbol|entrenamiento|guitarra|violín|baile|danza|coro|música|escuela|colegio|clase|partido|cumpleaños|fiesta|dentista|peluquero|excursión|سباحة|كرة قدم|تدريب|بيانو|مدرسة|درس|امتحان|مباراة|عيد ميلاد|حفلة|موعد))")
 _WHO = r"(?:(?:my |our |mein |meine |unser |unsere |mon |ma |notre |mi |nuestr[oa] )?[^\W\d_]+)"
+# "Don't forget to take out the trash": what a home does and to what, both from a closed list, and nothing else in the sentence but a day. Only behind
+# "don't forget", and never anything with a person, a body, blood, water to fall into, fire or gas in it (so no oven and no iron left on).
+_CHORES = [
+    (r"water|feed", r"flowers?|plants?|garden|cats?|dogs?|fish|rabbits?|hamsters?|birds?"),
+    (r"take out|take(?= .+ out)|empty|put out", r"trash|rubbish|garbage|bins?|recycling|dishwasher|washing machine"),
+    (r"clean|tidy(?: up)?|vacuum|mop|air", r"kitchen|bathroom|living room|bedroom|room|house|flat|windows?|floors?|car|table|fridge"),
+    (r"wash|iron|fold|hang up|dry", r"clothes|laundry|dishes|shirts?|towels|bed ?sheets|car"),
+    (r"close|shut|lock|open", r"windows?|door|front door|gate|garage|car"),
+    (r"pay|post|send|sign", r"bills?|rent|letters?|parcels?|invoices?|forms?"),
+    (r"call|ring", r"school|kindergarten|nursery|bank|landlord|hairdresser"),
+    (r"arroser|nourrir|(?:donner|donne) à manger (?:au|aux|à la)", r"fleurs?|plantes?|jardin|chats?|chiens?|poissons?|lapins?|oiseaux"),
+    (r"(?:re)?sortir|vider|descendre", r"poubelles?|ordures|déchets|lave-vaisselle|lave-linge"),
+    (r"nettoyer|ranger|aérer|aspirer", r"cuisine|salle de bains?|salon|chambre|maison|appartement|fenêtres?|voiture|table|frigo"),
+    (r"laver|repasser|plier|étendre", r"linge|vêtements|vaisselle|chemises?|serviettes|draps|voiture"),
+    (r"fermer|ouvrir", r"fenêtres?|porte|portail|garage|voiture|volets"),
+    (r"payer|poster|envoyer|signer", r"factures?|loyer|lettres?|colis|formulaires?"),
+    (r"appeler", r"école|crèche|banque|propriétaire|coiffeur"),
+    (r"regar|alimentar|dar de comer (?:al|a los|a las|a la)", r"flores|plantas?|jardín|gat[oa]s?|perr[oa]s?|peces|conejos?|pájaros?"),
+    (r"sacar|vaciar|bajar|tirar", r"basura|reciclaje|cubos?|lavavajillas|lavadora"),
+    (r"limpiar|ordenar|recoger|ventilar|aspirar", r"cocina|baño|salón|habitación|cuarto|casa|piso|ventanas?|coche|mesa|nevera"),
+    (r"lavar|planchar|doblar|tender", r"ropa|platos|camisas?|toallas|sábanas|coche"),
+    (r"cerrar|abrir", r"ventanas?|puerta|garaje|coche|persianas"),
+    (r"pagar|enviar|mandar|firmar", r"facturas?|alquiler|cartas?|paquetes?|formularios?"),
+    (r"llamar (?:al|a la)", r"colegio|escuela|guardería|banco|casero|peluquer[oa]"),
+    (r"سقي|سقاية|[تنأ]?سقي|ري|[إا]طعام|[تن]طعم(?:ي|وا)?", r"(?:ال)?(?:زهور|ورود|ورد|نباتات|زرع|حديقة|قطط|قطة|كلب|كلاب|سمك|عصافير|أرانب)"),
+    (r"[إا]خراج|[تن]خرج(?:ي|وا)?|رمي|[تن]رمي|تفريغ|[تن]فرغ(?:ي|وا)?", r"(?:ال)?(?:قمامة|زبالة|نفايات|حاوية|حاويات|غسالة|جلاية)"),
+    (r"تنظيف|[تن]نظف(?:ي|وا)?|ترتيب|[تن]رتب(?:ي|وا)?|تهوية|كنس|مسح", r"(?:ال)?(?:مطبخ|حمام|غرفة|غرف(?:ت(?:ك|كم|ي|نا))?|صالون|بيت|منزل|شقة|نوافذ|نافذة|شباك|سيارة|طاولة|ثلاجة|أرضية)"),
+    (r"غسل|غسيل|[تن]غسل(?:ي|وا)?|كي|كوي|[تن]كوي|طي|[تن]طوي|نشر|[تن]نشر(?:ي|وا)?", r"(?:ال)?(?:ملابس|غسيل|صحون|أطباق|قمصان|قميص|مناشف|شراشف|سيارة)"),
+    (r"[إا]غلاق|[تن]غلق(?:ي|وا)?|[إا]قفال|[تن]قفل(?:ي|وا)?|فتح|[تن]فتح(?:ي|وا)?", r"(?:ال)?(?:نافذة|نوافذ|شباك|شبابيك|باب|أبواب|كراج|سيارة)"),
+    (r"دفع|[تن]دفع(?:ي|وا)?|[إا]رسال|[تن]رسل(?:ي|وا)?|توقيع|[تن]وقع(?:ي|وا)?", r"(?:ال)?(?:فاتورة|فواتير|[إا]يجار|رسالة|طرد|استمارة)"),
+    (r"الاتصال|[تن]تصل(?:ي|وا)?|اتصال", r"(?:ب|بال)(?:مدرسة|روضة|حضانة|بنك|حلاق)"),
+    # Added by the linguist, 28 December 2026.
+    (r"walk|do|make|set|turn off|switch off", r"dog|dishes|laundry|homework|beds?|table|lights?|tv|computer"),
+    (r"faire", r"vaisselle|ménage|courses|lessive|lits?|devoirs"),
+    (r"passer|mettre|débarrasser", r"aspirateur|balai|table"),
+    (r"sortir|promener", r"chiens?|chienne"),
+    (r"éteindre", r"lumières?|télé|télévision|ordinateur"),
+    (r"hacer", r"camas?|deberes|compra|colada"),
+    (r"fregar|barrer", r"platos|suelo|cocina|casa"),
+    (r"poner|quitar|pasar", r"mesa|lavadora|lavavajillas|aspiradora|escoba"),
+    (r"(?:sacar|pasear) (?:al|a la|a los)", r"perr[oa]s?"),
+    (r"apagar", r"luz|luces|tele|televisión|ordenador"),
+    (r"جلي|[تن]جلي", r"(?:ال)?(?:صحون|أطباق|مواعين)"),
+    (r"كب|[تن]كب(?:ي|وا)?", r"(?:ال)?(?:زبالة|قمامة)"),
+    (r"[تن]كنس(?:ي|وا)?|[تن]مسح(?:ي|وا)?|مسح|شطف|[تن]شطف(?:ي|وا)?", r"(?:ال)?(?:بيت|مطبخ|[أا]رض|[أا]رضية|غبار|طاولة)"),
+    (r"[تن]رتب(?:ي|وا)?|ترتيب", r"(?:ال)?(?:سرير|تخت)(?:ك|كم)?"),
+    (r"[تن]سكر(?:ي|وا)?|تسكير", r"(?:ال)?(?:باب|شباك|نافذة|سيارة)"),
+    (r"[إا]طفاء|[تن]طف[يئ](?:ي|وا)?|[تن]طفوا", r"(?:ال)?(?:ضوء|ضو|[أا]ضواء|نور|[أا]نوار|تلفزيون|تلفاز|حاسوب|كمبيوتر)"),
+    (r"تمشية|[تن]مش[يّ](?:ي)?", r"(?:ال)?كلب"),
+    (r"حل|[تن]حل(?:ي|وا)?|كتابة|[تن]كتب(?:ي|وا)?", r"(?:ال)?(?:واجب|واجبات|وظائف)(?:ك|كم)?"),
+]
+_THE = r"(?:the |our |my |le |la |les |l'|el |los |las |mis? |mes |mon |ma |notre |ton |ta |tes |votre |vos |tus? |vuestr[oa]s? |your |nuestr[oa] )?"
+_A_CHORE = re.compile(r"(?:to |de |d'|أن )?(?:" + "|".join(rf"(?:{does}) ?{_THE}(?:{what})(?: out| à clé| con llave)?" for does, what in _CHORES) + rf")(?: {_WHEN}){{0,2}}", re.I)
+_DE_THE = r"(?:die |den |das |unsere?n? |meine?n? )?"
+_DE_CHORE = re.compile(rf"{_DE_THE}(?:blumen|pflanzen|garten|katzen?|hunde?|fische?|hasen?|kaninchen|vögel|müll|tonnen?|\w*müll|spülmaschine|waschmaschine|küche|bad|wohnzimmer|schlafzimmer|zimmer|wohnung|haus|fenster|auto|tisch|kühlschrank|wäsche|geschirr|hemden?|handtücher|"
+                       r"bettwäsche|tür|haustür|garage|rechnung(?:en)?|miete|briefe?|pakete?|formulare?|schule|kita|kindergarten|bank|vermieter|friseur) "
+                       r"(?:zu )?(?:gießen|(?:ge)?füttern|(?:he)?raus(?:zu)?(?:bringen|stellen)|aus(?:zu)?(?:räumen|leeren)|leeren|putzen|auf(?:zu)?räumen|staubsaugen|lüften|waschen|bügeln|falten|auf(?:zu)?hängen|schließen|zu(?:zu)?machen|ab(?:zu)?schließen|bezahlen|"
+                       r"ab(?:zu)?schicken|unterschreiben|an(?:zu)?rufen)" + rf"(?: {_WHEN}){{0,2}}", re.I)
+_VERGISS_NICHT = re.compile(r"^(?:bitte )?(?:vergiss|vergesst) (?:bitte )?nicht,? ", re.I)
+
+
+def _is_a_chore(text: str) -> bool:
+    said = re.sub("[\u064b-\u0652]", "", text.strip().replace("\u2019", "'")).strip(" .!")
+    german = _VERGISS_NICHT.sub("", said)
+    if german == said and not FORGET.search(said):
+        return False
+    rest = " ".join(FORGET.sub(" ", german).split()).strip(" :,،.!")
+    return bool(_A_CHORE.fullmatch(rest) or _DE_CHORE.fullmatch(rest))
+
+
 # A visit that is an appointment only with its day: "Doctor for Sam" may be a call for one.
 _VISIT = (r"(?:(?:a |an |the |ein(?:e|en)? |den |die |das |un |une |le |la |el |una )?(?:dentist|orthodontist|p(?:a)?ediatrician|optician|vet|doctor(?:'s)?|check-?up|vaccination|(?:dentist |doctor(?:'s)? )?appointment|(?!not|rettungs)\w*arzt|(?!not|rettungs)\w*ärztin|\w*termin|impfung|vorsorge|untersuchung|kieferorthopäde|"
           r"(?:rendez-vous|rdv)(?: (?:chez )?(?:le |la )?(?:dentiste|médecin|pédiatre))?|dentiste|médecin|pédiatre|vaccin|cita(?: (?:con el |con la |del? )?(?:dentista|médico|médica|pediatra))?|dentista|médico|pediatra|vacuna|موعد(?: (?:طبيب الأسنان|الطبيب|طبيب الأطفال))?|طبيب الأسنان|(?:ال)?طبيب|لقاح))")
@@ -196,7 +352,7 @@ _FOR = r"(?:(?: (?:for|für|with|mit|pour|avec|para|con))? " + _WHO + r"| ل[^\W
 # "Doctor for grandpa today", with no time: that may be a call for one, not a plan. A dentist or a vet is none.
 DOCTOR_TODAY = re.compile(r"(?=.*(?<!\w)(?:doctor(?:'s)?|(?:arzt|ärztin)|médecin|médic[oa]|(?:ال)?طبيب)(?!\w)(?! appointment| الأسنان))"
                           r"(?=.*(?<!\w)(?:today|tonight|heute|heute abend|aujourd'hui|ce soir|hoy|esta tarde|اليوم)(?!\w))(?!.*\d)(?!.*(?<!\w)(?:appointment|termin|rendez-vous|rdv|cita|موعد)).*", re.I)
-A_PLAN = re.compile(rf"(?!(?:the|our|das|unser|le|notre|el|nuestro) (?:baby|bébé|bebé) (?:is coming|comes|kommt|vient|viene))(?:{_WHEN} )?(?:{_WHO} (?:has|have|hat|habe|haben|geht (?:zum|zur|in die)|goes to|is at|a|ai|va à|tiene|tengo|va al?|عنده|عندها|لديه|لديها) (?:{_WHEN} )?{_DOING}|{_WHO}(?:'?s)? {_DOING} (?:is|ist|est|es) {_WHEN}|l'anniversaire de {_WHO} est {_WHEN}|el cumpleaños de {_WHO} es {_WHEN}|{_WHO} (?:kommt|comes|is coming|visits(?: us)?|besucht uns|vient|viene|يأتي|تأتي)(?: {_WHEN})?(?: (?:zu besuch|for dinner|to visit|zum essen|dîner|a cenar))?|{_WHO} {_DOING}|{_DOING} {_WHO}|{_DOING} (?:for|für|with|mit|pour|avec|para|con) {_WHO})(?: {_WHEN}){{0,2}}|{_VISIT}{_FOR}(?: {_WHEN}){{1,3}}|{_WHO} (?:has|hat|a|tiene) {_VISIT}(?: {_WHEN}){{1,3}}|{_WHEN}(?: {_WHEN})?", re.I)
+A_PLAN = re.compile(rf"(?!(?:the|our|das|unser|le|notre|el|nuestro) (?:baby|bébé|bebé) (?:is coming|comes|kommt|vient|viene))(?:{_WHEN} )?(?:{_WHO} (?:has|have|hat|habe|haben|geht (?:zum|zur|in die)|goes to|is at|a|ai|va à|tiene|tengo|va al?|عنده|عندها|لديه|لديها) (?:{_WHEN} ){{0,2}}{_DOING}|{_WHO}(?:'?s)? {_DOING} (?:is|ist|est|es) {_WHEN}|l'anniversaire de {_WHO} est {_WHEN}|el cumpleaños de {_WHO} es {_WHEN}|{_WHO} (?:kommt|comes|is coming|visits(?: us)?|besucht uns|vient|viene|يأتي|تأتي)(?: {_WHEN})?(?: (?:zu besuch|for dinner|to visit|zum essen|dîner|a cenar))?|{_WHO} {_DOING}|{_DOING} {_WHO}|{_DOING} (?:for|für|with|mit|pour|avec|para|con) {_WHO})(?: {_WHEN}){{0,2}}|{_DOING}(?: {_WHEN}){{1,3}}|{_VISIT}{_FOR}(?: {_WHEN}){{1,3}}|{_WHO} (?:has|hat|a|tiene) {_VISIT}(?: {_WHEN}){{1,3}}|{_WHEN}(?: {_WHEN})?", re.I)
 # What people say to somebody who helps, and about the day. Whole sentences only.
 SMALL_TALK = re.compile(r"(?:(?:ok|okay|oh|no|nein|non|yes|ja|oui|sí|لا|نعم),? )?(?:"
                         r"(?:many )?thank(?:s| you)(?: (?:so|very) much| a lot| yusri)?(?:,? (?:that|this|it) (?:was|is) (?:\w+ )?(?:good|great|helpful|perfect|right|nice))?|(?:i|we) (?:really )?(?:love|like) (?:you|yusri|this|it)|you(?:'re| are) (?:\w+ )?(?:great|the best|super|funny|nice|cool|clever|smart|sweet)|"
@@ -218,6 +374,28 @@ WHAT_NOW = _words(r"what (?:should|shall|can|do|must) (?:i|we) do(?: now)?|what 
                   r"was (?:soll|sollen|muss|müssen|kann|können|mache?n?) (?:ich|wir)(?: (?:jetzt|nun|da))?(?: tun| machen)?|was (?:nun|jetzt|tun)|ist (?:das|es) (?:schlimm|gefährlich|normal|ernst)|"
                   r"que (?:faire|dois-je faire|devons-nous faire|faut-il faire)|qu'est-ce (?:que je|qu'on|que nous) (?:fais|fait|dois faire|devons faire)|c'est (?:grave|dangereux|normal)|est-ce (?:que c'est )?(?:grave|dangereux|normal)|"
                   r"qu[ée] (?:hago|hacemos|debo hacer|debemos hacer|puedo hacer|podemos hacer|hacer)|es (?:grave|peligroso|normal)|ماذا (?:أفعل|نفعل|افعل)|ما العمل|شو (?:أعمل|بعمل)|هل (?:هذا|هو) (?:خطير|طبيعي)")
+# More that only asks what to do now, with who it is for: "And then?", "What should I do for him?". The words of AskLine.swift in the iPhone app.
+NOW_ONLY = re.compile(r"(?:(?:and|so|but|ok|okay|please|und|also|aber|bitte|et|mais|alors|y|pero|entonces),? |و ?)?(?:" + WHAT_NOW.pattern +
+                      r"|now|then|what next|what else|jetzt|nun|dann|weiter|was noch|wie weiter|maintenant|après|ensuite|ahora|después|الآن|بعدين|ثم ماذا|(?:je fais|on fait) quoi|(?:هلق |هلأ )?شو (?:لازم )?[أا]عمل|هلق شو|هلأ شو|(?:شو|[إا]يش|وش) [أا]?سوي|[أا]عمل [إا]يه)"
+                      r"(?: (?:now|then|do|tun|machen|for (?:him|her|them)|with (?:him|her|them)|jetzt|nun|dann|mit (?:ihm|ihr|ihnen)|für (?:ihn|sie)|maintenant|pour (?:lui|elle)|ahora|con (?:él|ella)|por (?:él|ella)|الآن|معه|معها|له|لها))*", re.I)
+# First aid, and who to call. Only behind an emergency: by itself "ambulance" may be a toy.
+FIRST_AID = _words(r"cpr|first aid|recovery position|resuscitat\w*|emergency (?:number|services?)|ambulance|who (?:do|should|can) i call|how (?:do|can) i (?:help|save) (?:him|her|them)|"
+                   r"wiederbeleb\w*|reanim\w*|réanim\w*|herzdruckmassage|herzmassage|erste hilfe|stabile seitenlage|notruf\w*|notarzt|notfallnummer|krankenwagen|wen (?:soll|muss|kann) ich anrufen|wie (?:helfe|rette) ich (?:ihm|ihr|ihn|sie)|"
+                   r"massage cardiaque|premiers secours|position latérale|numéro d'urgence|(?:le |les )?(?:samu|pompiers)|qui (?:dois-je |je dois )?appeler|qui est-ce que j'appelle|j'appelle qui|quel numéro|comment (?:je peux |puis-je )?(?:l'aider|le sauver|la sauver)|bouche-à-bouche|défibrillateur|"
+                   r"rcp|primeros auxilios|posición lateral|número de emergencias?|ambulancia|a qui[ée]n (?:llamo|(?:tengo que|debo|puedo) llamar)|qu[ée] número|c[óo]mo (?:le|lo|la) ayudo|c[óo]mo (?:puedo )?ayudarl[eoa]|masaje card[ií]aco|boca a boca|desfibrilador|"
+                   r"(?:ال)?[إا]نعاش|(?:ال)?[إا]سعاف\w*|رقم الطوارئ|(?:بمن|بمين|مين) [أاب]تصل|[أا]تصل بمين|من [أا]تصل به|كيف [أا](?:ساعد|نقذ)\w*|تنفس [إا]?صطناعي|تدليك القلب")
+
+
+# A first-aid course and a toy ambulance: to be written down, not to be done now. The line stays over the form all the same.
+_FOR_LATER = _words(r"\w*[- ]?kurs(?:e|es)?|course|cours de|curso|دورة|toys?|spielzeug\w*|jouets?|juguetes?|لعبة|(?:shopping )?list|einkaufs\w*|(?:auf die |\w+)liste")
+
+
+def asks_now(text: str) -> bool:
+    """Asks only what to do now, for first aid, or who to call (AskLine.asksWhatNow in the iPhone app)."""
+    said = clean(text).strip(" .,!?؟¿¡،…\n")
+    return bool(NOW_BEHIND.fullmatch(said) or NOW_ONLY.fullmatch(said) or FIRST_AID.search(said) and not _FOR_LATER.search(said))
+
+
 # "Help me, ...": said to anybody, and no order to Yusri. What stands behind it is judged by itself.
 HELP_ME = re.compile(r"^(?:(?:please|bitte|s'il te plaît|por favor|من فضلك) )?(?:help(?: me| us)?|hilfe|hilf mir|helft mir|helft uns|(?:à l'|de l')?aide|aide[sz]?-(?:moi|nous)|au secours|ayuda|ayúd[ae](?:me|nos)|socorro|النجدة|ساعد(?:ني|وني|ونا|نا))(?!\w)(?:[!,،.:]+ *| +(?!(?:with|mit|bei|beim|avec|à|con|a|في|for|für|pour|para)(?!\w)))", re.I)
 _ENDS = re.compile(r"(?<=[.!?؟])\s+|\n+|\s+[-–—]\s+|(?<=\w)[–—](?=\w)|[;؛]\s*|(?:…|\.\.\.)\s*")
@@ -248,7 +426,7 @@ _I_DO = re.compile(r"(?:i|ich|je|yo|أنا) \w+ \w", re.I)
 
 # "Help me" and "Help grandpa", and nothing more. "Help" alone is a question about Yusri.
 _CALLS = r"(?:(?:please|bitte|s'il te plaît|por favor|من فضلك),? )?"
-HELP_ME_ONLY = re.compile(_CALLS + r"(?:help (?:me|us)|hilf mir|helft (?:mir|uns)|aide[sz]?-(?:moi|nous)|au secours|socorro|auxilio|النجدة|ayúd[ae](?:me|nos)|ساعد(?:ني|وني|ونا|نا))(?:,? (?:please|bitte|now|jetzt|vite|schnell|quick(?:ly)?|s'il (?:te|vous) plaît|por favor|من فضلك))?", re.I)
+HELP_ME_ONLY = re.compile(_CALLS + r"(?:help (?:me|us)|hilf mir|helft (?:mir|uns)|aide[sz]?-(?:moi|nous)|au secours|socorro|auxilio|النجدة|[إا]?لحق(?:وني|ونا|ني)|[أا]نقذ(?:وني|ونا|ني)|[إا]سعاف|(?:عم |رح |راح |ح)?ب?[أا]?موت|مخنوقة?|ayúd[ae](?:me|nos)|ساعد(?:ني|وني|ونا|نا))(?:,? (?:please|bitte|now|jetzt|vite|schnell|quick(?:ly)?|s'il (?:te|vous) plaît|por favor|من فضلك))?", re.I)
 HELP_FOR = re.compile(_CALLS + r"(?:help|hilfe|hilf|helft|(?:de l')?aide[sz]?|au secours|ayudad?|socorro|النجدة|ساعدوا?)[,!:،]? +(?:(?:for|to|für|à|pour|a|para) )?(?P<who>\S+(?: \S+)?)", re.I)
 
 
@@ -320,6 +498,10 @@ def _second_clause(said: str, named) -> bool:
     return False
 
 
+# Things with a word of danger in their name: "smoke detector", "Fire engine toy for Emil".
+_ONLY_A_THING = _words(r"smoke (?:detectors?|alarms?)|fire (?:engines?|trucks?|alarms?|extinguishers?|places?|wood|station)|blood (?:oranges?|sausages?|pressure (?:tablets?|pills?|monitor|cuff|medicine))|fire ?lighters?|wound (?:cream|spray|dressings?|plasters?)|(?:crema|spray|pomada) para (?:las )?heridas|(?:crème|spray|pommade) pour (?:les )?plaies")
+
+
 def _certain(said: str, who: tuple, known) -> bool:
     """A sign of the stock that stands alone. Everything else shows both, the form and the line."""
     if _second_clause(said, who[0]) or HOT.search(said) or ON_THE_BODY.search(said) or TAKES.search(said) and WILD.search(said):
@@ -331,6 +513,10 @@ def _certain(said: str, who: tuple, known) -> bool:
         return True
     if VERB.search(said) or HAVE.search(said) or GOT.search(said) or USED.search(said) or EMPTY.search(said) or OUT.search(said):
         return False
+    if _ONLY_A_THING.fullmatch(said.strip(" .!")):
+        return True
+    if NEED.search(_ONLY_A_THING.sub(" ", said)) or _CRIES.search(said) or _FOR_HELP.search(said):  # "Überall Blut", "2 injured", "Get help": short, and no shopping note
+        return False
     if STATE.search(said) or HELPING.search(said) or re.search("[\u0621-\u064a]", said):  # Arabic says it in one word: "she is lost to us"
         return False
     note = NOTE.match(said) or OWNED.match(said)  # "exercise books for Mia": for whom it is, and no more
@@ -341,7 +527,9 @@ def _certain(said: str, who: tuple, known) -> bool:
 
 
 # What needs nobody beside it: "and blood everywhere".
-NEED = _words(r"blood|breath|atem|smoke|flames?|fire|fever|blut|rauch|qualm|flammen?|feuer|fieber|sang|fumée|flammes?|feu|fièvre|sangre|humo|llamas?|fuego|fiebre|(?:ال)?(?:دم|دخان|نار|حرارة)")
+NEED = _words(r"blood|breath|atem|smoke|flames?|fire|fever|blut|rauch|qualm|flammen?|feuer|fieber|sang|fumée|flammes?|feu|fièvre|sangre|humo|llamas|fuego|fiebre|(?:ال)?(?:دم|دخان|نار|حرارة)|"
+              r"(?<!bouteille de )(?<!bouteilles de )(?<!cartouche de )(?<!facture de )gaz|(?<!con )(?<!bombona de )(?<!cartucho de )(?<!factura del )gas(?! (?:canister|bottle|bill|cooker|stove|hob|meter|grill|station|card))|(?:ال)?غاز|"
+              r"injured|wound(?:s|ed)?|fractures?|verletzte?[nrsm]?|wunden?|knochenbruch|blessée?s?|plaies?|herid[oa]s?|fracturas?|جريح\w*|جرحى|مجروح\w*|(?:ال)?(?:جرح|جروح)|مصاب\w*|نزيف|ب?[يت]?نزف\w*")
 # How somebody is, in a word or two behind their name: "and Mia so hot".
 FEELS = _words(r"hot|cold|gone|missing|crying|screaming|pains?|hurt|sick|dizzy|asleep|limp|heiß|kalt|weg|verschwunden|weint|schreit|schmerzen|krank|schwindlig|schwindelig|schlapp|chaude?|froide?|partie?|disparue?|pleure|douleurs?|mal|malade|caliente|fríos?|fría|desaparecid[oa]|llora|llorando|dolor(?:es)?|enferm[oa]|mareado|mareada|حار|بارد|اختف\w+|يبكي|تبكي|ألم|مريضة?|دايخ\w*")
 
@@ -416,8 +604,34 @@ CLAUSE = re.compile(rf"(?<!\w)(?:and|but|und|aber|et|mais|y|pero)(?!\w) (?:\w+ )
 BEGINS = re.compile(r"^(?:hat|habe(?! ich)|haben(?! wir)|ist|sind|has|had|is|does|did|will|can|a|est|tiene|ha)(?!\w)", re.I)
 
 
+# "Tengo", "habe", "hay", "open" begin a question or an order, and just as well a cry for help: "Tengo un dolor fuerte", "Habe viel Blut verloren", "Open wound".
+_OR_A_CRY = re.compile(r"^(?:(?:and|und|et|y) )?(?:has|have|is|are|can|and|ist|sind|hat|haben|habe|muss|kommt|gibt|steht|geht|und|et|tiene|tengo|hay|y|و\w+)(?!\w)", re.I)
+_CRIES = _words(r"pains?|trapped|stuck|dying|schmerz\w*|eingeklemmt|eingesperrt|sterben|douleurs?|coincée?s?|mourir|dolor(?:es)?|atrapad[oa]s?|morir|ahog\w*|cortes?(?! de pelo)|accidente|[أا]لم|وجع|عالقة?|محبوسة?|[أا]موت|بموت")
+_FOR_HELP = _words(r"help|hilfe|aide|secours|ayuda|auxilio|socorro|مساعدة|النجدة|ambulance|krankenwagen|notarzt|ambulancia|ب?(?:ال)?[إا]سعاف|يساعدن[يا]")
+_HAY = re.compile(r"^(?:y )?hay(?!\w)", re.I)
+
+
+_A_DAY = re.compile(rf"(?<!\w)(?:{_WHEN}|{_DOING})(?!\w)", re.I)
+
+
+def _cries(said: str) -> bool:
+    """Begins like a question or an order and calls for help. Never with a question mark: then it asks."""
+    if re.search("[?؟¿]", said):
+        return False
+    if _HAY.search(said):  # there is ...: a question only about a thing homes buy, the list or a plan, or what has to be done ("hay que")
+        if NEED.search(said) or TROUBLE.search(said) or _CRIES.search(said) or SOMEBODY.search(said) or LITTLE.search(said):
+            return True
+        # What is on: "Hay fútbol el viernes", "Hay reunión de padres el martes".
+        return not (knows(said) or LISTED.search(said) or PLANNED.search(said) or _has_time(said) or _A_DAY.search(said) or re.match(r"(?:y )?hay que(?!\w)", said, re.I))
+    if re.match(r"open(?!\w)", said, re.I):
+        return bool(NEED.search(said) or re.match(r"open cuts?(?!\w)", said, re.I)) and not knows(said)
+    if re.match(r"(?:find|busca)(?!\w)", said, re.I):
+        return bool(_FOR_HELP.search(said))
+    return bool(_OR_A_CRY.search(said) and (NEED.search(said) or _CRIES.search(said) or _FOR_HELP.search(said)) and not knows(said))
+
+
 def _asks(said: str, medical) -> bool:
-    return bool(ASKS.search(said)) and not (BEGINS.search(said) and (medical(said) or REMEDY.search(said) or TROUBLE.search(said) or NEVER.search(said)))
+    return bool(ASKS.search(said)) and not _cries(said) and not (BEGINS.search(said) and (medical(said) or REMEDY.search(said) or TROUBLE.search(said) or NEVER.search(said)))
 
 
 # What the home has: "Wir haben 3 Dosen Tomaten".

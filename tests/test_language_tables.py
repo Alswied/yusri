@@ -7,6 +7,7 @@ walks every table in the package, so the next table that forgets a language fail
 
 import importlib
 import json
+import pathlib
 import pkgutil
 import re
 import subprocess
@@ -15,7 +16,7 @@ from datetime import date
 import pytest
 
 import household
-from household import aisetup, db, feeds, imports, kids, market, waste
+from household import aisetup, ask, db, feeds, imports, kids, market, waste
 from household.details import COUNTRIES, LANGS, country_name
 from household.routes import push
 from shared import *  # noqa: F403
@@ -91,6 +92,24 @@ def test_asking_about_the_bins_answers_in_every_language(asked, language):
     r = c.post("/api/ask", json={"text": BINS[language], "language": language})
     assert r.status_code == 200, r.text
     assert waste.WEEKDAY_NAMES[language][date(NEXT, 1, 14).weekday()] in json.dumps(r.json(), ensure_ascii=False)
+
+
+@pytest.mark.parametrize("word", ["الحاويات", "الحاوية", "النفايات"])
+def test_ask_knows_the_bins_by_the_word_of_the_arabic_bin_page_and_by_the_old_ones(asked, word):
+    """The page says الحاويات, and Ask's own example question does too since 27 Dec 2026; people still type the older words."""
+    c, reader, _ = asked
+    how, when = f"كيف يعمل جمع {word}؟", f"متى موعد جمع {word}؟"
+    assert ask.settle_help({"action": "app_help", "topic": "general"}, how)["topic"] == "waste"
+    c.post("/api/waste/pickups", json={"rows": [{"day": f"{NEXT}-01-14", "bin": "bio"}], "language": "ar"})
+    reader.understood = {"action": "chat"}  # the model took it for talk: the words decide
+    r = c.post("/api/ask", json={"text": when, "language": "ar"})
+    assert waste.WEEKDAY_NAMES["ar"][date(NEXT, 1, 14).weekday()] in json.dumps(r.json(), ensure_ascii=False)
+
+
+def test_the_suggested_bin_question_uses_the_bin_pages_word_and_ask_finds_it():
+    text = (pathlib.Path(household.__file__).parent / "web/i18n/ar.js").read_text(encoding="utf-8")
+    asked_for = re.search(r'askq_waste:"([^"]+)"', text)[1]
+    assert "الحاويات" in asked_for and ask.WASTE_WORDS.search(asked_for)
 
 
 @pytest.mark.parametrize("language", LANGS)

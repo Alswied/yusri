@@ -4,6 +4,35 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-28
+
+### Before you update
+
+- **Make a backup first:** More, Data and backup, Make a backup. The way your data is kept does not change.
+
+### Added
+
+- **Yusri asks before your sign-in ends,** ten minutes before, whether to save what is still unsaved on the page. After the end nothing you typed
+  stays on the device.
+- **After an emergency, Ask stays with it:** "Who do I call?" and "What should I do?" bring the call for help again, and for ten minutes the line
+  to call the emergency number stands over the next answers too.
+
+### Changed
+
+- **Purchases shows everything,** also beyond the newest 2,000 lines, and the total counts them all from the start.
+- **After wrong PINs** only the PIN that was tried waits longer than a minute, no longer the whole home.
+- **Calendar links** in French, Spanish and Arabic call the bin days what the bin page calls them.
+
+### Fixed
+
+- **Ask knows many more emergencies,** in all five languages, such as chest pain, a stroke, drowning and something stuck in the throat, and
+  short cries such as "blood everywhere". Ask can still miss one, so call first and never wait for it.
+- **"Don't forget milk" goes to the shopping list,** not to the stock, and a household task such as "don't forget to take out the trash" shows no
+  emergency line.
+- **A right PIN clears only the wrong tries at that person's own PIN.**
+- **What you ask no longer stays in the computer's memory** until it is restarted, and goes at once when you sign out.
+- **Price check:** a pack size taken over with *Same* goes again with *Not the same*.
+
 ## [1.4.1] - 2026-12-26
 
 ### Before you update

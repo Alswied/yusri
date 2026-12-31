@@ -10,6 +10,15 @@ import { discard, save, scan } from "../pages/scan.js";
 // copy goes to the server, which reads it in memory and keeps nothing (HH-REC-05).
 export const TEXT = {
   en: {
+    sign_ends_one:"Your sign-in ends in 1 minute.",
+    sign_ends:"Your sign-in ends in {n} minutes.",
+    sign_ends_q:"Save now?",
+    sign_ends_later:"Later",
+    sign_ends_save:"Save what you typed before then, or it is lost.",
+    buy_newest:"The newest {n}",
+    buy_so_far:"{n} found so far",
+    buy_older_loading:"Looking through older purchases…",
+    buy_older_failed:"The older purchases could not be loaded.",
     disc_coupon:"An item with a coupon keeps it and gets no second discount.",
     disc_title:"Discount",
     disc_how:"How much",

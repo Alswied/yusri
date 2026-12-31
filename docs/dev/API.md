@@ -171,7 +171,7 @@ feed is one-way: changes on the phone don't come back. `household/feeds.py` buil
 
 ## Every route
 
-273 routes, grouped by feature.
+274 routes, grouped by feature.
 
 Routes are listed in the order requests are matched. **Who** and **Child** come from `household/pin.py`; routes that act for an admin also check the `by` they are sent. Answers are JSON unless a file is named.
 
@@ -182,7 +182,7 @@ Routes are listed in the order requests are matched. **Who** and **Child** come 
 | [Home](#home) | 1 |
 | [People](#people) | 5 |
 | [Sign-in and PINs](#sign-in-and-pins) | 13 |
-| [Receipts and adding products](#receipts-and-adding-products) | 16 |
+| [Receipts and adding products](#receipts-and-adding-products) | 17 |
 | [Stock](#stock) | 9 |
 | [Shopping list and deposit](#shopping-list-and-deposit) | 13 |
 | [Stock translation](#stock-translation) | 10 |
@@ -238,7 +238,7 @@ What they take:
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | GET | `/api/version` | signed in | yes | The app's own files and a fingerprint of them. A phone keeps them and opens Yusri from its copy; when the fingerprint changes, it fetches them all again, together, so a page never mixes two versions. Also the kind of home and what this server can do (FN-08). |
-| GET | `/api/changes` | signed in | yes | A number that grows with every saved change, so open pages know when to refresh. Asked by every open page, so it is also where a sign-in in a home without PINs is renewed. |
+| GET | `/api/changes` | signed in | yes | A number that grows with every saved change, so open pages know when to refresh. Asked by every open page, so it is also where a sign-in in a home without PINs is renewed. `ends_in`: the seconds until this sign-in ends by itself, so a page with something unsaved can ask in time. |
 | GET | `/api/status` | anyone at home, no sign-in | yes | Whether the AI model is ready, this computer's home address, where receipts are read now, and the kind of home with what this server can do (FN-08). |
 
 ### Home
@@ -273,7 +273,7 @@ What they take:
 | Method | Path | Who | Child | What it does |
 |---|---|---|---|---|
 | GET | `/api/session` | anyone at home, no sign-in | yes | Who this device is signed in as, if anyone, and whether choosing a person can need a PIN. |
-| POST | `/api/session` | anyone at home, no sign-in | yes | Choosing who you are. A person with a PIN types it once per device; choosing yourself again on a device already signed in as you never asks. After 5 wrong tries everyone waits a minute, and each further 5 doubles the wait, up to an hour. |
+| POST | `/api/session` | anyone at home, no sign-in | yes | Choosing who you are. A person with a PIN types it once per device; choosing yourself again on a device already signed in as you never asks. After 5 wrong tries everyone waits a minute; for the PIN that was tried each further 5 doubles the wait, up to an hour. |
 | DELETE | `/api/session` | anyone at home, no sign-in | yes | Sign out on this device: the next person chooses themselves again, and nothing more is sent to it. |
 | POST | `/api/session/elsewhere` | anyone at home, no sign-in | yes | Signs you out on every other device; this one stays signed in and keeps its reminders. |
 | POST | `/api/people/{pid}/sign-out` | admin | never | An admin signs a person out on every device (their own sign-in on this device stays). |
@@ -314,7 +314,8 @@ What they take:
 | GET | `/api/stores` | signed in | never | Each store and address from saved receipts, most used first, so the review screen can offer them. |
 | GET | `/api/receipts` | signed in | never | Saved receipts, newest first. |
 | GET | `/api/receipts/{rid}` | signed in | never | One saved receipt with its lines. |
-| GET | `/api/purchases` | signed in | never | Everything bought, newest first: receipt lines and stock with no receipt, with the expiry date in force. |
+| GET | `/api/purchases` | signed in | never | Everything bought, newest first: receipt lines and stock with no receipt, with the expiry date in force. The newest 2,000 lines; with `offset` all the lines after so many. What they add up to is in `/api/purchases/totals`. |
+| GET | `/api/purchases/totals` | signed in | never | How many purchases there are and what they cost, and every month, store, category and person among them, for a list that shows only the newest. |
 | PUT | `/api/additions/{aid}` | signed in | never | As with a receipt: the old row stays, marked as replaced, and the corrected one keeps its original date. |
 | DELETE | `/api/additions/{aid}` | signed in | never | Takes back a product added by hand. |
 | PUT | `/api/receipts/{rid}` | signed in | never | History isn't rewritten: the saved receipt is marked as replaced, its stock is reversed, and the corrected one is saved in its place. All of it happens, or none of it. |
@@ -328,6 +329,7 @@ What they take:
 - `POST /api/scan/translate`: body [LineTranslateIn](#linetranslatein); answers 200.
 - `POST /api/drafts/{did}/confirm`: body [ConfirmIn](#confirmin); answers 201.
 - `POST /api/receipts`: body [ReceiptIn](#receiptin); answers 201.
+- `GET /api/purchases`: query `offset` (number, default `0`); answers 200.
 - `PUT /api/additions/{aid}`: body [AdditionIn](#additionin); answers 200.
 - `DELETE /api/additions/{aid}`: query `person_id` (number, optional); answers 200.
 - `PUT /api/receipts/{rid}`: body [ConfirmIn](#confirmin); answers 200.
@@ -659,9 +661,9 @@ What they take:
 | GET | `/api/market/compare` | signed in | never | Compares a product's price with the imported market prices: the price check, with the family's full price history. |
 | GET | `/api/market/scan` | signed in | never | Scan to confirm: which entry of the price list a scanned barcode is. Saves nothing; the answer goes to /api/market/matches. |
 | GET | `/api/market/check` | signed in | never | Price check: every bought product the market data knows, grouped and ranked by what could be saved a year. |
-| PUT | `/api/market/pack/{product_id}` | signed in | never | A grown-up says what one pack of a bought product holds. It's kept on the product, so Price check can compare the purchases that had no size; the receipts themselves stay as they are. |
+| PUT | `/api/market/pack/{product_id}` | signed in | never | A grown-up says what one pack of a bought product holds. It's kept on the product, so Price check can compare the purchases that had no size; the receipts themselves stay as they are. `key`: the size was taken over from that market entry after "same" and goes again when that answer does. |
 | POST | `/api/market/matches` | signed in | never | A person's own answer: this market entry is our product, or it isn't. Kept for good. With the `barcode` that was scanned to confirm it, the two are identical; a barcode that isn't the entry's answers 422 `barcode_differs`. |
-| DELETE | `/api/market/matches` | signed in | never | Takes such an answer back, so Price check asks again. `pack`: the entry's pack size was taken over with it and goes too, unless somebody has changed it since. |
+| DELETE | `/api/market/matches` | signed in | never | Takes such an answer back, so Price check asks again. A pack size taken over with it goes too, unless somebody has changed it since; `pack` says so for an app that did not name the entry when it took the size over. |
 
 What they take:
 
@@ -1459,6 +1461,7 @@ What one pack of a bought product holds, typed by a grown-up on Price check: 500
 | `person_id` | number or null | no |  |
 | `pack_amount` | number | yes | > 0, ≤ 100000 |
 | `pack_unit` | text | yes | matches `^(g\|kg\|ml\|cl\|l\|piece)$` |
+| `key` | text or null | no | at least 2 long, at most 400 long |
 
 ### PageIn
 
