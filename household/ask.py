@@ -9,7 +9,7 @@ import functools
 import re
 from datetime import date, timedelta
 
-from . import app_guide, categories, contracts, db, emergency, goods, kids, pin, pricecheck, routines, schedule, stock_question, storage, training, waste, yusri_questions
+from . import app_guide, categories, contracts, cost_question, db, dose_question, emergency, goods, kids, pin, plan_title, pricecheck, routines, schedule, stock_question, storage, training, treatment, waste, yusri_questions
 from .details import slot, COUNTRIES, DECIMAL_COMMA, CURRENCIES, country_name, week_of, clean_product, find_date, find_past_range, find_period, find_person, find_range, find_time, find_unit, priced
 from .plan_time import plan_time
 from .ask_languages import TEXT_EXTRA
@@ -226,6 +226,26 @@ QUERYISH = ("chat", "advise", "app_help", "calendar_query", "task_query", "pantr
             "kids_query", "waste_query", "medicine_query", "out_of_scope")
 APP_WORDS = re.compile(r"\bapp\b|yusri|\bllm\b|sprachmodell|language model|\bbutton|\btaste|\btab\b|was kannst du|what can you do|" + "|".join(HELP_WORDS.values()), re.I)
 DIGITS = re.compile(r"\d+(?:[.,]\d+)?")
+_SIGN = (r"(?:€|\$|£|¥|₺|(?:eur|usd|gbp|chf|cad|aud|sek|nok|dkk|pln|czk|try|aed|sar|egp|mad|tnd|kwd|qar|bhd|omr|jod|jpy|euros?|cents?|ct|dollars?|pounds?|pfund|francs?|franken|lira|zł|kč|kr|"
+         r"dirhams?|riyals?|dinars?|libras?|dólar(?:es)?|céntimos?|centimes?)(?!\w)|يورو|سنت|دولار|درهم|ريال|دينار|جنيه|ليرة)")
+_NUMBER = r"\d{1,3}(?:[.,\u00a0\u202f ]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d+)?"
+MONEY = re.compile(rf"(?P<a>{_NUMBER})[\s\u2066-\u2069]*{_SIGN}|{_SIGN}[\s\u2066-\u2069]*(?P<b>{_NUMBER})", re.I)
+
+
+def _worth(number: str) -> float:
+    """29,90 and 29.9 are the same amount, and 1.234,50 is 1234.5."""
+    whole, cents = re.fullmatch(r"(.*?)(?:[.,](\d{1,2}))?", re.sub(r"\s", "", number)).groups()
+    return float(f"{re.sub(r'[.,]', '', whole) or 0}.{cents or 0}")
+
+
+def invented_money(text: str, given: str) -> bool:
+    """Whether the AI's words name an amount of money that is in nothing it was given. Such an answer is not shown: for a contract that is not
+    saved a model made up a price (1 January 2027)."""
+    western = str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")
+    given = given.translate(western)
+    known = {_worth(n) for n in [*re.findall(_NUMBER, given), *DIGITS.findall(given)]}
+    return any(_worth(m["a"] or m["b"]) not in known for m in MONEY.finditer(text.translate(western)))
+
 # Asking how something is done or why, not how many or how old: "wie viele Kinder haben wir?" stays a question about data.
 HOW_WHY = re.compile(r"\b(?:how (?:do|does|can|to|should)|why|where (?:do|can|is|are)|what does|warum|wieso|weshalb|"
                      r"wie \w+ (?:ich|man|du)|wie (?:geht|funktioniert)|wo (?:finde|ist|sind|steht|kann)|was macht)\b", re.I)
@@ -307,6 +327,8 @@ HARMLESS = re.compile("|".join((
 
 def medical(text: str) -> bool:
     """Whether a sentence is about illness or medicine. Decided by code before any free answer is written; when in doubt, yes."""
+    if treatment.asked(text):
+        return True
     if not MEDICAL.search(text):
         return False
     return not HARMLESS.fullmatch(" ".join(re.findall(r"\w+", yusri_questions.plain(text))))
@@ -465,11 +487,15 @@ def settle_help(form: dict, text: str) -> dict:
     return form | {"topic": found} if found else form
 
 
+# "What do we have today?", with nothing named: the day's plan, not the stock.
+DAY_PLAN = re.compile(r"[¿ ]*(?:what (?:do|have) we (?:have|got)|was haben wir|was steht|qu['’]est-ce qu['’]on a|qu['’]avons-nous|qué tenemos|ماذا (?:عندنا|لدينا)|شو عنا)(?: (?:on|am|le|el|for|für|pour|para))?(?: \S+){1,2}? ?[?؟.! ]*", re.I)
+
+
 def settle_action(form: dict, text: str, today: date, routines=()) -> dict:
     """Two mix-ups the model makes, and code can tell: "was läuft diese Woche ab?" is about expiry, not the calendar,
     and "what do I have to do this week?" covers a period, so it's the calendar and not just the task list."""
     action = form.get("action")
-    if medical(text) and WHAT_TO_TAKE.search(text) and action in ("pantry_query", "shopping_query", "calendar_query", "task_query", "report"):
+    if medical(text) and (WHAT_TO_TAKE.search(text) or treatment.asked(text)) and action in ("pantry_query", "shopping_query", "calendar_query", "task_query", "report"):
         return form | {"action": "advise"}  # a small model read "I have a fever, what do I take?" as a stock question; advise refuses it
     if re.search(r"screensaver|screen saver|photo albums?|photo library|how many (?:photos|photographs)|bildschirmschoner|fotoalben|fotosammlung|wie viele fotos", text, re.I):
         return form | {"action": "photo_query"}
@@ -525,6 +551,10 @@ def settle_action(form: dict, text: str, today: date, routines=()) -> dict:
         return form | {"action": "chat"}
     if action in ("report", "calendar_query", "task_query", "pantry_query", "out_of_scope", "routine_query") and (name := about_routine(text, routines)):
         return form | {"action": "routine_query", "product": name}  # a question naming a routine is about that routine
+    if action in ("pantry_query", "shopping_query", "chat", "advise") and DAY_PLAN.fullmatch(text.strip()) and find_range(text, today):
+        return form | {"action": "calendar_query"}
+    if action == "medicine_query" and form.get("query") != "expired" and (EXPIRY_WORDS.search(text) or stock_question.EXPIRY.search(text)) and not (medical(text) or stock_question.REMEDY.search(text) or stock_question._MEDICINE.search(text)):
+        return form | {"action": "pantry_query", "query": "expiring"}  # everything that expires, not the medicines alone
     if action == "calendar_query" and EXPIRY_WORDS.search(text):
         return form | {"action": "pantry_query", "query": "expiring"}
     if action == "task_query" and find_range(text, today):
@@ -636,6 +666,10 @@ def with_before(text: str, previous: dict | None) -> str:
     return f"{previous['text'].rstrip()} {text.strip()}" if previous and previous.get("danger") and what_now(text) else text
 
 
+# "Put the dentist on the to-do list": a list, and not the one for the shop.
+FORMS_ELSEWHERE = re.compile(r"\b(?:to-?do|task|aufgaben|todo|tâches|tareas)\w*|مهام", re.I)
+
+
 def call_stays(text: str, previous: dict | None, family: list[str]) -> bool:
     """Whether the call for help before still counts: until something else is asked for certain, the line stands over the next answers too."""
     return bool(previous and previous.get("danger") == "call" and (what_now(text) or not about_yusri(text) and not stock_question.another_matter(text, family, medical)))
@@ -647,7 +681,16 @@ def danger_in(text: str | None, lang: str) -> str | None:
     return None if not text else "call" if emergency.TEXT[lang] in text else "line" if emergency.LINE[lang] in text else None
 
 
-def understand(fill, text: str, family: list[str], today: date, routines=(), previous: dict | None = None, things: frozenset[str] = frozenset()) -> dict:
+def paid_for(conn, today: date) -> tuple[dict, ...]:
+    """The contracts that run, for a question about what one costs. To a child every kind is the same: none of them is told, nor whether there is one."""
+    me = pin.signed_in.get()
+    if me and me["child"]:
+        return tuple({"name": kind, "provider": None, "category": "-"} for kind in cost_question.KINDS)
+    return tuple(i for i in contracts.listing(conn, today)["items"] if i["kind"] == "contract" and i["status"] != "ended")
+
+
+def understand(fill, text: str, family: list[str], today: date, routines=(), previous: dict | None = None, things: frozenset[str] = frozenset(),
+               paid: tuple[dict, ...] | None = None) -> dict:
     """Step 1 picks the action, step 2 fills in only that action's fields, and code reads the rest. `previous` is the
     question just before ({"text", "form", "answer"}), for a short follow-up such as "and tomorrow?" (Q4), or a
     reply such as "yes please" to what the AI answered."""
@@ -655,17 +698,28 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
     if emergency.urgent(text, family) and not own:  # before everything else, and with no AI: off, busy or wrong, it changes nothing here
         behind = previous and previous.get("danger") == "call" and what_now(text)
         return {"action": "out_of_scope", "urgent": True} | ({"behind": True, "follows": previous.get("called") or previous["text"]} if behind else {})
+    # Behind a call for help whatever is asked about the person gets the call again, at once and without the AI: the real model answered "Should I give
+    # milk?" after bleach with "Yes" (31 Dec 2026). Only an entry for the list or the calendar still opens its form, with the line above it.
+    if call_stays(text, previous, family) and not stock_question.onto_the_list(text) and not stock_question.plan_entry(text):
+        return {"action": "out_of_scope", "urgent": True, "behind": True, "follows": previous.get("called") or previous["text"]}
     if previous and previous.get("danger"):
         if what_now(text):  # "Grandpa collapsed", and then "What should I do?": never "I can't help with that"
-            if previous["danger"] == "call":
-                return {"action": "out_of_scope", "urgent": True, "behind": True, "follows": previous.get("called") or previous["text"]}
             both = with_before(text, previous)
             return understand(fill, both, family, today, routines, None, things) | {"asked": both, "follows": previous["text"]}
         if not previous.get("answer"):  # kept for that question alone
             previous = None
+    # How much of a medicine, may somebody take it, two together: refused before the AI, for everybody and in every language.
+    if dose_question.asked(text) and not stock_question.medicine_not_to_forget(text):
+        return {"action": "out_of_scope", "medical": True}
     if previous and previous.get("answer") and previous["form"].get("action") in CONVERSATION and REPLY.match(text.strip()):
         return {"action": previous["form"]["action"], "asked": f"{previous['text'].rstrip()} → {text.strip()}", "follows": previous["text"],
                 "reply_to": {"question": previous["text"], "answer": previous["answer"], "reply": text.strip(), "yes_no": True}}
+    if paid is not None:  # "How much is the gym?": from Contracts, by code; the real model looked for a routine of that name (1 Jan 2027)
+        if cost_question.which(text, family, paid, things):
+            return {"action": "contract_query", "costs": True}
+        if cost_question.kind(text, family):  # no such contract: as always, but it is no routine, and not about how Yusri works
+            form = understand(fill, text, family, today, routines, previous, things)
+            return {"action": "contract_query", "costs": True} if form["action"] in ("routine_query", "daily_routines_query", "app_help", "yusri_query") else form
     if topic := about_yusri(text):  # is the server connected, how do I connect, the weather: at once, with no AI
         return {"action": "yusri_query", "about": topic}
     if previous and previous.get("answer") and leans_on(text) and not stock_question.breaks_in(text, family, medical, about_health):  # "why?", "sort them", "and why?" (Q4)
@@ -678,17 +732,30 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
         if previous["form"].get("action") not in FOLLOWS or previous["form"].get("action") in ("task_add", "event_add"):
             # code can't tell what changed (the AI's own answers, a task's new title): the model reads both questions
             both = f"{previous['text'].rstrip()} {text.strip()}"
-            return understand(fill, both, family, today, routines, None, things) | {"asked": both, "follows": previous["text"]}
+            read = understand(fill, both, family, today, routines, None, things)
+            kept = previous["form"].get("title")
+            if kept and read["action"] in ("task_add", "event_add") and read["title"] == plan_title.from_sentence(both, read["date"], read["time"] if read["action"] == "event_add" else None, today):
+                read["title"] = kept  # the model's own title was not in either sentence, and both in a row are none
+            return read | {"asked": both, "follows": previous["text"]}
+    # "et samedi ?" behind an appointment, also where the rules for short follow-ups do not know the words: only the day or the time changes.
+    if previous and previous["form"].get("action") in ("task_add", "event_add") and previous["form"].get("title") and (when := plan_title.only_when(text, today)):
+        kept = previous["form"]
+        return kept | {"date": when[0] or kept.get("date"), "time": when[1] or kept.get("time"), "asked": f"{kept['title']} {when[2]}", "follows": previous["text"], "follow_up": True}
     if GREETING.fullmatch(text.strip()):
         return {"action": "chat", "greeting": True}
     if REPLY.match(text.strip()):  # "ja gerne" with nothing before it to carry on: ask for a whole question
         return {"action": "chat", "bare_reply": True}
-    if DOSE.search(text):
+    to_take = stock_question.medicine_not_to_forget(text)  # "Don't forget the aspirin": a task, never the stock
+    if DOSE.search(text) and not to_take:
         return {"action": "out_of_scope"}
     if WHICH_MODEL.search(text) and not re.search(r"\b(?:add|buy|kauf|need|brauch)", text, re.I) and not re.search(HELP_WORDS["finetune"], text, re.I):
         return {"action": "chat", "model_info": True}
     to_buy = stock_question.to_buy(text, family, medical, things)  # "Milch nicht vergessen": the shopping list, never the stock, whatever the model would say
-    form = {"action": "shopping_add"} if to_buy else fill({"type": "object", "properties": {"action": {"enum": ACTIONS}}, "required": ["action"]}, CHOOSE, text)
+    form = {"action": "shopping_add"} if to_buy else {"action": "task_add"} if to_take else fill({"type": "object", "properties": {"action": {"enum": ACTIONS}}, "required": ["action"]}, CHOOSE, text)
+    if stock_question.onto_the_list(text) and not FORMS_ELSEWHERE.search(text):  # "Put milk on the list" is about the shopping list, whatever the model took it for
+        form["action"] = "shopping_add"
+    elif form.get("action") not in ("event_add", "task_add") and stock_question.plan_entry(text):
+        form["action"] = "event_add"
     fields = FORMS.get(form.get("action"))
     if form.get("action") not in ACTIONS:
         return {"action": "out_of_scope"}
@@ -713,8 +780,11 @@ def understand(fill, text: str, family: list[str], today: date, routines=(), pre
         form["date"] = find_date(text, today)
     except ValueError:  # 31.02. is no date: leave it for a person to fill in
         form["date"] = None
-    when = plan_time if form.get("action") in ("task_add", "event_add") else find_time
-    return form | {"time": when(text), "period": find_period(text, today), "person": find_person(text, family)}
+    plan = form.get("action") in ("task_add", "event_add")
+    time = (plan_time if plan else find_time)(text)
+    if plan:  # a task has no field for the time, so there it stays in the title
+        form["title"] = plan_title.own(form.get("title"), text, form["date"], time if form["action"] == "event_add" else None, today)
+    return form | {"time": time, "period": find_period(text, today), "person": find_person(text, family)}
 
 
 # Follow-ups (Q4): "and tomorrow?" after "What's on today?". Code sees one by its words: it starts with and/und or
@@ -1308,7 +1378,8 @@ class Answers:
         if not items:
             return self.told(self.t("con_none"), (), "contracts")
         asked = self.request.casefold()
-        named = [i for i in items if any(len(w) >= 4 and w in asked for w in re.findall(r"\w+", (i["name"] + " " + (i["provider"] or "")).casefold()))]
+        named = cost_question.which(self.request, family_names(self.c), [i for i in items if i["kind"] == "contract"], known_things(self.c)) or [
+            i for i in items if any(len(w) >= 4 and w in asked for w in re.findall(r"\w+", (i["name"] + " " + (i["provider"] or "")).casefold()))]
         every = {1: "con_month", 3: "con_quarter", 6: "con_half", 12: "con_year"}
         rows = []
         for i in named or items:
@@ -1323,6 +1394,9 @@ class Answers:
             else:
                 when = self.t("con_missing")
             rows.append({"text": i["name"], "sub": " · ".join(x for x in (price, when) if x)})
+        if self.form.get("costs") and len(named) == 1 and named[0]["price_cents"] is not None:  # asked what one of them costs: that first
+            price, _, when = rows[0]["sub"].partition(" · ")
+            return self.told(f"{named[0]['name']}: {price}", [{"text": when}] if when else (), "contracts")
         head = self.t("con_head", m=self.money(data["per_month_cents"]), y=self.money(data["per_year_cents"]))
         return self.told(head, rows, "contracts")
 
@@ -1488,7 +1562,7 @@ class Answers:
         text = self.tools.write(ADVISE.format(language=LANG_WORD[self.lang], data=data, guide=guide), self.said())
         allowed = set(DIGITS.findall(data + " " + guide + " " + self.said()))
         unsure = [n for n in DIGITS.findall(text) if n not in allowed and n.replace(",", ".") not in allowed and n.replace(".", ",") not in allowed and len(n) > 1]
-        if unsure or not text.strip():
+        if unsure or not text.strip() or invented_money(text, f"{data} {guide} {self.said()}"):
             return self.told(self.t("advice_unsure"), (), None)
         return self.reply("answer", text.strip(), [{"text": self.t("advice_note")}])
 
@@ -1504,8 +1578,9 @@ class Answers:
             return self.told(self.t("model_is", model=info["model"], where=where))
         if medical(self.request):
             return self.reply("refused", self.t("out"))
-        text = self.tools.write(CHAT.format(language=LANG_WORD[self.lang], data=self.facts(room_for(CHAT, self.said()))), self.said())
-        if not text.strip():
+        data = self.facts(room_for(CHAT, self.said()))
+        text = self.tools.write(CHAT.format(language=LANG_WORD[self.lang], data=data), self.said())
+        if not text.strip() or invented_money(text, f"{data} {self.said()}"):
             return self.told(self.t("advice_unsure"))
         return self.reply("answer", text.strip(), [{"text": self.t("chat_note")}])
 
@@ -1536,7 +1611,7 @@ class Answers:
         except ReaderError:
             return short
         allowed = set(DIGITS.findall(guide + " " + self.request))
-        if not text or "NOT_IN_GUIDE" in text or any(n not in allowed and len(n) > 1 for n in DIGITS.findall(text)):
+        if not text or "NOT_IN_GUIDE" in text or invented_money(text, f"{guide} {self.request}") or any(n not in allowed and len(n) > 1 for n in DIGITS.findall(text)):
             return short
         return self.reply("answer", text, status + [{"text": self.t("guide_note")}] + [{"text": step} for _, _, step in found],
                           open_tab=OPENS.get(found[0][0] if found else topic)) | {"guide": found[0][0] if found else topic, "sources": True}
@@ -1776,21 +1851,30 @@ def known_things(conn) -> frozenset[str]:
 
 def answer(conn, form: dict, text: str, lang: str, person_id: int | None, today: date, tools) -> dict:
     """The answer, and under one that is none, or under the AI's own words about somebody's health, the line for an emergency."""
-    said, line = _answer(conn, form, text, lang, person_id, today, tools), emergency.LINE[ask_language(lang)]
+    line, action = emergency.LINE[ask_language(lang)], form.get("action")
     # A short reply ("yes please", "sort them by time") stands behind the question before it in `text`, and tells nothing of its own.
     reply = (form.get("reply_to") or {}).get("reply")
+    tells = stock_question.breaks_in(reply, family_names(conn), medical, about_health) if reply is not None else told(conn, text)
+    # The AI has no word about somebody who may be unwell: the real model said "Gib Mia jetzt eine Banane" (31 Dec 2026). Yusri's own words and the line instead.
+    if tells and action in CONVERSATION and (about_health(text) or stock_question.worry(text)) and stock_question.about_somebody(stock_question.clean(reply or text), family_names(conn)):
+        form = {"action": "out_of_scope"} | {k: form[k] for k in ("stays", "follows") if k in form}
+        action = "out_of_scope"
+    said = _answer(conn, form, text, lang, person_id, today, tools)
     if form.get("urgent"):
         return said | {"call": True}
     if form.get("stays"):  # behind a call for help, over whatever comes now
         return said | {"call": True, "text": f"{said['text']} {line}" if said["kind"] == "refused" else f"{line}\n\n{said['text']}"}
-    if not (stock_question.breaks_in(reply, family_names(conn), medical, about_health) if reply is not None else told(conn, text)):
+    if not tells:
         return said
     if said["kind"] == "refused":
         return said | {"text": f"{said['text']} {line}"}
     # Over every other form and answer too, whatever the AI took the sentence for ("We drove into a tree" as a task): the line stood there
     # while it was thinking, and what was shown once is not taken away. Without it go good news in the AI's own words, and what code
     # answers by its exact words ("You are too slow").
-    action = form.get("action")
+    # An appointment or a task with its day, taken for one by the AI, and no word of danger in it: 57 of 138 everyday sentences, and none of 250 that need
+    # the line (the proof test).
+    if action in ("event_add", "task_add") and stock_question.with_a_day(stock_question.clean(text)) and not stock_question.in_danger(stock_question.clean(text)) and not medical(text):
+        return said
     if action in CODE_ACTIONS and action not in stock_question.PLANS:
         return said
     if action not in ("chat", "advise") or about_health(text) or stock_question.worry(text):

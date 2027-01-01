@@ -120,6 +120,15 @@ test("per cent on everything; 100 per cent; too much and nonsense are refused wi
   chip(win, "disc_amount").press(); typed(win, "much", "10,01"); await r.send(win); assert.equal(win.closed, undefined); assert.match(win.words, /disc_too_much/);
   win.all("button").find((b) => b.words === "remove").press(); await new Promise((ok) => setTimeout(ok, 0)); assert.deepEqual(r.prices(), [[333, 0, "normal"], [333, 0, "normal"], [334, 0, "normal"]]); assert.equal(drawn(r.ctx).one("discount-row"), undefined);
 });
+test("an item nothing came off is not part of the discount, and Remove leaves nothing behind", async () => {
+  const r = withDiscount([LINE("Tüte", { price_cents: 1 }), LINE("Käse", { price_cents: 999 }), LINE("Brot", { price_cents: 500 })]); let win = await r.open();
+  typed(win, "much", "0,03"); await r.send(win); assert.deepEqual(r.prices(), [[1, 0, "normal"], [997, 2, "discount"], [499, 1, "discount"]]);
+  assert.match(drawn(r.ctx).one("discount-row").words, /disc_row 2/);
+  await r.ctx.save(); const sent = r.sent[0].lines; assert.deepEqual(Array.from(sent, (l) => l.price_terms), ["normal", "discount", "discount"]);
+  const saved = withDiscount(Array.from(sent, (l) => LINE(l.name, { price_cents: l.price_cents, discount_cents: l.discount_cents || 0, price_terms: l.price_terms })));
+  drawn(saved.ctx).one("discount-row").press(); await 0; win = saved.wins.at(-1); win.all("button").find((b) => b.words === "remove").press(); await new Promise((ok) => setTimeout(ok, 0));
+  assert.deepEqual(saved.prices(), [[1, 0, "normal"], [999, 0, "normal"], [500, 0, "normal"]]);
+});
 test("a saved receipt shows its discount again and it can be changed; a coupon stays a coupon", async () => {
   const r = withDiscount([LINE("Shampoo", { price_cents: 360, discount_cents: 40, price_terms: "discount" }), LINE("Tee", { price_cents: 90, discount_cents: 10, price_terms: "coupon" }), LINE("Kaffee", { price_cents: 540, discount_cents: 60, price_terms: "discount" }), LINE("Reis", { price_terms: "discount" })]);
   const rows = drawn(r.ctx).all("discount-row"); assert.equal(rows.length, 1); assert.match(rows[0].words, /disc_row 2/); assert.match(rows[0].words, /−100c/);

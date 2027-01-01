@@ -621,8 +621,8 @@ p .info-tip { vertical-align:middle; margin-block:-12px; margin-inline:2px -2px;
 .mono { font-family:inherit; font-size:calc((.78rem) * var(--ui-text-scale, 1)); white-space:pre; overflow-x:auto; }
 .pre { white-space:pre-line; }
 .stickers { gap:6px; margin:6px 0 2px; }
-.sticker { width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:2px dashed color-mix(in srgb, var(--c-routines) 45%, transparent); }
-.sticker.done { border:0; background:var(--c-routines); color:#fff; }
+.sticker { width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:2px dashed color-mix(in srgb, var(--soft) 60%, transparent); }
+.sticker.done { border:0; background:var(--gold); box-shadow:inset 0 0 0 1px var(--gold-edge); color:#3F2700; }  /* earned, so gold in every theme (Hadi, 1 Jan 2027) */
 .sticker svg { width:16px; height:16px; }
 .advanced { margin:4px 0 12px; } .advanced[open] > summary { margin-bottom:4px; }
 .ask-sources { margin-top:8px; } .ask-sources p { margin:8px 0 0; }
@@ -714,6 +714,8 @@ html header #who { border-color:color-mix(in srgb, var(--brand) 45%, transparent
 /* Statistics: a tile opens what it counts (#6), so it's a button that looks like the tile, with a small arrow. */
 .tiles .tile-link { display:block; width:100%; text-align:start; font:inherit; color:var(--ink); cursor:pointer; position:relative; min-height:0; box-shadow:none; }
 .tiles .tile-link > .ico { position:absolute; top:10px; inset-inline-end:10px; width:14px; height:14px; color:var(--soft); }
+/* The label keeps clear of the arrow: "Durchschnittsbon" ran into it on a phone. */
+.tiles .tile-link > .small { padding-inline-end:18px; hyphens:auto; overflow-wrap:break-word; }
 .tiles .tile-link:hover { border-color:var(--brand); }
 
 /* Data and backup (#8): Storage's total, and the paths in the ⓘ, which can be long, so they wrap anywhere. */

@@ -61,7 +61,8 @@ export function progressText(p) {
   if (!p.planned_so_far && !p.extra) return t("routine_none_yet");
   return t(p.times_a_day > 1 ? "routine_times_of" : "routine_done_of", { a: p.done, b: p.planned_so_far }) + (p.percent != null ? ` · ${p.percent} %` : "") + (p.extra ? ` · ${t("routine_extra", { n: p.extra })}` : "");
 }
-export const progressBar = (p) => el("div", { class: "bar-track" }, el("div", { class: "bar-fill", style: `width:${Math.max(p.percent || 0, 1)}%` }));
+// Gold for a child, as the stars.
+export const progressBar = (p, child = false) => el("div", { class: "bar-track" }, el("div", { class: "bar-fill" + (child ? " star-fill" : ""), style: `width:${Math.max(p.percent || 0, 1)}%` }));
 export let routineDay = null;
 let routinePersonFilter = null, routineShowEveryday = false, routineSearchText = "";
 // One routine on one date. Ticking changes only this row, so a person can tick several times without the page jumping.
@@ -426,7 +427,7 @@ export function whyNoStars(r) {
   if (!p.child) return t("stars_why_no_birthday", { name: p.name });
   return r.stars > 0 ? null : t("stars_why_zero");
 }
-const isChildId = (pid) => { const p = (people || []).find((x) => x.id === pid); return !!p && p.child && p.role !== "admin"; };
+export const isChildId = (pid) => { const p = (people || []).find((x) => x.id === pid); return !!p && p.child && p.role !== "admin"; };
 const starsNextText = (n) => (n.reached ? t("stars_reached", { r: n.name }) : t(n.missing === 1 ? "stars_next_one" : "stars_next", { r: n.name, n: n.missing }));
 function starCard(s, back=viewRoutines) {
   const goal = s.next, share = goal ? Math.max(0, Math.min(100, Math.round((s.stars / goal.stars) * 100))) : 0;
@@ -576,7 +577,7 @@ export async function viewRoutines() {
       filteredList().length > 0 && el("div", { class: "card" }, filteredList().map((r) => el("div", {class:"line row"},
         el("button", {type:"button", class:"grow ui-task-details", onclick: () => { routineBackY = window.scrollY; viewRoutine(r.id); }},
           el("span", {class:"bold block"}, routineName(r)), el("span", {class:"tag block"}, rhythmText(r)),
-          el("span", {class:"small block"}, progressText(r.progress)), progressBar(r.progress)),
+          el("span", {class:"small block"}, progressText(r.progress)), progressBar(r.progress, isChildId(r.person_id))),
         childMay("routines", "all") && rowMenu(routineLabel(r.name), [["edit", t("edit"), () => { routineBackY = window.scrollY; routineForm(r); }], ["trash", t("remove"), () => removeRoutine(r), true]])))),
       routineFold("people",t("routine_manage_people"),el("div", {class:"ui-routine-people-grid"}, people.filter((member) => isAdmin() || member.id === person?.id).map((member) => {
         const owned=list.filter((routine)=>routine.person_id===member.id);

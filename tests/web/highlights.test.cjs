@@ -64,6 +64,22 @@ test("the children's stars and their bars are always the same gold, never by the
   assert.doesNotMatch(look + style, /986008|--wins-gold/i); assert.doesNotMatch(rules(look).filter(([s]) => /ui-wins-star/.test(s)).map(([, b]) => b).join(), /animation/, "a still shine");
   assert.match(plain(read("schedule-ui.js")), /class:"ui-wins-gold star-mark"/); assert.match(plain(read("pages/routines.js")), /bar-fill star-fill/);
 });
+test("what a child earns is gold: the done stickers, the medal beside Little wins and the bars of a child's routines, in every palette and theme, by day and by night (Hadi, 1 Jan 2027)", () => {
+  const all = [...rules(style), ...rules(look)], last = (sel, what) => all.filter(([s, b]) => s.split(",").some((x) => x.trim() === sel) && new RegExp(`(^|;)\\s*${what}:`).test(b)).map(([, b]) => new RegExp(`(?:^|;)\\s*${what}:([^;]+)`).exec(b)[1].trim()).at(-1);
+  assert.equal(last(".sticker.done", "background"), "var(--gold)"); assert.match(last(".sticker.done", "box-shadow"), /var\(--gold-edge\)/);
+  const gold = rules(look).find(([s, b]) => s === "html" && b.includes("--gold:"))[1], stops = /--gold:linear-gradient\(([^;]+)\);/.exec(gold)[1].match(/#[0-9a-f]{6}/gi), tick = last(".sticker.done", "color");
+  for (const hex of stops) assert.ok(ratio(tick, hex) >= 4.5, `the tick ${tick} on ${hex}: ${ratio(tick, hex)}`);
+  assert.doesNotMatch(last(".sticker", "border"), /--c-|--brand|--family/, "not done is a quiet ring, in no colour of the theme");
+  assert.equal(last(".medal-mark", "background"), "var(--gold-medal) center / contain no-repeat"); assert.match(gold, /--gold-medal:url\("data:image[^"]*%23A06A0C/);
+  assert.match(plain(read("schedule-ui.js")), /medalMark\(\), t\("ui_little_wins"\)/); assert.match(plain(read("core.js")), /class: "medal-mark"/);
+  // No palette, theme or mode says it again, neither the rule nor the gold itself: what the page sets for each of them is asked too.
+  for (const [s, b] of all) if (/sticker(?!s)|medal|star-fill|star-mark/.test(s)) assert.doesNotMatch(s + b, /data-ui-|data-mode|--c-|--brand|--series|--who/, s);
+  for (const [name, set] of looks()) for (const k of Object.keys(set)) assert.doesNotMatch(k, /gold|sticker|medal/, `${name} ${k}`);
+  // A child's routine has a gold bar, a grown-up's the ordinary one, on Routines and in Statistics.
+  const code = plain(read("pages/routines.js")), line = /const progressBar = .*/.exec(code)[0], made = vm.runInNewContext(line + ";progressBar", { el: (tag, a, ...kids) => ({ a, kids }), Math });
+  assert.equal(made({ percent: 40 }, true).kids[0].a.class, "bar-fill star-fill"); assert.equal(made({ percent: 40 }).kids[0].a.class, "bar-fill");
+  assert.match(code, /progressBar\(r\.progress, isChildId\(r\.person_id\)\)/); assert.match(plain(read("pages/stats.js")), /progressBar\(h\.progress, isChildId\(h\.person_id\)\)/);
+});
 test("every theme says by night what its button, its words and its titles are, never the ones of the day (seen in dark Snow, 26 Dec 2026)", () => {
   const night = rules(look).find(([s, b]) => s === "html[data-ui-style][data-ui-theme][data-ui-theme][data-ui-scheme][data-mode=dark][data-mode]" && b.includes("--th-board"))[1];
   for (const [k, v] of [["action", "brand"], ["contrast", "brand-ink"], ["label", "ink"], ["hero", "card"], ["rail", "card"], ["panel", "card"]]) assert.ok(night.includes(`--family-${k}:var(--${v});`), k);

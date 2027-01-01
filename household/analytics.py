@@ -10,6 +10,8 @@ The names of measures and groups are chosen from the lists below, never built fr
 import calendar
 from datetime import date, timedelta
 
+from . import db
+
 MEASURES = {
     "spent": "COALESCE(SUM(v.price_cents), 0)",
     "saved": "COALESCE(SUM(p.discount_cents), 0)",
@@ -108,7 +110,8 @@ def waste_cents(conn, first: date, last: date, category=None) -> int:
     """Thrown-away stock at its latest price. A store or person can't be told from a stock event, so those filters skip this."""
     sql = ("SELECT COALESCE(SUM(-e.change * COALESCE((SELECT CAST(x.price_cents AS REAL) / x.quantity FROM purchases x JOIN receipts r ON r.id = x.receipt_id "
            "WHERE x.product_id = e.product_id AND x.price_cents > 0 AND r.voided_at IS NULL ORDER BY r.purchased_on DESC, x.id DESC LIMIT 1), 0)), 0) AS cents "
-           "FROM stock_events e JOIN products d ON d.id = e.product_id WHERE e.reason = 'thrown' AND substr(e.at, 1, 10) BETWEEN ? AND ?")
+           "FROM stock_events e JOIN products d ON d.id = e.product_id WHERE e.reason = 'thrown' "
+           f"AND {db.home_day('e.at')} BETWEEN ? AND ?")
     args = [first.isoformat(), last.isoformat()]
     if category:
         sql += " AND d.category = ?"

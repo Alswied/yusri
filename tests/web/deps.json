@@ -885,6 +885,7 @@
     "counted",
     "el",
     "icon",
+    "medalMark",
     "modal",
     "navSeq",
     "person",
@@ -1110,6 +1111,7 @@
     "viewPurchases"
    ],
    "pages/routines.js": [
+    "isChildId",
     "progressBar",
     "progressText",
     "routineKind",

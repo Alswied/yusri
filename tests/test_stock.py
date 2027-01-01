@@ -760,3 +760,50 @@ def test_a_pack_typed_when_adding_shows_on_stock(client):
     c.post("/api/additions", json={"name": "Fladenbrot", "quantity": 1, "category": "food", "pack_amount": 5, "pack_unit": "piece", "price_cents": 149})
     item = next(i for i in c.get("/api/stock").json() if i["name"] == "Fladenbrot")
     assert (item["quantity"], item["pack_amount"], item["pack_unit"]) == (1, 5, "piece")
+
+
+@pytest.mark.parametrize("before, just_after, evening, month, earlier", [
+    ("2026-12-31T22:30:00+00:00", "2026-12-31T23:30:00+00:00", "2027-01-31T22:30:00+00:00", "2027-01", "2026-12"),  # winter: 23:30, 00:30 on the 1st, and 23:30 on the 31st
+    ("2026-06-30T21:30:00+00:00", "2026-06-30T22:30:00+00:00", "2026-07-31T21:30:00+00:00", "2026-07", "2026-06")])  # summer, two hours from UTC
+def test_half_past_midnight_on_the_first_counts_for_the_new_month(client, monkeypatch, berlin, before, just_after, evening, month, earlier):
+    """Statistics took the day from the UTC time, so what was thrown away at 00:30 on the 1st counted for the month before."""
+    from household import db
+    c, folder = client
+    for name, at in (("Early", before), ("Night", just_after), ("Late", evening)):
+        monkeypatch.setattr(db, "now", lambda at=at: at)
+        assert c.post("/api/additions", json={"name": name, "quantity": 9, "category": "food", "price_cents": 900}).status_code == 201
+        pid = next(s["id"] for s in c.get("/api/stock").json() if s["name"] == name)
+        assert c.post(f"/api/stock/{pid}", json={"change": -2, "reason": "thrown"}).status_code == 201
+        assert c.post(f"/api/tasks/{c.post('/api/tasks', json={'title': name}).json()['id']}/done", json={}).status_code == 200
+    for which, names in ((month, {"Night", "Late"}), (earlier, {"Early"})):
+        got = c.get("/api/stats", params={"first": f"{which}-01", "last": f"{which}-28"}).json()
+        assert {x["product"] for x in got["consumption"]} == names and got["waste_events"] == len(names), which
+        assert got["no_receipt"]["entered"] == 900 * len(names) and sum(t["count"] for t in got["tasks"]) == len(names), which
+    assert {x["name"]: x["date"][:7] for x in c.get("/api/purchases").json()} == {"Early": earlier, "Night": month, "Late": month}
+    assert c.get("/api/purchases/totals").json()["months"] == [month, earlier]
+    # The tile "Thrown away" counts days, not months: it has a price only from a receipt, so its SQL is asked for the days themselves.
+    conn = db.connect(next(folder.rglob("*.db")))
+    days = [r[0] for r in conn.execute(f"SELECT {db.home_day('at')} FROM stock_events WHERE reason = 'thrown' ORDER BY at")]
+    assert [d[5:] for d in days] == ([("12-31"), ("01-01"), ("01-31")] if month.endswith("01") else ["06-30", "07-01", "07-31"])
+    assert conn.execute(f"SELECT {db.home_day('?')}", ("no time", "no time")).fetchone()[0] == "no time"  # what cannot be read keeps its own day
+
+
+def test_the_tile_thrown_away_counts_the_homes_own_day(client, monkeypatch, berlin):
+    from household import db
+    c, _ = client
+    confirm(c, scan(c))
+    item = next(s for s in c.get("/api/stock").json())
+    monkeypatch.setattr(db, "now", lambda: "2026-12-31T23:30:00+00:00")
+    assert c.post(f"/api/stock/{item['id']}", json={"change": -1, "reason": "thrown"}).status_code == 201
+    waste = lambda first, last: c.get("/api/analytics", params={"first": first, "last": last}).json()["now"]["waste"]  # noqa: E731
+    assert waste("2027-01-01", "2027-01-01") > 0 and waste("2026-12-01", "2026-12-31") == 0
+
+
+def test_a_reward_given_after_midnight_has_that_day(client, monkeypatch, berlin):
+    from household import db, stars
+    c, folder = client
+    conn = db.connect(next(folder.rglob("*.db")))
+    who = c.post("/api/people", json={"name": "Mia"}).json()["id"]
+    conn.execute("INSERT INTO rewards (person_id, name, stars, created_at) VALUES (?, 'Ice', 1, ?)", (who, db.now()))
+    conn.execute("INSERT INTO reward_redemptions (reward_id, person_id, name, stars, at) VALUES (last_insert_rowid(), ?, 'Ice', 1, '2026-06-30T22:30:00+00:00')", (who,))
+    assert [x["day"] for x in stars.history(conn, who)] == ["2026-07-01"]

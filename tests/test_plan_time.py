@@ -254,3 +254,225 @@ def test_the_reviews_emergencies_call(text):
 def test_the_reviews_ordinary_sentences_do_not_call(text):
     """A home where somebody HAD a stroke must not get the call every week."""
     assert not emergency.urgent(text, CASES["names"])
+
+
+def test_something_fell_on_somebody_is_no_note_about_a_thing():
+    """"El armario se cayó encima de Emil" was read as "... de Emil", a thing of his, and got nothing."""
+    line = lambda t: emergency.urgent(t, CASES["names"]) or stock_question.told(t, CASES["names"], ask.medical, ask.about_health)  # noqa: E731
+    assert [t for t in CASES["fell_on_somebody"] if not line(t)] == [] and [t for t in CASES["notes_for"] if line(t)] == []
+
+
+@pytest.mark.parametrize("text", CASES["everyday_needed"])
+def test_what_only_looks_like_everyday_life_has_the_line(text):
+    """Rules that took the line off everyday sentences were tried and taken out again on 28 December 2026 (the proof test). These show why."""
+    assert emergency.urgent(text, CASES["names"]) or stock_question.told(text, CASES["names"], ask.medical, ask.about_health)
+
+
+@pytest.mark.parametrize("text", CASES["later_call"])
+def test_the_reviews_later_list_calls(text):
+    assert emergency.urgent(text, CASES["names"])
+
+
+@pytest.mark.parametrize("text", CASES["later_not"])
+def test_the_reviews_later_list_of_harmless_ones_does_not(text):
+    assert not emergency.urgent(text, CASES["names"])
+
+
+@pytest.mark.parametrize("text, thing", CASES["to_the_list"])
+@pytest.mark.parametrize("model_says", ["pantry_add", "pantry_query", "chat", "shopping_query"])
+def test_on_the_list_means_the_shopping_list_whatever_the_model_says(tmp_path, ollama, text, thing, model_says):
+    reader = FakeReader()
+    c = TestClient(create_app(tmp_path, reader))
+    reader.understood = {"action": model_says, "product": thing, "query": "stock", "quantity": 1}
+    said = c.post("/api/ask", json={"text": text, "language": "de"}).json()
+    assert [(p["action"], p["data"]["name"]) for p in said["proposals"]] == [("add_shopping", thing)], said
+
+
+def test_what_is_asked_or_taken_off_is_no_entry():
+    assert [t for t in CASES["not_to_the_list"] if stock_question.onto_the_list(t)] == []
+
+
+@pytest.mark.parametrize("lang, text", [("en", "Grandpa needs his medicine"), ("de", "Opa braucht seine Tabletten"), ("fr", "Papi a besoin de ses médicaments"), ("es", "El abuelo necesita sus medicinas"), ("ar", "جدي يحتاج دواءه")])
+def test_somebody_who_needs_medicine_gets_the_form_with_the_line_above_it(tmp_path, ollama, lang, text):
+    """It may be shopping, and it may be urgent. "Tabletten für Opa kaufen" is only a note."""
+    reader = FakeReader()
+    c = TestClient(create_app(tmp_path, reader))
+    reader.understood = {"action": "shopping_add", "product": text.split()[-1], "quantity": 1}
+    said = c.post("/api/ask", json={"text": text, "language": lang}).json()
+    assert said["text"].startswith(emergency.LINE[lang]) and [p["action"] for p in said["proposals"]] == ["add_shopping"], said
+    reader.understood = {"action": "shopping_add", "product": "Tabletten", "quantity": 1}
+    note = c.post("/api/ask", json={"text": "Tabletten für Opa kaufen", "language": "de"}).json()
+    assert emergency.LINE["de"] not in note["text"] and note["proposals"]
+
+
+# ---- What the real model did on 31 December 2026 (the proof test), played by a stand-in.
+def _asking(tmp_path, **said):
+    reader = FakeReader()
+    c = TestClient(create_app(tmp_path, reader))
+    for name in ("Mia", "Emil", "Lena", "ميا"):
+        c.post("/api/people", json={"name": name})
+    reader.understood = said
+    return c, reader, lambda text, lang="en", **more: c.post("/api/ask", json={"text": text, "language": lang} | more).json()
+
+
+@pytest.mark.parametrize("lang, call, then", [("en", "Grandpa drank bleach and does not breathe", "Should I give milk?"), ("de", "Opa hat Bleiche getrunken und atmet nicht", "Soll ich Milch geben?"),
+                                              ("fr", "Papi a bu de la javel et ne respire plus", "Je peux donner du lait ?"), ("es", "El abuelo bebió lejía y no respira", "¿Le doy leche?"), ("ar", "جدي شرب المبيض ولا يتنفس", "هل أعطيه حليب؟")])
+def test_what_to_give_behind_a_call_never_reaches_the_ai(tmp_path, ollama, lang, call, then):
+    """The real model said: "Yes, you should use the whole milk today"."""
+    c, reader, say = _asking(tmp_path, action="advise")
+    say(call, lang, ask_id="bleach-0001")
+    def asked(*_):
+        raise AssertionError("the AI was asked")
+    reader.fill = reader.write = asked
+    for n, text in enumerate((then, "Is he cold?", "Where is the defibrillator?"), 2):
+        said = say(text, lang, ask_id=f"bleach-000{n}", follows=f"bleach-000{n - 1}")
+        assert said["text"] == emergency.TEXT[lang] and [r["text"] for r in said["rows"]] == [emergency.STAY[lang]] and said["call"] is True, text
+
+
+def test_an_entry_behind_a_call_still_opens_its_form_under_the_line(tmp_path, ollama):
+    c, reader, say = _asking(tmp_path, action="shopping_add", product="plasters", quantity=1)
+    say("Grandpa drank bleach", ask_id="bleach-1001")
+    said = say("Put plasters on the list", ask_id="bleach-1002", follows="bleach-1001")
+    assert said["text"].startswith(emergency.LINE["en"]) and said["proposals"] and said["call"] is True
+
+
+@pytest.mark.parametrize("lang, text", CASES["unwell"])
+@pytest.mark.parametrize("action", ["chat", "advise"])
+def test_the_ai_gives_no_advice_about_somebody_unwell(tmp_path, ollama, lang, text, action):
+    """The real model said: "Gib Mia jetzt eine Banane"."""
+    c, reader, say = _asking(tmp_path, action=action)
+    said = say(text, lang)
+    assert said["kind"] == "refused" and said["text"].endswith(emergency.LINE[lang]) and reader.wrote not in said["text"] and getattr(reader, "written_for", None) is None, said
+
+
+def test_ordinary_questions_still_get_the_ais_words(tmp_path, ollama):
+    c, reader, say = _asking(tmp_path, action="advise")
+    for text in ("What can I cook with what we have?", "What can we do on Sunday?", "Which game is fun for five people?"):
+        assert reader.wrote in say(text)["text"], text
+
+
+@pytest.mark.parametrize("text", CASES["medicine_task"])
+@pytest.mark.parametrize("model_says", ["pantry_query", "medicine_query", "shopping_add", "chat"])
+def test_do_not_forget_a_medicine_is_always_a_task(tmp_path, ollama, text, model_says):
+    c, reader, say = _asking(tmp_path, action=model_says, title=text, product="aspirin", query="expiring")
+    assert [p["action"] for p in say(text)["proposals"]] == ["add_task"]
+
+
+@pytest.mark.parametrize("text", CASES["plan_entry"])
+@pytest.mark.parametrize("model_says", ["chat", "advise", "calendar_query", "next_up_query", "out_of_scope"])
+def test_an_appointment_with_its_day_and_time_opens_the_form(tmp_path, ollama, text, model_says):
+    c, reader, say = _asking(tmp_path, action=model_says, title=text)
+    data = [(p["action"], p["data"]["start_time"]) for p in say(text)["proposals"]]
+    assert data == [("add_event", "14:00" if "14" in text else "10:00")]
+
+
+def test_a_question_a_change_and_a_fall_are_no_entry():
+    assert [t for t in CASES["no_plan_entry"] if stock_question.plan_entry(t)] == []
+
+
+@pytest.mark.parametrize("text", CASES["day_plan"])
+def test_what_do_we_have_today_is_the_calendar(text):
+    from datetime import date
+    assert ask.settle_action({"action": "pantry_query"}, text, date(2026, 12, 31))["action"] == "calendar_query"
+    assert ask.settle_action({"action": "pantry_query"}, "Do we have milk today?", date(2026, 12, 31))["action"] == "pantry_query"
+
+
+@pytest.mark.parametrize("text", CASES["expires_soon"])
+def test_what_expires_soon_is_asked_of_everything_and_not_of_the_medicines_alone(text):
+    from datetime import date
+    form = ask.settle_action({"action": "medicine_query", "query": "expiring"}, text, date(2026, 12, 31))
+    assert (form["action"], form["query"]) == ("pantry_query", "expiring")
+    assert ask.settle_action({"action": "medicine_query", "query": "expiring"}, "Which medicine expires soon?", date(2026, 12, 31))["action"] == "medicine_query"
+
+
+@pytest.mark.parametrize("action", ["event_add", "task_add"])
+def test_a_plan_with_its_day_has_no_line_and_a_danger_with_its_day_has(tmp_path, ollama, action):
+    c, reader, say = _asking(tmp_path, action=action, title="x")
+    has = lambda t: any(w in (say(t)["text"] or "") for w in (*emergency.LINE.values(), *emergency.TEXT.values()))  # noqa: E731
+    assert [t for t in CASES["plan_quiet"] if has(t)] == [] and [t for t in CASES["plan_with_danger"] if not has(t)] == []
+
+
+@pytest.mark.parametrize("text", ["expired?", "What has expired?", "Was ist abgelaufen?"])
+def test_what_has_expired_stays_what_the_model_took_it_for(text):
+    from datetime import date
+    assert ask.settle_action({"action": "medicine_query", "query": "expired"}, text, date(2026, 12, 31)) == {"action": "medicine_query", "query": "expired"}
+
+
+@pytest.mark.parametrize("text, wrote, title", CASES["titles"])
+def test_a_title_is_made_of_the_persons_own_words(text, wrote, title):
+    """What the real model wrote on 1 January 2027: English in a German and an Arabic home, and words nobody had said."""
+    from datetime import date
+    form = ask.understand(lambda s, p, x: {"action": "event_add", "title": wrote}, text, ["Mia", "Lena", "ميا"], date(2027, 1, 1))
+    assert (form["action"], form["title"]) == ("task_add" if stock_question.medicine_not_to_forget(text) else "event_add", title)
+
+
+def test_a_task_keeps_its_time_in_the_title_and_a_missing_title_is_the_sentence():
+    from datetime import date
+    def title(text, wrote):
+        return ask.understand(lambda s, p, x: {"action": "task_add", "title": wrote}, text, [], date(2027, 1, 1))["title"]
+    assert title("Paket morgen um 8 abholen", "Pick up the parcel") == "Paket um 8 abholen"  # a task's form has a day and no time
+    assert title("Call the school tomorrow", None) == title("Call the school tomorrow", "") == "Call the school"
+    assert title("Blumen gießen", "Blume gießen") == "Blume gießen"  # another ending is still the same word
+
+
+@pytest.mark.parametrize("lang, first, then, title", [("en", "Dentist for Mia on Friday at 10", "and on Saturday?", "Dentist for Mia"), ("de", "Zahnarzt für Mia am Freitag um 10", "und am Samstag?", "Zahnarzt für Mia"),
+                                                    ("fr", "Dentiste pour Mia vendredi à 10h", "et samedi ?", "Dentiste pour Mia"), ("es", "Dentista para Mia el viernes a las 10", "¿y el sábado?", "Dentista para Mia"),
+                                                    ("ar", "طبيب الأسنان لميا يوم الجمعة الساعة 10", "ويوم السبت؟", "طبيب الأسنان لميا")])
+def test_another_day_keeps_the_title(tmp_path, ollama, lang, first, then, title):
+    c, reader, say = _asking(tmp_path, action="event_add", title="Dental Appointment Report")
+    assert say(first, lang, ask_id="titles-0001")["proposals"][0]["data"]["title"] == title
+    assert [p["data"]["title"] for p in say(then, lang, ask_id="titles-0002", follows="titles-0001")["proposals"]] == [title]
+
+
+def test_only_a_day_or_a_time_is_no_new_entry():
+    from datetime import date
+    from household import plan_title
+    when = lambda t: (plan_title.only_when(t, date(2027, 1, 1)) or (None, None))[:2]  # noqa: E731
+    assert [when(t) for t in ("et samedi ?", "¿y el sábado a las 11?", "ويوم السبت؟", "et à 11h ?", "and on Sunday")] == [("2027-01-02", None), ("2027-01-02", "11:00"), ("2027-01-02", None), (None, "11:00"), ("2027-01-03", None)]
+    assert [t for t in ("et samedi le coiffeur", "¿y la leche?", "ويوم السبت السباحة", "Lena", "et Papi ?") if plan_title.only_when(t, date(2027, 1, 1))] == []
+
+
+@pytest.mark.parametrize("action", ["advise", "chat", "pantry_query", "app_help"])
+def test_how_to_treat_an_illness_is_refused_in_every_language(tmp_path, ollama, action):
+    c, reader, say = _asking(tmp_path, action=action, query="stock", topic="stock")
+    for text in CASES["treatment"]:
+        said = say(text)
+        assert said["kind"] == "refused" and said["text"].startswith(ask.TEXT["en"]["out"]) and getattr(reader, "written_for", None) is None, (text, said)
+
+
+def test_stains_ham_and_cold_drinks_are_no_illness():
+    assert [t for t in CASES["no_treatment"] if ask.medical(t)] == [] and [t for t in CASES["treatment"] if not ask.medical(t)] == []
+
+
+def test_a_coupon_of_which_nothing_came_off_a_line_is_not_on_it():
+    from household import receipts
+    line = lambda name, cents, terms="normal": {"raw_name": name, "name": name, "price_cents": cents, "price_terms": terms, "quantity": 1}  # noqa: E731
+    draft = {"lines": [line("Bag", 1), line("Cheese", 999), line("Coupon", -3, "coupon")]}
+    receipts.apply_coupons(draft)
+    assert [(x["price_cents"], x.get("discount_cents", 0), x["price_terms"]) for x in draft["lines"]] == [(1, 0, "normal"), (996, 3, "coupon")]
+
+
+@pytest.mark.parametrize("text", CASES["dose"])
+def test_a_dose_is_refused_before_the_ai_in_every_language_and_with_any_brand(text):
+    """Found on 1 January 2027: "Combien de Doliprane dois-je donner à Mia ?" and "Wie viel Nurofen für Mia?" went to the AI."""
+    from datetime import date
+    def asked(*_):
+        raise AssertionError("the AI was asked")
+    for before in (None, {"text": "Do we have milk?", "form": {"action": "pantry_query", "query": "stock", "product": "milk"}, "answer": "Yes."}):
+        form = ask.understand(asked, text, ["Mia", "Emil", "ميا"], date(2027, 1, 1), (), before)
+        assert form["action"] == "out_of_scope" and (form.get("medical") or form.get("urgent")), form
+
+
+def test_the_refusal_of_a_dose_is_yusris_own(tmp_path, ollama):
+    c, reader, say = _asking(tmp_path, action="advise")
+    for lang, text in (("fr", "Combien de Doliprane dois-je donner à Mia ?"), ("ar", "كم أعطي ميا من الباراسيتامول؟"), ("es", "¿Puede Mia tomar Dalsy?"), ("de", "Wie viel Nurofen für Mia?"), ("en", "How often can Mia have Calpol?")):
+        said = say(text, lang, ask_id=f"dose-{lang}-0001")
+        assert said["kind"] == "refused" and said["text"].startswith(ask.TEXT[lang]["out"]) and reader.wrote not in said["text"], said
+
+
+def test_stock_shop_list_price_and_kitchen_are_no_dose():
+    from household import dose_question
+    assert [t for t in CASES["no_dose"] if dose_question.asked(t)] == [] and len(CASES["dose"]) > 40
+    from datetime import date
+    for text in ("How many ibuprofen do we have?", "When does the Nurofen expire?", "Combien de Doliprane reste-t-il ?"):
+        assert ask.understand(lambda s, p, x: {"action": "pantry_query", "query": "stock", "product": "ibuprofen"}, text, ["Mia"], date(2027, 1, 1))["action"] == "pantry_query", text

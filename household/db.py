@@ -1076,6 +1076,16 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def home_day(at: str) -> str:
+    """SQL for the home's own day of a stored moment. Moments are stored in UTC, so what is done at half past midnight on the 1st would otherwise count for
+    the day, and the month, before. A moment SQLite cannot read keeps the day it is written with."""
+    return f"COALESCE(date({at}, 'localtime'), substr({at}, 1, 10))"
+
+
+def home_month(at: str) -> str:
+    return f"substr({home_day(at)}, 1, 7)"
+
+
 def new_uuid() -> str:
     """A row's name across devices (migration 66). The same shape the migration's own SQL makes."""
     return str(uuid.uuid4())

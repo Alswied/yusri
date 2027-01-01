@@ -12,7 +12,7 @@ import { cheapestCard } from "./extras.js";
 import { pick } from "./home.js";
 import { backTo, setBackTo } from "./models.js";
 import { viewPurchases } from "./purchases.js";
-import { progressBar, progressText, routineKind, stats } from "./routines.js";
+import { isChildId, progressBar, progressText, routineKind, stats } from "./routines.js";
 import { drawReview, openReviewLine, field, fillOtherNames, receiptLanguage } from "./scan.js";
 
 const STAT_SECTIONS = ["overview", "explore", "prices", "use", "people_tasks"];
@@ -28,7 +28,7 @@ function routineStatRows(habits, names) {
   const pct = (h) => h.progress.percent ?? -1;
   const order = { name: (a, b) => a.name.localeCompare(b.name), most: (a, b) => pct(b) - pct(a) || a.name.localeCompare(b.name), least: (a, b) => pct(a) - pct(b) || a.name.localeCompare(b.name) };
   return shownHabits.sort(order[stats.rsort] || order.name).map((h) => el("div", { class: "line" },
-    el("div", { class: "bold" }, h.name), el("div", { class: "small" }, [!stats.person && (names.get(h.person_id) || t("everyone")), progressText(h.progress)].filter(Boolean).join(" · ")), progressBar(h.progress)));
+    el("div", { class: "bold" }, h.name), el("div", { class: "small" }, [!stats.person && (names.get(h.person_id) || t("everyone")), progressText(h.progress)].filter(Boolean).join(" · ")), progressBar(h.progress, isChildId(h.person_id))));
 }
 function statRange() {
   const today = new Date(), iso = isoDay(today), y = today.getFullYear(), m = today.getMonth();

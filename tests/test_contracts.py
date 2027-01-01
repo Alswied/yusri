@@ -3,6 +3,8 @@
 """C1–C7: contracts, papers and warranties. The last day to cancel is plain date arithmetic on the family's own data,
 costs keep their price history and stay apart from receipt spending, a child never sees any of it, deleting a child
 keeps the family's costs right, and a scan keeps only what stands in the page's text."""
+import json
+import pathlib
 import sqlite3
 from datetime import date, timedelta
 
@@ -315,3 +317,82 @@ def test_the_statistics_figure_for_contracts_is_one_row_that_opens_contracts():
     assert ".link-card:hover { border-color:var(--brand); }" in (pathlib.Path(__file__).parent.parent / "household/web/style.css").read_text()
     assert '[el("p", { class: "small" }, t("no_period_data")), contractsCard()]' in page  # shown with no receipts too
     assert 'show(backTo ? backLink() : backToMore("contracts")' in (pathlib.Path(__file__).parent.parent / "household/web/pages/contracts.js").read_text()
+
+
+# --- What a contract costs (1 January 2027): the real model looked for a routine called gym, and explained Yusri for the internet.
+COSTS = json.loads((pathlib.Path(__file__).parent / "ask_after_call.json").read_text("utf-8"))
+
+
+def _paid(c):
+    for name, provider, category, cents in (("Gym", "Kraftraum", "other", 2990), ("Internet 100", "Netlink", "subscription", 3990), ("Family mobile plan", "Mobilring", "phone", 2490), ("Strom Basis", "Stadtwerk", "energy", 8100)):
+        assert c.post("/api/contracts", json={"name": name, "provider": provider, "category": category, "price_cents": cents}).status_code == 201
+    c.post("/api/people", json={"name": "Mia"})
+
+
+@pytest.mark.parametrize("action", ["routine_query", "app_help", "chat", "report"])
+def test_what_a_contract_costs_is_told_by_code(asked, action):
+    from household import cost_question
+    c, reader, _ = asked
+    _paid(c)
+    asks_of = {"gym": ("Gym", "29.90"), "internet": ("Internet 100", "39.90"), "power": ("Strom Basis", "81.00"), "phone": ("Family mobile plan", "24.90")}
+    for text in COSTS["contract_cost"]:
+        name, price = asks_of[cost_question.kind(text, ["Mia"])]
+        r = asks(c, reader, text, action=action, topic="inside", product="gym")
+        assert r["text"].startswith(f"{name}: {price}") and r["open"] == "contracts", (text, r)
+    for text, name in (("How much is Kraftraum?", "Gym"), ("Was kostet Netlink?", "Internet 100")):
+        assert asks(c, reader, text, action=action)["text"].startswith(f"{name}: "), text
+
+
+def test_other_costs_routines_and_yusris_price_go_their_old_way(asked):
+    from household import ask, cost_question
+    c, reader, folder = asked
+    _paid(c)
+    paid = ask.paid_for(db.connect(folder / "household.db"), date.today())
+    assert len(paid) == 4 and [t for t in COSTS["no_contract_cost"] if cost_question.which(t, ["Mia"], paid) or cost_question.kind(t, ["Mia"])] == []
+    c.post("/api/contracts", json={"name": "Milk delivery", "provider": "Farm", "price_cents": 900})  # milk is still the thing one buys
+    assert not cost_question.which("How much is the milk?", [], ask.paid_for(db.connect(folder / "household.db"), date.today()))
+
+
+def test_a_cost_without_its_contract_is_no_routine_and_no_lesson_about_yusri(asked):
+    c, reader, _ = asked
+    c.post("/api/contracts", json={"name": "Streaming", "price_cents": 1299})
+    for text, action in (("How much is the gym?", "routine_query"), ("What does the internet cost us?", "app_help")):
+        r = asks(c, reader, text, action=action, topic="inside", product="gym")
+        assert r["open"] == "contracts" and [x["text"] for x in r["rows"]] == ["Streaming"], r
+    reader.wrote = "I do not know."
+    assert "I do not know." in asks(c, reader, "How much is the gym?", action="chat")["text"]
+
+
+def test_a_child_hears_the_same_whether_there_is_such_a_contract_or_not(asked):
+    from household import ask, pin
+    c, reader, folder = asked
+    def nobody(*_):
+        raise AssertionError("the AI was asked")
+    conn, said = db.connect(folder / "household.db"), []
+    for _ in range(2):
+        token = pin.signed_in.set({"id": 9, "child": True, "may": {}})
+        try:
+            for text in ("How much is the gym?", "What does the internet cost us?"):
+                form = ask.understand(nobody, text, [], date.today(), paid=ask.paid_for(conn, date.today()))
+                said.append(ask.answer(conn, form, text, "en", None, date.today(), None))
+        finally:
+            pin.signed_in.reset(token)
+        _paid(c)
+    assert said[:2] == said[2:] and all(s["kind"] == "refused" and s["text"] == ask.TEXT["en"]["child_never"] and not s["rows"] for s in said)
+
+
+@pytest.mark.parametrize("action", ["chat", "advise"])
+def test_an_amount_the_ai_made_up_is_not_shown(asked, action):
+    c, reader, _ = asked
+    _paid(c)
+    for wrote in ("The gym is about 45 € a month.", "You pay $7 a week.", "Das kostet 1.250,00 Euro.", "يكلف ٤٥ يورو."):
+        reader.wrote = wrote
+        assert wrote not in asks(c, reader, "Which sport is good for us?", action=action)["text"], wrote
+    for wrote in ("Your gym costs 29,90 € a month.", "You pay €39.90 for it.", "Swimming is good for everybody."):
+        reader.wrote = wrote
+        assert wrote in asks(c, reader, "Which sport is good for us?", action=action)["text"], wrote
+
+
+def test_the_same_amount_written_another_way_is_known():
+    from household import ask
+    assert not ask.invented_money("It is 29,9 € or EUR 1.234,50", "29.90 and 1234.50") and ask.invented_money("It is 30 €", "29.90") and not ask.invented_money("In 30 days", "")

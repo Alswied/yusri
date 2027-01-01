@@ -69,3 +69,8 @@ test("own dates update the figures once both are there and in order, with no App
   c.setDate("first", ""); assert.equal(drawnTimes, 1);
   assert.doesNotMatch(src, /stat_apply/);
 });
+
+test("a tile's arrow has its own room beside the label, and a long German word breaks at a syllable", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../household/web/style.css"), "utf8"), rule = /\.tiles \.tile-link > \.small \{([^}]*)\}/.exec(css)?.[1] || "";
+  assert.match(rule, /padding-inline-end:\s*1[6-9]px|padding-inline-end:\s*2\dpx/); assert.match(rule, /hyphens:\s*auto/);
+});

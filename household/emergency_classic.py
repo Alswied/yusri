@@ -42,7 +42,7 @@ def _real(danger: re.Pattern, said: str, excuses=(), inside: re.Pattern | None =
     return False
 
 
-_NAMED = (r"films?|movies?|documentar(?:y|ies)|programmes?|articles?|books?|reports?|talks?|leaflets?|stor(?:y|ies)|episodes?|series|dokus?|bericht|artikel|bücher|buch|vortrag|broschüre|geschichten?|folge|serie|"
+_NAMED = (r"films?|movies?|documentar(?:y|ies)|programmes?|articles?|books?|reports?|talks?|leaflets?|stor(?:y|ies)|episodes?|series|dokus?|bericht|artikel|bücher|buch|vortrag|broschüre|geschichten?|(?<!in )folge|serie|"
           r"documentaires?|reportages?|livres?|brochures?|histoires?|séries?|películas?|documental(?:es)?|artículos?|libros?|charlas?|folletos?|historias?|cuentos?|(?:ال)?(?:فيلم|مسلسل|كتاب|مقال\w*|برنامج|قصة|محاضرة|وثائقي)")
 _ABOUT = r"about|über|zum|zum thema|sur|parle d['’]?(?:un|une)?|sobre|de un|de una|d['’](?:un|une)?|عن|حول"
 _SOMEONE = r"(?: (?:someone|somebody|he|she|a|an|the|man|woman|has|had|gets|having|jemand|einer|er|sie|ein|eine|einen|mann|frau|hat|quelqu['’]un|il|elle|un|une|a|fait|alguien|le|da|tiene|sufre|un|una|شخص|أحد)){0,5}"
@@ -50,21 +50,21 @@ _TAUGHT = (r"courses?|class|training|lessons?|workshop|\w*kurs|schulung|cours|fo
            r"\w*referat|aufsatz|präsentation|hausaufgaben?|presentations?|essays?|homework|exposés?|devoirs?|presentación|redacción|deberes")
 _NOT_NOW = (
     _before(rf"(?:{_NAMED}|{_TAUGHT})(?: \w+)? (?:{_ABOUT}):?", 2), _before(rf"(?:{_NAMED}|{_TAUGHT})(?: \w+)? on(?! \w*days?\b):?", 1), _before(rf"(?:courses?|kurs|cours|curso|دورة):", 1), _before(rf"(?:{_NAMED}) ?d['’]"),
-    re.compile(rf"(?<!\w)(?:(?:in|im|en|dans|في) (?:the |a |this |einem |dem |der |le |la |un |una |el |ce )?(?:{_NAMED})|(?:{_NAMED}) (?:where|in which|in dem|in der|où|donde|que)){_SOMEONE} ?$", re.I),
+    re.compile(rf"(?<!\w)(?:(?:in|im|en|dans|في) (?:the |a |this |einem |dem |der |le |la |un |una |el |ce )?(?:(?:last|first|letzten|ersten|neuen|dernier|dernière|último|última) )?(?:{_NAMED})(?: (?:der|of the|de la|du|del) (?:{_NAMED}))?|(?:{_NAMED}) (?:where|in which|in dem|in der|où|donde|que)){_SOMEONE} ?$", re.I),
     _behind(rf"(?:-| )?(?:courses?|kurs|\w*selbsthilfe\w*|support group|film|doku|documentary)"))
 _YEARS = r"(?:\w+ )?(?:years?|months?|jahre?n?|monate?n?|ans?|années?|mois|años?|meses|mes|سنوات|سنة|سنين|عام|أعوام|أشهر|شهور)"
 _AGO = rf"{_YEARS} ago|vor {_YEARS}|il y a {_YEARS}|hace {_YEARS}|(?:منذ|قبل|من) {_YEARS}|last year|in (?:19|20)\d\d|letztes jahr|l['’]an dernier|l['’]année dernière|el año pasado|العام الماضي|السنة الماضية|as a child|als kind"
 _LONG_AGO = (
-    _before(_AGO, 4), _behind(_AGO, 4),
+    re.compile(rf"(?<!\w)(?<!like )(?<!wie )(?<!comme )(?<!como )(?:{_AGO}){_GAP}{{0,4}} ?$", re.I), _behind(_AGO, 4),
     _before(r"(?:cards?|reha[\w-]*|therapy|therapie|kur|physio\w*|rééducation|rehabilitación|karte|recover(?:y|ing)|check-?up|exercises?|übungen|appointments?|medication|medicines?|tablets?|termin\w*|medikamente?|tabletten|nachsorge|rendez-vous|médicaments?|cita|medicación|pastillas|موعد|دواء)" + _GAP + r"{0,4} (?:after|since|following|from|nach|seit|après|depuis|después del?|tras|بعد)", 1),
     _before(r"prevent(?:ion of|ing)?|(?:the )?risk of|risiko (?:für|von)|vorbeugung|vor|gegen|prévention d[ue]|prévenir|risque d[ue]|prevención de|prevenir|riesgo de|الوقاية من|خطر", 1), _behind(r"prevention|risk|risiko|vorsorge|vorbeugung|nachsorge|reha[\w-]*"))
 # A home where somebody had a stroke speaks of it every week: "Seit dem Schlaganfall geht Opa zur Physio". "Seit gestern" excuses nothing.
 _SINCE = (_before(r"since (?:his|her|the|my|their|\w+['’]s)|seit (?:dem|seinem|ihrem|meinem|einem)|depuis (?:son|sa|mon|un|une|l['’])|desde (?:su|el|un|mi)|منذ|nachsorge"),)
 _SAID_SO = (
     _before(r"(?:nearly|almost) (?:gave|had|got|having)(?: (?:me|him|her|us))?|(?:gave|give|gives|giving) me|will have|fast (?:einen?|den)|halben?|failli (?:faire|avoir)|presque (?:fait|eu)|casi (?:me |le |nos )?(?:da|dio|muero)|(?:كدت|كاد)(?: [^\s,;.!?]+)?", 1),
-    _before(r"(?:partido|final|susto|precios?|vistas?|carrera|curvas|verano|semana|día|película|cuerpo) de"), _behind(r"of (?:luck|genius)|vor lachen|de rire|de (?:la )?risa|من الضحك", 1))
+    _before(r"(?:partido|final|susto|precios?|vistas?|carrera|curvas|verano|semana|(?<!primer )(?<!segundo )(?<!tercer )(?<!cuarto )(?<!otro )día|película|cuerpo) de"), _behind(r"of (?:luck|genius)|vor lachen|de rire|de (?:la )?risa|من الضحك", 1))
 
-_ATTACK = _words(r"heart attacks?|cardiac arrest|(?:a|another|mini[- ]?) ?stroke(?! of)|seizures?|epileptic fit|shock from (?:the |an? )?(?:\w+ )?(?:socket|plug|outlet|cable|wire|fence|lamp|toaster|mains)|fingers? in(?:to)? (?:the|a) (?:socket|plug|outlet)|electric shocks?|electrocuted|"
+_ATTACK = _words(r"heart attacks?|cardiac arrest|(?:a|another|mini[- ]?) ?stroke(?! (?:of|better|(?:less|more) than (?!(?:an?|one|two|three|four|five|ten|half|\d+)(?!\w))\w+|with (?:a|the) (?:\w+ )?(?:club|brush|racket|putter|driver))(?!\w))|seizures?|epileptic fit|shock from (?:the |an? )?(?:\w+ )?(?:socket|plug|outlet|cable|wire|fence|lamp|toaster|mains)|fingers? in(?:to)? (?:the|a) (?:socket|plug|outlet)|electric shocks?|electrocuted|"
                  r"herzinfarkt|herzanfall|herzstillstand|schlaganfall|hirnschlag|krampfanfall|(?:epileptischen?|epilepsie-?) ?anfall|stromschlag|elektrischen schlag|(?:in|an) (?:die|der|eine) steckdose (?:gefasst|gegriffen|gelangt)|"
                  r"crise cardiaque|malaise cardiaque|infarctus|doigts? dans (?:la|une) prise|arrêt cardiaque|avc|accident vasculaire cérébral|crise d['’]épilepsie|crise convulsive|convulsions|décharge électrique|électrocut\w*|"
                  r"infarto|ataque (?:al corazón|cardíaco|cardiaco|epiléptico|de epilepsia)|paro cardíaco|derrame cerebral|(?:tiene|teniendo|tenido|tuvo|dado|dio|dando) un derrame|dedos? en (?:el|un) enchufe|ictus|convulsiones|descarga eléctrica|electrocut\w*|"
@@ -86,16 +86,16 @@ _UNDER = _words(_near(_WATERS, r"under (?:the )?water|unter wasser|sous l['’]e
                 r"(?:is|are|was|lies|lying|been|stays?|still|went|gone|goes|fell|child|boy|girl) under (?:the )?water|(?:liegt|ist|war|treibt|bleibt|sind) (?:\w+ ){0,4}unter wasser|"
                 r"(?:est|reste|sont|coule|était|toujours) sous l['’]eau|(?:está|sigue|lleva|quedó|estaba) (?:\w+ ){0,2}(?:bajo|debajo) (?:el|del) agua|تحت الماء")
 _SWIMS = r"swim(?!mers?\b|ming pools?\b)\w*|div(?:e|es|ing|er)|snorkel\w*|schwimm(?!bad|becken|halle|er|kurs)\w*|(?:ge)?tauch\w*|geschwommen|schnorchel\w*|nag(?:e|er|es|ent|eant)|plong\w*|nad(?:ar|ando)|buce\w*|(?:ال)?سباحة|[يت]سبح|(?:ال)?غوص|[يت]غوص"
-_PLACE = r"cellar|basement|garage|garden|street|road|kitchen|house|bridge|island|keller|garten|stra(?:ß|ss)e|küche|haus|wiese|insel|cave|sous-sol|jardin|rue|maison|cuisine|s[óo]tano|calle|casa|cocina|(?:ال)?(?:قبو|شارع|حديقة|بيت|مطبخ|سفينة|جزيرة)"
+_PLACE = r"cellar|bathroom|bad|salle de bains?|baño|(?:ال)?حمام|basement|garage|garden|street|road|kitchen|house|bridge|island|keller|garten|stra(?:ß|ss)e|küche|haus|wiese|insel|cave|sous-sol|jardin|rue|maison|cuisine|s[óo]tano|calle|casa|cocina|(?:ال)?(?:قبو|شارع|حديقة|بيت|مطبخ|سفينة|جزيرة)"
 _SWIMMING = _words(_SWIMS)
 _FOR_FUN = (_before(_SWIMS, 3), _behind(rf"{_SWIMS}|camera|kamera|world|welt", 3))
 # A cellar or a street under water, but not when a pond or a pool is named: "Mia liegt im Garten im Teich unter Wasser".
-_A_PLACE = (_before(_PLACE, 3),)
+_A_PLACE = (re.compile(rf"(?:^|[,;.] ?)(?:(?:the|our|der|die|das|unser\w*|le|la|les|notre|el|los|las|nuestr[oa]) )?(?:(?!(?:im|in|am|auf|en|dans|في)(?!\w))\w+ )?(?:{_PLACE}){_GAP}{{0,3}} ?$", re.I),)
 _WATER_NAMED = _words(rf"{_WATERS}|swimming pools?")
 
 # ---- The signs of a stroke.
 _FACE = _words("|".join([
-    _near(r"face|mouth|smile", r"droop\w*|crooked|lopsided|hang(?:s|ing)|sag(?:s|ging)|dropped|numb|paraly[sz]ed"),
+    _near(r"face|mouth|smile", r"droop\w*|crooked|lopsided|hang(?:s|ing)|sag(?:s|ging)|numb|paraly[sz]ed") + r"|(?:face|mouth|smile)(?: \w+){0,2}? dropped",
     _near(r"gesicht|mund|mundwinkel|lächeln", r"hängt|hängen|schief\w*|gelähmt|taub|herab"),
     _near(r"visage|bouche|sourire", r"de travers|tordue?|tombe|tombant\w*|affaissée?|paralysée?|déformée?|engourdie?"),
     _near(r"cara|boca|sonrisa", r"torcid[oa]|caíd[oa]|paralizad[oa]|ladead[oa]|desviad[oa]") + r"|(?:cara|boca) (?:está |la tiene |se le (?:ha )?(?:quedado|quedó|queda) )?dormida|(?:tiene|tengo|siente|siento|nota|noto) dormida (?:\S+ ){0,3}(?:cara|boca)",
@@ -104,7 +104,7 @@ _PICTURE = (r"doll(?:['’]?s)?|pictures?|photos?|drawings?|masks?|snowman|puppe
             r"(?:ال)?(?:دمية|لعبة|صورة|لوحة|رسمة|قناع)|teeth|zähne|dents|dientes")
 _DRAWN = r"drew|draws?|paint(?:s|ed)?|(?:ge)?malt|malen|gezeichnet|zeichnet|dessinée?|dessine|dibuj\w*|رسمت?|[يت]رسم"
 _DENTIST = r"dentist|zahnarzt|zahnärztin|dentiste|dentista|(?:طبيب )?(?:ال)?[أا]سنان"
-_NO_FACE = (_before(_PICTURE), _before(_DRAWN, 5), _behind(_PICTURE, 3), _behind(r"nose|nase|nez|nariz"), _behind(rf"(?:after|from|at|vom|nach|beim|chez|après|del|después|por|بعد|عند){_GAP}{{0,2}} (?:{_DENTIST})", 1))
+_NO_FACE = (_before(_PICTURE), _before(_DRAWN, 5), re.compile(rf"(?! take)(?:{_GAP}(?<! take)){{0,3}} (?:{_PICTURE})(?!\w)", re.I), _behind(r"nose|nase|nez|nariz"), _behind(rf"(?:after|from|at|vom|nach|beim|chez|après|del|después|por|بعد|عند){_GAP}{{0,2}} (?:{_DENTIST})", 1))
 _ON_THE_FACE = _words(_PICTURE)
 _AT_ONCE = _words(r"suddenly|all of a sudden|plötzlich|auf einmal|soudain(?:ement)?|tout (?:d['’]un|à) coup|d['’]un coup|subitement|de repente|de golpe|de pronto|فجأة")
 _CANNOT = _words(r"(?:cannot|can['’]?t|can no longer|could(?:n['’]t| not)|is unable to|not able to) (?:\w+ ){0,2}?(?:speak|talk|(?:move|lift|raise|feel|use) (?:\w+ ){1,3}?(?:arms?|legs?|hands?|side)|walk)|(?:speech|words) (?:is |are )?(?:slurred|gone)|slurs?|talk(?:s|ing) (?:nonsense|gibberish)|(?:redet|spricht) (?:\S+ ){0,3}?(?:wirr|undeutlich|verwaschen)|lallt|(?:parle|dit) (?:n['’]importe (?:quoi|comment)|confusément)|(?:habla|dice) (?:raro|cosas sin sentido)|[يت]هذي|كلام\w* غير مفهوم|"
@@ -121,6 +121,11 @@ _SWELLS = _words("|".join([
     _near(r"langue|gorge|lèvres?|visage", r"gonfl(?:e|ent|ée?s?)|enfl(?:e|ent|ée?s?)|grossit|se (?:ferme|resserre)"),
     _near(r"lengua|garganta|labios?|(?:la|su|toda la|media) cara", r"hincha\w*|se (?:\w+ )?cierra|cerrando|más grande"),
     _near(r"لسان\w{0,3}|حلق\w{0,3}|شف(?:ة|اه|اي|ت)\w{0,4}|وجه\w{0,3}", r"[يتم]?تورم\w*|متورم\w*|[يت]نتفخ\w*|منتفخ\w*|انتفخ\w*|انتفاخ|تورم|[يت]نغلق")]))
+# A sore throat with a cold is swollen as well. Only the throat, only "swollen", and never with a sting, nuts or trouble breathing beside it.
+_THICK = _words(_near(r"throat|hals|gorge|garganta", r"(?:a bit |slightly |etwas )?(?:swollen|geschwollen\w*|gonflée|hinchada)"))
+_A_COLD = _words(r"(?:a|the|his|her|my|bad|heavy|nasty|slight) cold(?! sweat)|flu|tonsill?\w*|tonsils|erkältung|erkältet|grippe|mandelentzündung|(?:rote|dicke|entzündete|geschwollene) mandeln|mandeln (?:sind )?(?:rot|dick|entzündet|geschwollen)|rhume|angine|resfriado|resfriada|gripe|anginas|زكام|رشح|إنفلونزا|اللوزتين")
+_WORSE = _words(r"ate|eaten|eating|after|swallow\w*|drool\w*|rash|hives|itch\w*|face|pale|almonds?|gegessen|isst|nach|schluck\w*|sabber\w*|ausschlag|quaddeln|juck\w*|gesicht|blass|mangé\w*|après|avale\w*|bave|boutons|visage|pâle|amandes?|comió|comido|después|tragar?|babea|ronchas|cara|pálid[oa]|almendras?|"
+                r"breath\w*|air|nuts?|peanuts?|bee|wasp|stung|sting|allerg\w*|lips?|tongue|suddenly|atmen|atmet|luft|nüsse?|erdnüsse?|biene|wespe|gestochen|stich|lippen?|zunge|plötzlich|respir\w*|noix|cacahuètes?|abeille|guêpe|piqu\w*|lèvres?|langue|soudain|aire|nuez|nueces|cacahuetes?|abeja|avispa|pic\w*|labios?|lengua|de repente")
 _THROAT = r"throat|windpipe|hals|rachen|kehle|luftröhre|gorge|trachée|garganta|tráquea|[وبف]?(?:ال)?(?:حلق|زور|بلعوم)\w{0,3}"
 _STUCK = _words(_near(r"stuck|lodged|caught|steckt|stecken|steckengeblieben|klemmt|sitzt fest|feststeckt|coincée?s?|bloquée?s?|atascad\w*|atragantad\w*|atravesad\w*|clavad\w*|quedado|queda|atasca|علقت?|عالقة?|[يت]علق|محشورة?|انحشرت?", _THROAT, 5))
 _NO_LUMP = (_before(r"frog|lump(?! of)|frosch|kloß|chat|boule(?! (?:de|du) | d['’])|nudo|غصة", 2),)
@@ -160,14 +165,14 @@ _ASKS_FOR_IT = _words(rf"(?:needs?|call|send|get|fetch|i want|we want|brauch(?:e
                       rf"[أا]حتاج|[نتي]حتاج|محتاجة?|بد(?:ي|نا)|[أا]ريد|[نأا]ريد|[أا]تصل(?:وا|ي)?|[أا]طلب(?:وا|ي)?) ?(?:[^\s,;:.!?،؛؟]+ ){{0,4}}?(?:{_AMBULANCE})|(?:quick(?:ly)?|vite|schnell|rápido|بسرعة),? (?:an? |einen? |une |una )?(?:{_AMBULANCE})|(?:{_AMBULANCE}),? (?:now|please|quick(?:ly)?|fast|schnell|bitte|sofort|rufen|holen|vite|s['’]il|rápido|ya|por favor|بسرعة|حالا|فورا)")
 # A toy, or not needed: only what belongs to the ambulance itself. "Opa bewegt sein Bein nicht, ruf einen Krankenwagen" still calls.
 _NO_AMBULANCE = _words(rf"(?:toy|lego|playmobil|spielzeug)[- ]?(?:{_AMBULANCE})|(?:{_AMBULANCE}) (?:toys?|puzzle|from lego|(?:von|aus) (?:playmobil|lego)|en jouet|de juguete|لعبة|للعب)|(?:{_AMBULANCE}) (?:[^\s,;.!?]+ ){{0,2}}?(?:birthday|christmas|geburtstag|weihnachten|anniversaire|noël|cumpleaños|navidad|on the list|auf die liste)|"
-                       rf"(?:not|\w+n['’]t|no longer|never) (?:need|call|want|send) (?:\w+ )?(?:{_AMBULANCE})|no ambulance|keine?n? (?:{_AMBULANCE})|(?:{_AMBULANCE}) nicht|(?:pas|plus) (?:besoin |d['’e]|l['’]|une? )[^,;.!?]*(?:{_AMBULANCE})|n['’](?:appel|envoy)\w* pas|no (?:necesit|llam|mand|env)\w* (?:a )?(?:\w+ )?(?:{_AMBULANCE})|"
+                       rf"(?:not|\w+n['’]t|no longer|never) (?:need|call|want|send) (?:\w+ )?(?:{_AMBULANCE})|no ambulance|keine?n? (?:{_AMBULANCE})|(?:{_AMBULANCE}) nicht|(?:{_AMBULANCE})[- ](?:compan(?:y|ies)|bill|invoice|rechnung|service about)|(?:pas|plus) (?:besoin |d['’e]|l['’]|une? )[^,;.!?]*(?:{_AMBULANCE})|n['’](?:appel|envoy)\w* pas|no (?:necesit|llam|mand|env)\w* (?:a )?(?:\w+ )?(?:{_AMBULANCE})|"
                        rf"(?:لا|ما|لم) (?:[أا]حتاج|[نتي]حتاج|بدي|بدنا|[نأا]ريد|تتصل\w*|تطلب\w*) (?:\S+ )?(?:{_AMBULANCE})")
 # Clothes excuse a tight chest and never a pain. A piece of furniture, meat, nursing and sore muscles excuse both, where they belong to it.
 _CLOTHES = r"shirt|t-?shirt|jacket|jumper|sweater|dress|bra|hemd|bluse|jacke|kleid|pulli|pullover|bh|chemise|veste|robe|pull|soutien-gorge|camis[ae]\w*|chaqueta|vestido|jersey|sujetador|(?:ال)?(?:قميص|فستان|جاكيت|كنزة)"
 _NURSING = r"stillen|(?:from |after |while )?breast ?feeding|nursing(?! home)|en allaitant|pendant l['’]allaitement|al amamantar|por la lactancia|muskelkater|agujetas|sore muscles?|الرضاعة"
-_NO_CHEST = (_behind(r"of drawers|freezer|(?:de|d['’]) ?(?:poulet|porc|dinde|veau|bœuf|boeuf|canard|pollo|pavo|cerdo|ternera)|دجاج"), _before(r"treasure|tool|ice|medicine|toy"), _behind(_NURSING, 3), _before(_NURSING, 3))
+_NO_CHEST = (_behind(r"of drawers|freezer|(?:de|d['’]) ?(?:poulet|porc|dinde|veau|bœuf|boeuf|canard|pollo|pavo|cerdo|ternera)|دجاج"), _before(r"treasure|tool|ice|medicine|toy|wooden|(?<!years )(?<!year )(?<!months )old|blanket|oak"), _behind(_NURSING, 3), _before(_NURSING, 3))
 _NOT_THE_CHEST = _words(_NURSING)
-_IN_CLOTHES = _words(rf"chest (?:of \w+|press|day|workout|exercises?)|{_CLOTHES}|{_NURSING}")
+_IN_CLOTHES = _words(rf"chest (?:of \w+|press|day|workout|exercises?)|(?:toy|tool|treasure|wooden|(?<!years )(?<!year )(?<!months )old|blanket|medicine|ice|oak) chest|{_CLOTHES}|{_NURSING}")
 _TOO_TIGHT = (*_NO_CHEST, _before(_CLOTHES, 4), _behind(_CLOTHES, 3), _behind(r"(?:poulet|porc|pollo|pavo)", 2))
 _AFTER_THE_DENTIST = (_behind(rf"(?:after|from|nach|vom|wegen|après|depuis|por|después|بعد|من){_GAP}{{0,2}} (?:{_DENTIST}|tooth\w*|braces?|\w*zahn\w*|spange|appareil|muelas?|ortodon\w*|ضرس|vaccin\w*|jab|impfung|vacuna\w*|(?:ال)?(?:لقاح|تطعيم|إبرة))", 1),)
 # What is said NOT to hurt is cut out, and the rest is judged: "Schmerzen in der Brust, keine Schmerzen im Arm" still calls.
@@ -181,7 +186,7 @@ def classic(said: str) -> bool:
     """Whether one of the classic emergencies is told. `said` with one space between words and no Arabic vowel signs."""
     if _real(_ATTACK, said, (*_NOT_NOW, *_LONG_AGO, *_SINCE, *_SAID_SO)) or _real(_FRESH, said, (*_NOT_NOW, *_LONG_AGO, *_SAID_SO)) or _real(_DROWNS, said, (*_NOT_NOW, *_IN_WORK)) or _real(_UNDER, said, (*_NOT_NOW, *_FOR_FUN, *(() if _WATER_NAMED.search(said) else _A_PLACE)), _SWIMMING):
         return True
-    if _real(_FACE, said, (*_NOT_NOW, *_NO_FACE), _ON_THE_FACE) or _AT_ONCE.search(said) and _CANNOT.search(said) or _SWELLS.search(said):
+    if _real(_FACE, said, (*_NOT_NOW, *_NO_FACE), _ON_THE_FACE) or _AT_ONCE.search(said) and _CANNOT.search(said) or _SWELLS.search(_THICK.sub(" , ", said) if _A_COLD.search(said) and not _WORSE.search(said) else said):
         return True
     if _real(_STUCK, said, _NO_LUMP, _LUMP) or _real(_IN_THE_THROAT, said, (), _ONLY_SORE):
         return True

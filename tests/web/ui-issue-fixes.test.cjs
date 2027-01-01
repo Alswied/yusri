@@ -345,7 +345,7 @@ test("Next details use a centered popup while other event details retain normal 
   assert.match(schedule, /ui-family-hero-button[^\n]*eventDetails\(event, true\)/);
   assert.match(schedule,/ui-family-hero-title-row[\s\S]*?ui-family-hero-assignee[\s\S]*?owners/);
   assert.doesNotMatch(schedule,/ui-next-detail/);
-  assert.match(schedule,/ui-wins-head[\s\S]*?icon\("medal"\), t\("ui_little_wins"\)/);
+  assert.match(schedule,/ui-wins-head[\s\S]*?medalMark\(\), t\("ui_little_wins"\)/);
   assert.match(css,/\.ui-family-hero-assignee \{ display:inline-flex; align-items:center/);
   assert.match(css,/\.ui-calendar-week-top \.ui-family-hero-meta \{ grid-row:2; grid-column:2/);
   assert.match(css,/\.ui-wins-head \.ui-section-title > a > \.ico:first-child/);

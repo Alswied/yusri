@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Abdulhadi Alswied
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { brandLogo, changesSeen, go, ownChange, setChangesSeen, setOwnChange } from "./chrome.js";
-import { $, api, counted, el, icon, modal, navSeq, person, problem, putJson, setStopBoardLayout, show, shown, shownKey, stopBoardLayout, sure, t, tab, toast } from "./core.js";
+import { $, api, counted, el, icon, medalMark, modal, navSeq, person, problem, putJson, setStopBoardLayout, show, shown, shownKey, stopBoardLayout, sure, t, tab, toast } from "./core.js";
 import { calDay, calMode, calPerson, calendarFullView, dayName, doneRows, entryIds, entryRows, eventForm, eventRow, fromIso, isoDay, locale, people, setCalDay, setCalMode, setCalPerson, setPeople, taskDetailsView, taskForm, taskRow, viewCalendar, whoOf } from "./pages/calendar.js";
 import { WIDE, askBox, askDraft, asked, greeting, greetingPart, homeCardOn, homeItem, openPage, orderedHomeItems, viewScan } from "./pages/home.js";
 import { childMay, isAdmin, isChild, viewProfile } from "./pages/models.js";
@@ -188,7 +188,7 @@ export function familyLittleWins(accounts) {
   const countDigits = Math.max(3, ...accounts.map(({balance}) => String(balance?.stars ?? 0).length));
   return el("section", {class:"card ui-little-wins"},
     el("div", {class:"ui-wins-head"}, el("h2", {class:"ui-section-title"},
-      el("a", {href:"#routines", onclick:(event) => {event.preventDefault(); openPage("routines", viewRoutines);}}, icon("medal"), t("ui_little_wins"))),
+      el("a", {href:"#routines", onclick:(event) => {event.preventDefault(); openPage("routines", viewRoutines);}}, medalMark(), t("ui_little_wins"))),
       el("span", {class:"ui-wins-star", "aria-hidden":"true"}, icon("star"))),
     el("ul", {class:"ui-wins-accounts", style:`--wins-count-digits:${countDigits}`}, accounts.map(({member, balance}) =>
       el("li", {style:`--who:${familyTone(member.id)}`},
