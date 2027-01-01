@@ -485,6 +485,7 @@ function undiscount(l) {
 function discountOn(deal, lines, cents) {
   shareOut(lines.map(fullPrice), cents).forEach((share, i) => {
     const l = lines[i];
+    if (!share) return;  // a cent on ten items: nothing came off this one, so it is not part of the discount
     l.price_cents -= share; l.discount_cents = (l.discount_cents || 0) + share;
     Object.assign(l, { deal, deal_cents: share, deal_terms: l.price_terms || "normal", price_terms: "discount" });
   });

@@ -4,6 +4,28 @@ All notable changes to Yusri Household are listed here.
 
 ## [Unreleased]
 
+## [1.5.1] - 2027-01-01
+
+### Fixed
+
+- **After a call for help the AI has no word any more.** It could answer a question such as "Should I give milk?". Now the call comes again at once, with "Stay on the phone".
+- **No advice from the AI about somebody unwell,** only Yusri's own answer with the emergency line.
+- **"Don't forget the aspirin" is always a task,** and an appointment with its day and time always opens the calendar form.
+- **"What do we have today?" is the calendar,** and "What expires soon?" means everything, in every language.
+- **Titles of appointments and tasks are in your own words,** in your own language.
+- **How to treat an illness, and how much of a medicine to take,** is refused in every language, also with brand names; Yusri gives no medical advice.
+- **Discount on a receipt:** an item of which nothing came off is no longer marked as discounted.
+- **Statistics count by your own day:** what happens just after midnight on the 1st belongs to the new month.
+- **What a child earns is gold in every theme:** stickers, the medal beside Little wins and the bars of their routines.
+- **"How much is the gym?" is answered from your contracts,** with the price you entered. A child hears that this is only for grown-ups.
+- **An amount of money the AI made up is not shown.**
+- **Fewer emergency lines over plans** such as "Emil has a maths test tomorrow".
+- **Ask knows more ways to tell an emergency,** in all five languages. It can still miss one, so call first and never wait for it.
+- **"Grandpa needs his medicine" has the emergency line above the shopping form,** because it can be urgent.
+- **After a call for help** only a thank-you takes the line away.
+- **"Put milk on the list" always means the shopping list,** never the stock.
+- **Statistics:** the arrow of a tile no longer runs into a long word on a phone.
+
 ## [1.5.0] - 2026-12-28
 
 ### Before you update

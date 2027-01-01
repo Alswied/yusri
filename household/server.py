@@ -511,14 +511,15 @@ def statistics_for(conn, today: date, months: int, span: tuple[str, str] | None 
         narrow += " AND v.person = ?"; narrow_args.append(person)
     used = rows("SELECT v.product, v.unit, SUM(CASE WHEN v.reason = 'used' THEN -v.change ELSE 0 END) AS used, "
                 "SUM(CASE WHEN v.reason = 'thrown' THEN -v.change ELSE 0 END) AS thrown FROM v_stock_events v "
-                f"WHERE v.change < 0 AND v.reason IN ('used', 'thrown') AND v.month BETWEEN ? AND ?{narrow} GROUP BY v.product_id "
+                f"WHERE v.change < 0 AND v.reason IN ('used', 'thrown') AND {db.home_month('v.at')} BETWEEN ? AND ?{narrow} GROUP BY v.product_id "
                 "ORDER BY used + thrown DESC, v.product LIMIT 12", *narrow_args)
     waste = conn.execute(
         "SELECT COALESCE(SUM(-v.change * COALESCE((SELECT CAST(p.price_cents AS REAL) / p.quantity FROM purchases p JOIN receipts r ON r.id = p.receipt_id "
         "WHERE p.product_id = v.product_id AND p.price_cents > 0 AND r.voided_at IS NULL ORDER BY r.purchased_on DESC, p.id DESC LIMIT 1), 0)), 0) AS cents, COUNT(*) AS events "
-        f"FROM v_stock_events v WHERE v.reason = 'thrown' AND v.month BETWEEN ? AND ?{narrow}", (since, until, *narrow_args)).fetchone()
-    no_receipt = conn.execute("SELECT COALESCE(SUM(entered_cents), 0) AS entered, COALESCE(SUM(estimated_cents), 0) AS estimated, "
-                              "COALESCE(SUM(unknown_items), 0) AS unknown FROM v_monthly_spending_with_estimates WHERE month BETWEEN ? AND ?", (since, until)).fetchone()
+        f"FROM v_stock_events v WHERE v.reason = 'thrown' AND {db.home_month('v.at')} BETWEEN ? AND ?{narrow}", (since, until, *narrow_args)).fetchone()
+    no_receipt = conn.execute("SELECT COALESCE(SUM(v.price_cents), 0) AS entered, COALESCE(SUM(CASE WHEN v.price_cents IS NULL THEN v.estimated_cents END), 0) AS estimated, "
+                              "COALESCE(SUM(v.price_source = 'unknown'), 0) AS unknown FROM v_additions v JOIN additions a ON a.id = v.addition_id "
+                              f"WHERE {db.home_month('a.at')} BETWEEN ? AND ?", (since, until)).fetchone()
     expiring = [dict(r) for r in conn.execute(
         "SELECT DISTINCT product, expires_on FROM v_purchases WHERE category = 'medicine' AND expires_on IS NOT NULL")]
     return {
@@ -532,7 +533,7 @@ def statistics_for(conn, today: date, months: int, span: tuple[str, str] | None 
         "consumption": [{**u, "used": round(u["used"], 3), "thrown": round(u["thrown"], 3)} for u in used], "waste_cents": round(waste["cents"]), "waste_events": waste["events"],
         "no_receipt": dict(no_receipt),
         "tasks": [{"label": r["person"] or "", "count": r["n"]} for r in conn.execute(
-            "SELECT person, COUNT(*) AS n FROM v_task_completions WHERE month BETWEEN ? AND ? AND (? IS NULL OR person = ?) GROUP BY person ORDER BY n DESC",
+            f"SELECT person, COUNT(*) AS n FROM v_task_completions WHERE {db.home_month('at')} BETWEEN ? AND ? AND (? IS NULL OR person = ?) GROUP BY person ORDER BY n DESC",
             (since, until, person, person))],
         "medicines_expiring": sorted([m for m in expiring if m["expires_on"] <= (today + timedelta(days=90)).isoformat()],
                                      key=lambda m: m["expires_on"])[:20],

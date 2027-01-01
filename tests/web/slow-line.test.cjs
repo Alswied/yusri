@@ -9,25 +9,28 @@ const fs = require("node:fs"), vm = require("node:vm"), path = require("node:pat
 const { plain } = require("./sources.cjs");
 const web = (...p) => path.join(__dirname, "../../household/web", ...p);
 const sw = fs.readFileSync(web("sw.js"), "utf8"), core = plain(fs.readFileSync(web("core.js"), "utf8"));
-const flush = async () => { for (let i = 0; i < 12; i += 1) await new Promise(setImmediate); };
+// The made-up clock may only go on once the real work is done: hashing runs beside the program, and on a busy computer it answered after the clock
+// had run on (GitHub, 28 Dec 2026). `work` counts what is still open and what was ever begun; it is quiet when a whole round changes neither.
+const flush = async (work = { open: 0, begun: 0 }) => { for (;;) { const before = work.begun; for (let i = 0; i < 12; i += 1) await new Promise(setImmediate); if (!work.open && work.begun === before) return; } };
 
 /** line(path, method, n) says what happens to the n-th request for a path: { ms, body, status } answers, { ms, lost } fails, null never answers. */
-function phone(line) {
+function phone(line, digestMs = Number(process.env.YUSRI_SLOW_DIGEST || 0)) {
+  const work = { open: 0, begun: 0 }, digest = async (...a) => { work.open += 1; work.begun += 1; try { if (digestMs) await new Promise((r) => setTimeout(r, digestMs)); return await globalThis.crypto.subtle.digest(...a); } finally { work.open -= 1; } };
   let now = 1e12, timers = [], n = 0; const asked = [], told = [], on = {}, boxes = new Map(), counts = {};
   const box = (name) => { if (!boxes.has(name)) boxes.set(name, new Map()); const b = boxes.get(name), key = (k) => (typeof k === "string" ? k : new URL(k.url).pathname);
     return { put: async (k, v) => { b.set(key(k), v); }, match: async (k) => b.get(key(k))?.clone(), keys: async () => [...b.keys()], delete: async (k) => b.delete(key(k)) }; };
   const caches = { keys: async () => [...boxes.keys()], open: async (name) => box(name), delete: async (name) => boxes.delete(name), match: async (k, { cacheName }) => (boxes.has(cacheName) ? box(cacheName).match(k) : undefined) };
   const later = (f, ms) => { timers.push({ id: ++n, at: now + (ms || 0), f }); return n; };
-  const ctx = vm.createContext({ caches, URL, Headers, Response, AbortController, Promise, Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }, console, crypto: globalThis.crypto, Uint8Array,
+  const ctx = vm.createContext({ caches, URL, Headers, Response, AbortController, Promise, Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }, console, crypto: { subtle: { digest } }, Uint8Array,
     setTimeout: later, clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); },
     fetch: (what, options = {}) => new Promise((ok, no) => { const p = typeof what === "string" ? what : new URL(what.url).pathname, method = what.method || options.method || "GET"; counts[p] = (counts[p] || 0) + 1; asked.push({ p, method, at: now });
       const r = line(p, method, counts[p], now); options.signal?.addEventListener("abort", () => no(new Error("stopped"))); if (r) later(() => (r.lost ? no(new TypeError("lost")) : ok(new Response(r.body ?? "{}", { status: r.status || 200 }))), r.ms || 0); }),
     self: { addEventListener: (k, f) => { on[k] = f; }, location: { origin: "https://home" }, skipWaiting() {}, registration: {}, navigator: {}, clients: { claim: async () => {}, matchAll: async () => [{ postMessage: (m) => told.push(m) }] } } });
   vm.runInContext(sw, ctx);
-  const run = async (ms) => { const end = now + ms; await flush(); for (;;) { const t = timers.sort((a, b) => a.at - b.at)[0]; if (!t || t.at > end) break; timers.shift(); now = Math.max(now, t.at); t.f(); await flush(); } now = end; };
+  const run = async (ms) => { const end = now + ms; await flush(work); for (;;) { const t = timers.sort((a, b) => a.at - b.at)[0]; if (!t || t.at > end) break; timers.shift(); now = Math.max(now, t.at); t.f(); await flush(work); } now = end; };
   const ask = (p, method = "GET") => { const got = { at: null, from: now }; let answer = null; on.fetch({ request: { url: "https://home" + p, method, mode: "cors" }, respondWith: (x) => { answer = x; }, waitUntil() {} });
     got.own = answer !== null; if (answer) Promise.resolve(answer).then(async (r) => { got.at = now - got.from; got.status = r.status; got.offline = r.headers.get("x-yusri-offline"); got.text = await r.text(); }, () => { got.at = now - got.from; got.failed = true; }); return got; };
-  return { ask, run, asked, told, boxes, changed: async () => { on.message({ data: { changed: true }, waitUntil() {} }); await flush(); }, sleep: () => vm.runInContext("wrote = 0", ctx), shown: async (list) => { on.message({ data: { shown: list }, waitUntil() {} }); await flush(); }, check: async () => { on.message({ data: { check: true }, waitUntil() {}, source: { postMessage() {} } }); await flush(); }, count: (p, method = "GET") => asked.filter((x) => x.p === p && x.method === method).length };
+  return { ask, run, asked, told, boxes, changed: async () => { on.message({ data: { changed: true }, waitUntil() {} }); await flush(work); }, sleep: () => vm.runInContext("wrote = 0", ctx), shown: async (list) => { on.message({ data: { shown: list }, waitUntil() {} }); await flush(work); }, check: async () => { on.message({ data: { check: true }, waitUntil() {}, source: { postMessage() {} } }); await flush(work); }, count: (p, method = "GET") => asked.filter((x) => x.p === p && x.method === method).length };
 }
 const good = (body = "[1]") => ({ ms: 50, body });
 
@@ -120,6 +123,11 @@ test("a new version brings the program only; a picture comes when it is shown, a
   s.next(); const before = p.asked.length; await p.check(); await p.run(3000);
   const got = p.asked.slice(before).map((x) => x.p).filter((x) => !x.startsWith("/api/")).sort(); assert.deepEqual(got, ["/", "/b.webp", "/core.js"], "only what changed, and no picture nobody has seen");
   assert.deepEqual([...p.boxes.keys()].filter((k) => k.startsWith("yusri-app-")), ["yusri-app-two"]); assert.equal(await p.boxes.get("yusri-app-two").get("/a.webp").clone().text(), "A"); assert.ok(p.told.some((m) => m.updated === "two"));
+});
+test("a slow computer changes nothing: the clock waits for hashing that is still under way", async () => {
+  const s = versions(), p = phone((x) => s.serve(x), 5); await p.check(); await p.run(2000);
+  for (const f of ["/a.webp", "/b.webp"]) p.ask(f); await p.run(300); s.next(); await p.check(); await p.run(3000);
+  assert.deepEqual([...p.boxes.keys()].filter((k) => k.startsWith("yusri-app-")), ["yusri-app-two"]); assert.ok(p.told.some((m) => m.updated === "two"));
 });
 test("pictures loaded before the service worker was there are kept too: the first journey without a network has its board and its leaves", async () => {
   const s = versions(), p = phone((x) => s.serve(x)); await p.check(); await p.run(2000);

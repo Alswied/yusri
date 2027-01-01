@@ -280,10 +280,10 @@ def register(app, ctx):
             "NULL AS produced_on, CASE WHEN d.event_id IS NULL THEN v.expires_on ELSE d.expires_on END AS expires_on, v.note, v.person "
             "FROM v_purchases v LEFT JOIN stock_events e ON e.purchase_id = v.purchase_id AND e.reason = 'bought' "
             "LEFT JOIN lot_dates d ON d.event_id = e.id "
-            "UNION ALL SELECT 'addition', v.addition_id, NULL, v.added_on, NULL, v.product, v.brand, v.barcode, v.category, v.quantity, v.unit, "
+            f"UNION ALL SELECT 'addition', v.addition_id, NULL, {db.home_day('a.at')}, NULL, v.product, v.brand, v.barcode, v.category, v.quantity, v.unit, "
             "v.pack_amount, v.pack_unit, v.price_cents, v.estimated_cents, v.price_source, v.produced_on, "
             "CASE WHEN d.event_id IS NULL THEN v.expires_on ELSE d.expires_on END, v.note, v.person "
-            "FROM v_additions v LEFT JOIN stock_events e ON e.addition_id = v.addition_id AND e.reason = 'bought' "
+            "FROM v_additions v JOIN additions a ON a.id = v.addition_id LEFT JOIN stock_events e ON e.addition_id = v.addition_id AND e.reason = 'bought' "
             "LEFT JOIN lot_dates d ON d.event_id = e.id ORDER BY date DESC, id DESC, kind LIMIT ? OFFSET ?", (-1 if offset else NEWEST, offset))]
 
     @router.get("/api/purchases/totals")
@@ -291,7 +291,7 @@ def register(app, ctx):
         """How many purchases there are and what they cost, and every month, store, category and person among them, for a list
         that shows only the newest."""
         rows = "(SELECT 'receipt' AS kind, receipt_id, purchased_on AS date, store, category, price_cents, person FROM v_purchases " \
-               "UNION ALL SELECT 'addition', NULL, added_on, NULL, category, price_cents, person FROM v_additions)"
+               f"UNION ALL SELECT 'addition', NULL, {db.home_day('a.at')}, NULL, v.category, v.price_cents, v.person FROM v_additions v JOIN additions a ON a.id = v.addition_id)"
         head = c.execute("SELECT COUNT(*) AS lines, COALESCE(SUM(price_cents), 0) AS cents, COUNT(DISTINCT receipt_id) AS receipts, "
                          f"COALESCE(SUM(CASE WHEN kind = 'receipt' THEN price_cents END), 0) AS receipt_cents FROM {rows}").fetchone()
         every = lambda what, way="": [r[0] for r in c.execute(f"SELECT DISTINCT {what} AS x FROM {rows} WHERE x IS NOT NULL AND x <> '' ORDER BY x {way}")]  # noqa: E731

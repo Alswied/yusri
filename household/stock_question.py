@@ -13,6 +13,7 @@ from datetime import date
 from .details import find_date, find_period, find_range, find_time
 from .emergency import FAMILY, OBJECT, TOXIC, one_word
 from .emergency_more import SUDDEN, WHAT_NOW as NOW_BEHIND, grave
+from .plan_time import plan_time
 from .goods import GOODS, knows, own, words
 
 FORMS = {"pantry_add", "medicine_add", "pantry_use", "medicine_dispose", "pantry_note", "shopping_add"}
@@ -97,6 +98,8 @@ BODY = _words(r"head ?first|face down|kopf voran|kopfüber|treibt (?:\w+ )?(?:ob
 NOTE = re.compile(r"^(?P<thing>(?:[^\s,.;:!]+ ){1,5}?)(?:for|from|für|von|vom|pour|para|de|du|del|de parte de|من عند) (?:[^\s,.;:!]+ ?){1,4}$", re.I)
 OWNED = re.compile(r"^(?:my |our |the )?(?P<owner>\w+)['’]s (?P<thing>(?:[\w-]+ ?){1,2})$", re.I)
 NO_THING = re.compile(r"(?<!\w)(?:is|are|was|has|have|had|not|no|can|can't|cannot|won't|does|doesn't|ist|sind|war|hat|haben|nicht|keine?|kann|est|sont|a|pas|plus|es|está|son|ha|no|لا|ليس|لم)(?!\w)", re.I)
+# Something was done in it: "se cayó encima", "mordió la mano". Spanish says that in one word, and so it is no thing "of Emil".
+_DID = re.compile(r"(?<!\w)(?:(?!(?:sólo|quizá)(?!\w))\w{2,}ó|se (?:ha|han|le|les|cae|caen)|ha \w+[aid]do|muss|müssen)(?!\w)", re.I)
 
 
 def _has_time(said: str) -> bool:
@@ -148,6 +151,17 @@ def to_buy(text: str, family: list[str], medical, things: frozenset[str] = froze
         return None
     pieces = [p for p in re.split(r"\s*[,،&+]\s*|\s+(?:and|und|et|y|e)\s+|\s+و(?=\w)", rest) if p]
     return shown if all(_a_thing(p, things) for p in pieces) else None
+
+
+_ONTO = re.compile(r"^(?:(?:please|bitte|s'il te plaît|por favor|من فضلك),? )?(?:(?:put|add|write|set|setz\w*|schreib\w*|pack\w*|tu|mets|mettez|ajoute[zr]?|note[zr]?|écris|pon|poner|añade|añadir|apunta|anota|ضع|حط|أضف|اضف|اكتب|سجل)(?!\w) .+|[^?؟]{2,60}) "
+                   r"(?:(?:on|onto|to)(?: (?:the|our|my))? (?:shopping |grocery )?list|auf (?:die|unsere|meine) (?:einkaufs)?liste|auf den einkaufszettel|(?:sur|à|dans) (?:la|notre|ma) liste(?: (?:de|des) courses)?|(?:en|a) (?:la|nuestra|mi) lista(?: de la compra| de compras?)?|(?:على|إلى|الى|في) (?:ال)?قائمة(?: (?:ال)?(?:تسوق|مشتريات))?)[ .!]*$", re.I)
+_NOT_ONTO = _words(r"is|are|ist|sind|est|sont|está|están|hay|steht|stehen|what|was|que|qué|ماذا|هل")
+
+
+def onto_the_list(text: str) -> bool:
+    """"Put milk on the list", "Milch auf die Liste": an entry for the shopping list, never for the stock, whatever the model would say."""
+    said = text.strip().replace("\u2019", "'")
+    return bool(_ONTO.match(said)) and not re.search("[?؟¿]", said) and not _NOT_ONTO.search(said)
 
 
 def clean(text: str) -> str:
@@ -216,6 +230,9 @@ _BUYS = _words(r"buy(?:ing)?|bought|(?:ein)?kauf(?:en?|t)?|gekauft|achet\w*|ach�
 _ANY_NEXT = _words(r"what(?:'s| is) the plan|next|free|busy|nächste\w*|frei|erledig\w*|prochaine?s?|próxim[oa]s?")  # "What is the next step?", "Sind die Atemwege frei?"
 
 
+_THANKS = _words(r"thank\w*|dank\w*|merci|gracias|شكرا")
+
+
 def another_matter(text: str, family: list[str], medical) -> bool:
     """Behind a call for help: whether this clearly has another purpose, and is about nobody (StockQuestion.isAnotherMatter in the iPhone app).
     In doubt it has not, and the call stays."""
@@ -230,7 +247,7 @@ def another_matter(text: str, family: list[str], medical) -> bool:
         return True
     if knows(said):
         return bool(_WHERE_IS.search(said) or STOCK.search(said) or _BUYS.search(said))
-    return bool(SMALL_TALK.fullmatch(said.strip(" .!")))
+    return bool(SMALL_TALK.fullmatch(said.strip(" .!")) and _THANKS.search(said))  # "Good night" may be said in fear
 
 
 def breaks_in(text: str, family: list[str], medical, about_health) -> bool:
@@ -239,8 +256,24 @@ def breaks_in(text: str, family: list[str], medical, about_health) -> bool:
         _person(one, family)[1] and (NEVER.search(one) or VERB.search(one) or _follow_up_tells(one, family)) for one in _sentences(text))
 
 
+# "Grandpa needs his medicine" may be shopping and may be urgent: the form comes with the line above it. "Tabletten für Opa kaufen" is a note.
+_NEEDS_IT = _words(r"needs?|braucht|brauchen|a besoin d['’e]\w*|necesitan?|[يت]حتاج|بده|بدها")
+_MEDICINE = _words(r"medicines?|medication|tablets|pills|medikamente?|medizin|tabletten|pillen|médicaments?|comprimés|cachets|medicinas?|medicamentos?|pastillas|دواء\w{0,3}|أدوية|حبوب\w{0,2}")
+
+
+def _needs_medicine(said: str, family: list[str]) -> bool:
+    return bool(_NEEDS_IT.search(said) and (_MEDICINE.search(said) or REMEDY.search(said) or _TO_TAKE.search(said))) and _somebody_in_it(said, family) and not re.search("[?؟¿]", said)
+
+
+def _somebody_in_it(said: str, family: list[str]) -> bool:
+    named = _person(said, family)[0]
+    return bool(RELATIVE.search(said) or LITTLE.search(said) or named and named.search(said) or _SPOKEN_OF.search(said))
+
+
 def _told_one(said: str, family: list[str], medical, about_health, known) -> bool:
     if SUDDEN.fullmatch(said.strip(" .!?؟¿¡")) or grave(said):
+        return True
+    if _needs_medicine(said, family):
         return True
     if SMALL_TALK.fullmatch(said.strip(" .!")) or A_PLAN.fullmatch(said.strip(" .!")) and not DOCTOR_TODAY.fullmatch(said.strip(" .!")) and not _alarming(VISIT.sub(" ", said)):
         return False
@@ -521,7 +554,7 @@ def _certain(said: str, who: tuple, known) -> bool:
         return False
     note = NOTE.match(said) or OWNED.match(said)  # "exercise books for Mia": for whom it is, and no more
     if note and person:
-        return not WHERE.search(note["thing"])
+        return not WHERE.search(note["thing"]) and not _DID.search(note["thing"])
     # Nobody in it, no verb I know, and nothing I know either: a word or two, or an amount, is a note. "Der Adventskranz brennt" may be more.
     return not person and not WHERE.search(said) and (len(said.split()) <= 2 or bool(re.search(r"\d|,|،", said)))
 
@@ -687,7 +720,7 @@ def _things(said: str, named, medical, about_health) -> bool:
         return False
     if len(said.split()) <= 8 and (note := NOTE.match(said) or OWNED.match(said)):
         thing = note["thing"]
-        if not (SOMEBODY.search(thing) or LITTLE.search(thing) or named and named.search(thing) or NO_THING.search(thing)):
+        if not (SOMEBODY.search(thing) or LITTLE.search(thing) or named and named.search(thing) or NO_THING.search(thing) or _DID.search(thing)):
             return True
     if bought:
         return True
@@ -753,3 +786,47 @@ def _fits_one(said: str, action: str, product: str | None, family: list[str], me
         return not person and (asked or _things(said, named, medical, about_health))
     return mark and not person or ORDERS.search(said) is not None and not (person and TROUBLE.search(said)) or _things(said, named, medical, about_health) \
         or not mark and knows(said) and _calm(said, named, medical) and not ON_THE_BODY.search(said) and not FROM_IT.search(said)  # "Lena sucht den Zimt": a thing Yusri knows, and no sign: with the line
+
+
+# ---- What the real model got wrong on 31 December 2026, decided by code (the proof test).
+def medicine_not_to_forget(text: str) -> bool:
+    """"Don't forget the aspirin": to be taken or fetched, so it is a task. The model looked into the stock."""
+    said = re.sub("[\u064b-\u0652]", "", text.strip().replace("\u2019", "'"))
+    return bool((FORGET.search(said) or _VERGISS_NICHT.search(said)) and (_TO_TAKE.search(said) or REMEDY.search(said) or _MEDICINE.search(said)))
+
+
+_CHANGES = _words(r"cancel\w*|move|moved|delete|remove|postpone\w*|absag\w*|verschieb\w*|verleg\w*|lösch\w*|streich\w*|annul\w*|déplac\w*|report\w*|supprim\w*|cancel\w*|mover?|aplaz\w*|borr\w*|elimin\w*|[أا]لغ\w*|احذف|[أا]جل\w*|انقل")
+# Somebody fell, is missing, or worse. Beside a day these are no plan.
+_HARM = _words(r"fell|fall(?:s|en|ing)?|missing|gone|lost|double|run away|hurt|injured|crash\w*|lies|lying|end it all|"
+               r"gefallen|gestürzt|fällt|stürzt|umgefallen|fehlt|vermisst|verschwunden|doppelt|schluss|weglaufen|liegt|verletzt|"
+               r"tomb\w*|manque|disparu\w*|double|fuguer|blessée?|allongée?|cay[óo]|caído|cae|falta|desaparec\w*|doble|vuelto|herid[oa]|tumbad[oa]|"
+               r"[وف]?(?:سقط|وقع)ت?|مفقودة?|اختف\w*|مزدوج|جريح\w*|ملقى|ممددة?")
+
+
+# "Karim has not eaten since Monday", "Opa schläft seit gestern", "Mia took her tablets twice today": a day stands in them and they are no plan either.
+_NOT_OR_SLEEP = _words(r"not|never|no|nothing|\w+n't|sle(?:ep|pt)\w*|asleep|nicht|nichts|nie|kein\w*|schl(?:ä|a|ie)f\w*|pas|plus|rien|jamais|aucune?|dor[tm]\w*|nada|nunca|jamás|duerm\w*|durm\w*|[وف]?(?:لا|لم|لن|ليست?|ما)|[وف]?[ينت]?نا[ئي]?مة?")
+
+
+def in_danger(said: str) -> bool:
+    """A word of danger, need or trouble, a medicine, a "not", or sleep. In doubt it is one: then the line stays."""
+    return any(rule.search(said) for rule in (_NOT_OR_SLEEP, _MEDICINE, _TO_TAKE, NEED, TROUBLE, BODY, _CRIES, _FOR_HELP, FEELS, SUDDENLY, HOT, UNNAMED, ON_THE_BODY, REMEDY, STATE, _HARM))
+
+
+def with_a_day(said: str) -> bool:
+    return _has_time(said) or bool(re.search(rf"(?<!\w)(?:{_WHEN})(?!\w)", said, re.I))
+
+
+def plan_entry(text: str) -> bool:
+    """An appointment or an activity with its day AND its time, told and not asked: "طبيب الأسنان لميا يوم الجمعة الساعة 10" is to be written down."""
+    said = clean(text)
+    day = date(2026, 1, 1)
+    try:
+        when = find_date(said, day) and plan_time(said)
+    except ValueError:
+        return False
+    return bool(when and (VISIT.search(said) or re.search(rf"(?<!\w)(?:{_DOING})(?!\w)", said, re.I)) and not (re.search("[?؟¿]", said) or _CHANGES.search(said) or _HARM.search(said) or NEVER.search(said) or ASKS.search(said)))
+
+
+def about_somebody(said: str, family: list[str]) -> bool:
+    """Whether it tells of a person or of how somebody is: then the AI's own words are no answer."""
+    return _person(said, family)[1] or _somebody_in_it(said, family) or in_danger(said)

@@ -217,7 +217,7 @@ def register(app, ctx):
         try:
             routine_names = [r["name"] for r in c.execute("SELECT name FROM routines WHERE removed_at IS NULL")]
             forms = [{"action": "app_help", "topic": body.topic, "whole": True}] if body.topic else \
-                [ask.understand(reader.fill, body.text, family, today, routine_names, before, ask.home_goods(c))]
+                [ask.understand(reader.fill, body.text, family, today, routine_names, before, ask.home_goods(c), ask.paid_for(c, date.today()))]
             if not body.topic and not forms[0].get("follows"):  # a follow-up is one question
                 forms = ask.each_item(reader.fill, forms[0], body.text)
             if before and before.get("answer") and len(forms) == 1 and forms[0].get("action") in ask.CONVERSATION and not forms[0].get("reply_to"):

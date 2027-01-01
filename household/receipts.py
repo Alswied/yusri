@@ -241,6 +241,8 @@ def apply_coupons(draft: dict) -> None:
             continue  # it can't be right, so it stays visible as its own line
         for i, line in enumerate(targets):
             share = left if i == len(targets) - 1 else round(-coupon["price_cents"] * line["price_cents"] / base)
+            if not share:
+                continue  # nothing came off it: it has no coupon
             line["price_cents"] -= share
             line["discount_cents"] = line.get("discount_cents", 0) + share
             line["price_terms"] = "coupon"

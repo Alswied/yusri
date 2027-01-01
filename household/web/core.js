@@ -19,7 +19,7 @@ import { changedIn, leaveSure, letBack } from "./unsaved.js";
 
 // The version of these page files, the one this phone runs. The server says its own in /api/about; when they differ,
 // a newer Yusri waits (About offers Update now). Bumped with household/__init__.py for every update (a test checks).
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.5.1";
 // Opened from the home screen of an iPhone or iPad: Safari sets navigator.standalone only there, so the rules under
 // html[data-app=ios-home] never touch a browser tab or another system (Hadi, 4 Dec 2026).
 if (navigator.standalone === true) document.documentElement.dataset.app = "ios-home";
@@ -99,6 +99,8 @@ export function icon(name) {
 }
 // A star beside a number, drawn like every other sign, and said aloud (VD-29).
 export const starMark = () => el("span", { class: "star-mark", role: "img", "aria-label": t("ui_reward_effect_stars") }, icon("star"));
+// The medal beside "Little wins": gold in every theme, as all that a child earned.
+export const medalMark = () => el("span", { class: "medal-mark", "aria-hidden": "true" }, icon("medal"));
 // What each button does, for the screens with the most of them. Icons match the buttons on that screen.
 export const LEGENDS = {
   data: { rows: [["copy", "leg_data_backup", "download_backup"], ["data", "leg_data_storage", "legn_data_storage"]] },

@@ -181,7 +181,7 @@ Questions code always answers itself, whatever the AI picked:
 | Routines and tasks together | Routine words with task or appointment words | `calendar_query` |
 | A page's ⓘ, Ask Yusri | `POST /api/ask` with `topic`: the written help on that topic, with no model |
 | What Yusri can do | "was kannst du", "what can you do", features, Funktionen | Every feature, one line each: the first line of each help topic in `ask.FEATURE_TOPICS`. A test checks every help topic but the overview and installing is listed |
-| An emergency | Words for swallowing something that is no food, poisoning, an overdose, not breathing, unconscious, choking, in five languages (`household/emergency.py`). Before everything else | Fixed text: call the emergency number or a poison centre now. No AI. The line stays over the next answers, except one surely about something else; the call counts on for ten minutes |
+| An emergency | Words for swallowing something that is no food, poisoning, an overdose, not breathing, unconscious, choking, in five languages (`household/emergency.py`). Before everything else | Fixed text: call the emergency number or a poison centre now. No AI. For ten minutes every further sentence gets the call again, without the AI, except an entry for the list or the calendar (its form, with the line above) and what is surely about something else |
 | Yusri itself | Words for the server being connected, connecting, no server, moving to the iPhone, changing the model, the AI server, the text box, a slow page, the weather, in five languages (`household/yusri_questions.py`), and **no other word at all**: one word the topic's list doesn't hold (a name, a car, a contract, a number, a weekday unless it is about the weather) lets the sentence through to the AI. Tried before the AI is called. `client: ios` in the question names the iPhone app's buttons instead of the page's (`household/app_guide.py`) | `yusri_query`: fixed text in the reader's language, with the server's address and start time and the AI server's last check. `proof/ask_fixed.json` is the fixed list of questions |
 
 `calendar_query` for up to 14 days shows appointments, tasks and bin collections per day. For one day it adds each routine due with its state; for several days, each routine once with its planned and done days. Chat and advice answer in German with du.
@@ -696,7 +696,7 @@ The trend on Overview groups by week up to 92 days and by month after that. Expl
 | Medicines expiring | `v_purchases` | Within 90 days, from receipts only |
 | Not in these totals | `v_monthly_spending_with_estimates` | Typed prices, estimates and items with no price, kept separate |
 
-Months come from the printed purchase date for spending. For stock events and tasks they come from the UTC timestamp, so something recorded just after midnight on the 1st can fall in the previous month.
+Months come from the printed purchase date for spending. Stock events, tasks and items added without a receipt are stored with a UTC time; Statistics and Purchases turn it into the home's own day (`db.home_day`), so something recorded just after midnight on the 1st belongs to the new month. The `month` and `day` columns of the views themselves are still the UTC ones.
 
 "Last price" means the latest by purchase date, not the most recently scanned receipt, so scanning an old receipt late doesn't change it.
 

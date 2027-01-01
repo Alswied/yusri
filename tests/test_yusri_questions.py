@@ -667,7 +667,8 @@ def test_the_line_stands_under_the_ais_own_words_too_but_not_under_good_news(ask
     c, reader, _ = asked
     reader.wrote = "I am sorry to hear that."
     line, sorry = emergency.LINE["en"], "I am sorry to hear that."
-    assert asks(c, reader, "Mum has been crying for an hour", "en", action="chat")["text"] == f"{line}\n\n{sorry}"  # above it, where it is seen
+    said = asks(c, reader, "Mum has been crying for an hour", "en", action="chat")["text"]
+    assert said.endswith(line) and sorry not in said  # since 1.5.1 the AI has no word about somebody unwell: Yusri's own refusal stands there
     assert asks(c, reader, "Grandpa is so happy about his birthday", "en", action="chat")["text"] == sorry
 
 
@@ -1400,26 +1401,27 @@ def test_the_line_stays_behind_a_call_until_something_else_is_asked_for_certain(
     for n, text in enumerate(["Can I give him water?", "Should I give milk?", "Where is the defibrillator?", "Is he cold?", "Write something", "Is there milk for Lena?"]):
         for action in ("chat", "out_of_scope", "shopping_query"):
             said = asks_id(c, reader, text, "en", f"danger-22{n:02}-{action}", action=action, follows="danger-2000")
-            assert said["text"].count(line) == 1 and said["call"] is True, (text, action, said)
+            assert said["text"] == emergency.TEXT["en"] and said["rows"] == [{"text": emergency.STAY["en"]}] and said["call"] is True, (text, action, said)  # since 1.5.1 the call again
         assert ask_line(text, "danger-2000") == {"line": line, "stays": True}, text
 
 
 def test_the_line_behind_a_call_stays_over_several_questions_and_is_left_out_over_another_matter(asked):
     c, reader, _ = asked
-    line, one = emergency.LINE["en"], lambda text, n, **more: asks_id(c, reader, text, "en", f"danger-300{n}", **more)
+    line, call, one = emergency.LINE["en"], emergency.TEXT["en"], lambda text, n, **more: asks_id(c, reader, text, "en", f"danger-300{n}", **more)
     one(CALLS["en"], 1)
-    assert line in one("Can I give him water?", 2, action="chat", follows="danger-3001")["text"]
-    assert line in one("Is he cold?", 3, follows="danger-3002")["text"]
+    assert call == one("Can I give him water?", 2, action="chat", follows="danger-3001")["text"]
+    assert call == one("Is he cold?", 3, follows="danger-3002")["text"]
     assert emergency.TEXT["en"] == one("What should I do?", 4, follows="danger-3003")["text"]
     works = reader.fill
     def off(*_):
         raise receipts.ReaderError("model_unavailable")
-    reader.fill = off  # with the AI off the line comes with "can't answer right now", and still counts for the next one
-    assert one("Write something", 5, follows="danger-3004")["text"] == f"{emergency.AWAY['en']} {line}"
+    reader.fill = off  # the call needs no AI; an entry for the list does, and has the line instead
+    assert one("Write something", 5, follows="danger-3004")["text"] == call
+    assert one("Put plasters on the list", 9, follows="danger-3005")["text"] == f"{emergency.AWAY['en']} {line}"
     reader.fill = works
-    assert line in one("Is he cold?", 6, follows="danger-3005")["text"]
+    assert call == one("Is he cold?", 6, follows="danger-3005")["text"]
     assert line not in one("What is on the shopping list?", 7, action="shopping_query", follows="danger-3006")["text"]
-    assert line in one("Write something", 8, action="chat", follows="danger-3007")["text"]  # the call is still remembered
+    assert call == one("Write something", 8, action="chat", follows="danger-3007")["text"]  # the call is still remembered
 
 
 def test_behind_the_line_alone_only_what_now_keeps_it(asked):

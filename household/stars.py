@@ -79,11 +79,10 @@ def history(conn, person_id: int) -> list[dict]:
     got = conn.execute("SELECT on_date AS day, at, earned_name AS name, earned_stars AS n FROM routine_ticks "
                        "WHERE done = 1 AND earned_person_id = ? AND earned_stars > 0 ORDER BY on_date DESC, at DESC LIMIT ?",
                        (person_id, HISTORY)).fetchall()
-    gave = conn.execute("SELECT substr(d.at, 1, 10) AS day, d.at, COALESCE(d.name, w.name) AS name, -d.stars AS n FROM reward_redemptions d JOIN rewards w ON w.id = d.reward_id "
+    gave = conn.execute(f"SELECT {db.home_day('d.at')} AS day, d.at, COALESCE(d.name, w.name) AS name, -d.stars AS n FROM reward_redemptions d JOIN rewards w ON w.id = d.reward_id "
                         "WHERE d.person_id = ? ORDER BY d.at DESC LIMIT ?", (person_id, HISTORY)).fetchall()
     both = [dict(r) | {"kind": "redeemed"} for r in gave] + [dict(r) | {"kind": "earned"} for r in got]  # same moment: the giving shows first
-    # `day` is a local calendar date for ticks but a UTC date for redemptions. Sort by their shared timestamp,
-    # otherwise a late-evening local tick can appear newer than a redemption just after UTC midnight.
+    # Sorted by the moment itself: two things of one day keep their order.
     return sorted(both, key=lambda e: (e["at"], e["kind"] == "redeemed"), reverse=True)[:HISTORY]
 
 
